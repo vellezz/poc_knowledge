@@ -52,6 +52,17 @@ Każdą z nich można zmienić przed startem; zmiana po Task 4 kosztuje migracj�
 | D17 | Kontrakty z serwisami testów i ćwiczeń | Zakładamy je sami. `QuizCompleted`: wymagane `EventId`, `UserId`, `QuizCode`, `CompletedAt`; opcjonalne `AttemptId`, `Score`, `Language`. Materiały reagują tylko na pola wymagane; samo nadejście zdarzenia oznacza zaliczenie (próg należy do serwisu testów). `ExerciseCompleted` nas nie dotyczy. Pobranie danych quizów i ćwiczeń po kodach to sprawa BFF. |
 | D18 | Redis | Na razie niepodpinany (decyzja z 2026-11-30); docelowo prawdopodobnie jako cache L2. Serwis nie ma żadnej pamięci podręcznej; opublikowana wersja jest niezmienna, więc cache po `versionId` da się dodać później bez unieważniania. |
 
+### D19 — identyfikatory zewnętrzne to GUID-y, nie tekst (decyzja z 2026-11-30, nadrzędna wobec treści zadań)
+
+Dotyczy wyłącznie rzeczy, które należą do innych serwisów: **quiz, test, ćwiczenie, narzędzie** (blok `:::embed`, lista „co dalej”) oraz **pliki z rejestru mediów** (`media:…`, pole `media=`, zdjęcie autora). Nasze własne kody — slug materiału (`content:…`, `:::content`), pojęcie (`term:`), źródło (`cite:`), tag, osoba, experience, język, id bloków — zostają czytelnym tekstem.
+
+- **Zapis w markdownie i w API (wejście i wyjście, także `BodyJson`):** GUID zakodowany base62, zawsze 22 znaki. Alfabet `0-9A-Za-z` (w tej kolejności, wartości 0–61), liczba 128-bitowa z 16 bajtów GUID-a w kolejności big-endian (`Guid.ToByteArray(bigEndian: true)`), dopełniona z lewej znakiem `0`. Rozróżnia wielkość liter. Dekodowanie odrzuca inną długość, znaki spoza alfabetu i wartości ≥ 2^128. Przykład: `00000000-0000-0000-0000-000000000001` ↔ `0000000000000000000001`.
+- **Kodek:** `Materials.Markup.ExternalId` — `static string Format(Guid id)`, `static bool TryParse(string? text, out Guid id)`. Jedyna implementacja w serwisie; Katalog i host używają jej przez referencję do `Materials.Markup`.
+- **Walidacja treści:** kod medium i kod w `:::embed`, który nie jest poprawnym base62-GUID-em → `invalid_code`. Unikalność odwołań zewnętrznych i mediów liczona po zdekodowanym GUID-zie.
+- **Baza (`uniqueidentifier`, nigdy tekst):** `cvmed_media_id`; `persx_photo_media_id`; `cvfol_external_id` (lista „co dalej” wskazuje tylko `quiz|exercise|test|tool`); spis odwołań ma dwie kolumny — `cvref_external_id` dla rodzajów zewnętrznych i `cvref_code` dla `content|term` — z `CK_cvref_cvref_external_id_xor_code` (dokładnie jedna niepusta); `uqcom_quiz_id` w Aktywności.
+- **Zdarzenia i porty między modułami:** typ `Guid` (`QuizCompleted.QuizId`, `VersionFacts.RequiredQuizIds`). W zdarzeniach GUID serializuje się standardowo; base62 jest tylko formą dla markdownu i REST.
+- **Nazwy w zadaniach:** wszędzie, gdzie zadanie mówi o „kodzie” quizu, testu, ćwiczenia, narzędzia lub pliku (`MediaCode`, `QuizCode`, `RequiredQuizCodes`, `code=` w `:::embed`, parametr `code` w `/v1/references` i `/admin/where-used` dla tych rodzajów), obowiązuje ten punkt: w API pole zachowuje nazwę z zadania i niesie base62, w bazie i w C# jest to `Guid` z nazwą `…Id`.
+
 ## Review Focus
 
 1. **Powtórzone i nieuporządkowane zdarzenia offline:** ten sam `clientEventId` dwa razy, postęp 30% po 80%, zdarzenie dla nieistniejącego `contentId` — nic się nie dubluje, nic nie cofa, nieznany materiał jest pomijany bez błędu 500. → testy w Task 11.
