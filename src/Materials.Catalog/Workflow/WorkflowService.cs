@@ -19,7 +19,7 @@ public sealed record TransitionResult(Guid VersionId, string State, DateTimeOffs
 /// sprawdza dodatkowo <c>rowVersion</c>, z którego policzono blokady i zdarzenie. Część zależną od rodzaju podmiotu
 /// (zapytania, blokady, zdarzenia) dostarcza <see cref="IWorkflowSubject"/>; tabela przejść jest wspólna.
 /// </summary>
-public sealed class WorkflowService(CatalogDbContext db, TimeProvider clock)
+public sealed class WorkflowService(CatalogDbContext db)
 {
     public const int MaxCommentLength = 2000;
     public const string SupersededComment = "superseded";
@@ -108,7 +108,8 @@ public sealed class WorkflowService(CatalogDbContext db, TimeProvider clock)
             return Failure.NotFound($"Wersja {head.Id} nie istnieje.");
         }
 
-        var now = clock.GetUtcNow();
+        // Czas bazy, nie aplikacji: z PublishedAt i WorkflowLog.At korzysta synchronizacja, której token to czas bazy.
+        var now = await DatabaseClock.UtcNowAsync(db, ct);
         var from = head.State;
 
         // Poprzednia opublikowana wersja schodzi do withdrawn przed publikacją nowej, żeby indeks unikalny

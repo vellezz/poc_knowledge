@@ -12,7 +12,7 @@ namespace Materials.Catalog.Workflow;
 /// kursie. Inaczej opublikowane wersje przechodzą do <c>withdrawn</c> (z <c>ContentWithdrawn</c> na każdy język),
 /// a wersje niepublikowane zostają bez zmian. Całość w jednej transakcji.
 /// </summary>
-public sealed class ContentDeletionService(CatalogDbContext db, TimeProvider clock)
+public sealed class ContentDeletionService(CatalogDbContext db)
 {
     public const string DeletedComment = "deleted";
 
@@ -40,7 +40,8 @@ public sealed class ContentDeletionService(CatalogDbContext db, TimeProvider clo
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var now = clock.GetUtcNow();
+        // Czas bazy: UpdatedAt usuniętego materiału i WorkflowLog.At porównuje synchronizacja czytelnika (token = czas bazy).
+        var now = await DatabaseClock.UtcNowAsync(db, ct);
 
         // Zajęcie wiersza materiału na początku: czeka na trwające przejścia (trzymają blokadę współdzieloną),
         // a przejścia i zapisy zaczęte później widzą materiał jako usunięty. Zwrot bez zatwierdzenia cofa zajęcie.
