@@ -15,4 +15,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Materials.Api\Materials.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Próbka ze specyfikacji i jej identyfikatory: jedno źródło w testach Markup, tutaj tylko linki. -->
+    <Compile Include="..\Materials.Markup.Tests\SampleIds.cs" Link="Samples\SampleIds.cs" />
+    <Content Include="..\Materials.Markup.Tests\Samples\sample.md" Link="Samples\sample.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

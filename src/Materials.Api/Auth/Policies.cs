@@ -10,6 +10,9 @@ public static class Policies
     public const string Operator = "materials.operator";
     public const string Internal = "materials.internal";
 
+    /// <summary>Odczyt panelu (<c>GET /admin/…</c>): każda rola panelu, także recenzent.</summary>
+    public const string AdminRead = "materials.admin.read";
+
     public static class Claims
     {
         public const string Subject = "sub";

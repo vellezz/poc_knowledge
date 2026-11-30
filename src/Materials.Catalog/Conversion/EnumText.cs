@@ -13,6 +13,12 @@ public static class EnumText
             ? value
             : throw new InvalidOperationException($"Nieznana wartość '{text}' dla {typeof(TEnum).Name}.");
 
+    public static bool TryParse<TEnum>(string? text, out TEnum value) where TEnum : struct, Enum
+    {
+        value = default;
+        return text is not null && Map<TEnum>.FromText.TryGetValue(text, out value);
+    }
+
     private static string Snake(string name)
     {
         var chars = new List<char>(name.Length + 2);

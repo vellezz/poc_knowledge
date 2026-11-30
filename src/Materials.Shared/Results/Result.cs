@@ -1,0 +1,85 @@
+namespace Materials.Shared.Results;
+
+/// <summary>Rodzaj oczekiwanej porażki przypadku użycia; host tłumaczy go na status HTTP.</summary>
+public enum FailureKind
+{
+    /// <summary>Dane wejściowe nie przeszły walidacji (422).</summary>
+    Validation,
+
+    /// <summary>Wskazany zasób nie istnieje (404).</summary>
+    NotFound,
+
+    /// <summary>Konflikt stanu albo współbieżności (409).</summary>
+    Conflict,
+
+    /// <summary>Żądanie jest źle zbudowane, np. nieczytelny kursor (400).</summary>
+    BadRequest,
+}
+
+/// <summary>
+/// Pojedynczy błąd walidacji: stały kod, opis oraz miejsce — numer linii treści (błędy markdownu)
+/// albo ścieżka pola komendy (np. <c>followUps[0].code</c>).
+/// </summary>
+public sealed record ValidationError(string Code, string Message, int? Line = null, string? Field = null)
+{
+    public static ValidationError ForField(string field, string code, string message) => new(code, message, Field: field);
+
+    public static ValidationError ForLine(int line, string code, string message) => new(code, message, Line: line);
+}
+
+/// <summary>Oczekiwana porażka: rodzaj, stały kod maszynowy, opis i (dla walidacji) lista błędów.</summary>
+public sealed record Failure(FailureKind Kind, string Code, string Message, IReadOnlyList<ValidationError> Errors)
+{
+    public const string ValidationFailedCode = "validation_failed";
+    public const string NotFoundCode = "not_found";
+
+    public static Failure Validation(IReadOnlyList<ValidationError> errors)
+        => new(FailureKind.Validation, ValidationFailedCode, "Dane nie przeszły walidacji.", errors);
+
+    public static Failure Validation(ValidationError error) => Validation([error]);
+
+    public static Failure NotFound(string message) => new(FailureKind.NotFound, NotFoundCode, message, []);
+
+    public static Failure Conflict(string code, string message) => new(FailureKind.Conflict, code, message, []);
+
+    public static Failure BadRequest(string code, string message) => new(FailureKind.BadRequest, code, message, []);
+}
+
+/// <summary>Wartość sukcesu przypadku użycia, który nic nie zwraca.</summary>
+public sealed record Done
+{
+    public static readonly Done Value = new();
+
+    private Done()
+    {
+    }
+}
+
+/// <summary>Wynik operacji „utwórz albo nadpisz”: wartość i to, czy powstał nowy rekord.</summary>
+public sealed record Upserted<T>(T Value, bool Created);
+
+/// <summary>Wynik przypadku użycia: wartość albo oczekiwana porażka (bez wyjątków dla przewidzianych sytuacji).</summary>
+public sealed class Result<T>
+{
+    private readonly T? _value;
+
+    private Result(T? value, Failure? failure)
+    {
+        _value = value;
+        Failure = failure;
+    }
+
+    public Failure? Failure { get; }
+
+    public bool IsSuccess => Failure is null;
+
+    public T Value => IsSuccess ? _value! : throw new InvalidOperationException($"Wynik jest porażką: {Failure!.Code}.");
+
+    public static Result<T> Success(T value) => new(value, null);
+
+    public static Result<T> Fail(Failure failure) => new(default, failure);
+
+    public static implicit operator Result<T>(T value) => Success(value);
+
+    public static implicit operator Result<T>(Failure failure) => Fail(failure);
+}

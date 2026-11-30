@@ -1,16 +1,25 @@
 using Materials.Activity;
 using Materials.Api.Auth;
+using Materials.Api.Endpoints;
+using Materials.Api.Http;
 using Materials.Catalog;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddMaterialsAuth();
+builder.Services.AddApiProblems();
+
+// Błąd wiązania żądania (np. nieczytelny JSON) to 400 bez wyjątku także w środowisku deweloperskim;
+// treść problemu dopisuje middleware stron statusu.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 
 builder.Services.AddDbContext<CatalogDbContext>((sp, options) =>
     CatalogDbContext.Configure(options, ConnectionString(sp)));
 builder.Services.AddDbContext<ActivityDbContext>((sp, options) =>
     ActivityDbContext.Configure(options, ConnectionString(sp)));
+
+builder.Services.AddCatalogModule();
 
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblies(
     typeof(CatalogDbContext).Assembly,
@@ -21,10 +30,15 @@ builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+app.UseStatusCodePages(); // pusta odpowiedź 4xx/5xx (401/403 z autoryzacji, 404 z routingu, 400 z wiązania) dostaje problem+json
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health").AllowAnonymous();
+app.MapAdminContentEndpoints();
+app.MapAdminDictionaryEndpoints();
 
 app.Run();
 

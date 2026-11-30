@@ -10,7 +10,8 @@ public sealed record TestIdentity(IReadOnlyList<Claim> Claims, string? Language 
 {
     public const string Issuer = "materials-tests";
     public const string Audience = "materials-api";
-    public const string SigningKey = "materials-tests-signing-key-at-least-32-bytes!";
+    // 64 bajty: wystarcza także do HS512, którym test sprawdza, że przyjmowany jest wyłącznie HS256.
+    public const string SigningKey = "materials-tests-signing-key-long-enough-for-hs512-0123456789abcd";
 
     public static TestIdentity Reader(string userId, string experience, string language)
         => new([new("sub", userId), new("experience", experience)], language);
