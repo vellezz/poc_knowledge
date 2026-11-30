@@ -9,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddMaterialsAuth();
 builder.Services.AddApiProblems();
+builder.Services.AddExceptionHandler<DatabaseBusyExceptionHandler>(); // ofiara zakleszczenia z dowolnego endpointu: 503 retry_later
 
 // Błąd wiązania żądania (np. nieczytelny JSON) to 400 bez wyjątku także w środowisku deweloperskim;
 // treść problemu dopisuje middleware stron statusu.
@@ -42,6 +43,9 @@ app.MapAdminContentEndpoints();
 app.MapAdminWorkflowEndpoints();
 app.MapAdminCourseEndpoints();
 app.MapAdminDictionaryEndpoints();
+app.MapReaderContentEndpoints();
+app.MapReaderCourseEndpoints();
+app.MapReferenceEndpoints();
 
 app.Run();
 

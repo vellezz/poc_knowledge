@@ -4,6 +4,7 @@ using DotNet.Testcontainers.Containers;
 using Materials.Activity;
 using Materials.Catalog;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -68,9 +69,9 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         await _sql.DisposeAsync();
     }
 
-    public HttpClient CreateClient(TestIdentity identity)
+    public HttpClient CreateClient(TestIdentity identity, WebApplicationFactory<Program>? factory = null)
     {
-        var client = Factory.CreateClient();
+        var client = (factory ?? Factory).CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", identity.CreateToken());
         if (identity.Language is not null)
             client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(identity.Language);
@@ -78,6 +79,13 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     }
 
     public HttpClient CreateAnonymousClient() => Factory.CreateClient();
+
+    /// <summary>
+    /// Osobny host aplikacji (ta sama baza) z podmienionymi usługami, np. interceptorem EF. Wywołujący go zwalnia;
+    /// klienta tworzy się przez <see cref="CreateClient(TestIdentity, WebApplicationFactory{Program}?)"/>.
+    /// </summary>
+    public WebApplicationFactory<Program> WithServices(Action<IServiceCollection> configure)
+        => Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(configure));
 
     /// <summary>Usługa z głównego kontenera DI (nadaje się do usług singleton; zakresowe tworzy się przez własny scope).</summary>
     public T Service<T>() where T : notnull => Factory.Services.GetRequiredService<T>();

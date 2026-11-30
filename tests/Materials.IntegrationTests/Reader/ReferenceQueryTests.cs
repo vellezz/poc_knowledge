@@ -1,0 +1,172 @@
+using System.Net;
+using System.Text.Json;
+using Materials.Catalog.Versions;
+using Materials.IntegrationTests.Infrastructure;
+using Materials.Markup.Tests;
+using static Materials.IntegrationTests.Catalog.AdminApi;
+using static Materials.IntegrationTests.Reader.ReaderApi;
+
+namespace Materials.IntegrationTests.Reader;
+
+/// <summary>Zapytanie w drugą stronę: opublikowane materiały wskazujące kod (czytelnik) i użycia kodu we wszystkich wersjach (panel).</summary>
+[Collection("app")]
+public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
+{
+    private readonly HttpClient _operator = fixture.CreateClient(TestIdentity.Admin("operator", "operator-1"));
+    private readonly HttpClient _reviewer = fixture.CreateClient(TestIdentity.Admin("reviewer", "recenzent-1"));
+    private readonly HttpClient _reader = fixture.Reader();
+
+    public async ValueTask InitializeAsync() => await fixture.ResetAsync();
+
+    public ValueTask DisposeAsync()
+    {
+        _operator.Dispose();
+        _reviewer.Dispose();
+        _reader.Dispose();
+        return ValueTask.CompletedTask;
+    }
+
+    private const string EmbeddedQuiz = """
+        Treść z quizem.
+
+        :::embed{#e1 kind=quiz code=3id2LcOoG1ViorLJ4Yiby0}
+        :::
+        """;
+
+    [Fact]
+    public async Task References_with_role_checks_return_the_content_embedding_the_quiz_and_role_suggests_does_not()
+    {
+        var (contentId, _) = await PublishAsync(_operator, "z-quizem", Publishable("Z quizem", EmbeddedQuiz));
+        await PublishAsync(_operator, "bez-quizu", Publishable("Bez quizu"));
+
+        var checks = await _reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}&role=checks");
+        checks.Items().Ids().Should().Equal(contentId);
+        checks.Items().Single().GetProperty("slug").GetString().Should().Be("z-quizem");
+
+        (await _reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}&role=suggests")).Items().Should().BeEmpty();
+        (await _reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}")).Items().Ids().Should().Equal(contentId);
+    }
+
+    [Fact]
+    public async Task A_follow_up_with_role_suggests_is_found_with_role_suggests()
+    {
+        var (contentId, _) = await PublishAsync(_operator, "co-dalej", Publishable("Co dalej") with
+        {
+            FollowUps = [new FollowUpItem("exercise", SampleIds.Id1, "Ćwicz", null, false)],
+        });
+
+        (await _reader.ReadOkAsync($"/v1/references?kind=exercise&code={SampleIds.Id1}&role=suggests")).Items().Ids().Should().Equal(contentId);
+        (await _reader.ReadOkAsync($"/v1/references?kind=exercise&code={SampleIds.Id1}&role=checks")).Items().Should().BeEmpty();
+        (await _reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.Id1}")).Items().Should().BeEmpty("rodzaj musi się zgadzać");
+    }
+
+    [Fact]
+    public async Task Content_and_term_references_take_a_text_code()
+    {
+        await PutTermAsync(_operator, "melatonina", "pl", "Melatonina", "Hormon.");
+        var (target, _) = await PublishAsync(_operator, "rytm", Publishable("Rytm"));
+        var (linking, _) = await PublishAsync(_operator, "linkujacy", Publishable("Linkujący", "Zobacz [rytm](content:rytm) i [melatonina](term:melatonina)."));
+
+        (await _reader.ReadOkAsync("/v1/references?kind=content&code=rytm")).Items().Ids().Should().Equal(linking);
+        (await _reader.ReadOkAsync("/v1/references?kind=term&code=melatonina")).Items().Ids().Should().Equal(linking);
+        (await _reader.ReadOkAsync("/v1/references?kind=content&code=linkujacy")).Items().Should().BeEmpty();
+        target.Should().NotBe(linking);
+    }
+
+    [Fact]
+    public async Task Only_the_published_version_counts()
+    {
+        var (contentId, _) = await PublishAsync(_operator, "z-quizem", Publishable("Z quizem", EmbeddedQuiz));
+        // Szkic nowej wersji bez quizu nie zmienia odpowiedzi; dopiero jej publikacja.
+        var draft = await DraftVersionAsync(_operator, contentId, Publishable("Bez quizu"));
+        (await _reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}")).Items().Ids().Should().Equal(contentId);
+
+        foreach (var to in new[] { "in_review", "approved", "published" })
+            await TransitionOkAsync(_operator, draft, to);
+        (await _reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}")).Items().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task References_are_paged_with_a_cursor()
+    {
+        var ids = new List<Guid>();
+        for (var i = 0; i < 3; i++)
+            ids.Add((await PublishAsync(_operator, $"q-{i}", Publishable($"Q {i}", EmbeddedQuiz))).ContentId);
+
+        var pages = await _reader.WalkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}&limit=2");
+        pages.Select(p => p.Count).Should().Equal(2, 1);
+        pages.SelectMany(p => p).Ids().Should().Equal(Enumerable.Reverse(ids));
+    }
+
+    [Theory]
+    [InlineData("/v1/references?kind=podcast&code=x", "invalid_parameter")]
+    [InlineData("/v1/references?code=x", "invalid_parameter")]
+    [InlineData("/v1/references?kind=quiz", "invalid_parameter")]
+    [InlineData("/v1/references?kind=quiz&code=sen-quiz-1", "invalid_code")]
+    [InlineData("/v1/references?kind=quiz&code=3id2LcOoG1ViorLJ4Yiby0&role=maybe", "invalid_parameter")]
+    [InlineData("/v1/references?kind=quiz&code=3id2LcOoG1ViorLJ4Yiby0&limit=51", "invalid_parameter")]
+    public async Task Bad_reference_parameters_are_400(string url, string code)
+        => await (await _reader.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
+
+    // --- panel: where-used ---
+
+    private static List<(Guid ContentId, string Slug, Guid VersionId, string Language, string State, string Placement)> Usages(JsonElement json)
+        => [.. json.Items().Select(i => (
+            i.GetProperty("contentId").GetGuid(), i.GetProperty("slug").GetString()!, i.GetProperty("versionId").GetGuid(),
+            i.GetProperty("language").GetString()!, i.GetProperty("state").GetString()!, i.GetProperty("placement").GetString()!))];
+
+    [Fact]
+    public async Task Where_used_for_media_reads_the_media_list_and_includes_drafts_of_every_language_and_experience()
+    {
+        const string body = "![Fazy snu](media:1vBzKnY4HTEUe0WykeWiuJ)";
+        var (published, publishedVersion) = await PublishAsync(_operator, "opublikowany", Publishable("Opublikowany", body, "fizjo"));
+        var draftContent = await CreateContentAsync(_operator, "szkic");
+        var draftVersion = await DraftVersionAsync(_operator, draftContent, Publishable("Szkic", body), "en");
+        await PublishAsync(_operator, "inne-medium", Publishable("Inne", "![x](media:0000000000000000000009)"));
+
+        var usages = Usages(await _reviewer.ReadOkAsync($"/admin/where-used?kind=media&code={SampleIds.FazySnu}"));
+
+        usages.Should().BeEquivalentTo([
+            (published, "opublikowany", publishedVersion, "pl", "published", "body"),
+            (draftContent, "szkic", draftVersion, "en", "draft", "body"),
+        ]);
+    }
+
+    [Fact]
+    public async Task Where_used_for_a_quiz_lists_versions_in_any_state_with_the_placement()
+    {
+        var (contentId, v1) = await PublishAsync(_operator, "sen", Publishable("Sen", EmbeddedQuiz));
+        var v2 = await DraftVersionAsync(_operator, contentId, Publishable("Sen 2") with
+        {
+            FollowUps = [new FollowUpItem("quiz", SampleIds.SenQuiz1, "Quiz", null, false)],
+        });
+        await PublishAsync(_operator, "inny", Publishable("Inny"));
+
+        var usages = Usages(await _reviewer.ReadOkAsync($"/admin/where-used?kind=quiz&code={SampleIds.SenQuiz1}"));
+
+        usages.Should().BeEquivalentTo([
+            (contentId, "sen", v1, "pl", "published", "body"),
+            (contentId, "sen", v2, "pl", "draft", "follow_up"),
+        ]);
+    }
+
+    [Fact]
+    public async Task Where_used_takes_text_codes_for_contents_and_terms()
+    {
+        await PutTermAsync(_operator, "melatonina", "pl", "Melatonina", "Hormon.");
+        await PublishAsync(_operator, "rytm", Publishable("Rytm"));
+        var linking = await CreateContentAsync(_operator, "linkujacy");
+        var version = await DraftVersionAsync(_operator, linking, Publishable("Linkujący", "Zobacz [rytm](content:rytm) i [melatonina](term:melatonina)."));
+
+        Usages(await _reviewer.ReadOkAsync("/admin/where-used?kind=content&code=rytm")).Should().BeEquivalentTo([(linking, "linkujacy", version, "pl", "draft", "body")]);
+        Usages(await _reviewer.ReadOkAsync("/admin/where-used?kind=term&code=melatonina")).Should().BeEquivalentTo([(linking, "linkujacy", version, "pl", "draft", "body")]);
+    }
+
+    [Theory]
+    [InlineData("/admin/where-used?kind=podcast&code=x", "invalid_parameter")]
+    [InlineData("/admin/where-used?kind=media", "invalid_parameter")]
+    [InlineData("/admin/where-used?kind=media&code=fazy-snu", "invalid_code")]
+    [InlineData("/admin/where-used?kind=tool&code=0000", "invalid_code")]
+    public async Task Bad_where_used_parameters_are_400(string url, string code)
+        => await (await _reviewer.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
+}

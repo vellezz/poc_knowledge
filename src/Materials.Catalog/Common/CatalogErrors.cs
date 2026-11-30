@@ -41,9 +41,11 @@ public static class CatalogErrors
     public const string UsedInCourse = "used_in_course";
     public const string LessonsRequired = "lessons_required";
     public const string LessonNotPublished = "lesson_not_published";
+    public const string OfflineNotAllowed = "offline_not_allowed";
 
     // Źle zbudowane żądanie (400).
     public const string InvalidCursor = "invalid_cursor";
     public const string InvalidParameter = "invalid_parameter";
     public const string DifferentContent = "different_content";
+    public const string InvalidLanguage = "invalid_language";
 }

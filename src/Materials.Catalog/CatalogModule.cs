@@ -1,6 +1,7 @@
 using Materials.Catalog.Contents;
 using Materials.Catalog.Courses;
 using Materials.Catalog.Dictionaries;
+using Materials.Catalog.Reading;
 using Materials.Catalog.Versions;
 using Materials.Catalog.Workflow;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +27,10 @@ public static class CatalogModule
         services.AddScoped<PersonService>();
         services.AddScoped<TermService>();
         services.AddScoped<DictionaryService>();
+        services.AddScoped<ContentReadService>();
+        services.AddScoped<CourseReadService>();
+        services.AddScoped<SyncService>();
+        services.AddScoped<ReferenceQueryService>();
         return services;
     }
 }

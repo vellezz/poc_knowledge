@@ -1,0 +1,129 @@
+using System.Data.Common;
+using System.Reflection;
+using Materials.Catalog;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Materials.IntegrationTests.Infrastructure;
+
+internal static class CatalogInterception
+{
+    /// <summary>Osobny host aplikacji, którego <see cref="CatalogDbContext"/> ma dodatkowy interceptor.</summary>
+    public static WebApplicationFactory<Program> WithCatalogInterceptor(this MaterialsAppFixture fixture, IInterceptor interceptor)
+        => fixture.WithServices(services => services.ConfigureDbContext<CatalogDbContext>(options => options.AddInterceptors(interceptor)));
+}
+
+/// <summary>Liczy polecenia SQL wykonane przez <see cref="CatalogDbContext"/> hosta (szukanie zapytań per pozycja, N+1).</summary>
+internal sealed class CommandCounter : DbCommandInterceptor
+{
+    private int _count;
+
+    public int Count => Volatile.Read(ref _count);
+
+    public void Reset() => Interlocked.Exchange(ref _count, 0);
+
+    public override InterceptionResult<DbDataReader> ReaderExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
+    {
+        Interlocked.Increment(ref _count);
+        return result;
+    }
+
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+    {
+        Interlocked.Increment(ref _count);
+        return ValueTask.FromResult(result);
+    }
+
+    public override ValueTask<InterceptionResult<object>> ScalarExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<object> result, CancellationToken cancellationToken = default)
+    {
+        Interlocked.Increment(ref _count);
+        return ValueTask.FromResult(result);
+    }
+
+    public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    {
+        Interlocked.Increment(ref _count);
+        return ValueTask.FromResult(result);
+    }
+
+    /// <summary>
+    /// Wykonuje akcję w osobnym hoście z licznikiem (klient czytelnika mental/pl): raz na rozgrzewkę, raz liczoną.
+    /// Zwraca wynik drugiego wykonania i liczbę jego poleceń.
+    /// </summary>
+    public static async Task<(T Result, int Commands)> CountAsync<T>(MaterialsAppFixture fixture, Func<HttpClient, Task<T>> action)
+    {
+        var counter = new CommandCounter();
+        await using var factory = fixture.WithCatalogInterceptor(counter);
+        using var client = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), factory);
+
+        await action(client);
+        counter.Reset();
+        var result = await action(client);
+        return (result, counter.Count);
+    }
+}
+
+/// <summary>Po uzbrojeniu rzuca wyjątek z fabryki przy każdym kolejnym poleceniu SQL hosta (szew testowy dla obsługi błędów).</summary>
+internal sealed class FailingCommands(Func<Exception> exception) : DbCommandInterceptor
+{
+    private volatile bool _armed;
+
+    public void Arm() => _armed = true;
+
+    public void Disarm() => _armed = false;
+
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        => _armed ? throw exception() : ValueTask.FromResult(result);
+
+    public override ValueTask<InterceptionResult<object>> ScalarExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<object> result, CancellationToken cancellationToken = default)
+        => _armed ? throw exception() : ValueTask.FromResult(result);
+
+    public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        => _armed ? throw exception() : ValueTask.FromResult(result);
+}
+
+/// <summary>
+/// <see cref="SqlException"/> z zadanym numerem błędu. Klasa nie ma publicznego konstruktora, więc wyjątek powstaje
+/// przez refleksję: <c>SqlError</c> (konstruktor wewnętrzny), <c>SqlErrorCollection.Add</c> i <c>SqlException.CreateException</c>.
+/// </summary>
+internal static class SqlExceptionFactory
+{
+    public const int Deadlock = 1205;
+
+    public static SqlException Create(int number, string message = "Transaction was deadlocked on lock resources with another process.")
+    {
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+
+        var errorCtor = typeof(SqlError).GetConstructors(flags)
+            .Where(c => c.GetParameters() is [{ ParameterType: var first }, ..] && first == typeof(int))
+            .OrderByDescending(c => c.GetParameters().Length)
+            .First();
+        var arguments = errorCtor.GetParameters().Select(p => p.Name switch
+        {
+            "infoNumber" => (object?)number,
+            "errorClass" => (byte)13,
+            "errorMessage" => message,
+            "server" => "test",
+            "procedure" => string.Empty,
+            _ => p.ParameterType.IsValueType ? Activator.CreateInstance(p.ParameterType) : null,
+        }).ToArray();
+        var error = (SqlError)errorCtor.Invoke(arguments);
+
+        var errors = (SqlErrorCollection)typeof(SqlErrorCollection).GetConstructors(flags).Single(c => c.GetParameters().Length == 0).Invoke(null);
+        typeof(SqlErrorCollection).GetMethod("Add", flags, [typeof(SqlError)])!.Invoke(errors, [error]);
+
+        var create = typeof(SqlException).GetMethods(flags)
+            .Where(m => m.Name == "CreateException" && m.GetParameters() is [{ ParameterType: var p0 }, { ParameterType: var p1 }] && p0 == typeof(SqlErrorCollection) && p1 == typeof(string))
+            .Single();
+        return (SqlException)create.Invoke(null, [errors, "16.0.0"])!;
+    }
+}
