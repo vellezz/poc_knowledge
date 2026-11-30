@@ -1,0 +1,13 @@
+namespace Materials.Catalog.Entities;
+
+public class Content
+{
+    public Guid Id { get; set; }
+    public string Slug { get; set; } = string.Empty;
+    public ContentType Type { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public bool IsDeleted { get; set; }
+
+    public List<ContentVersion> Versions { get; set; } = [];
+}

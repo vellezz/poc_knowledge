@@ -5,6 +5,7 @@ using Materials.Activity;
 using Materials.Catalog;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.MsSql;
@@ -80,7 +81,34 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     /// <summary>Usługa z głównego kontenera DI (nadaje się do usług singleton; zakresowe tworzy się przez własny scope).</summary>
     public T Service<T>() where T : notnull => Factory.Services.GetRequiredService<T>();
 
-    /// <summary>Czyści wszystkie tabele obu modeli EF, dzieci przed rodzicami. Bez encji nic nie robi.</summary>
+    /// <summary>Tworzy zakres DI dla usług zakresowych (np. DbContext). Wywołujący go zwalnia.</summary>
+    public AsyncServiceScope CreateScope() => Factory.Services.CreateAsyncScope();
+
+    /// <summary>Wykonuje akcję na świeżym <see cref="CatalogDbContext"/> z własnego zakresu DI.</summary>
+    public async Task WithCatalogAsync(Func<CatalogDbContext, Task> action)
+    {
+        await using var scope = CreateScope();
+        await action(scope.ServiceProvider.GetRequiredService<CatalogDbContext>());
+    }
+
+    /// <summary>Jak <see cref="WithCatalogAsync(Func{CatalogDbContext, Task})"/>, ale zwraca wynik.</summary>
+    public async Task<T> WithCatalogAsync<T>(Func<CatalogDbContext, Task<T>> action)
+    {
+        await using var scope = CreateScope();
+        return await action(scope.ServiceProvider.GetRequiredService<CatalogDbContext>());
+    }
+
+    /// <summary>Wykonuje akcję na świeżym <see cref="ActivityDbContext"/> z własnego zakresu DI.</summary>
+    public async Task WithActivityAsync(Func<ActivityDbContext, Task> action)
+    {
+        await using var scope = CreateScope();
+        await action(scope.ServiceProvider.GetRequiredService<ActivityDbContext>());
+    }
+
+    /// <summary>
+    /// Czyści tabele obu modeli EF, dzieci przed rodzicami. Wiersze z danych początkowych (słowniki, HasData)
+    /// zostają, reszta znika. Bez encji nic nie robi.
+    /// </summary>
     public async Task ResetAsync()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
@@ -90,14 +118,27 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     private static async Task ClearAsync(DbContext db)
     {
-        foreach (var entityType in DeletionOrder(db.Model))
+        // Model projektowy zawiera dane początkowe (HasData), których model uruchomieniowy nie przechowuje.
+        foreach (var entityType in DeletionOrder(db.GetService<IDesignTimeModel>().Model))
         {
             var table = entityType.GetTableName()!;
             var schema = entityType.GetSchema();
             var qualified = schema is null ? $"[{table}]" : $"[{schema}].[{table}]";
-            var sql = "DELETE FROM " + qualified;
+            var sql = "DELETE FROM " + qualified + SeedExclusion(entityType);
             await db.Database.ExecuteSqlRawAsync(sql);
         }
+    }
+
+    private static string SeedExclusion(IEntityType entityType)
+    {
+        var seeded = entityType.GetSeedData().ToList();
+        if (seeded.Count == 0)
+            return string.Empty;
+
+        var key = entityType.FindPrimaryKey()!.Properties.Single();
+        var column = key.GetColumnName(StoreObjectIdentifier.Table(entityType.GetTableName()!, entityType.GetSchema()));
+        var ids = seeded.Select(row => $"'{row[key.Name]}'");
+        return $" WHERE [{column}] NOT IN ({string.Join(", ", ids)})";
     }
 
     /// <summary>Tabele posortowane tak, by tabele zależne (z kluczem obcym) były czyszczone przed tabelami, na które wskazują.</summary>
