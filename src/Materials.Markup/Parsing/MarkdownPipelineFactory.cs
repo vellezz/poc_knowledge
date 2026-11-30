@@ -18,7 +18,7 @@ namespace Materials.Markup.Parsing;
 /// </list>
 /// Dlatego bloki <c>:::</c> parsuje własny <see cref="MarkupContainerParser"/>, a nawiasy <c>{…}</c>
 /// <see cref="AttributeSyntax"/> — w linii otwierającej blok, przez hak <see cref="HeadingBlockParser.TryParseAttributes"/>
-/// w nagłówkach i przez <see cref="ChecklistItemIdParser"/> w pozycjach listy do odhaczania.
+/// w nagłówkach <c>##</c> i przez <see cref="TrailingIdParser"/> w pozycjach listy do odhaczania i nagłówkach podkreślonych.
 /// </summary>
 internal static class MarkdownPipelineFactory
 {
@@ -40,7 +40,7 @@ internal static class MarkdownPipelineFactory
         {
             pipeline.BlockParsers.Insert(0, new MarkupContainerParser());
             pipeline.BlockParsers.Find<HeadingBlockParser>()!.TryParseAttributes = TrailingAttributes.TryParseHeading;
-            pipeline.InlineParsers.Insert(0, new ChecklistItemIdParser());
+            pipeline.InlineParsers.Insert(0, new TrailingIdParser());
             pipeline.InlineParsers.Add(new MalformedLinkParser());
         }
 

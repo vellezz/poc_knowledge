@@ -6,27 +6,30 @@ using Markdig.Syntax.Inlines;
 
 namespace Materials.Markup.Parsing;
 
-/// <summary>Id na końcu pozycji listy do odhaczania: <c>- [ ] tekst {#id}</c>. Id trafia do akapitu pozycji.</summary>
-internal sealed class ChecklistItemIdParser : InlineParser
+/// <summary>
+/// Id na końcu pozycji listy do odhaczania (<c>- [ ] tekst {#id}</c>; id trafia do akapitu pozycji)
+/// i nagłówka podkreślonego <c>---</c> (<c>Tytuł {#id}</c>; nagłówki <c>##</c> obsługuje hak w parserze nagłówków).
+/// Reguły nawiasu: <see cref="TrailingAttributes.TryFind"/>.
+/// </summary>
+internal sealed class TrailingIdParser : InlineParser
 {
-    public ChecklistItemIdParser() => OpeningCharacters = ['{'];
+    public TrailingIdParser() => OpeningCharacters = ['{'];
 
     public override bool Match(InlineProcessor processor, ref StringSlice slice)
     {
-        if (processor.Block is not ParagraphBlock { Parent: ListItemBlock } paragraph
-            || processor.Root?.FirstChild is not TaskList)
+        var isChecklistItem = processor.Block is ParagraphBlock { Parent: ListItemBlock } && processor.Root?.FirstChild is TaskList;
+        if (!isChecklistItem && processor.Block is not HeadingBlock { IsSetext: true })
         {
             return false;
         }
 
-        var text = slice.AsSpan();
-        var close = text.IndexOf('}');
-        if (close < 0 || !text[(close + 1)..].IsWhiteSpace())
+        var precededByWhitespace = slice.Start > 0 && char.IsWhiteSpace(slice.Text[slice.Start - 1]);
+        if (!TrailingAttributes.TryFind(slice.AsSpan(), precededByWhitespace, out var start, out var attributes) || start != 0)
         {
             return false;
         }
 
-        paragraph.SetMarkupAttributes(AttributeSyntax.Parse(text[..(close + 1)]));
+        processor.Block!.SetMarkupAttributes(attributes);
         slice.Start = slice.End + 1;
         return true;
     }

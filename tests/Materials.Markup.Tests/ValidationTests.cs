@@ -150,6 +150,42 @@ public class ValidationTests
         MarkupProcessor.Process(markdown).Errors.Should().BeEmpty();
     }
 
+    public static TheoryData<string, string, int> TrailingIdGroupCases() => new()
+    {
+        { "## A{#a}", InvalidId, 1 },
+        { "## A {#a} {#b}", InvalidId, 1 },
+        { ":::checklist{#l}\n- [ ] A{#i1}\n:::", InvalidId, 2 },
+        { ":::checklist{#l}\n- [ ] A {#i1} {#i2}\n:::", InvalidId, 2 },
+        { "## A {#a} ## {#b}", InvalidId, 1 },
+    };
+
+    [Fact]
+    public void Heading_id_before_the_closing_hashes_is_the_heading_id()
+    {
+        var result = MarkupProcessor.Process("## A {#a} ##");
+
+        result.Errors.Should().BeEmpty();
+        result.Markdown.Should().Be("## A {#a} ##");
+        result.BodyJson.Should().Contain("\"id\":\"a\",\"level\":2,\"text\":\"A\"");
+    }
+
+    [Theory]
+    [MemberData(nameof(TrailingIdGroupCases))]
+    public void Id_group_glued_to_text_or_given_twice_is_an_invalid_id(string markdown, string code, int line) =>
+        Invalid_construct_gives_exactly_one_error(markdown, code, line);
+
+    [Theory]
+    [InlineData("## Zbiory {a, b} {#z}", "Zbiory {a, b}")]
+    [InlineData("## Zbiory {a, b}", "Zbiory {a, b}")]
+    [InlineData(":::checklist{#l}\n- [ ] Zbiory {a, b} {#i1}\n:::", "Zbiory {a, b}")]
+    public void Braces_that_are_not_an_id_group_are_plain_text(string markdown, string text)
+    {
+        var result = MarkupProcessor.Process(markdown);
+
+        result.Errors.Should().BeEmpty();
+        result.BodyText.Should().Contain(text);
+    }
+
     [Fact]
     public void Gallery_with_two_to_ten_images_is_valid()
     {

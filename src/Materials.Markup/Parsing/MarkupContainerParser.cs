@@ -59,6 +59,8 @@ internal sealed class MarkupContainerParser : BlockParser
         {
             Name = name,
             Attributes = attributes,
+            NameEnd = line.Start + name.Length,
+            AttributesStart = braceIndex < 0 ? -1 : line.Start + braceIndex,
             Line = processor.LineIndex,
             Column = processor.Column,
             Span = new SourceSpan(processor.Start, processor.Line.End),

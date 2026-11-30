@@ -619,7 +619,8 @@ internal sealed partial class SyntaxValidator
 
     // ---- Pomocnicze ----
 
-    private static bool IsSingleImage(ParagraphBlock paragraph, out LinkInline image)
+    /// <summary>Akapit, który jest samym obrazem (blok obrazu).</summary>
+    internal static bool IsSingleImage(ParagraphBlock paragraph, out LinkInline image)
     {
         image = null!;
         var meaningful = paragraph.Inline?.Where(inline => !IsBlank(inline)).Take(2).ToList();
