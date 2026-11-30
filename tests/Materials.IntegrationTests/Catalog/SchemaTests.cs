@@ -316,6 +316,72 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         type.Should().Be("article");
     }
 
+    [Fact]
+    public async Task No_column_uses_datetimeoffset_and_every_timestamp_column_is_datetime2()
+    {
+        var columns = await fixture.WithCatalogAsync(db => db.Database
+            .SqlQueryRaw<ColumnInfo>("""
+                SELECT TABLE_NAME AS TableName, COLUMN_NAME AS ColumnName, DATA_TYPE AS DataType
+                FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_SCHEMA IN ('catalog', 'activity')
+                """)
+            .ToListAsync(TestContext.Current.CancellationToken));
+
+        columns.Should().NotBeEmpty();
+        columns.Where(c => c.DataType == "datetimeoffset").Should().BeEmpty();
+        var timestamps = columns.Where(c => c.ColumnName.EndsWith("_at", StringComparison.Ordinal)).ToList();
+        timestamps.Should().NotBeEmpty();
+        timestamps.Should().OnlyContain(c => c.DataType == (c.ColumnName.EndsWith("_review_due_at", StringComparison.Ordinal) ? "date" : "datetime2"),
+            "znaczniki czasu to datetime2 (UTC), a termin przeglądu to date");
+    }
+
+    [Fact]
+    public async Task A_timestamp_is_stored_as_utc_datetime2_and_read_back_as_the_same_instant_with_zero_offset()
+    {
+        var written = new DateTimeOffset(2026, 11, 30, 15, 4, 5, TimeSpan.FromHours(2)).AddTicks(1234567);
+        var id = await fixture.WithCatalogAsync(async db =>
+        {
+            var content = new Content { Slug = "utc-roundtrip", Type = ContentType.Article, CreatedAt = written, UpdatedAt = written };
+            db.Contents.Add(content);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+            return content.Id;
+        });
+
+        var raw = await fixture.WithCatalogAsync(db => db.Database
+            .SqlQueryRaw<string>("SELECT CONVERT(varchar(30), contx_created_at, 121) AS Value FROM catalog.contx_content")
+            .SingleAsync(TestContext.Current.CancellationToken));
+        var read = await fixture.WithCatalogAsync(db => db.Contents.AsNoTracking()
+            .Where(c => c.Id == id).Select(c => c.CreatedAt).SingleAsync(TestContext.Current.CancellationToken));
+
+        raw.Should().Be("2026-11-30 13:04:05.1234567");
+        read.Should().Be(written);
+        read.Offset.Should().Be(TimeSpan.Zero);
+        read.UtcTicks.Should().Be(written.UtcTicks);
+        read.ToString("O", System.Globalization.CultureInfo.InvariantCulture).Should().Be("2026-11-30T13:04:05.1234567+00:00");
+    }
+
+    [Fact]
+    public async Task Comparison_and_ordering_by_time_run_in_sql_for_a_value_given_with_an_offset()
+    {
+        var baseTime = new DateTimeOffset(2026, 11, 30, 10, 0, 0, TimeSpan.Zero);
+        await fixture.WithCatalogAsync(async db =>
+        {
+            foreach (var (slug, minutes) in new[] { ("t-c", 30), ("t-a", 0), ("t-b", 15), ("t-d", 45) })
+                db.Contents.Add(new Content { Slug = slug, Type = ContentType.Article, CreatedAt = baseTime.AddMinutes(minutes), UpdatedAt = baseTime.AddMinutes(minutes) });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        });
+
+        // 12:15+02:00 = 10:15 UTC: pasują t-b (10:15, równość), t-c, t-d.
+        var threshold = new DateTimeOffset(2026, 11, 30, 12, 15, 0, TimeSpan.FromHours(2));
+        var slugs = await fixture.WithCatalogAsync(db => db.Contents.AsNoTracking()
+            .Where(c => c.CreatedAt >= threshold).OrderByDescending(c => c.CreatedAt).Select(c => c.Slug)
+            .ToListAsync(TestContext.Current.CancellationToken));
+
+        slugs.Should().Equal("t-d", "t-c", "t-b");
+    }
+
+    private sealed record ColumnInfo(string TableName, string ColumnName, string DataType);
+
     private async Task<Guid> SeedContentAsync(string slug)
         => await fixture.WithCatalogAsync(async db =>
         {

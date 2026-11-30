@@ -1,5 +1,6 @@
 using Materials.Activity;
 using Materials.Catalog;
+using Materials.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -121,6 +122,24 @@ public class NamingConventionTests
         => Violations(new Names { ChildTable = "paren_parent", ChildSchema = "other" })
             .Should().Contain(v => v.Contains("prefiks") && v.Contains("zajęty"));
 
+    [Fact]
+    public void Verifier_requires_DateTimeOffset_properties_to_be_mapped_to_datetime2()
+    {
+        using var db = new DateTimeOffsetContext(convention: false);
+        var violations = NamingConventionVerifier.Verify(db.GetService<IDesignTimeModel>().Model);
+
+        violations.Should().Contain(v => v.Contains("child_at") && v.Contains("datetime2"));
+        violations.Should().Contain(v => v.Contains("child_seen_at") && v.Contains("datetime2"));
+    }
+
+    [Fact]
+    public void Verifier_accepts_DateTimeOffset_properties_mapped_to_datetime2_with_the_shared_convention()
+    {
+        using var db = new DateTimeOffsetContext(convention: true);
+
+        NamingConventionVerifier.Verify(db.GetService<IDesignTimeModel>().Model).Should().BeEmpty();
+    }
+
     private static IReadOnlyList<string> Violations(Names names)
     {
         using var db = new ConfigurableContext(mb =>
@@ -193,6 +212,36 @@ public class NamingConventionTests
         var builder = new DbContextOptionsBuilder<T>();
         configure(builder, FakeConnection);
         return builder.Options;
+    }
+
+    private sealed class Stamped
+    {
+        public int Id { get; set; }
+        public DateTimeOffset At { get; set; }
+        public DateTimeOffset? SeenAt { get; set; }
+    }
+
+    /// <summary>Model z kolumnami czasu: bez konwencji kolumny mają typ domyślny (datetimeoffset), z konwencją datetime2.</summary>
+    private sealed class DateTimeOffsetContext(bool convention) : DbContext
+    {
+        protected override void OnConfiguring(DbContextOptionsBuilder options)
+            => options.UseSqlServer(FakeConnection).EnableServiceProviderCaching(false);
+
+        protected override void ConfigureConventions(ModelConfigurationBuilder builder)
+        {
+            if (convention)
+                builder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>().HaveColumnType("datetime2");
+        }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+            => modelBuilder.Entity<Stamped>(b =>
+            {
+                b.ToTable("child_stamped", "wrong");
+                b.HasKey(x => x.Id).HasName("PK_child_stamped");
+                b.Property(x => x.Id).HasColumnName("child_id");
+                b.Property(x => x.At).HasColumnName("child_at");
+                b.Property(x => x.SeenAt).HasColumnName("child_seen_at");
+            });
     }
 
     private sealed class Parent

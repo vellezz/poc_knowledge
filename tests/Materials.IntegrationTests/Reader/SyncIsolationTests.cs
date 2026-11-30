@@ -86,23 +86,31 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var publish = Task.Run(() => new WorkflowService(db, TimeProvider.System).TransitionAsync(versionId, VersionState.Published, null, "redaktor-1", "editor", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
 
-        // Synchronizacja w trakcie: publikacja zostaje zwolniona dopiero, gdy synchronizacja ustaliła swój zakres.
-        var watermark = new SignalAfterCommand(sql => sql.Contains("MIN_ACTIVE_ROWVERSION", StringComparison.Ordinal));
-        await using var syncHost = host is null ? fixture.WithCatalogInterceptor(watermark) : host.WithCatalogInterceptor(watermark);
-        using var syncReader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), syncHost);
-        var during = Task.Run(() => syncReader.ReadOkAsync($"/v1/sync?since={Since(before)}"), Ct);
-        await watermark.Reached.Task.WaitAsync(GateTimeout, Ct);
+        try
+        {
+            // Synchronizacja w trakcie: publikacja zostaje zwolniona dopiero, gdy synchronizacja ustaliła swój zakres.
+            var watermark = new SignalAfterCommand(sql => sql.Contains("MIN_ACTIVE_ROWVERSION", StringComparison.Ordinal));
+            await using var syncHost = host is null ? fixture.WithCatalogInterceptor(watermark) : host.WithCatalogInterceptor(watermark);
+            using var syncReader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), syncHost);
+            var during = Task.Run(() => syncReader.ReadOkAsync($"/v1/sync?since={Since(before)}"), Ct);
+            await watermark.Reached.Task.WaitAsync(GateTimeout, Ct);
 
-        gate.Release.SetResult();
-        (await publish.WaitAsync(GateTimeout, Ct)).IsSuccess.Should().BeTrue();
-        var duringSync = await during.WaitAsync(GateTimeout, Ct);
+            gate.Release.TrySetResult();
+            (await publish.WaitAsync(GateTimeout, Ct)).IsSuccess.Should().BeTrue();
+            var duringSync = await during.WaitAsync(GateTimeout, Ct);
 
-        Changed(duringSync).Should().NotContain(contentId, "transakcja publikacji była otwarta, gdy synchronizacja ustaliła swój zakres");
-        Removed(duringSync).Should().NotContain(contentId);
+            Changed(duringSync).Should().NotContain(contentId, "transakcja publikacji była otwarta, gdy synchronizacja ustaliła swój zakres");
+            Removed(duringSync).Should().NotContain(contentId);
 
-        var next = await reader.ReadOkAsync($"/v1/sync?since={Since(duringSync)}");
-        Changed(next).Should().Contain(contentId, "następna synchronizacja od zwróconego tokenu musi dostać zatwierdzoną publikację");
-        Changed(await reader.ReadOkAsync($"/v1/sync?since={Since(next)}")).Should().NotContain(contentId);
+            var next = await reader.ReadOkAsync($"/v1/sync?since={Since(duringSync)}");
+            Changed(next).Should().Contain(contentId, "następna synchronizacja od zwróconego tokenu musi dostać zatwierdzoną publikację");
+            Changed(await reader.ReadOkAsync($"/v1/sync?since={Since(next)}")).Should().NotContain(contentId);
+        }
+        finally
+        {
+            // Wstrzymana publikacja nie może zostać zaparkowana, gdy asercja przed zwolnieniem bramki się nie powiedzie.
+            gate.Release.TrySetResult();
+        }
     }
 
     /// <summary>

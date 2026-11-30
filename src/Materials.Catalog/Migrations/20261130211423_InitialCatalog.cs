@@ -24,8 +24,8 @@ namespace Materials.Catalog.Migrations
                     contx_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     contx_slug = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     contx_type = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
-                    contx_created_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
-                    contx_updated_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                    contx_created_at = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    contx_updated_at = table.Column<DateTime>(type: "datetime2", nullable: false),
                     contx_is_deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false)
                         .Annotation("Relational:DefaultConstraintName", "DF_contx_contx_is_deleted")
                 },
@@ -42,8 +42,8 @@ namespace Materials.Catalog.Migrations
                 {
                     courx_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     courx_slug = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    courx_created_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
-                    courx_updated_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                    courx_created_at = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    courx_updated_at = table.Column<DateTime>(type: "datetime2", nullable: false),
                     courx_is_deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false)
                         .Annotation("Relational:DefaultConstraintName", "DF_courx_courx_is_deleted")
                 },
@@ -60,8 +60,8 @@ namespace Materials.Catalog.Migrations
                     coutb_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     coutb_type = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     coutb_payload = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    coutb_created_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
-                    coutb_sent_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true)
+                    coutb_created_at = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    coutb_sent_at = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -140,7 +140,7 @@ namespace Materials.Catalog.Migrations
                     termx_name = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
                     termx_definition = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     termx_language = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
-                    termx_updated_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                    termx_updated_at = table.Column<DateTime>(type: "datetime2", nullable: false),
                     termx_is_deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false)
                         .Annotation("Relational:DefaultConstraintName", "DF_termx_termx_is_deleted")
                 },
@@ -160,7 +160,7 @@ namespace Materials.Catalog.Migrations
                     wflog_from_state = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: true),
                     wflog_to_state = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                     wflog_user_id = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    wflog_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                    wflog_at = table.Column<DateTime>(type: "datetime2", nullable: false),
                     wflog_comment = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
@@ -187,7 +187,7 @@ namespace Materials.Catalog.Migrations
                     covex_level = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: true),
                     covex_age_band = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: true),
                     covex_review_comment = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    covex_published_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
+                    covex_published_at = table.Column<DateTime>(type: "datetime2", nullable: true),
                     covex_review_due_at = table.Column<DateOnly>(type: "date", nullable: true),
                     covex_is_major_change = table.Column<bool>(type: "bit", nullable: false, defaultValue: false)
                         .Annotation("Relational:DefaultConstraintName", "DF_covex_covex_is_major_change"),
@@ -241,7 +241,7 @@ namespace Materials.Catalog.Migrations
                     cuvex_level = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: true),
                     cuvex_age_band = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: true),
                     cuvex_review_comment = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    cuvex_published_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
+                    cuvex_published_at = table.Column<DateTime>(type: "datetime2", nullable: true),
                     cuvex_review_due_at = table.Column<DateOnly>(type: "date", nullable: true),
                     cuvex_is_major_change = table.Column<bool>(type: "bit", nullable: false, defaultValue: false)
                         .Annotation("Relational:DefaultConstraintName", "DF_cuvex_cuvex_is_major_change"),

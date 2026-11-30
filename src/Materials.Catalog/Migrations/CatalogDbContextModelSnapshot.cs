@@ -30,8 +30,8 @@ namespace Materials.Catalog.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("contx_id");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetimeoffset")
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
                         .HasColumnName("contx_created_at");
 
                     b.Property<bool>("IsDeleted")
@@ -52,8 +52,8 @@ namespace Materials.Catalog.Migrations
                         .HasColumnType("nvarchar(16)")
                         .HasColumnName("contx_type");
 
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetimeoffset")
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2")
                         .HasColumnName("contx_updated_at");
 
                     b.HasKey("Id")
@@ -152,8 +152,8 @@ namespace Materials.Catalog.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("covex_offline_size_bytes");
 
-                    b.Property<DateTimeOffset?>("PublishedAt")
-                        .HasColumnType("datetimeoffset")
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("datetime2")
                         .HasColumnName("covex_published_at");
 
                     b.Property<string>("ReviewComment")
@@ -508,8 +508,8 @@ namespace Materials.Catalog.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("courx_id");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetimeoffset")
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
                         .HasColumnName("courx_created_at");
 
                     b.Property<bool>("IsDeleted")
@@ -524,8 +524,8 @@ namespace Materials.Catalog.Migrations
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("courx_slug");
 
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetimeoffset")
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2")
                         .HasColumnName("courx_updated_at");
 
                     b.HasKey("Id")
@@ -605,8 +605,8 @@ namespace Materials.Catalog.Migrations
                         .HasColumnType("nvarchar(32)")
                         .HasColumnName("cuvex_level");
 
-                    b.Property<DateTimeOffset?>("PublishedAt")
-                        .HasColumnType("datetimeoffset")
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("datetime2")
                         .HasColumnName("cuvex_published_at");
 
                     b.Property<string>("ReviewComment")
@@ -970,8 +970,8 @@ namespace Materials.Catalog.Migrations
                         .HasColumnType("nvarchar(300)")
                         .HasColumnName("termx_name");
 
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("datetimeoffset")
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2")
                         .HasColumnName("termx_updated_at");
 
                     b.HasKey("Id")
@@ -991,8 +991,8 @@ namespace Materials.Catalog.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("wflog_id");
 
-                    b.Property<DateTimeOffset>("At")
-                        .HasColumnType("datetimeoffset")
+                    b.Property<DateTime>("At")
+                        .HasColumnType("datetime2")
                         .HasColumnName("wflog_at");
 
                     b.Property<string>("Comment")
@@ -1049,8 +1049,8 @@ namespace Materials.Catalog.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("coutb_id");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetimeoffset")
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2")
                         .HasColumnName("coutb_created_at");
 
                     b.Property<string>("Payload")
@@ -1058,8 +1058,8 @@ namespace Materials.Catalog.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("coutb_payload");
 
-                    b.Property<DateTimeOffset?>("SentAt")
-                        .HasColumnType("datetimeoffset")
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime2")
                         .HasColumnName("coutb_sent_at");
 
                     b.Property<string>("Type")

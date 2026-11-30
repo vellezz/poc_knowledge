@@ -16,7 +16,7 @@ internal static class CatalogInterception
     public static WebApplicationFactory<Program> WithCatalogInterceptor(this MaterialsAppFixture fixture, IInterceptor interceptor)
         => fixture.WithServices(services => services.ConfigureDbContext<CatalogDbContext>(options => options.AddInterceptors(interceptor)));
 
-    /// <summary>Jak wyżej, ale na bazie podanego hosta (np. <see cref="MaterialsAppFixture.SnapshotIsolationHostAsync"/>).</summary>
+    /// <summary>Jak wyżej, ale na bazie podanego hosta (np. <see cref="MaterialsAppFixture.WithConnectionString"/>).</summary>
     public static WebApplicationFactory<Program> WithCatalogInterceptor(this WebApplicationFactory<Program> host, IInterceptor interceptor)
         => host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             services.ConfigureDbContext<CatalogDbContext>(options => options.AddInterceptors(interceptor))));

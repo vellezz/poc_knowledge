@@ -1,5 +1,6 @@
 using Materials.Catalog.Entities;
 using Materials.Shared.Outbox;
+using Materials.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -39,6 +40,10 @@ public class CatalogDbContext(DbContextOptions<CatalogDbContext> options) : DbCo
             // Filtr miękkiego usunięcia na Content/Course/Term jest zamierzony: wersje i lekcje usuniętego materiału
             // mają znikać razem z nim, więc ostrzeżenie o wymaganej nawigacji pod filtrem jest tu szumem.
             .ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
+
+    /// <summary>Znaczniki czasu: <see cref="DateTimeOffset"/> w C#, <c>datetime2</c> z wartością w UTC w bazie (decyzja D20).</summary>
+    protected override void ConfigureConventions(ModelConfigurationBuilder builder)
+        => builder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>().HaveColumnType("datetime2");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

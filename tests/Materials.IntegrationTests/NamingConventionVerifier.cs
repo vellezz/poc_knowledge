@@ -85,6 +85,9 @@ public static partial class NamingConventionVerifier
                 Add($"kolumna '{column}' nie pasuje do ^[a-z_][a-z0-9_]*$");
             if (!foreignKeyProperties.Contains(property) && !column.StartsWith(prefix + "_", StringComparison.Ordinal))
                 Add($"kolumna '{column}' nie zaczyna się od prefiksu '{prefix}_'");
+            if ((property.ClrType == typeof(DateTimeOffset) || property.ClrType == typeof(DateTimeOffset?))
+                && !string.Equals(property.GetColumnType(), "datetime2", StringComparison.OrdinalIgnoreCase))
+                Add($"kolumna czasu '{column}' ({property.Name}) ma typ '{property.GetColumnType()}', a powinna mieć 'datetime2' (UTC)");
         }
 
         VerifyPrimaryKey(entity, table, prefix, store, Add);

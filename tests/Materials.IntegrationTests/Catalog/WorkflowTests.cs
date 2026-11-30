@@ -180,6 +180,19 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Workflow_log_times_are_iso_8601_with_a_zero_offset()
+    {
+        var (_, versionId) = await DraftAsync();
+        await TransitionOkAsync(_author, versionId, "in_review", "do oceny");
+
+        var json = await GetJsonAsync(_reviewer, $"/admin/versions/{versionId}/workflow-log");
+
+        json.GetProperty("items").EnumerateArray()
+            .Select(i => i.GetProperty("at").GetString())
+            .Should().OnlyContain(at => at!.EndsWith("+00:00", StringComparison.Ordinal) || at.EndsWith('Z'));
+    }
+
+    [Fact]
     public async Task The_workflow_log_of_an_unknown_version_is_404()
         => await (await _author.GetAsync($"/admin/versions/{Guid.NewGuid()}/workflow-log", Ct))
             .ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
