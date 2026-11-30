@@ -133,8 +133,8 @@ public class BodyJsonTests
         { ":::quote{#q}\nCytat\n:::", "Cytat" },
         { ":::quote{#q author=Jan}\nCytat\n:::", "Cytat\n— Jan" },
         { ":::quote{#q author=Jan source=Księga variant=pull}\nCytat\n:::", "Cytat\n— Jan, Księga" },
-        { "![Alt](media:x \"Podpis\")", "Podpis" },
-        { "![Alt](media:x)", "Alt" },
+        { $"![Alt](media:{SampleIds.Id1} \"Podpis\")", "Podpis" },
+        { $"![Alt](media:{SampleIds.Id1})", "Alt" },
         { "---", "" },
         { "| a | b |\n| --- | --- |\n| 1 | 2 |", "a | b\n1 | 2" },
         { ":::callout{#c variant=info title=Uwaga}\nTekst.\n\n- p\n:::", "Uwaga\nTekst.\n• p" },
@@ -145,15 +145,15 @@ public class BodyJsonTests
         { ":::checklist{#l title=Lista}\n- [ ] A {#i1}\n:::", "Lista\n• A" },
         { ":::expandable{#x title=Więcej}\nTekst.\n:::", "Więcej\nTekst." },
         { ":::faq{#f}\n### P1 {#p1}\nO1\n\n### P2 {#p2}\n- a\n:::", "P1\nO1\n\nP2\n• a" },
-        { ":::gallery{#g}\n![Alt 1](media:a \"Podpis 1\")\n![Alt 2](media:b)\n:::", "Podpis 1\nAlt 2" },
-        { ":::video{#v media=x title=Film}\n:::", "Film" },
-        { ":::video{#v media=x}\n:::", "" },
-        { ":::audio{#a media=x title=Nagranie}\n:::", "Nagranie" },
+        { $":::gallery{{#g}}\n![Alt 1](media:{SampleIds.Id1} \"Podpis 1\")\n![Alt 2](media:{SampleIds.Id2})\n:::", "Podpis 1\nAlt 2" },
+        { $":::video{{#v media={SampleIds.Id1} title=Film}}\n:::", "Film" },
+        { $":::video{{#v media={SampleIds.Id1}}}\n:::", "" },
+        { $":::audio{{#a media={SampleIds.Id1} title=Nagranie}}\n:::", "Nagranie" },
         { ":::stat{#s value=\"7 h\" label=snu}\n:::", "7 h — snu" },
-        { ":::attachment{#z media=x label=Pobierz}\n:::", "Pobierz" },
+        { $":::attachment{{#z media={SampleIds.Id1} label=Pobierz}}\n:::", "Pobierz" },
         { ":::content{#m code=x}\n:::", "" },
         { ":::link{#n url=https://example.org title=Strona}\n:::", "Strona (https://example.org)" },
-        { ":::embed{#e kind=quiz code=q}\n:::", "" },
+        { $":::embed{{#e kind=quiz code={SampleIds.Id1}}}\n:::", "" },
     };
 
     [Theory]
@@ -214,10 +214,10 @@ public class BodyJsonTests
     [Fact]
     public void Step_may_carry_an_image()
     {
-        var steps = FirstBlock(":::steps{#k}\n1. Krok\n   ![Obraz](media:krok-1 \"Podpis\")\n2. Dalej\n:::");
+        var steps = FirstBlock($":::steps{{#k}}\n1. Krok\n   ![Obraz](media:{SampleIds.Id1} \"Podpis\")\n2. Dalej\n:::");
 
         var item = steps["items"]![0]!;
-        JsonNode.DeepEquals(item, JsonNode.Parse("""{"spans":[{"text":"Krok"}],"image":{"media":"krok-1","alt":"Obraz","caption":"Podpis"}}"""))
+        JsonNode.DeepEquals(item, JsonNode.Parse($$$"""{"spans":[{"text":"Krok"}],"image":{"media":"{{{SampleIds.Id1}}}","alt":"Obraz","caption":"Podpis"}}"""))
             .Should().BeTrue(item.ToJsonString());
     }
 

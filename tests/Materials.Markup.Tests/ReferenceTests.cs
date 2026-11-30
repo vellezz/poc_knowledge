@@ -15,32 +15,32 @@ public class ReferenceTests
             new MarkupReference("term", "melatonina"),
             new MarkupReference("content", "rytm-dobowy"),
             new MarkupReference("content", "drzemki"),
-            new MarkupReference("quiz", "sen-quiz-1"));
+            new MarkupReference("quiz", SampleIds.SenQuiz1));
         result.MediaCodes.Should().Equal(
-            "dziennik-snu-pdf", "fazy-snu", "oddech-478", "relaksacja-wieczorna", "sypialnia-1", "sypialnia-2");
+            SampleIds.Sypialnia2, SampleIds.FazySnu, SampleIds.RelaksacjaWieczorna, SampleIds.Oddech478, SampleIds.Sypialnia1, SampleIds.DziennikSnuPdf);
         result.ChecklistItems.Should().Equal(new ChecklistItemRef("l1", "i1"), new ChecklistItemRef("l1", "i2"));
     }
 
     [Fact]
     public void References_keep_the_order_of_first_occurrence_without_duplicates()
     {
-        const string markdown = """
+        const string markdown = $$"""
             Tekst [a](term:sen), [b](content:x), [c](term:sen), [d](content:sen).
 
             :::callout{#c variant=info}
             W ramce [e](cite:z2) i znów [f](content:x).
             :::
 
-            :::embed{#e1 kind=exercise code=c1}
+            :::embed{#e1 kind=exercise code={{SampleIds.Id1}}}
             :::
 
-            :::embed{#e2 kind=tool code=c2}
+            :::embed{#e2 kind=tool code={{SampleIds.Id2}}}
             :::
 
-            :::embed{#e3 kind=test code=c3}
+            :::embed{#e3 kind=test code={{SampleIds.Id3}}}
             :::
 
-            :::embed{#e4 kind=quiz code=c1}
+            :::embed{#e4 kind=quiz code={{SampleIds.Id1}}}
             :::
 
             :::content{#m code=x}
@@ -52,39 +52,80 @@ public class ReferenceTests
             new MarkupReference("content", "x"),
             new MarkupReference("content", "sen"),
             new MarkupReference("cite", "z2"),
-            new MarkupReference("exercise", "c1"),
-            new MarkupReference("tool", "c2"),
-            new MarkupReference("test", "c3"),
-            new MarkupReference("quiz", "c1"));
+            new MarkupReference("exercise", SampleIds.Id1),
+            new MarkupReference("tool", SampleIds.Id2),
+            new MarkupReference("test", SampleIds.Id3),
+            new MarkupReference("quiz", SampleIds.Id1));
     }
 
     [Fact]
     public void Media_codes_come_from_every_image_and_media_field_sorted_without_duplicates()
     {
-        const string markdown = """
-            ![Obraz](media:zeta)
+        const string markdown = $$"""
+            ![Obraz](media:{{SampleIds.FazySnu}})
 
             :::steps{#k}
             1. Krok
-               ![Krok](media:krok-1)
+               ![Krok](media:{{SampleIds.Sypialnia1}})
             :::
 
             :::gallery{#g}
-            ![A](media:alfa)
-            ![Z](media:zeta)
+            ![A](media:{{SampleIds.Oddech478}})
+            ![Z](media:{{SampleIds.FazySnu}})
             :::
 
-            :::video{#v media=film}
+            :::video{#v media={{SampleIds.RelaksacjaWieczorna}}}
             :::
 
-            :::audio{#a media=dzwiek}
+            :::audio{#a media={{SampleIds.Sypialnia2}}}
             :::
 
-            :::attachment{#z media=alfa label=Plik}
+            :::attachment{#z media={{SampleIds.Oddech478}} label=Plik}
             :::
             """;
 
-        MarkupProcessor.Process(markdown).MediaCodes.Should().Equal("alfa", "dzwiek", "film", "krok-1", "zeta");
+        MarkupProcessor.Process(markdown).MediaCodes.Should().Equal(
+            SampleIds.Sypialnia2, SampleIds.FazySnu, SampleIds.RelaksacjaWieczorna, SampleIds.Oddech478, SampleIds.Sypialnia1);
+    }
+
+    [Fact]
+    public void Media_codes_are_sorted_ordinally_and_differing_only_in_case_are_different_media()
+    {
+        var markdown = $"![a](media:{SampleIds.LowerA})\n\n![b](media:{SampleIds.UpperA})\n\n![c](media:{SampleIds.LowerA})";
+
+        var result = MarkupProcessor.Process(markdown);
+
+        result.IsValid.Should().BeTrue();
+        result.MediaCodes.Should().Equal(SampleIds.UpperA, SampleIds.LowerA);
+    }
+
+    [Fact]
+    public void Embeds_with_the_same_code_and_kind_are_one_reference()
+    {
+        var markdown = $":::embed{{#e1 kind=quiz code={SampleIds.SenQuiz1}}}\n:::\n\n:::embed{{#e2 kind=quiz code={SampleIds.SenQuiz1}}}\n:::";
+
+        MarkupProcessor.Process(markdown).References.Should().Equal(new MarkupReference("quiz", SampleIds.SenQuiz1));
+    }
+
+    [Fact]
+    public void External_codes_differing_only_in_case_are_different_references()
+    {
+        var markdown = $":::embed{{#e1 kind=quiz code={SampleIds.UpperA}}}\n:::\n\n:::embed{{#e2 kind=quiz code={SampleIds.LowerA}}}\n:::";
+
+        var result = MarkupProcessor.Process(markdown);
+
+        result.IsValid.Should().BeTrue();
+        result.References.Should().Equal(new MarkupReference("quiz", SampleIds.UpperA), new MarkupReference("quiz", SampleIds.LowerA));
+    }
+
+    [Fact]
+    public void Own_codes_are_still_compared_without_regard_to_case()
+    {
+        MarkupProcessor.Process("[a](content:Sen) [b](content:sen) [c](term:Sen) [d](cite:Z1) [e](cite:z1)")
+            .References.Should().Equal(
+                new MarkupReference("content", "Sen"),
+                new MarkupReference("term", "Sen"),
+                new MarkupReference("cite", "Z1"));
     }
 
     [Fact]

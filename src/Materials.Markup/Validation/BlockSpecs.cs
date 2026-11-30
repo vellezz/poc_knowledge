@@ -7,8 +7,11 @@ internal enum FieldKind
     /// <summary>Zwykły tekst, niepusty.</summary>
     Text,
 
-    /// <summary>Kod (materiału, pliku z rejestru mediów, quizu…): wzorzec <see cref="SyntaxValidator.IsCode"/>.</summary>
+    /// <summary>Własny kod serwisu (np. materiału): wzorzec <see cref="SyntaxValidator.IsCode"/>.</summary>
     Code,
+
+    /// <summary>Identyfikator rzeczy z innego serwisu (plik z rejestru mediów, quiz…): GUID jako base62, <see cref="ExternalId"/>.</summary>
+    ExternalId,
 
     /// <summary>Bezwzględny adres <c>https:</c>.</summary>
     HttpsUrl,
@@ -73,12 +76,12 @@ internal static class BlockSpecs
         new("expandable", BlockContent.PlainMarkdown, Required("title")),
         new("faq", BlockContent.FaqQuestions),
         new("gallery", BlockContent.Images),
-        new("video", BlockContent.Empty, Required("media", FieldKind.Code), Optional("title")),
-        new("audio", BlockContent.Empty, Required("media", FieldKind.Code), Optional("title")),
+        new("video", BlockContent.Empty, Required("media", FieldKind.ExternalId), Optional("title")),
+        new("audio", BlockContent.Empty, Required("media", FieldKind.ExternalId), Optional("title")),
         new("stat", BlockContent.Empty, Required("value"), Required("label")),
-        new("attachment", BlockContent.Empty, Required("media", FieldKind.Code), Required("label")),
+        new("attachment", BlockContent.Empty, Required("media", FieldKind.ExternalId), Required("label")),
         new("content", BlockContent.Empty, Required("code", FieldKind.Code)),
         new("link", BlockContent.Empty, Required("url", FieldKind.HttpsUrl), Required("title"), Optional("source")),
-        new("embed", BlockContent.Empty, RequiredChoice("kind", "quiz", "exercise", "test", "tool"), Required("code", FieldKind.Code)),
+        new("embed", BlockContent.Empty, RequiredChoice("kind", "quiz", "exercise", "test", "tool"), Required("code", FieldKind.ExternalId)),
     }.ToFrozenDictionary(spec => spec.Name, StringComparer.Ordinal);
 }

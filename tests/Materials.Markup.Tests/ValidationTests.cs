@@ -61,21 +61,21 @@ public class ValidationTests
         { "| a | b | c | d |\n| --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 |", TableTooWide, 1 },
         { "- a\n    - b\n        - c", ListTooDeep, 3 },
         { "![a](https://x/y.png)", ImageUrlNotAllowed, 1 },
-        { "![](media:kod)", ImageAltMissing, 1 },
+        { $"![](media:{SampleIds.Id1})", ImageAltMissing, 1 },
         { "[x](http://a)", LinkSchemeNotAllowed, 1 },
         { "[x](mailto:a@b)", LinkSchemeNotAllowed, 1 },
         { "[x](javascript:1)", LinkSchemeNotAllowed, 1 },
         { "~~x~~", InlineNotAllowed, 1 },
-        { "Tekst ![a](media:kod) dalej.", InlineNotAllowed, 1 },
+        { $"Tekst ![a](media:{SampleIds.Id1}) dalej.", InlineNotAllowed, 1 },
         { ":::foo{#a}\n:::", UnknownBlock, 1 },
         { ":::callout{#a variant=info color=red}\nTekst\n:::", UnknownField, 1 },
         { ":::callout{#a}\nTekst\n:::", MissingField, 1 },
         { ":::callout{#a variant=big}\nTekst\n:::", InvalidFieldValue, 1 },
-        { ":::embed{#e kind=game code=x}\n:::", InvalidFieldValue, 1 },
-        { ":::video{#v media=x}\nAkapit\n:::", InvalidBlockContent, 2 },
+        { $":::embed{{#e kind=game code={SampleIds.Id1}}}\n:::", InvalidFieldValue, 1 },
+        { $":::video{{#v media={SampleIds.Id1}}}\nAkapit\n:::", InvalidBlockContent, 2 },
         { ":::takeaways{#t}\n1. a\n2. b\n:::", InvalidBlockContent, 2 },
         { ":::steps{#k}\n- a\n- b\n:::", InvalidBlockContent, 2 },
-        { ":::gallery{#g}\n![a](media:x)\n:::", GallerySize, 1 },
+        { $":::gallery{{#g}}\n![a](media:{SampleIds.Id1})\n:::", GallerySize, 1 },
         { Gallery(11), GallerySize, 1 },
         { ":::expandable{#x title=T}\n:::callout{#c variant=info}\nTekst\n:::\n:::", NestedBlock, 2 },
         { ":::callout{#a variant=info}\nTekst", UnclosedBlock, 1 },
@@ -104,7 +104,7 @@ public class ValidationTests
         { ":::checklist{#l}\n- [ ] A {#i1}\n- [ ] B {#i1}\n:::", DuplicateId, 3 },
         { ":::checklist{#l}\n- [x] A {#i1}\n:::", InvalidBlockContent, 2 },
         { "- [ ] zadanie poza blokiem", InlineNotAllowed, 1 },
-        { ":::callout{#c variant=info}\n![Obraz](media:x)\n:::", InvalidBlockContent, 2 },
+        { $":::callout{{#c variant=info}}\n![Obraz](media:{SampleIds.Id1})\n:::", InvalidBlockContent, 2 },
         { ":::faq{#f}\n### Pytanie bez odpowiedzi\n:::", InvalidBlockContent, 2 },
         { ":::link{#n url=http://a title=T}\n:::", InvalidFieldValue, 1 },
         { ":::callout{#a variant=info .klasa}\nx\n:::", UnknownField, 1 },
@@ -116,7 +116,7 @@ public class ValidationTests
 
     [Theory]
     [InlineData("Tekst [x][r].\n\n[r]: https://a.org")]
-    [InlineData("Obraz ![x][r]\n\n[r]: media:kod")]
+    [InlineData($"Obraz ![x][r]\n\n[r]: media:{SampleIds.Id1}")]
     [InlineData("Tekst[^1].\n\n[^1]: Przypis.")]
     public void Reference_style_links_images_and_footnotes_are_rejected(string markdown)
     {
@@ -135,7 +135,7 @@ public class ValidationTests
     [InlineData("Tekst \\[a\\](b) i \\[c](d) dalej.")]
     [InlineData("Zbiór [a, b] (opcjonalnie) i f(x).")]
     [InlineData("Tekst [x](content:abc), [y](https://example.org/a?b=c), [1](cite:z1) i [t](term:sen).")]
-    [InlineData(":::steps{#k}\n1. Krok\n   ![Obraz](media:krok-1)\n2. Krok drugi\n:::")]
+    [InlineData($":::steps{{#k}}\n1. Krok\n   ![Obraz](media:{SampleIds.Id1})\n2. Krok drugi\n:::")]
     [InlineData("## A {#a}\n\n:::expandable{#x title=T}\n### B {#b}\n\nTekst\n:::")]
     [InlineData("Twarde  \nłamanie linii i **pogrubienie *z kursywą***.")]
     [InlineData("Przedział [0, 1) jest otwarty.")]
@@ -204,8 +204,8 @@ public class ValidationTests
         Invalid_construct_gives_exactly_one_error(markdown, InvalidId, line);
 
     [Theory]
-    [InlineData(":::steps{#k}\n1. Krok\n   ![A](media:a)\n   ![B](media:b)\n:::", 4)]
-    [InlineData(":::steps{#k}\n1. Krok\n2. Krok ![A](media:a) i **![B](media:b)**\n:::", 3)]
+    [InlineData($":::steps{{#k}}\n1. Krok\n   ![A](media:{SampleIds.Id1})\n   ![B](media:{SampleIds.Id2})\n:::", 4)]
+    [InlineData($":::steps{{#k}}\n1. Krok\n2. Krok ![A](media:{SampleIds.Id1}) i **![B](media:{SampleIds.Id2})**\n:::", 3)]
     public void Step_with_more_than_one_image_is_invalid(string markdown, int line) =>
         Invalid_construct_gives_exactly_one_error(markdown, InvalidBlockContent, line);
 
@@ -329,8 +329,82 @@ public class ValidationTests
         act.Should().NotThrow();
     }
 
+    public static TheoryData<string, int> TextCodesAsExternalIdCases() => new()
+    {
+        { "![a](media:fazy-snu)", 1 },
+        { ":::video{#v media=oddech-478}\n:::", 1 },
+        { ":::audio{#a media=nagranie}\n:::", 1 },
+        { ":::attachment{#z media=x label=y}\n:::", 1 },
+        { ":::embed{#e kind=quiz code=sen-quiz-1}\n:::", 1 },
+        { ":::embed{#e kind=tool code=sen-narzedzie}\n:::", 1 },
+        { $":::gallery{{#g}}\n![a](media:{SampleIds.Id1})\n![b](media:fazy-snu)\n:::", 3 },
+        { $":::steps{{#k}}\n1. Krok\n   ![Obraz](media:krok-1)\n:::", 3 },
+        { $"## A\n\n![a](media:{SampleIds.Id1}00)", 3 },
+        { $"![a](media:{SampleIds.Id1[1..]})", 1 },
+        { "![a](media:7n42DGM5Tflk9n8mt7Fhc8)", 1 },
+        { ":::embed{#e kind=quiz code=00000000-0000-0000-0000-000000000001}\n:::", 1 },
+    };
+
+    [Theory]
+    [MemberData(nameof(TextCodesAsExternalIdCases))]
+    public void Text_code_in_an_external_id_position_gives_exactly_one_invalid_code(string markdown, int line)
+    {
+        var result = MarkupProcessor.Process(markdown);
+
+        result.Errors.Should().ContainSingle()
+            .Which.Should().Match<MarkupError>(e => e.Code == InvalidCode && e.Line == line && e.Message.Length > 0);
+    }
+
+    [Theory]
+    [InlineData($"![a](media:{SampleIds.FazySnu})")]
+    [InlineData($":::video{{#v media={SampleIds.Oddech478}}}\n:::")]
+    [InlineData($":::audio{{#a media={SampleIds.RelaksacjaWieczorna}}}\n:::")]
+    [InlineData($":::attachment{{#z media={SampleIds.DziennikSnuPdf} label=y}}\n:::")]
+    [InlineData($":::embed{{#e kind=quiz code={SampleIds.SenQuiz1}}}\n:::")]
+    [InlineData($":::embed{{#e kind=exercise code={SampleIds.UpperA}}}\n:::")]
+    [InlineData($":::gallery{{#g}}\n![a](media:{SampleIds.Sypialnia1})\n![b](media:{SampleIds.Sypialnia2})\n:::")]
+    [InlineData($":::steps{{#k}}\n1. Krok\n   ![Obraz](media:{SampleIds.LowerA})\n:::")]
+    public void Base62_ids_are_valid_in_external_id_positions(string markdown)
+    {
+        MarkupProcessor.Process(markdown).Errors.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("[x](content:rytm-dobowy)")]
+    [InlineData(":::content{#m code=drzemki}\n:::")]
+    [InlineData("[x](term:melatonina)")]
+    [InlineData("[1](cite:z1)")]
+    [InlineData($":::content{{#m code={SampleIds.FazySnu}}}\n:::")]
+    [InlineData($"[x](content:{SampleIds.FazySnu})")]
+    public void Own_text_codes_keep_their_rule(string markdown)
+    {
+        MarkupProcessor.Process(markdown).Errors.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Sample_in_the_spec_equals_the_sample_file()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "docs", "spec", "materials-domain.md")))
+        {
+            directory = directory.Parent;
+        }
+
+        directory.Should().NotBeNull("specyfikacja leży w docs/spec repozytorium");
+        var lines = File.ReadAllText(Path.Combine(directory!.FullName, "docs", "spec", "materials-domain.md"))
+            .ReplaceLineEndings("\n").Split('\n');
+        var start = Array.IndexOf(lines, "````markdown");
+        start.Should().BeGreaterThanOrEqualTo(0);
+        var end = Array.IndexOf(lines, "````", start + 1);
+        end.Should().BeGreaterThan(start);
+
+        var fromSpec = string.Join("\n", lines[(start + 1)..end]);
+
+        fromSpec.Should().Be(ReadSample().ReplaceLineEndings("\n").TrimEnd('\n'));
+    }
+
     private static string Gallery(int images) =>
         ":::gallery{#g}\n"
-        + string.Concat(Enumerable.Range(1, images).Select(i => $"![Obraz {i}](media:obraz-{i})\n"))
+        + string.Concat(Enumerable.Range(1, images).Select(i => $"![Obraz {i}](media:{SampleIds.Id1})\n"))
         + ":::";
 }

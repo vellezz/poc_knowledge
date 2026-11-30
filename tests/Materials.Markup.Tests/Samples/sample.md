@@ -5,7 +5,7 @@ Dorosły potrzebuje **7–9 godzin snu** na dobę [1](cite:z1). Za zasypianie od
 :::stat{#st1 value="7–9 h" label="snu na dobę zaleca się dorosłym"}
 :::
 
-![Fazy snu w ciągu nocy](media:fazy-snu "Jeden cykl trwa około 90 minut")
+![Fazy snu w ciągu nocy](media:1vBzKnY4HTEUe0WykeWiuJ "Jeden cykl trwa około 90 minut")
 
 > Sen to nie strata czasu, tylko część zdrowia.
 
@@ -46,15 +46,15 @@ Jeśli bezsenność trwa ponad 3 tygodnie, porozmawiaj z lekarzem.
 3. Wydech ustami przez 8 sekund
 :::
 
-:::video{#v1 media=oddech-478 title="Oddech 4-7-8 krok po kroku"}
+:::video{#v1 media=57E8Ajp3mbYxokJpIaVtv0 title="Oddech 4-7-8 krok po kroku"}
 :::
 
-:::audio{#a1 media=relaksacja-wieczorna title="Relaksacja przed snem"}
+:::audio{#a1 media=2oWtZKk4FOd1qicROYSEI3 title="Relaksacja przed snem"}
 :::
 
 :::gallery{#g1}
-![Zaciemniona sypialnia](media:sypialnia-1)
-![Uchylone okno](media:sypialnia-2)
+![Zaciemniona sypialnia](media:6S6bAaG6dtF922BhSz6cFQ)
+![Uchylone okno](media:0ploGG5RVOQtKvxSPK6Iws)
 :::
 
 :::checklist{#l1 title="Przed snem"}
@@ -79,7 +79,7 @@ Ułatwia zaśnięcie, ale pogarsza jakość snu.
 - Chłodna, ciemna sypialnia
 :::
 
-:::attachment{#z1 media=dziennik-snu-pdf label="Pobierz dziennik snu"}
+:::attachment{#z1 media=75zRmz6h4w19gyycOQHL9R label="Pobierz dziennik snu"}
 :::
 
 :::content{#m1 code=drzemki}
@@ -88,5 +88,5 @@ Ułatwia zaśnięcie, ale pogarsza jakość snu.
 :::link{#n1 url="https://example.org/higiena-snu" title="Higiena snu" source="example.org"}
 :::
 
-:::embed{#e1 kind=quiz code=sen-quiz-1}
+:::embed{#e1 kind=quiz code=3id2LcOoG1ViorLJ4Yiby0}
 :::

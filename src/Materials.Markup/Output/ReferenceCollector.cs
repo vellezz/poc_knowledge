@@ -10,11 +10,14 @@ internal sealed record CollectedReferences(
 /// <summary>
 /// Spis odwołań (linki <c>content:</c>/<c>cite:</c>/<c>term:</c>, bloki <c>:::content</c> i <c>:::embed</c>)
 /// w kolejności pierwszego wystąpienia, spis kodów mediów (posortowany) i pozycji list do odhaczania.
-/// Powtórzenia kodów są porównywane bez rozróżniania wielkości liter, jak w bazie (kolacje CI).
+/// Odwołania zewnętrzne (<c>quiz|exercise|test|tool</c>) i media to <see cref="ExternalId"/>: zapis kanoniczny jest jeden
+/// na GUID, więc porównanie tekstu z rozróżnieniem wielkości liter jest porównaniem zdekodowanych GUID-ów.
+/// Własne kody (<c>content|term|cite</c>) są porównywane bez rozróżniania wielkości liter, jak w bazie (kolacje CI).
 /// </summary>
 internal sealed class ReferenceCollector
 {
     private const string ContentKind = "content";
+    private static readonly string[] ExternalKinds = ["quiz", "exercise", "test", "tool"];
 
     private readonly List<MarkupReference> _references = [];
     private readonly HashSet<(string Kind, string Code)> _seenReferences = new(new ReferenceKeyComparer());
@@ -25,7 +28,7 @@ internal sealed class ReferenceCollector
     {
         var collector = new ReferenceCollector();
         collector.Visit(blocks);
-        var media = collector._media.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal).ToList();
+        var media = collector._media.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         return new CollectedReferences(collector._references, media, collector._checklistItems);
     }
 
@@ -140,9 +143,12 @@ internal sealed class ReferenceCollector
     private sealed class ReferenceKeyComparer : IEqualityComparer<(string Kind, string Code)>
     {
         public bool Equals((string Kind, string Code) x, (string Kind, string Code) y) =>
-            StringComparer.Ordinal.Equals(x.Kind, y.Kind) && StringComparer.OrdinalIgnoreCase.Equals(x.Code, y.Code);
+            StringComparer.Ordinal.Equals(x.Kind, y.Kind) && CodeComparer(x.Kind).Equals(x.Code, y.Code);
 
         public int GetHashCode((string Kind, string Code) key) =>
-            HashCode.Combine(StringComparer.Ordinal.GetHashCode(key.Kind), StringComparer.OrdinalIgnoreCase.GetHashCode(key.Code));
+            HashCode.Combine(StringComparer.Ordinal.GetHashCode(key.Kind), CodeComparer(key.Kind).GetHashCode(key.Code));
+
+        private static StringComparer CodeComparer(string kind) =>
+            Array.IndexOf(ExternalKinds, kind) >= 0 ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
     }
 }

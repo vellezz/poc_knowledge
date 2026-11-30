@@ -36,7 +36,7 @@
     },
     {
       "type": "image",
-      "media": "fazy-snu",
+      "media": "1vBzKnY4HTEUe0WykeWiuJ",
       "alt": "Fazy snu w ciągu nocy",
       "caption": "Jeden cykl trwa około 90 minut",
       "fallbackText": "Jeden cykl trwa około 90 minut"
@@ -155,14 +155,14 @@
     {
       "type": "video",
       "id": "v1",
-      "media": "oddech-478",
+      "media": "57E8Ajp3mbYxokJpIaVtv0",
       "title": "Oddech 4-7-8 krok po kroku",
       "fallbackText": "Oddech 4-7-8 krok po kroku"
     },
     {
       "type": "audio",
       "id": "a1",
-      "media": "relaksacja-wieczorna",
+      "media": "2oWtZKk4FOd1qicROYSEI3",
       "title": "Relaksacja przed snem",
       "fallbackText": "Relaksacja przed snem"
     },
@@ -170,8 +170,8 @@
       "type": "gallery",
       "id": "g1",
       "images": [
-        { "media": "sypialnia-1", "alt": "Zaciemniona sypialnia" },
-        { "media": "sypialnia-2", "alt": "Uchylone okno" }
+        { "media": "6S6bAaG6dtF922BhSz6cFQ", "alt": "Zaciemniona sypialnia" },
+        { "media": "0ploGG5RVOQtKvxSPK6Iws", "alt": "Uchylone okno" }
       ],
       "fallbackText": "Zaciemniona sypialnia\nUchylone okno"
     },
@@ -240,7 +240,7 @@
     {
       "type": "attachment",
       "id": "z1",
-      "media": "dziennik-snu-pdf",
+      "media": "75zRmz6h4w19gyycOQHL9R",
       "label": "Pobierz dziennik snu",
       "fallbackText": "Pobierz dziennik snu"
     },
@@ -262,7 +262,7 @@
       "type": "embed",
       "id": "e1",
       "kind": "quiz",
-      "code": "sen-quiz-1",
+      "code": "3id2LcOoG1ViorLJ4Yiby0",
       "fallbackText": ""
     }
   ]

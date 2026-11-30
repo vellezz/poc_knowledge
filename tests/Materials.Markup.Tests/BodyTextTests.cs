@@ -78,7 +78,7 @@ public class BodyTextTests
     [Fact]
     public void Images_contribute_their_captions_only()
     {
-        const string markdown = "![Alt jeden](media:a \"Podpis\")\n\n![Alt dwa](media:b)\n\n:::gallery{#g}\n![Alt 3](media:c \"Podpis 3\")\n![Alt 4](media:d)\n:::";
+        const string markdown = $"![Alt jeden](media:{SampleIds.Id1} \"Podpis\")\n\n![Alt dwa](media:{SampleIds.Id2})\n\n:::gallery{{#g}}\n![Alt 3](media:{SampleIds.Id3} \"Podpis 3\")\n![Alt 4](media:{SampleIds.Id4})\n:::";
 
         MarkupProcessor.Process(markdown).BodyText.Should().Be("Podpis\nPodpis 3");
     }
@@ -86,8 +86,19 @@ public class BodyTextTests
     [Fact]
     public void Special_block_titles_labels_and_content_are_included_without_field_names_or_variants()
     {
-        const string markdown = ":::callout{#c variant=doctor title=\"Do lekarza\"}\nGdy boli.\n:::\n\n:::video{#v media=film-1 title=Film}\n:::\n\n:::stat{#s value=\"7 h\" label=snu}\n:::";
+        const string markdown = $":::callout{{#c variant=doctor title=\"Do lekarza\"}}\nGdy boli.\n:::\n\n:::video{{#v media={SampleIds.Id1} title=Film}}\n:::\n\n:::stat{{#s value=\"7 h\" label=snu}}\n:::";
 
         MarkupProcessor.Process(markdown).BodyText.Should().Be("Do lekarza\nGdy boli.\nFilm\n7 h — snu");
+    }
+
+    [Fact]
+    public void Sample_body_text_contains_none_of_the_external_ids()
+    {
+        var bodyText = MarkupProcessor.Process(ValidationTests.ReadSample()).BodyText;
+
+        bodyText.Should().NotBeEmpty();
+        bodyText.Should().NotContainAny(
+            SampleIds.FazySnu, SampleIds.Oddech478, SampleIds.RelaksacjaWieczorna,
+            SampleIds.Sypialnia1, SampleIds.Sypialnia2, SampleIds.DziennikSnuPdf, SampleIds.SenQuiz1);
     }
 }

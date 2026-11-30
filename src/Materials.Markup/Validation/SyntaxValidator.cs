@@ -23,6 +23,7 @@ internal sealed partial class SyntaxValidator
     private static readonly string[] LinkCodePrefixes = ["content:", "cite:", "term:"];
 
     private const string CodeRule = "dozwolone są litery łacińskie bez znaków diakrytycznych, cyfry i myślnik";
+    private const string ExternalIdRule = "identyfikator to GUID zapisany jako 22 znaki base62 (0-9, A-Z, a-z)";
 
     private readonly List<MarkupError> _errors = [];
     private readonly HashSet<string> _ids = new(StringComparer.OrdinalIgnoreCase);
@@ -321,6 +322,9 @@ internal sealed partial class SyntaxValidator
                 case FieldKind.Code when !IsCode(value):
                     Report(InvalidCode, container, $"Niepoprawny kod „{value}” w polu „{key}”: {CodeRule}.");
                     break;
+                case FieldKind.ExternalId when !ExternalId.TryParse(value, out _):
+                    Report(InvalidCode, container, $"Niepoprawny identyfikator „{value}” w polu „{key}”: {ExternalIdRule}.");
+                    break;
                 case FieldKind.HttpsUrl when !IsHttpsUrl(value):
                     Report(InvalidFieldValue, container, $"Pole „{key}” musi być pełnym adresem https://…, a jest „{value}”.");
                     break;
@@ -525,16 +529,16 @@ internal sealed partial class SyntaxValidator
         var url = image.Url ?? "";
         if (!url.StartsWith(MediaPrefix, StringComparison.Ordinal))
         {
-            Report(ImageUrlNotAllowed, image, $"Obraz wskazuje się kodem z rejestru mediów: ![opis](media:kod), nie adresem „{url}”.");
+            Report(ImageUrlNotAllowed, image, $"Obraz wskazuje się identyfikatorem z rejestru mediów: ![opis](media:id), nie adresem „{url}”.");
         }
-        else if (url[MediaPrefix.Length..] is var code && !IsCode(code))
+        else if (url[MediaPrefix.Length..] is var id && !ExternalId.TryParse(id, out _))
         {
-            Report(InvalidCode, image, $"Niepoprawny kod „{code}” w obrazie media:: {CodeRule}.");
+            Report(InvalidCode, image, $"Niepoprawny identyfikator „{id}” w obrazie media:: {ExternalIdRule}.");
         }
 
         if (!image.Descendants<LiteralInline>().Any(literal => !literal.Content.IsEmptyOrWhitespace()))
         {
-            Report(ImageAltMissing, image, "Obraz musi mieć tekst alternatywny: ![opis](media:kod).");
+            Report(ImageAltMissing, image, "Obraz musi mieć tekst alternatywny: ![opis](media:id).");
         }
 
         ValidateInlines(image, InlineRules.Plain("Tekst alternatywny obrazu to zwykły tekst bez formatowania i linków."));
