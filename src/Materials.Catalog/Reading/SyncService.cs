@@ -1,37 +1,56 @@
-using System.Globalization;
+using System.Data;
 using Materials.Catalog.Common;
-using Materials.Catalog.Entities;
 using Materials.Shared.Paging;
 using Materials.Shared.Results;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Catalog.Reading;
 
 /// <summary>
-/// Synchronizacja różnicowa materiałów (<c>GET /v1/sync?since</c>).
+/// Synchronizacja różnicowa materiałów (<c>GET /v1/sync?since</c>) ze znakiem wodnym <c>rowversion</c>.
 /// <para>
-/// Token to kursor (<see cref="Cursor"/>) z czasem serwera bazy (<c>SYSUTCDATETIME()</c>) pobranym na początku żądania
-/// — punkt „do”. <c>changed</c>: materiały widoczne teraz, których obecna opublikowana wersja ma <c>PublishedAt</c>
-/// w (since, do], rosnąco po (<c>PublishedAt</c>, <c>Id</c> wersji). <c>removed</c>: materiały niewidoczne teraz, którym
-/// po <c>since</c> wycofano (jawnie, wyparciem, usunięciem — <c>WorkflowLog.At</c>) wersję, przez którą mogły być
-/// widoczne (ten język, to experience), albo które usunięto po <c>since</c> (<c>Content.UpdatedAt</c>).
+/// Na początku żądania <c>upper = MIN_ACTIVE_ROWVERSION()</c>: najniższa wartość <c>rowversion</c> trzymana jeszcze
+/// przez otwartą transakcję, więc każdy wiersz wersji poniżej niej jest zatwierdzony, a każda transakcja otwarta w tej
+/// chwili zapisze wartość ≥ <c>upper</c>. Okno to wiersze <c>ContentVersion</c> z <c>since ≤ RowVersion &lt; upper</c>
+/// (bez <c>since</c> — bez dolnej granicy). Żadnego zegara; działa tak samo przy blokującym READ COMMITTED
+/// i przy <c>READ_COMMITTED_SNAPSHOT</c>.
 /// </para>
 /// <para>
-/// Gdy zmian jest więcej niż <see cref="MaxChanged"/>, <c>next</c> jest tokenem kontynuacji: niesie <c>since</c>,
-/// punkt „do” z pierwszej części i pozycję ostatniego elementu; kolejne części mają puste <c>removed</c> (całe
-/// <c>removed</c> przychodzi z pierwszą). Ostatnia część zwraca token z punktem „do”, więc to, co zmieniło się
-/// w trakcie pobierania części, przyjdzie w następnej synchronizacji.
+/// <c>changed</c>: materiały widoczne teraz, których obecnie opublikowana wersja (w języku żądania) ma
+/// <c>RowVersion</c> w oknie, rosnąco po (<c>RowVersion</c>, <c>Id</c> wersji), najwyżej <see cref="MaxChanged"/>.
+/// <c>removed</c>: materiały niewidoczne teraz, które mają w oknie wersję, przez którą mogły być widoczne
+/// (<see cref="Visibility.OnceVisible"/>: ten język, to experience, kiedyś opublikowana). Każda zmiana, po której
+/// materiał przestaje być widoczny, aktualizuje taki wiersz (wycofanie, wyparcie, usunięcie — opublikowane wersje
+/// usuwanego materiału przechodzą do <c>withdrawn</c>), więc trafia do okna. Ograniczenie do takich wersji (zamiast
+/// „dowolna wersja w języku”) nie gubi usunięć i nie zdradza materiałów innego experience przez zapis ich szkiców.
+/// </para>
+/// <para>
+/// Token to <see cref="Cursor"/>: <c>k = "rv|&lt;upper hex&gt;"</c> (punkt odniesienia) albo, gdy zmian jest więcej
+/// niż <see cref="MaxChanged"/>, <c>k = "rvpage|&lt;since hex lub pusty&gt;|&lt;upper hex&gt;|&lt;ostatni RowVersion hex&gt;"</c>
+/// z <c>id</c> ostatniej wersji — kontynuacja w tym samym oknie. <c>removed</c> przychodzi w pierwszej części okna;
+/// <c>upper</c> jako <c>next</c> pada dopiero po wyczerpaniu okna.
 /// </para>
 /// </summary>
 public sealed class SyncService(CatalogDbContext db, ContentReadService contents)
 {
     public const int MaxChanged = 500;
 
-    private const string SincePrefix = "since|";
-    private const string PagePrefix = "page|";
-    private const string TimeFormat = "O";
+    private const string SincePrefix = "rv|";
+    private const string PagePrefix = "rvpage|";
+    private const int RowVersionLength = 8;
 
-    private sealed record SyncToken(DateTimeOffset? Since, DateTimeOffset? Upto, DateTimeOffset? LastPublishedAt, Guid LastVersionId);
+    private static readonly byte[] Lowest = new byte[RowVersionLength];
+
+    private sealed record SyncToken(byte[]? Since, byte[]? Upper, byte[]? LastRowVersion, Guid LastVersionId);
+
+    /// <summary>Wiersz okna: wersja i jej <c>rowversion</c> (wynik zapytania z parametrami binarnymi).</summary>
+    internal sealed class WindowRow
+    {
+        public Guid VersionId { get; set; }
+
+        public byte[] RowVersion { get; set; } = [];
+    }
 
     public async Task<Result<SyncResult>> SyncAsync(ReaderContext reader, string? since, CancellationToken ct)
     {
@@ -47,64 +66,76 @@ public sealed class SyncService(CatalogDbContext db, ContentReadService contents
             return language.Failure!;
         }
 
-        var upto = token.Upto ?? await DatabaseClock.UtcNowAsync(db, ct);
+        var upper = token.Upper ?? await MinActiveRowVersionAsync(ct);
         var visible = db.VisibleContentVersions(reader);
 
-        var changed = visible.Where(v => v.PublishedAt <= upto);
-        if (token.Since is { } from)
-        {
-            changed = changed.Where(v => v.PublishedAt > from);
-        }
-
-        if (token.LastPublishedAt is { } lastAt)
-        {
-            var lastId = token.LastVersionId;
-            changed = changed.Where(v => v.PublishedAt > lastAt || (v.PublishedAt == lastAt && v.Id.CompareTo(lastId) > 0));
-        }
-
-        var rows = await changed.OrderBy(v => v.PublishedAt).ThenBy(v => v.Id)
+        // Strona okna: identyfikatory i rowversion w kolejności, potem streszczenia tych wersji (z tagami) w tej kolejności.
+        var window = Window(token.Since, upper, token.LastRowVersion, token.LastVersionId);
+        var page = await visible
+            .Join(window, v => v.Id, w => w.VersionId, (v, w) => w)
+            .OrderBy(w => w.RowVersion).ThenBy(w => w.VersionId)
             .Take(MaxChanged + 1)
-            .Select(SummaryRow.Projection)
             .ToListAsync(ct);
-        var shown = rows.Take(MaxChanged).ToList();
-        var summaries = await contents.SummariesAsync(shown, reader.Language, ct);
+        var shown = page.Take(MaxChanged).ToList();
+        var shownIds = shown.Select(w => w.VersionId).ToList();
+        var rows = shownIds.Count == 0
+            ? []
+            : await visible.Where(v => shownIds.Contains(v.Id)).Select(SummaryRow.Projection).ToListAsync(ct);
+        // Wersja wycofana między zapytaniami (już poza oknem) wypada tu i przyjdzie w removed następnej synchronizacji.
+        var byVersion = rows.ToDictionary(r => r.VersionId);
+        var summaries = await contents.SummariesAsync([.. shownIds.Where(byVersion.ContainsKey).Select(id => byVersion[id])], reader.Language, ct);
 
-        IReadOnlyList<Guid> removed = token is { Since: { } removedSince, LastPublishedAt: null }
-            ? await RemovedAsync(reader, removedSince, ct)
+        IReadOnlyList<Guid> removed = token is { Since: not null, LastRowVersion: null }
+            ? await RemovedAsync(reader, token.Since, upper, ct)
             : [];
 
-        var next = rows.Count > MaxChanged
-            ? Write(token with { Upto = upto, LastPublishedAt = shown[^1].PublishedAt, LastVersionId = shown[^1].VersionId })
-            : Write(new SyncToken(upto, null, null, Guid.Empty));
+        var next = page.Count > MaxChanged
+            ? Write(token with { Upper = upper, LastRowVersion = shown[^1].RowVersion, LastVersionId = shown[^1].VersionId })
+            : Write(new SyncToken(upper, null, null, Guid.Empty));
         return new SyncResult(summaries, removed, next);
     }
 
-    private async Task<IReadOnlyList<Guid>> RemovedAsync(ReaderContext reader, DateTimeOffset since, CancellationToken ct)
+    private async Task<IReadOnlyList<Guid>> RemovedAsync(ReaderContext reader, byte[] since, byte[] upper, CancellationToken ct)
     {
-        var onceVisible = Visibility.OnceVisible(reader.Experience, reader.Language);
-
-        var withdrawn =
-            from log in db.WorkflowLogs.AsNoTracking()
-            where log.SubjectKind == SubjectKind.Content && log.ToState == VersionState.Withdrawn && log.At > since
-            join version in db.ContentVersions.AsNoTracking().Where(onceVisible) on log.VersionId equals version.Id
-            select version.ContentId;
-
-        var deleted = db.Contents.IgnoreQueryFilters().AsNoTracking()
-            .Where(c => c.IsDeleted && c.UpdatedAt > since)
-            .Where(c => db.ContentVersions.Where(onceVisible).Any(v => v.ContentId == c.Id))
-            .Select(c => c.Id);
-
+        var inWindow = Window(since, upper, null, Guid.Empty).Select(w => w.VersionId);
         var visibleNow = db.VisibleContentIds(reader);
-        var ids = await withdrawn.Union(deleted).Where(id => !visibleNow.Contains(id)).ToListAsync(ct);
+        var ids = await db.ContentVersions.AsNoTracking()
+            .Where(Visibility.OnceVisible(reader.Experience, reader.Language))
+            .Where(v => inWindow.Contains(v.Id))
+            .Select(v => v.ContentId)
+            .Distinct()
+            .Where(id => !visibleNow.Contains(id))
+            .ToListAsync(ct);
         return [.. ids.Order()];
     }
 
-    private static string Write(SyncToken token)
-        => token.LastPublishedAt is { } lastAt
-            ? Cursor.Encode(string.Join('|', "page", Time(token.Since), Time(token.Upto), Time(lastAt)), token.LastVersionId)
-            : Cursor.Encode(SincePrefix + Time(token.Since), Guid.Empty);
+    /// <summary>
+    /// Wiersze wersji z <c>RowVersion</c> w [<paramref name="since"/>, <paramref name="upper"/>) i — przy kontynuacji —
+    /// po pozycji (<paramref name="lastRowVersion"/>, <paramref name="lastVersionId"/>). Porównanie wartości
+    /// <c>rowversion</c> nie ma odpowiednika w LINQ, więc to stałe zapytanie z parametrami binarnymi.
+    /// </summary>
+    private IQueryable<WindowRow> Window(byte[]? since, byte[] upper, byte[]? lastRowVersion, Guid lastVersionId)
+        => db.Database.SqlQueryRaw<WindowRow>(
+            "SELECT [covex_id] AS [VersionId], [covex_row_version] AS [RowVersion] FROM [catalog].[covex_content_version] "
+            + "WHERE [covex_row_version] >= @since AND [covex_row_version] < @upper "
+            + "AND ([covex_row_version] > @lastRowVersion OR ([covex_row_version] = @lastRowVersion AND [covex_id] > @lastVersionId))",
+            Binary("@since", since ?? Lowest),
+            Binary("@upper", upper),
+            Binary("@lastRowVersion", lastRowVersion ?? Lowest),
+            new SqlParameter("@lastVersionId", SqlDbType.UniqueIdentifier) { Value = lastVersionId });
 
-    private static string Time(DateTimeOffset? value) => value?.ToString(TimeFormat, CultureInfo.InvariantCulture) ?? string.Empty;
+    private static SqlParameter Binary(string name, byte[] value)
+        => new(name, SqlDbType.Binary, RowVersionLength) { Value = value };
+
+    private async Task<byte[]> MinActiveRowVersionAsync(CancellationToken ct)
+        => await db.Database.SqlQueryRaw<byte[]>("SELECT CAST(MIN_ACTIVE_ROWVERSION() AS binary(8)) AS [Value]").SingleAsync(ct);
+
+    private static string Write(SyncToken token)
+        => token.LastRowVersion is { } last
+            ? Cursor.Encode(PagePrefix + string.Join('|', Hex(token.Since), Hex(token.Upper), Hex(last)), token.LastVersionId)
+            : Cursor.Encode(SincePrefix + Hex(token.Since), Guid.Empty);
+
+    private static string Hex(byte[]? value) => value is null ? string.Empty : Convert.ToHexStringLower(value);
 
     private static bool TryRead(string text, out SyncToken token)
     {
@@ -116,7 +147,7 @@ public sealed class SyncService(CatalogDbContext db, ContentReadService contents
 
         if (key.StartsWith(SincePrefix, StringComparison.Ordinal))
         {
-            if (!TryTime(key[SincePrefix.Length..], out var since) || since is null)
+            if (!TryRowVersion(key[SincePrefix.Length..], out var since) || since is null)
             {
                 return false;
             }
@@ -128,21 +159,22 @@ public sealed class SyncService(CatalogDbContext db, ContentReadService contents
         if (key.StartsWith(PagePrefix, StringComparison.Ordinal))
         {
             var parts = key[PagePrefix.Length..].Split('|');
-            if (parts.Length != 3 || !TryTime(parts[0], out var since) || !TryTime(parts[1], out var upto) || upto is null
-                || !TryTime(parts[2], out var lastAt) || lastAt is null)
+            if (parts.Length != 3 || !TryRowVersion(parts[0], out var since)
+                || !TryRowVersion(parts[1], out var upper) || upper is null
+                || !TryRowVersion(parts[2], out var last) || last is null)
             {
                 return false;
             }
 
-            token = new SyncToken(since, upto, lastAt, id);
+            token = new SyncToken(since, upper, last, id);
             return true;
         }
 
         return false;
     }
 
-    /// <summary>Czas w formacie tokenu; pusty tekst to brak wartości (pełna synchronizacja).</summary>
-    private static bool TryTime(string text, out DateTimeOffset? value)
+    /// <summary>8 bajtów <c>rowversion</c> w hex; pusty tekst to brak wartości (pełna synchronizacja).</summary>
+    private static bool TryRowVersion(string text, out byte[]? value)
     {
         value = null;
         if (text.Length == 0)
@@ -150,12 +182,19 @@ public sealed class SyncService(CatalogDbContext db, ContentReadService contents
             return true;
         }
 
-        if (!DateTimeOffset.TryParseExact(text, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+        if (text.Length != RowVersionLength * 2)
         {
             return false;
         }
 
-        value = parsed;
-        return true;
+        try
+        {
+            value = Convert.FromHexString(text);
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 }

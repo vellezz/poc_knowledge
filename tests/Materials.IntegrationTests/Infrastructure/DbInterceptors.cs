@@ -5,6 +5,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Materials.IntegrationTests.Infrastructure;
@@ -14,6 +15,11 @@ internal static class CatalogInterception
     /// <summary>Osobny host aplikacji, którego <see cref="CatalogDbContext"/> ma dodatkowy interceptor.</summary>
     public static WebApplicationFactory<Program> WithCatalogInterceptor(this MaterialsAppFixture fixture, IInterceptor interceptor)
         => fixture.WithServices(services => services.ConfigureDbContext<CatalogDbContext>(options => options.AddInterceptors(interceptor)));
+
+    /// <summary>Jak wyżej, ale na bazie podanego hosta (np. <see cref="MaterialsAppFixture.SnapshotIsolationHostAsync"/>).</summary>
+    public static WebApplicationFactory<Program> WithCatalogInterceptor(this WebApplicationFactory<Program> host, IInterceptor interceptor)
+        => host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.ConfigureDbContext<CatalogDbContext>(options => options.AddInterceptors(interceptor))));
 }
 
 /// <summary>Liczy polecenia SQL wykonane przez <see cref="CatalogDbContext"/> hosta (szukanie zapytań per pozycja, N+1).</summary>
@@ -125,5 +131,52 @@ internal static class SqlExceptionFactory
             .Where(m => m.Name == "CreateException" && m.GetParameters() is [{ ParameterType: var p0 }, { ParameterType: var p1 }] && p0 == typeof(SqlErrorCollection) && p1 == typeof(string))
             .Single();
         return (SqlException)create.Invoke(null, [errors, "16.0.0"])!;
+    }
+}
+
+/// <summary>Wstrzymuje pierwsze polecenie, którego tekst spełnia warunek, do zwolnienia bramki (transakcja zostaje otwarta).</summary>
+internal sealed class PauseBeforeCommand(Func<string, bool> matches) : DbCommandInterceptor
+{
+    private int _paused;
+
+    public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+    {
+        await PauseAsync(command);
+        return result;
+    }
+
+    public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    {
+        await PauseAsync(command);
+        return result;
+    }
+
+    private async Task PauseAsync(DbCommand command)
+    {
+        if (matches(command.CommandText) && Interlocked.Exchange(ref _paused, 1) == 0)
+        {
+            Reached.SetResult();
+            await Release.Task;
+        }
+    }
+}
+
+/// <summary>Sygnalizuje wykonanie pierwszego polecenia, którego tekst spełnia warunek (nie wstrzymuje go).</summary>
+internal sealed class SignalAfterCommand(Func<string, bool> matches) : DbCommandInterceptor
+{
+    public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public override ValueTask<DbDataReader> ReaderExecutedAsync(
+        DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
+    {
+        if (matches(command.CommandText))
+            Reached.TrySetResult();
+        return ValueTask.FromResult(result);
     }
 }

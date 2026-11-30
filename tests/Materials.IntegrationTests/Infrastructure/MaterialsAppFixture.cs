@@ -87,6 +87,13 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     public WebApplicationFactory<Program> WithServices(Action<IServiceCollection> configure)
         => Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(configure));
 
+    /// <summary>
+    /// Osobny host aplikacji na innej bazie (np. jednorazowej, tworzonej przez test). Wspólny host i jego konfiguracja
+    /// zostają nietknięte. Wywołujący go zwalnia.
+    /// </summary>
+    public WebApplicationFactory<Program> WithConnectionString(string connectionString)
+        => Factory.WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:Materials", connectionString));
+
     /// <summary>Usługa z głównego kontenera DI (nadaje się do usług singleton; zakresowe tworzy się przez własny scope).</summary>
     public T Service<T>() where T : notnull => Factory.Services.GetRequiredService<T>();
 

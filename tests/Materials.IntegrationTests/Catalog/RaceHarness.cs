@@ -14,9 +14,13 @@ internal static class RaceHarness
 
     /// <summary>Kontekst poza kontenerem DI aplikacji, z podanym interceptorem.</summary>
     public static CatalogDbContext NewDb(MaterialsAppFixture fixture, IInterceptor interceptor)
+        => NewDb(fixture.Service<IConfiguration>().GetConnectionString("Materials")!, interceptor);
+
+    /// <summary>Kontekst na podanej bazie (np. bazie innego hosta), z podanym interceptorem.</summary>
+    public static CatalogDbContext NewDb(string connectionString, IInterceptor interceptor)
     {
         var options = new DbContextOptionsBuilder<CatalogDbContext>();
-        CatalogDbContext.Configure(options, fixture.Service<IConfiguration>().GetConnectionString("Materials")!);
+        CatalogDbContext.Configure(options, connectionString);
         options.AddInterceptors(interceptor);
         return new CatalogDbContext(options.Options);
     }
