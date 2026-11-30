@@ -4,6 +4,7 @@ using Materials.Catalog.Dictionaries;
 using Materials.Catalog.Reading;
 using Materials.Catalog.Versions;
 using Materials.Catalog.Workflow;
+using Materials.Shared.Outbox;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -15,6 +16,7 @@ public static class CatalogModule
     public static IServiceCollection AddCatalogModule(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.AddEfOutboxSource<CatalogDbContext>("catalog");
         services.AddScoped<ContentService>();
         services.AddScoped<ContentVersionService>();
         services.AddScoped<WorkflowService>();

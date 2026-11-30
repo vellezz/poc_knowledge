@@ -54,6 +54,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
             builder.UseSetting("Auth:Issuer", TestIdentity.Issuer);
             builder.UseSetting("Auth:Audience", TestIdentity.Audience);
             builder.UseSetting("Auth:SigningKey", TestIdentity.SigningKey);
+            builder.UseSetting("Outbox:Enabled", "false"); // timer nie chodzi w testach; testy wołają DispatchOnceAsync
         });
 
         await using var scope = Factory.Services.CreateAsyncScope();

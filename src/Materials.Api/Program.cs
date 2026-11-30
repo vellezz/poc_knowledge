@@ -2,6 +2,7 @@ using Materials.Activity;
 using Materials.Api.Auth;
 using Materials.Api.Endpoints;
 using Materials.Api.Http;
+using Materials.Api.Outbox;
 using Materials.Catalog;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,7 @@ builder.Services.AddDbContext<ActivityDbContext>((sp, options) =>
     ActivityDbContext.Configure(options, ConnectionString(sp)));
 
 builder.Services.AddCatalogModule();
+builder.Services.AddOutbox(builder.Configuration);
 
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblies(
     typeof(CatalogDbContext).Assembly,
