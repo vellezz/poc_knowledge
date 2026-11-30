@@ -70,8 +70,110 @@ public class NamingConventionTests
         var violations = NamingConventionVerifier.Verify(model);
 
         violations.Should().Contain(v => v.Contains("nie zaczyna się od prefiksu"));
-        violations.Should().Contain(v => v.Contains("powinien zaczynać się od 'IX_"));
-        violations.Should().Contain(v => v.Contains("powinien zaczynać się od 'FK_"));
+        violations.Should().Contain(v => v.Contains("indeks 'name_idx'"));
+        violations.Should().Contain(v => v.Contains("klucz obcy 'fk_parent'"));
+    }
+
+    [Fact]
+    public void Strict_baseline_model_has_no_violations()
+        => Violations(new Names()).Should().BeEmpty();
+
+    [Fact]
+    public void Verifier_requires_the_exact_foreign_key_constraint_name()
+    {
+        Violations(new Names { FkName = "FK_child_paren_idx" }).Should().Contain(v => v.Contains("klucz obcy"));
+        Violations(new Names { FkName = "FK_child_paren_id_owner" }).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Verifier_requires_foreign_key_column_to_equal_target_or_extend_it_with_a_suffix()
+    {
+        Violations(new Names { FkColumn = "paren_idx" }).Should().Contain(v => v.Contains("kolumna klucza obcego"));
+        Violations(new Names { FkColumn = "paren_id_owner", FkName = "FK_child_paren_id_owner", IndexName = "IX_child_paren_id_owner" })
+            .Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Verifier_requires_index_names_to_list_the_indexed_columns()
+    {
+        Violations(new Names { IndexName = "IX_child_child_flag" }).Should().Contain(v => v.Contains("indeks"));
+        Violations(new Names { IndexName = "IX_child_paren_idx" }).Should().Contain(v => v.Contains("indeks"));
+        Violations(new Names { IndexName = "IX_child_paren_id_by_parent" }).Should().BeEmpty();
+        Violations(new Names { ParentUniqueName = "UQ_paren_paren_other" }).Should().Contain(v => v.Contains("indeks"));
+    }
+
+    [Fact]
+    public void Verifier_requires_check_constraint_names_to_start_with_a_table_column()
+    {
+        Violations(new Names { CheckName = "CK_child_other_positive" }).Should().Contain(v => v.Contains("check constraint"));
+        Violations(new Names { CheckName = "CK_child_child_flag_any" }).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Verifier_requires_explicit_default_constraint_names()
+    {
+        Violations(new Names { DefaultName = null }).Should().Contain(v => v.Contains("default constraint"));
+        Violations(new Names { DefaultName = "DF_child_flag" }).Should().Contain(v => v.Contains("default constraint"));
+    }
+
+    [Fact]
+    public void Verifier_flags_the_same_prefix_used_by_the_same_table_name_in_two_schemas()
+        => Violations(new Names { ChildTable = "paren_parent", ChildSchema = "other" })
+            .Should().Contain(v => v.Contains("prefiks") && v.Contains("zajęty"));
+
+    private static IReadOnlyList<string> Violations(Names names)
+    {
+        using var db = new ConfigurableContext(mb =>
+        {
+            mb.Entity<Parent>(b =>
+            {
+                b.ToTable("paren_parent", "wrong");
+                b.HasKey(x => x.Id).HasName("PK_paren_parent");
+                b.Property(x => x.Id).HasColumnName("paren_id");
+                b.Property(x => x.Name).HasColumnName("paren_name");
+                b.HasIndex(x => x.Name).IsUnique().HasDatabaseName(names.ParentUniqueName);
+            });
+            mb.Entity<Child>(b =>
+            {
+                b.ToTable(names.ChildTable, names.ChildSchema, t =>
+                {
+                    if (names.CheckName is not null)
+                        t.HasCheckConstraint(names.CheckName, "[child_flag] IN (0, 1)");
+                });
+                b.HasKey(x => x.Id).HasName("PK_" + names.ChildTable);
+                b.Property(x => x.Id).HasColumnName("child_id");
+                b.Property(x => x.ParentId).HasColumnName(names.FkColumn);
+                var flag = b.Property(x => x.Flag).HasColumnName("child_flag");
+                if (names.DefaultName is null)
+                    flag.HasDefaultValue(true);
+                else
+                    flag.HasDefaultValue(true, names.DefaultName);
+                b.HasOne(x => x.Parent).WithMany(x => x.Children).HasForeignKey(x => x.ParentId).HasConstraintName(names.FkName);
+                b.HasIndex(x => x.ParentId).HasDatabaseName(names.IndexName);
+            });
+        });
+        return NamingConventionVerifier.Verify(db.GetService<IDesignTimeModel>().Model);
+    }
+
+    private sealed record Names
+    {
+        public string FkName { get; init; } = "FK_child_paren_id";
+        public string FkColumn { get; init; } = "paren_id";
+        public string IndexName { get; init; } = "IX_child_paren_id";
+        public string ParentUniqueName { get; init; } = "UQ_paren_paren_name";
+        public string? CheckName { get; init; } = "CK_child_child_flag";
+        public string? DefaultName { get; init; } = "DF_child_child_flag";
+        public string ChildTable { get; init; } = "child_child";
+        public string ChildSchema { get; init; } = "wrong";
+    }
+
+    private sealed class ConfigurableContext(Action<ModelBuilder> configure) : DbContext
+    {
+        // Bez własnego dostawcy usług EF buforowałby model po typie kontekstu i każdy test dostałby model pierwszego.
+        protected override void OnConfiguring(DbContextOptionsBuilder options)
+            => options.UseSqlServer(FakeConnection).EnableServiceProviderCaching(false);
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder) => configure(modelBuilder);
     }
 
     private static IModel ModelOf(string module)
@@ -104,6 +206,7 @@ public class NamingConventionTests
     {
         public int Id { get; set; }
         public int ParentId { get; set; }
+        public bool Flag { get; set; }
         public Parent Parent { get; set; } = null!;
     }
 

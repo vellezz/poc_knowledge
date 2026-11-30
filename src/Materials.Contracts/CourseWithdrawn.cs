@@ -5,5 +5,5 @@ public sealed record CourseWithdrawn(
     DateTimeOffset OccurredAt,
     Guid CourseId,
     string Slug,
-    Guid VersionId,
+    Guid CourseVersionId,
     string Language);

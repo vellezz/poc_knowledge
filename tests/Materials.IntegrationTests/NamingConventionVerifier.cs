@@ -63,10 +63,11 @@ public static partial class NamingConventionVerifier
         }
 
         var prefix = table[..5];
-        if (prefixOwners.TryGetValue(prefix, out var owner) && owner != table)
+        var qualifiedName = $"{schema}.{table}";
+        if (prefixOwners.TryGetValue(prefix, out var owner) && owner != qualifiedName)
             Add($"prefiks '{prefix}' jest już zajęty przez tabelę '{owner}'");
         else
-            prefixOwners[prefix] = table;
+            prefixOwners[prefix] = qualifiedName;
 
         var store = StoreObjectIdentifier.Table(table, schema);
         var foreignKeyProperties = entity.GetForeignKeys().SelectMany(fk => fk.Properties).ToHashSet();
@@ -97,15 +98,38 @@ public static partial class NamingConventionVerifier
             if (index is IConventionIndex conventionIndex
                 && conventionIndex.GetDatabaseNameConfigurationSource() != ConfigurationSource.Explicit)
                 Add($"nazwa indeksu '{indexName}' nie jest nadana jawnie");
-            var expected = (index.IsUnique ? "UQ_" : "IX_") + prefix + "_";
-            if (indexName is null || !indexName.StartsWith(expected, StringComparison.Ordinal))
-                Add($"indeks '{indexName}' powinien zaczynać się od '{expected}'");
+            var expected = (index.IsUnique ? "UQ_" : "IX_") + prefix + "_" + string.Join("_", index.Properties.Select(p => p.GetColumnName(store)));
+            if (!MatchesWithOptionalSuffix(indexName, expected))
+                Add($"indeks '{indexName}' powinien nazywać się '{expected}' z opcjonalnym sufiksem '_<opis>'");
         }
 
+        var columns = entity.GetProperties().Select(p => p.GetColumnName(store)).OfType<string>().ToList();
         foreach (var check in entity.GetCheckConstraints())
-            if (check.Name is null || !check.Name.StartsWith($"CK_{prefix}_", StringComparison.Ordinal))
-                Add($"check constraint '{check.Name}' powinien zaczynać się od 'CK_{prefix}_'");
+        {
+            var rest = check.Name is not null && check.Name.StartsWith($"CK_{prefix}_", StringComparison.Ordinal)
+                ? check.Name[$"CK_{prefix}_".Length..]
+                : null;
+            if (rest is null || !columns.Any(c => MatchesWithOptionalSuffix(rest, c)))
+                Add($"check constraint '{check.Name}' powinien zaczynać się od 'CK_{prefix}_<kolumna tabeli>'");
+        }
+
+        foreach (var property in entity.GetProperties())
+        {
+            // Wartość domyślna zadana jawnie (HasDefaultValue / HasDefaultValueSql); sama wartość CLR-owa EF nie wystarcza.
+            if (property is not IConventionProperty conv
+                || (conv.GetDefaultValueConfigurationSource() != ConfigurationSource.Explicit
+                    && conv.GetDefaultValueSqlConfigurationSource() != ConfigurationSource.Explicit))
+                continue;
+            var column = property.GetColumnName(store);
+            var expected = $"DF_{prefix}_{column}";
+            if (property.GetDefaultConstraintName() != expected)
+                Add($"default constraint kolumny '{column}' powinien nazywać się '{expected}' (jest '{property.GetDefaultConstraintName()}')");
+        }
     }
+
+    /// <summary>Nazwa równa wzorcowi albo wzorzec + "_" + niepusty opis.</summary>
+    private static bool MatchesWithOptionalSuffix(string? name, string expected)
+        => name is not null && (name == expected || name.StartsWith(expected + "_", StringComparison.Ordinal));
 
     private static void VerifyPrimaryKey(IEntityType entity, string table, string prefix, StoreObjectIdentifier store, Action<string> add)
     {
@@ -129,8 +153,11 @@ public static partial class NamingConventionVerifier
         var constraint = fk.GetConstraintName();
         if (fk is IConventionForeignKey conventionFk && conventionFk.GetConstraintNameConfigurationSource() != ConfigurationSource.Explicit)
             add($"nazwa klucza obcego '{constraint}' nie jest nadana jawnie");
-        if (constraint is null || !constraint.StartsWith($"FK_{prefix}_", StringComparison.Ordinal))
-            add($"klucz obcy '{constraint}' powinien zaczynać się od 'FK_{prefix}_'");
+        var firstTarget = fk.PrincipalEntityType.GetTableName() is { } tn
+            ? fk.PrincipalKey.Properties[0].GetColumnName(StoreObjectIdentifier.Table(tn, fk.PrincipalEntityType.GetSchema()))
+            : null;
+        if (!MatchesWithOptionalSuffix(constraint, $"FK_{prefix}_{firstTarget}"))
+            add($"klucz obcy '{constraint}' powinien nazywać się 'FK_{prefix}_{firstTarget}' z opcjonalnym sufiksem '_<typ relacji>'");
 
         var principalTable = fk.PrincipalEntityType.GetTableName();
         if (principalTable is null)
@@ -140,7 +167,7 @@ public static partial class NamingConventionVerifier
         {
             var column = fk.Properties[i].GetColumnName(store);
             var target = fk.PrincipalKey.Properties[i].GetColumnName(principalStore);
-            if (column is null || target is null || !column.StartsWith(target, StringComparison.Ordinal))
+            if (column is null || target is null || !MatchesWithOptionalSuffix(column, target))
                 add($"kolumna klucza obcego '{column}' powinna zaczynać się od nazwy kolumny docelowej '{target}'");
         }
     }

@@ -5,7 +5,7 @@ public sealed record CoursePublished(
     DateTimeOffset OccurredAt,
     Guid CourseId,
     string Slug,
-    Guid VersionId,
+    Guid CourseVersionId,
     string Language,
     string[] Experiences,
     string[] Tags,

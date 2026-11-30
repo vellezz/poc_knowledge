@@ -11,11 +11,13 @@ public static class OutboxExtensions
     /// </summary>
     public static OutboxMessage AddOutbox<T>(this DbContext db, T message) where T : notnull
     {
+        // Typ z wartości, nie z T: wywołanie przez zmienną typu object nadal daje nazwę kontraktu.
+        var runtimeType = message.GetType();
         var row = new OutboxMessage
         {
             Id = Guid.CreateVersion7(),
-            Type = typeof(T).Name,
-            Payload = JsonSerializer.Serialize(message, JsonSerializerOptions.Web),
+            Type = runtimeType.Name,
+            Payload = JsonSerializer.Serialize(message, runtimeType, JsonSerializerOptions.Web),
             CreatedAt = DateTimeOffset.UtcNow,
         };
         db.Set<OutboxMessage>().Add(row);

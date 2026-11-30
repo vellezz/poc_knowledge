@@ -194,15 +194,26 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ResetAsync_keeps_the_seeded_dictionaries()
+    public async Task ResetAsync_restores_mutated_and_deleted_seed_rows()
     {
+        await fixture.WithCatalogAsync(async db =>
+        {
+            var pl = await db.Languages.SingleAsync(l => l.Code == "pl", TestContext.Current.CancellationToken);
+            pl.Name = "zmieniony";
+            pl.Collation = "Latin1_General_100_CI_AS";
+            db.Experiences.Remove(await db.Experiences.SingleAsync(e => e.Code == "fizjo", TestContext.Current.CancellationToken));
+            db.Experiences.Add(new Experience { Code = "extra", Name = "Extra" });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        });
+
         await fixture.ResetAsync();
 
-        var languages = await fixture.WithCatalogAsync(db => db.Languages.CountAsync(TestContext.Current.CancellationToken));
-        var experiences = await fixture.WithCatalogAsync(db => db.Experiences.CountAsync(TestContext.Current.CancellationToken));
-
-        languages.Should().Be(2);
-        experiences.Should().Be(2);
+        var languages = await fixture.WithCatalogAsync(db => db.Languages.OrderBy(l => l.Code).ToListAsync(TestContext.Current.CancellationToken));
+        var experiences = await fixture.WithCatalogAsync(db => db.Experiences.OrderBy(e => e.Code).ToListAsync(TestContext.Current.CancellationToken));
+        languages.Select(l => (l.Code, l.Name, l.Collation)).Should().Equal(
+            ("en", "English", "Latin1_General_100_CI_AI"),
+            ("pl", "polski", "Polish_100_CI_AI"));
+        experiences.Select(e => (e.Code, e.Name)).Should().Equal(("fizjo", "Fizjo"), ("mental", "Mental"));
     }
 
     [Fact]

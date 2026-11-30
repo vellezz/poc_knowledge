@@ -4,6 +4,7 @@ using DotNet.Testcontainers.Containers;
 using Materials.Activity;
 using Materials.Catalog;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -126,6 +127,39 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
             var qualified = schema is null ? $"[{table}]" : $"[{schema}].[{table}]";
             var sql = "DELETE FROM " + qualified + SeedExclusion(entityType);
             await db.Database.ExecuteSqlRawAsync(sql);
+        }
+
+        foreach (var entityType in DeletionOrder(db.GetService<IDesignTimeModel>().Model))
+            await RestoreSeedAsync(db, entityType);
+    }
+
+    /// <summary>Przywraca wiersze HasData do wartości początkowych (UPDATE istniejących, INSERT brakujących); SQL z nazw kolumn modelu.</summary>
+    private static async Task RestoreSeedAsync(DbContext db, IEntityType entityType)
+    {
+        var table = entityType.GetTableName()!;
+        var schema = entityType.GetSchema();
+        var store = StoreObjectIdentifier.Table(table, schema);
+        var qualified = schema is null ? $"[{table}]" : $"[{schema}].[{table}]";
+        var key = entityType.FindPrimaryKey()!.Properties.Single();
+        var keyColumn = key.GetColumnName(store)!;
+
+        foreach (var row in entityType.GetSeedData())
+        {
+            var columns = row.Keys.Select(name => entityType.FindProperty(name)!)
+                .Select(p => (Property: p, Column: p.GetColumnName(store)!))
+                .ToList();
+            var parameters = columns.Select((c, i) => new SqlParameter($"@p{i}", row[c.Property.Name] ?? DBNull.Value)).ToList();
+            var keyParameter = parameters[columns.FindIndex(c => c.Property == key)].ParameterName;
+
+            var setters = columns.Select((c, i) => (c, i)).Where(t => t.c.Property != key)
+                .Select(t => $"[{t.c.Column}] = @p{t.i}");
+            var insertColumns = string.Join(", ", columns.Select(c => $"[{c.Column}]"));
+            var insertValues = string.Join(", ", parameters.Select(p => p.ParameterName));
+
+            var sql = $"IF EXISTS (SELECT 1 FROM {qualified} WHERE [{keyColumn}] = {keyParameter}) "
+                      + $"UPDATE {qualified} SET {string.Join(", ", setters)} WHERE [{keyColumn}] = {keyParameter} "
+                      + $"ELSE INSERT INTO {qualified} ({insertColumns}) VALUES ({insertValues})";
+            await db.Database.ExecuteSqlRawAsync(sql, parameters.Cast<object>().ToArray());
         }
     }
 

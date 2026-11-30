@@ -39,6 +39,23 @@ public class OutboxTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AddOutbox_takes_the_type_name_from_the_runtime_type()
+    {
+        object message = SampleEvent();
+
+        await fixture.WithCatalogAsync(async db =>
+        {
+            db.AddOutbox(message);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        });
+
+        var row = await fixture.WithCatalogAsync(db => db.Set<OutboxMessage>().SingleAsync(TestContext.Current.CancellationToken));
+        row.Type.Should().Be("ContentWithdrawn");
+        EventTypeRegistry.Resolve(row.Type).Should().Be<ContentWithdrawn>();
+        JsonSerializer.Deserialize(row.Payload, EventTypeRegistry.Resolve(row.Type), JsonSerializerOptions.Web).Should().Be(message);
+    }
+
+    [Fact]
     public async Task AddOutbox_does_not_save_by_itself()
     {
         await fixture.WithCatalogAsync(db =>
