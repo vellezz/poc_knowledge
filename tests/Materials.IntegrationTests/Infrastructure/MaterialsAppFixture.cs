@@ -2,7 +2,10 @@ using System.Net.Http.Headers;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Materials.Activity;
+using Materials.Api.Outbox;
 using Materials.Catalog;
+using Meilisearch;
+using Meilisearch.QueryParameters;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
@@ -21,7 +24,13 @@ namespace Materials.IntegrationTests.Infrastructure;
 public sealed class MaterialsAppFixture : IAsyncLifetime
 {
     private const int MeilisearchPort = 7700;
-    private const string MeilisearchKey = "materials-tests-master-key";
+    public const string MeilisearchKey = "materials-tests-master-key";
+
+    /// <summary>Prefiks indeksów tego uruchomienia testów; <see cref="ResetAsync"/> czyści dokumenty indeksów z tym prefiksem.</summary>
+    public string IndexPrefix { get; } = $"t{Guid.NewGuid():N}"[..9] + "_contents_";
+
+    /// <summary>Adres kontenera Meilisearch (do sprawdzania indeksu wprost w testach).</summary>
+    public string MeilisearchUrl { get; private set; } = string.Empty;
 
     private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
@@ -35,6 +44,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         .Build();
 
     private WebApplicationFactory<Program>? _factory;
+    private MeilisearchClient? _engine;
 
     private WebApplicationFactory<Program> Factory
         => _factory ?? throw new InvalidOperationException("Fixture nie została zainicjalizowana.");
@@ -44,6 +54,8 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         await Task.WhenAll(_sql.StartAsync(), _meilisearch.StartAsync());
 
         var meilisearchUrl = $"http://{_meilisearch.Hostname}:{_meilisearch.GetMappedPublicPort(MeilisearchPort)}";
+        MeilisearchUrl = meilisearchUrl;
+        _engine = new MeilisearchClient(meilisearchUrl, MeilisearchKey);
         var connectionString = _sql.GetConnectionString();
 
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
@@ -51,6 +63,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
             builder.UseSetting("ConnectionStrings:Materials", connectionString);
             builder.UseSetting("Meilisearch:Url", meilisearchUrl);
             builder.UseSetting("Meilisearch:ApiKey", MeilisearchKey);
+            builder.UseSetting("Meilisearch:IndexPrefix", IndexPrefix);
             builder.UseSetting("Auth:Issuer", TestIdentity.Issuer);
             builder.UseSetting("Auth:Audience", TestIdentity.Audience);
             builder.UseSetting("Auth:SigningKey", TestIdentity.SigningKey);
@@ -95,6 +108,13 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     public WebApplicationFactory<Program> WithConnectionString(string connectionString)
         => Factory.WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:Materials", connectionString));
 
+    /// <summary>Osobny host aplikacji z jednym ustawieniem konfiguracji nadpisanym (np. nieosiągalnym adresem silnika). Wywołujący go zwalnia.</summary>
+    public WebApplicationFactory<Program> WithSetting(string key, string value)
+        => Factory.WithWebHostBuilder(builder => builder.UseSetting(key, value));
+
+    /// <summary>Jeden przebieg dispatchera outboxa wspólnego hosta (dostarcza zdarzenia, m.in. do indeksowania wyszukiwania).</summary>
+    public Task<int> DispatchOnceAsync() => Service<OutboxDispatcher>().DispatchOnceAsync(TestContext.Current.CancellationToken);
+
     /// <summary>Usługa z głównego kontenera DI (nadaje się do usług singleton; zakresowe tworzy się przez własny scope).</summary>
     public T Service<T>() where T : notnull => Factory.Services.GetRequiredService<T>();
 
@@ -124,13 +144,28 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     /// <summary>
     /// Czyści tabele obu modeli EF, dzieci przed rodzicami. Wiersze z danych początkowych (słowniki, HasData)
-    /// zostają, reszta znika. Bez encji nic nie robi.
+    /// zostają, reszta znika. Bez encji nic nie robi. Czyści też dokumenty indeksów wyszukiwania tego uruchomienia
+    /// (indeksy i ich ustawienia zostają).
     /// </summary>
     public async Task ResetAsync()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         await ClearAsync(scope.ServiceProvider.GetRequiredService<CatalogDbContext>());
         await ClearAsync(scope.ServiceProvider.GetRequiredService<ActivityDbContext>());
+        await ClearSearchAsync();
+    }
+
+    /// <summary>Usuwa wszystkie dokumenty z indeksów o prefiksie tego uruchomienia i czeka na zakończenie zadań silnika.</summary>
+    public async Task ClearSearchAsync()
+    {
+        var client = _engine ?? throw new InvalidOperationException("Fixture nie została zainicjalizowana.");
+        var indexes = await client.GetAllIndexesAsync(new IndexesQuery { Limit = 1000 });
+        foreach (var index in indexes.Results.Where(i => i.Uid.StartsWith(IndexPrefix, StringComparison.Ordinal)))
+        {
+            var task = await index.DeleteAllDocumentsAsync();
+            var done = await client.WaitForTaskAsync(task.TaskUid, timeoutMs: 10_000);
+            done.Status.Should().Be(TaskInfoStatus.Succeeded);
+        }
     }
 
     private static async Task ClearAsync(DbContext db)

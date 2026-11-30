@@ -3,6 +3,7 @@ using Materials.Api.Auth;
 using Materials.Api.Endpoints;
 using Materials.Api.Http;
 using Materials.Api.Outbox;
+using Materials.Api.Search;
 using Materials.Catalog;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddMaterialsAuth();
 builder.Services.AddApiProblems();
 builder.Services.AddExceptionHandler<DatabaseBusyExceptionHandler>(); // ofiara zakleszczenia z dowolnego endpointu: 503 retry_later
+builder.Services.AddExceptionHandler<SearchUnavailableExceptionHandler>(); // niedostępny silnik wyszukiwania: 503 search_unavailable
 
 // Błąd wiązania żądania (np. nieczytelny JSON) to 400 bez wyjątku także w środowisku deweloperskim;
 // treść problemu dopisuje middleware stron statusu.
@@ -23,6 +25,7 @@ builder.Services.AddDbContext<ActivityDbContext>((sp, options) =>
 
 builder.Services.AddCatalogModule();
 builder.Services.AddOutbox(builder.Configuration);
+builder.Services.AddSearch(builder.Configuration);
 
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblies(
     typeof(CatalogDbContext).Assembly,
@@ -48,6 +51,7 @@ app.MapAdminDictionaryEndpoints();
 app.MapReaderContentEndpoints();
 app.MapReaderCourseEndpoints();
 app.MapReferenceEndpoints();
+app.MapSearchEndpoints();
 
 app.Run();
 

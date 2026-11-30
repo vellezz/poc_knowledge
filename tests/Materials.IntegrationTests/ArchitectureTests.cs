@@ -1,5 +1,6 @@
 using Materials.Activity;
 using Materials.Catalog;
+using Materials.Search;
 
 namespace Materials.IntegrationTests;
 
@@ -13,4 +14,9 @@ public class ArchitectureTests
         typeof(ActivityDbContext).Assembly.GetReferencedAssemblies().Select(a => a.Name)
             .Should().NotContain("Materials.Catalog");
     }
+
+    [Fact]
+    public void Search_has_no_project_references()
+        => typeof(ISearchIndex).Assembly.GetReferencedAssemblies().Select(a => a.Name)
+            .Should().NotContain(name => name!.StartsWith("Materials.", StringComparison.Ordinal));
 }

@@ -13,6 +13,10 @@
     <PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="8.23.0" />
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
+    <PackageVersion Include="MeiliSearch" Version="0.20.0" />
+    <PackageVersion Include="Morfologik.Stemming" Version="2.1.7" />
+    <PackageVersion Include="Morfologik.Polish" Version="2.1.7" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.15" />
     <!-- Testy -->
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />

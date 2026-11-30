@@ -18,6 +18,16 @@ internal static class Visibility
                 && !v.Content.IsDeleted
                 && v.Experiences.Any(e => e.ExperienceCode == experience);
 
+    /// <summary>
+    /// Wersja, z której materiał trafia do wyszukiwania w danym języku: opublikowana, materiał nieusunięty. To ta sama
+    /// reguła co <see cref="Content"/> bez experience — experience jest filtrem indeksu, a wynik wyszukiwania i tak
+    /// przechodzi przez <see cref="Content"/>.
+    /// </summary>
+    public static Expression<Func<ContentVersion, bool>> Indexable(string language)
+        => v => v.State == VersionState.Published
+                && v.Language == language
+                && !v.Content.IsDeleted;
+
     public static Expression<Func<CourseVersion, bool>> Course(string experience, string language)
         => v => v.State == VersionState.Published
                 && v.Language == language

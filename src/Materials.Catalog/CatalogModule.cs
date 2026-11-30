@@ -33,6 +33,7 @@ public static class CatalogModule
         services.AddScoped<CourseReadService>();
         services.AddScoped<SyncService>();
         services.AddScoped<ReferenceQueryService>();
+        services.AddScoped<SearchSourceService>();
         return services;
     }
 }
