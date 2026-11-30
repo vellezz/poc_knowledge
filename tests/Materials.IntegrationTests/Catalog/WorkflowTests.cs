@@ -141,8 +141,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task The_full_path_writes_three_log_rows_and_sets_PublishedAt()
     {
         var (_, versionId) = await DraftAsync();
-        // Obieg stempluje czasem serwera bazy (jeden zegar z tokenem synchronizacji czytelnika), więc okno też z bazy.
-        var before = await DatabaseNowAsync(fixture);
+        var before = DateTimeOffset.UtcNow;
 
         await TransitionOkAsync(_author, versionId, "in_review");
         await TransitionOkAsync(_reviewer, versionId, "approved");
@@ -154,8 +153,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
             (VersionState.Draft, VersionState.InReview, "autor-1"),
             (VersionState.InReview, VersionState.Approved, "recenzent-1"),
             (VersionState.Approved, VersionState.Published, "redaktor-1"));
-        var after = await DatabaseNowAsync(fixture);
-        logs.Should().OnlyContain(l => l.SubjectKind == SubjectKind.Content && l.At >= before && l.At <= after);
+        logs.Should().OnlyContain(l => l.SubjectKind == SubjectKind.Content && l.At >= before.AddSeconds(-1) && l.At <= DateTimeOffset.UtcNow);
         var version = await LoadVersionAsync(fixture, versionId);
         version.State.Should().Be(VersionState.Published);
         version.PublishedAt.Should().NotBeNull();
@@ -366,7 +364,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await AddTagAsync(fixture, "sen-tag");
         var (contentId, versionId) = await ApprovedAsync("sen", "pl",
             Publishable() with { Experiences = ["mental", "fizjo"], Tags = ["sen-tag"], IsMajorChange = true });
-        var before = await DatabaseNowAsync(fixture);
+        var before = DateTimeOffset.UtcNow;
 
         await TransitionOkAsync(_editor, versionId, "published");
 
@@ -381,7 +379,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         published.Tags.Should().BeEquivalentTo(["sen-tag"]);
         published.IsMajorChange.Should().BeTrue();
         published.EventId.Should().NotBeEmpty();
-        published.OccurredAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(await DatabaseNowAsync(fixture));
+        published.OccurredAt.Should().BeOnOrAfter(before.AddSeconds(-1)).And.BeOnOrBefore(DateTimeOffset.UtcNow);
         (await OutboxAsync<ContentWithdrawn>()).Should().BeEmpty();
         (await fixture.WithCatalogAsync(db => db.Set<OutboxMessage>().Where(m => m.SentAt != null).CountAsync(Ct))).Should().Be(0);
     }
@@ -593,7 +591,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         CatalogDbContext.Configure(options, fixture.Service<IConfiguration>().GetConnectionString("Materials")!);
         options.AddInterceptors(interceptor);
         var db = new CatalogDbContext(options.Options);
-        return (db, new WorkflowService(db));
+        return (db, new WorkflowService(db, TimeProvider.System));
     }
 
     [Fact]

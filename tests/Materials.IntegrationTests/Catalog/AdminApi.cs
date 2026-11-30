@@ -108,11 +108,6 @@ internal static class AdminApi
         return field is null || (error.TryGetProperty("field", out var f) && f.GetString() == field);
     }
 
-    /// <summary>Czas serwera bazy — tym zegarem obieg stempluje publikacje, wycofania i dziennik, a synchronizacja buduje tokeny.</summary>
-    public static Task<DateTimeOffset> DatabaseNowAsync(MaterialsAppFixture fixture)
-        => fixture.WithCatalogAsync(async db => new DateTimeOffset(DateTime.SpecifyKind(
-            await db.Database.SqlQueryRaw<DateTime>("SELECT SYSUTCDATETIME() AS [Value]").SingleAsync(Ct), DateTimeKind.Utc)));
-
     // --- dane redakcyjne wprost w bazie ---
 
     public static Task AddTermAsync(MaterialsAppFixture fixture, string code, string language = "pl", bool deleted = false)

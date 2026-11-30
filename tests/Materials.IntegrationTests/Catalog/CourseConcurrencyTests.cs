@@ -85,7 +85,7 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
         var second = await InsertCourseVersionAsync(fixture, courseId, "pl", 2, VersionState.Approved, content);
         var gate = new PauseBeforeFirstUpdate();
         await using var db = NewDb(fixture, gate);
-        var service = new WorkflowService(db);
+        var service = new WorkflowService(db, TimeProvider.System);
 
         var publishB = Task.Run(() => service.TransitionCourseAsync(second, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
@@ -112,7 +112,7 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
         var second = await InsertCourseVersionAsync(fixture, courseId, "pl", 2, VersionState.Approved, content);
         var gate = new PauseBeforeFirstUpdate();
         await using var db = NewDb(fixture, gate);
-        var service = new WorkflowService(db);
+        var service = new WorkflowService(db, TimeProvider.System);
 
         var publishB = Task.Run(() => service.TransitionCourseAsync(second, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
@@ -138,7 +138,7 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
         await CourseThroughAsync(_operator, versionId, "approved");
         var gate = new PauseBeforeFirstUpdate();
         await using var db = NewDb(fixture, gate);
-        var service = new WorkflowService(db);
+        var service = new WorkflowService(db, TimeProvider.System);
 
         var publish = Task.Run(() => service.TransitionCourseAsync(versionId, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);

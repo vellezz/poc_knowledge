@@ -134,12 +134,10 @@ public sealed class ContentVersionService(CatalogDbContext db, TimeProvider cloc
             }
 
             db.ContentVersions.Add(version);
-            // Dziennik obiegu stemplowany czasem bazy, jak przejścia (WorkflowService): jeden zegar dla kolejności wpisów.
-            var loggedAt = await DatabaseClock.UtcNowAsync(db, ct);
             db.WorkflowLogs.Add(new WorkflowLog
             {
                 Id = Guid.CreateVersion7(), VersionId = version.Id, SubjectKind = SubjectKind.Content,
-                FromState = null, ToState = VersionState.Draft, UserId = userId, At = loggedAt,
+                FromState = null, ToState = VersionState.Draft, UserId = userId, At = now,
             });
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);

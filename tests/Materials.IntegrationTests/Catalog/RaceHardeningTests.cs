@@ -45,7 +45,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var versionId = await ApprovedContentVersionAsync();
         var gate = new PauseBeforeFirstUpdate();
         await using var db = NewDb(fixture, gate);
-        var service = new WorkflowService(db);
+        var service = new WorkflowService(db, TimeProvider.System);
 
         var publish = Task.Run(() => service.TransitionAsync(versionId, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);

@@ -142,8 +142,8 @@ public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var since = Next(await SyncAsync());
         var (removedId, removedVersion) = await PublishAsync(_operator, "wycofany", Publishable("Wycofany"));
         await WithdrawAsync(_operator, removedVersion);
-        // Po `since` (zajęło to już kilka żądań), co 10 µs wstecz od teraz wg zegara bazy (tak stempluje obieg).
-        var ids = await InsertManyPublishedAsync(fixture, "m", 1203, await DatabaseNowAsync(fixture), TimeSpan.FromTicks(100));
+        // Wstawione po `since`, więc ich rowversion jest w oknie; czas publikacji nie ma znaczenia dla synchronizacji.
+        var ids = await InsertManyPublishedAsync(fixture, "m", 1203);
 
         var first = await SyncAsync(since);
         Changed(first).Should().HaveCount(500);

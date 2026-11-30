@@ -83,7 +83,7 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
         // Publikacja zatrzymana po zajęciu wiersza wersji (UPDATE wykonany), przed zapisem dziennika — transakcja otwarta.
         var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT", StringComparison.Ordinal));
         await using var db = NewDb(connectionString, gate);
-        var publish = Task.Run(() => new WorkflowService(db).TransitionAsync(versionId, VersionState.Published, null, "redaktor-1", "editor", Ct), Ct);
+        var publish = Task.Run(() => new WorkflowService(db, TimeProvider.System).TransitionAsync(versionId, VersionState.Published, null, "redaktor-1", "editor", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
 
         // Synchronizacja w trakcie: publikacja zostaje zwolniona dopiero, gdy synchronizacja ustaliła swój zakres.
