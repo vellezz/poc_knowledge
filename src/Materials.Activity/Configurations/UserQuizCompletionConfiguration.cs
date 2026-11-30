@@ -1,0 +1,22 @@
+using Materials.Activity.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Materials.Activity.Configurations;
+
+public sealed class UserQuizCompletionConfiguration : IEntityTypeConfiguration<UserQuizCompletion>
+{
+    public void Configure(EntityTypeBuilder<UserQuizCompletion> builder)
+    {
+        builder.ToTable("uqcom_user_quiz_completion", "activity");
+
+        builder.HasKey(x => x.Id).HasName("PK_uqcom_user_quiz_completion");
+
+        builder.Property(x => x.Id).HasColumnName("uqcom_id");
+        builder.Property(x => x.UserId).HasColumnName("uqcom_user_id").HasMaxLength(64);
+        builder.Property(x => x.QuizId).HasColumnName("uqcom_quiz_id");
+        builder.Property(x => x.CompletedAt).HasColumnName("uqcom_completed_at");
+
+        builder.HasIndex(x => new { x.UserId, x.QuizId }).IsUnique().HasDatabaseName("UQ_uqcom_uqcom_user_id_uqcom_quiz_id");
+    }
+}

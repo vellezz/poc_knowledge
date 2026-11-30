@@ -16,6 +16,12 @@ public class ArchitectureTests
     }
 
     [Fact]
+    public void Activity_references_only_Shared_and_Contracts_among_service_projects()
+        => typeof(ActivityDbContext).Assembly.GetReferencedAssemblies().Select(a => a.Name)
+            .Where(name => name!.StartsWith("Materials.", StringComparison.Ordinal))
+            .Should().BeSubsetOf(["Materials.Shared", "Materials.Contracts"]);
+
+    [Fact]
     public void Search_has_no_project_references()
         => typeof(ISearchIndex).Assembly.GetReferencedAssemblies().Select(a => a.Name)
             .Should().NotContain(name => name!.StartsWith("Materials.", StringComparison.Ordinal));

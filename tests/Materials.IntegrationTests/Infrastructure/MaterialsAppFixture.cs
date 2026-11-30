@@ -142,6 +142,13 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         await action(scope.ServiceProvider.GetRequiredService<ActivityDbContext>());
     }
 
+    /// <summary>Jak <see cref="WithActivityAsync(Func{ActivityDbContext, Task})"/>, ale zwraca wynik.</summary>
+    public async Task<T> WithActivityAsync<T>(Func<ActivityDbContext, Task<T>> action)
+    {
+        await using var scope = CreateScope();
+        return await action(scope.ServiceProvider.GetRequiredService<ActivityDbContext>());
+    }
+
     /// <summary>
     /// Czyści tabele obu modeli EF, dzieci przed rodzicami. Wiersze z danych początkowych (słowniki, HasData)
     /// zostają, reszta znika. Bez encji nic nie robi. Czyści też dokumenty indeksów wyszukiwania tego uruchomienia

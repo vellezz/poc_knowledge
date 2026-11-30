@@ -1,34 +1,24 @@
 using Materials.Shared.Results;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using SharedSqlErrors = Materials.Shared.Persistence.SqlErrors;
 
 namespace Materials.Catalog.Common;
 
 /// <summary>
-/// Rozpoznawanie błędów SQL Servera, które są oczekiwanym skutkiem współbieżności (naruszenie indeksu unikalnego,
-/// ofiara zakleszczenia). Każdy inny <see cref="DbUpdateException"/> ma polecieć dalej jako błąd serwisu.
+/// Błędy SQL Servera w katalogu: rozpoznawanie przegranej współbieżności pochodzi z
+/// <see cref="SharedSqlErrors"/>, tu zostaje polityka ponawiania „utwórz albo nadpisz” z kodem błędu katalogu.
 /// </summary>
 internal static class SqlErrors
 {
-    private const int UniqueIndexViolation = 2601;
-    private const int UniqueConstraintViolation = 2627;
-    private const int DeadlockVictim = 1205;
-
-    /// <param name="indexName">Gdy podany: tylko naruszenie tego indeksu (nazwa jest w komunikacie SQL Servera).</param>
+    /// <inheritdoc cref="SharedSqlErrors.IsUniqueViolation"/>
     public static bool IsUniqueViolation(DbUpdateException exception, string? indexName = null)
-        => exception.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation } sql
-           && (indexName is null || sql.Message.Contains(indexName, StringComparison.OrdinalIgnoreCase));
+        => SharedSqlErrors.IsUniqueViolation(exception, indexName);
 
-    public static bool IsDeadlock(DbUpdateException exception)
-        => exception.InnerException is SqlException { Number: DeadlockVictim };
+    /// <inheritdoc cref="SharedSqlErrors.IsDeadlock"/>
+    public static bool IsDeadlock(DbUpdateException exception) => SharedSqlErrors.IsDeadlock(exception);
 
-    /// <summary>
-    /// Przegrana współbieżności w dowolnym poleceniu: naruszenie indeksu unikalnego albo ofiara zakleszczenia.
-    /// <c>ExecuteUpdate</c> zgłasza <see cref="SqlException"/> wprost, <c>SaveChanges</c> opakowuje ją w <see cref="DbUpdateException"/>.
-    /// </summary>
-    public static bool IsConcurrencyLoss(Exception exception)
-        => (exception as SqlException ?? exception.InnerException as SqlException) is
-            { Number: UniqueIndexViolation or UniqueConstraintViolation or DeadlockVictim };
+    /// <inheritdoc cref="SharedSqlErrors.IsConcurrencyLoss"/>
+    public static bool IsConcurrencyLoss(Exception exception) => SharedSqlErrors.IsConcurrencyLoss(exception);
 
     /// <summary>
     /// „Utwórz albo nadpisz” odporne na wyścig: gdy równoległe żądanie wstawiło ten sam klucz między odczytem
