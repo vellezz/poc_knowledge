@@ -63,6 +63,13 @@ Dotyczy wyłącznie rzeczy, które należą do innych serwisów: **quiz, test, �
 - **Zdarzenia i porty między modułami:** typ `Guid` (`QuizCompleted.QuizId`, `VersionFacts.RequiredQuizIds`). W zdarzeniach GUID serializuje się standardowo; base62 jest tylko formą dla markdownu i REST.
 - **Nazwy w zadaniach:** wszędzie, gdzie zadanie mówi o „kodzie” quizu, testu, ćwiczenia, narzędzia lub pliku (`MediaCode`, `QuizCode`, `RequiredQuizCodes`, `code=` w `:::embed`, parametr `code` w `/v1/references` i `/admin/where-used` dla tych rodzajów), obowiązuje ten punkt: w API pole zachowuje nazwę z zadania i niesie base62, w bazie i w C# jest to `Guid` z nazwą `…Id`.
 
+### D20 — czas w bazie: `datetime2` w UTC, zegar aplikacji (decyzja z 2026-11-30)
+
+- Każdy znacznik czasu w obu schematach to kolumna `datetime2` z wartością w UTC (konwencja organizacji); `datetimeoffset` nie jest używany. Sama data (termin przeglądu) zostaje typem `date`.
+- W C#, w API i w zdarzeniach typem pozostaje `DateTimeOffset` (ISO 8601 z przesunięciem `+00:00`); konwersję na `datetime2` UTC robi jeden wspólny konwerter ustawiony konwencją typu w `ConfigureConventions` każdego kontekstu, nie w pojedynczych konfiguracjach.
+- Źródłem czasu jest wstrzykiwany `TimeProvider` aplikacji; serwis nie pyta bazy o godzinę. Kolejność zmian dla synchronizacji wyznacza `rowversion`, nie czas.
+- Izolacja transakcji: domyślne `READ COMMITTED` (blokujące) jest trybem głównym; `READ_COMMITTED_SNAPSHOT` nie jest nigdzie włączane.
+
 ## Review Focus
 
 1. **Powtórzone i nieuporządkowane zdarzenia offline:** ten sam `clientEventId` dwa razy, postęp 30% po 80%, zdarzenie dla nieistniejącego `contentId` — nic się nie dubluje, nic nie cofa, nieznany materiał jest pomijany bez błędu 500. → testy w Task 11.
