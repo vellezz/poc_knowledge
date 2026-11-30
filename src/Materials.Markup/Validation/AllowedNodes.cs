@@ -35,6 +35,7 @@ internal static class AllowedNodes
         typeof(LineBreakInline),
         typeof(EmphasisInline), // tylko '*' i '**'; '~~' odrzuca walidator
         typeof(LinkInline), // link i obraz
+        typeof(LinkDelimiterInline), // niesparowany „[” (np. „[0, 1)”): zwykły tekst „[”, dzieci to dalszy tekst
         typeof(MalformedLinkInline), // nieudany link: walidator zgłasza błąd celu
         typeof(TaskList), // tylko w :::checklist
     }.ToFrozenSet();

@@ -420,6 +420,10 @@ internal sealed partial class SyntaxValidator
                 case TaskList:
                     Report(InlineNotAllowed, inline, "Pole do odhaczania „[ ]” jest dozwolone tylko w bloku :::checklist.");
                     break;
+                case LinkDelimiterInline unmatchedBracket:
+                    // Markdig zostawia niesparowany „[” jako węzeł z dalszym tekstem w środku; to zwykły tekst.
+                    ValidateInlines(unmatchedBracket, rules);
+                    break;
                 case EmphasisInline or LinkInline or MalformedLinkInline when rules.PlainTextRule is { } plainTextRule:
                     Report(InlineNotAllowed, inline, plainTextRule);
                     break;

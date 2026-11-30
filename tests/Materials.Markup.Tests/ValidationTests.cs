@@ -115,6 +115,18 @@ public class ValidationTests
     };
 
     [Theory]
+    [InlineData("Tekst [x][r].\n\n[r]: https://a.org")]
+    [InlineData("Obraz ![x][r]\n\n[r]: media:kod")]
+    [InlineData("Tekst[^1].\n\n[^1]: Przypis.")]
+    public void Reference_style_links_images_and_footnotes_are_rejected(string markdown)
+    {
+        var result = MarkupProcessor.Process(markdown);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.Code == UnknownBlock);
+    }
+
+    [Theory]
     [MemberData(nameof(MoreSingleErrorCases))]
     public void Other_rules_give_exactly_one_error(string markdown, string code, int line) =>
         Invalid_construct_gives_exactly_one_error(markdown, code, line);
@@ -126,6 +138,13 @@ public class ValidationTests
     [InlineData(":::steps{#k}\n1. Krok\n   ![Obraz](media:krok-1)\n2. Krok drugi\n:::")]
     [InlineData("## A {#a}\n\n:::expandable{#x title=T}\n### B {#b}\n\nTekst\n:::")]
     [InlineData("Twarde  \nłamanie linii i **pogrubienie *z kursywą***.")]
+    [InlineData("Przedział [0, 1) jest otwarty.")]
+    [InlineData("Tekst [a][b] dalej.")]
+    [InlineData("Tekst [ otwarty")]
+    [InlineData("Tekst [sic] i [1] dalej.")]
+    [InlineData("- Pozycja z przedziałem [0, 1)\n- [ otwarty nawias")]
+    [InlineData("| Przedział | Opis |\n| --- | --- |\n| [0, 1) | otwarty z prawej |")]
+    [InlineData(":::callout{#c variant=info}\nPrzedział [0, 1) i [a][b].\n:::")]
     public void Allowed_constructs_are_valid(string markdown)
     {
         MarkupProcessor.Process(markdown).Errors.Should().BeEmpty();
