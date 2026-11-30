@@ -12,6 +12,7 @@ public sealed record IngestClientEvents(string UserId, string Experience, IReadO
 {
     public const int MaxEvents = 200;
     public const string InvalidBatch = "invalid_batch";
+    public const string RetryLater = "retry_later";
 }
 
 internal sealed class IngestClientEventsHandler(ClientEventProcessor processor)
@@ -25,7 +26,15 @@ internal sealed class IngestClientEventsHandler(ClientEventProcessor processor)
                 $"Partia może zawierać najwyżej {IngestClientEvents.MaxEvents} zdarzeń.");
         }
 
-        return Result<IReadOnlyList<ClientEventResult>>.Success(
-            await processor.ProcessAsync(request.UserId, request.Experience, request.Events, ct));
+        try
+        {
+            return Result<IReadOnlyList<ClientEventResult>>.Success(
+                await processor.ProcessAsync(request.UserId, request.Experience, request.Events, ct));
+        }
+        catch (ClientEventRetriesExhaustedException)
+        {
+            // Zdarzenia zatwierdzone wcześniej zostają; ponowiona partia dostanie dla nich duplicate.
+            return Failure.Unavailable(IngestClientEvents.RetryLater, "Zapis koliduje z równoległym żądaniem. Ponów partię.");
+        }
     }
 }

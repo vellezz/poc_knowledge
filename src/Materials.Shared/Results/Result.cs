@@ -17,6 +17,9 @@ public enum FailureKind
 
     /// <summary>Rola nie pozwala na operację (403).</summary>
     Forbidden,
+
+    /// <summary>Chwilowo nie da się wykonać operacji, klient ma ją ponowić (503 z <c>Retry-After</c>).</summary>
+    Unavailable,
 }
 
 /// <summary>
@@ -60,6 +63,8 @@ public sealed record Failure(
     public static Failure Forbidden(string message) => new(FailureKind.Forbidden, ForbiddenCode, message, []);
 
     public static Failure BadRequest(string code, string message) => new(FailureKind.BadRequest, code, message, []);
+
+    public static Failure Unavailable(string code, string message) => new(FailureKind.Unavailable, code, message, []);
 }
 
 /// <summary>Wartość sukcesu przypadku użycia, który nic nie zwraca.</summary>

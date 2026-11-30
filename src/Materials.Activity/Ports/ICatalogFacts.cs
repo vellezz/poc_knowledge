@@ -11,6 +11,12 @@ public interface ICatalogFacts
     Task<VersionFacts?> GetVersionAsync(Guid versionId, CancellationToken ct);
 
     /// <summary>
+    /// Pozycje bloków <c>checklist</c> z treści wersji dostępnej jak w <see cref="GetVersionAsync"/> (osobno, bo wymagają odczytu całej treści); pusta lista,
+    /// gdy wersja niedostępna albo treść nieczytelna.
+    /// </summary>
+    Task<IReadOnlyList<ChecklistItemRef>> GetChecklistItemsAsync(Guid versionId, CancellationToken ct);
+
+    /// <summary>
     /// Fakty materiału na poziomie całości (ulubione, ocena): experience wszystkich jego wersji, które są albo były
     /// opublikowane; <c>null</c>, gdy materiał nie istnieje, jest usunięty albo nie ma takiej wersji.
     /// </summary>
@@ -25,7 +31,6 @@ public interface ICatalogFacts
 
 /// <param name="Experiences">Kody experience, do których przypisana jest wersja.</param>
 /// <param name="RequiredQuizIds">Quizy wymagane do ukończenia (D19: GUID).</param>
-/// <param name="ChecklistItems">Pozycje bloków <c>checklist</c> z treści wersji.</param>
 public sealed record VersionFacts(
     Guid ContentId,
     Guid VersionId,
@@ -33,7 +38,6 @@ public sealed record VersionFacts(
     int? CompletionPercent,
     int? CompletionMinSec,
     IReadOnlyList<Guid> RequiredQuizIds,
-    IReadOnlyList<ChecklistItemRef> ChecklistItems,
     IReadOnlyList<string> Experiences);
 
 public sealed record ContentFacts(Guid ContentId, IReadOnlyList<string> Experiences);

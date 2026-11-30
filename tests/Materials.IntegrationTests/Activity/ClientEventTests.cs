@@ -83,18 +83,31 @@ public class ClientEventTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Position_is_kept_per_language_of_the_version()
+    public async Task Position_is_kept_per_language_and_MaxPosition_follows_the_language_of_the_latest_event()
     {
         var en = await AddVersionAsync(fixture, _content.ContentId, "en");
 
-        await _user.PostAsync(
-            Progress(_content, T0, position: 500),
-            Progress(en, T0.AddMinutes(1), position: 120),
-            Progress(_content, T0.AddMinutes(2), position: 200));
+        await _user.PostAsync(Progress(_content, T0, position: 500), Progress(en, T0.AddMinutes(1), position: 120));
 
         (await Positions()).Should().BeEquivalentTo([("pl", 500), ("en", 120)]);
         var state = await StateAsync(fixture, "user-1", _content.ContentId);
-        state.LastVersionId.Should().Be(_content.VersionId, "wersja z najpóźniejszego zdarzenia");
+        state.LastVersionId.Should().Be(en.VersionId, "wersja z najpóźniejszego zdarzenia");
+        state.MaxPosition.Should().Be(120, "D9: najwyższa pozycja języka ostatnio czytanej wersji");
+
+        // Starsze zdarzenie pl przychodzi później: podnosi pozycję pl, ale nie przełącza języka.
+        await _user.PostAsync(Progress(_content, T0.AddSeconds(30), position: 700));
+
+        (await Positions()).Should().BeEquivalentTo([("pl", 700), ("en", 120)]);
+        state = await StateAsync(fixture, "user-1", _content.ContentId);
+        state.LastVersionId.Should().Be(en.VersionId);
+        state.MaxPosition.Should().Be(120);
+
+        // Nowsze otwarcie wersji pl (bez pozycji) wraca do najwyższej pozycji pl.
+        await _user.PostAsync(Opened(_content, T0.AddMinutes(2)));
+
+        state = await StateAsync(fixture, "user-1", _content.ContentId);
+        state.LastVersionId.Should().Be(_content.VersionId);
+        state.MaxPosition.Should().Be(700);
     }
 
     [Fact]

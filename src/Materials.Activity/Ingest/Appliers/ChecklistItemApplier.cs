@@ -19,9 +19,11 @@ internal sealed class ChecklistItemApplier(ActivityDbContext db, EventChecks che
             return Preparation.Ignore(IgnoreReason.InvalidValue);
 
         var preparation = await checks.VersionAsync(incoming, ct);
-        return preparation.Version is { } version && !version.ChecklistItems.Contains(new ChecklistItemRef(blockId, itemId))
-            ? Preparation.Ignore(IgnoreReason.UnknownChecklistItem)
-            : preparation;
+        if (preparation.Version is not { } version)
+            return preparation;
+
+        var items = await checks.ChecklistItemsAsync(version.VersionId, ct);
+        return items.Contains(new ChecklistItemRef(blockId, itemId)) ? preparation : Preparation.Ignore(IgnoreReason.UnknownChecklistItem);
     }
 
     public async Task ApplyAsync(IncomingEvent incoming, Preparation preparation, CancellationToken ct)

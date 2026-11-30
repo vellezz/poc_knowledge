@@ -13,33 +13,44 @@ namespace Materials.Api.Composition;
 /// </summary>
 internal sealed class CatalogFacts(CatalogDbContext db) : ICatalogFacts
 {
+    /// <summary>Jedno zapytanie (bez treści wersji); kolekcje quizów i experience są małe, więc bez dzielenia zapytania.</summary>
     public async Task<VersionFacts?> GetVersionAsync(Guid versionId, CancellationToken ct)
     {
-        var row = await db.ContentVersions.AsNoTracking()
-            .Where(v => v.Id == versionId && !v.Content.IsDeleted
-                        && (v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null)))
+        var row = await AvailableVersions()
+            .Where(v => v.Id == versionId)
             .Select(v => new
             {
-                v.ContentId, v.Id, v.Language, v.CompletionPercent, v.CompletionMinSec, v.BodyJson,
+                v.ContentId, v.Id, v.Language, v.CompletionPercent, v.CompletionMinSec,
                 Quizzes = v.References
                     .Where(r => r.Kind == ReferenceKind.Quiz && r.RequiredForCompletion && r.ExternalId != null)
-                    .Select(r => r.ExternalId!.Value).Distinct().ToList(),
+                    .Select(r => r.ExternalId!.Value).ToList(),
                 Experiences = v.Experiences.Select(e => e.ExperienceCode).ToList(),
             })
-            .AsSplitQuery()
+            .AsSingleQuery()
             .SingleOrDefaultAsync(ct);
 
         return row is null
             ? null
             : new VersionFacts(row.ContentId, row.Id, row.Language, row.CompletionPercent, row.CompletionMinSec,
-                row.Quizzes, ChecklistItems(row.BodyJson), row.Experiences);
+                [.. row.Quizzes.Distinct()], row.Experiences);
     }
+
+    public async Task<IReadOnlyList<ChecklistItemRef>> GetChecklistItemsAsync(Guid versionId, CancellationToken ct)
+    {
+        var body = await AvailableVersions().Where(v => v.Id == versionId).Select(v => v.BodyJson).SingleOrDefaultAsync(ct);
+        return body is null ? [] : ChecklistItems(body);
+    }
+
+    /// <summary>Wersje nieusuniętych materiałów, które są albo były opublikowane.</summary>
+    private IQueryable<ContentVersion> AvailableVersions()
+        => db.ContentVersions.AsNoTracking()
+            .Where(v => !v.Content.IsDeleted
+                        && (v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null)));
 
     public async Task<ContentFacts?> GetContentAsync(Guid contentId, CancellationToken ct)
     {
-        var experiences = await db.ContentVersions.AsNoTracking()
-            .Where(v => v.ContentId == contentId && !v.Content.IsDeleted
-                        && (v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null)))
+        var experiences = await AvailableVersions()
+            .Where(v => v.ContentId == contentId)
             .Select(v => v.Experiences.Select(e => e.ExperienceCode).ToList())
             .ToListAsync(ct);
 

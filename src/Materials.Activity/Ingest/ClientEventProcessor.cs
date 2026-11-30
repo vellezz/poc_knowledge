@@ -2,6 +2,7 @@ using Materials.Activity.Configurations;
 using Materials.Activity.Entities;
 using Materials.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Materials.Activity.Ingest;
 
@@ -11,7 +12,8 @@ namespace Materials.Activity.Ingest;
 /// z wierszem <see cref="ProcessedClientEvent"/>; jego indeks unikalny (użytkownik, <c>clientEventId</c>) rozstrzyga
 /// o duplikacie. Pominięte zdarzenia (<c>ignored</c>) nie są zapisywane, więc poprawione można wysłać ponownie.
 /// </summary>
-internal sealed class ClientEventProcessor(ActivityDbContext db, TimeProvider time, IEnumerable<IClientEventApplier> appliers)
+internal sealed partial class ClientEventProcessor(
+    ActivityDbContext db, TimeProvider time, IEnumerable<IClientEventApplier> appliers, ILogger<ClientEventProcessor> logger)
 {
     /// <summary>Próby jednego zdarzenia przy przegranej współbieżności (wyścig wstawień, ofiara zakleszczenia).</summary>
     private const int MaxAttempts = 5;
@@ -108,10 +110,16 @@ internal sealed class ClientEventProcessor(ActivityDbContext db, TimeProvider ti
                 await transaction.CommitAsync(ct);
                 return true;
             }
-            catch (Exception exception) when (attempt < MaxAttempts && SqlErrors.IsConcurrencyLoss(exception))
+            catch (Exception exception) when (SqlErrors.IsConcurrencyLoss(exception))
             {
                 // Równoległe zdarzenie wstawiło ten sam wiersz albo baza wybrała nas jako ofiarę zakleszczenia:
-                // transakcja jest wycofywana (zwolnienie), zdarzenie ponawiane od początku.
+                // transakcja jest wycofywana (zwolnienie), zdarzenie ponawiane od początku. Po wyczerpaniu prób
+                // wyjątek SQL nie wychodzi dalej: jego komunikat zawiera wartości klucza (dane osobowe).
+                if (attempt >= MaxAttempts)
+                {
+                    LogRetriesExhausted(logger, incoming.Event.Type, MaxAttempts);
+                    throw new ClientEventRetriesExhaustedException();
+                }
             }
             finally
             {
@@ -119,4 +127,14 @@ internal sealed class ClientEventProcessor(ActivityDbContext db, TimeProvider ti
             }
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Zdarzenie klienta typu {Type} przegrało współbieżność {Attempts} razy; partia przerwana (klient ponowi).")]
+    private static partial void LogRetriesExhausted(ILogger logger, string type, int attempts);
 }
+
+/// <summary>
+/// Zdarzenie przegrało współbieżność przy każdej z ograniczonej liczby prób. Celowo bez wyjątku wewnętrznego
+/// i bez szczegółów: komunikat SQL Servera zawiera wartości klucza (identyfikatory użytkownika i materiału).
+/// </summary>
+public sealed class ClientEventRetriesExhaustedException() : Exception("Zdarzenie klienta nie zostało zapisane z powodu współbieżności.");

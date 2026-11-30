@@ -63,6 +63,7 @@ public static class ApiProblems
             failure.Details),
         FailureKind.Forbidden => Problem(StatusCodes.Status403Forbidden, failure.Code, failure.Message),
         FailureKind.BadRequest => Problem(StatusCodes.Status400BadRequest, failure.Code, failure.Message),
+        FailureKind.Unavailable => new RetryAfter(Problem(StatusCodes.Status503ServiceUnavailable, failure.Code, failure.Message)),
         _ => throw new ArgumentOutOfRangeException(nameof(failure), failure.Kind, "Nieznany rodzaj porażki."),
     };
 
@@ -94,4 +95,14 @@ public static class ApiProblems
             var status = problem.Status ?? context.HttpContext.Response.StatusCode;
             problem.Extensions.TryAdd(CodeKey, DefaultCode(status));
         });
+
+    /// <summary>Odpowiedź z nagłówkiem <c>Retry-After: 1</c> (503: klient ma ponowić żądanie).</summary>
+    private sealed class RetryAfter(IResult inner) : IResult
+    {
+        public Task ExecuteAsync(HttpContext httpContext)
+        {
+            httpContext.Response.Headers.RetryAfter = "1";
+            return inner.ExecuteAsync(httpContext);
+        }
+    }
 }

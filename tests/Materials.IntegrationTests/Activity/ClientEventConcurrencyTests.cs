@@ -23,7 +23,7 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
     [Fact]
     public async Task An_insert_conflict_on_the_state_row_is_retried_and_both_batches_are_counted()
     {
-        // A zatrzymuje się tuż przed wstawieniem stanu (jego UPDATE nie znalazł wiersza); B w tym czasie wstawia stan
+        // A (bez pozycji) zatrzymuje się tuż przed wstawieniem stanu (jego UPDATE nie znalazł wiersza); B w tym czasie wstawia stan
         // i zatwierdza. Wstawienie A narusza indeks unikalny, więc A ponawia zdarzenie, które staje się aktualizacją.
         var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [activity].[ucsta_user_content_state]", StringComparison.Ordinal));
         var inserts = new MatchingCommands(sql => sql.Contains("INSERT INTO [activity].[ucsta_user_content_state]", StringComparison.Ordinal));
@@ -32,7 +32,7 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
             .WithActivityInterceptor(gate).WithActivityInterceptor(inserts);
         using var first = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), gatedHost);
         using var second = fixture.User("user-1");
-        var a = Progress(_content, T0, percent: 30, position: 300, delta: 10);
+        var a = Progress(_content, T0, percent: 30, delta: 10);
         var b = Progress(_content, T0.AddMinutes(1), percent: 60, position: 100, delta: 20);
 
         var firstBatch = first.PostAsync(a);
@@ -50,10 +50,10 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
         var state = await StateAsync(fixture, "user-1", _content.ContentId);
         state.TimeSpentSec.Should().Be(30);
         state.ProgressPercent.Should().Be(60);
-        state.MaxPosition.Should().Be(300);
+        state.MaxPosition.Should().Be(100);
         state.FirstOpenedAt.Should().Be(T0);
         state.LastActivityAt.Should().Be(T0.AddMinutes(1));
-        (await fixture.WithActivityAsync(db => db.UserContentPositions.SingleAsync(Ct))).Position.Should().Be(300);
+        (await fixture.WithActivityAsync(db => db.UserContentPositions.SingleAsync(Ct))).Position.Should().Be(100);
         (await fixture.WithActivityAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(2);
     }
 
@@ -111,6 +111,41 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
         {
             clients.ForEach(c => c.Dispose());
         }
+    }
+
+    [Fact]
+    public async Task Exhausted_retries_are_503_retry_later_without_leaking_the_sql_message_and_committed_events_stay()
+    {
+        // Każda próba zapisu stanu przegrywa naruszeniem indeksu, którego komunikat zawiera wartości klucza.
+        var losing = new FailingCommands(
+            () => SqlExceptionFactory.Create(2627, "Violation of UNIQUE KEY constraint 'UQ_ucsta_ucsta_user_id_ucsta_content_id'. "
+                + "The duplicate key value is (user-1, 0198a5c2-0000-0000-0000-000000000001)."),
+            sql => sql.Contains("[activity].[ucsta_user_content_state]", StringComparison.Ordinal));
+        losing.Arm();
+        var attempts = new MatchingCommands(sql => sql.Contains("[activity].[ucsta_user_content_state]", StringComparison.Ordinal));
+        var logs = new Outbox.CapturingLoggerProvider();
+        await using var host = fixture.WithServices(s => s.AddSingleton<ILoggerProvider>(logs))
+            .WithActivityInterceptor(attempts).WithActivityInterceptor(losing);
+        using var client = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), host);
+        var favorite = Favorite(_content, T0);
+        var progress = Progress(_content, T0.AddMinutes(1), delta: 5);
+
+        var response = await SendAsync(client, new { events = new[] { favorite, progress } });
+
+        var problem = await Catalog.AdminApi.ShouldBeProblemAsync(response, System.Net.HttpStatusCode.ServiceUnavailable, "retry_later");
+        response.Headers.RetryAfter?.Delta.Should().Be(TimeSpan.FromSeconds(1));
+        problem.ToString().Should().NotContain("user-1").And.NotContain("duplicate key");
+        attempts.Count.Should().Be(5, "ograniczona liczba prób");
+        logs.Entries.Should().Contain(e => e.Level == LogLevel.Warning && e.Category.Contains("ClientEventProcessor"));
+        logs.Entries.Where(e => e.Level >= LogLevel.Information)
+            .Should().NotContain(e => e.Message.Contains("user-1") || e.Message.Contains("duplicate key"));
+
+        // Ulubione zostało zatwierdzone przed postępem; ponowienie partii daje dla niego duplicate.
+        (await fixture.WithActivityAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(1);
+        using var normal = fixture.User("user-1");
+        (await normal.PostAsync(favorite, progress)).Should().Equal(
+            EventResult.Duplicate(favorite.ClientEventId!.Value), EventResult.Applied(progress.ClientEventId!.Value));
+        (await StateAsync(fixture, "user-1", _content.ContentId)).TimeSpentSec.Should().Be(5);
     }
 }
 

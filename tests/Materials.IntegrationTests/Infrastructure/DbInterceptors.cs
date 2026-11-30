@@ -89,9 +89,12 @@ internal sealed class CommandCounter : DbCommandInterceptor
 }
 
 /// <summary>Po uzbrojeniu rzuca wyjątek z fabryki przy każdym kolejnym poleceniu SQL hosta (szew testowy dla obsługi błędów).</summary>
-internal sealed class FailingCommands(Func<Exception> exception) : DbCommandInterceptor
+/// <remarks>Z <paramref name="matches"/> rzuca tylko dla poleceń, których tekst spełnia warunek.</remarks>
+internal sealed class FailingCommands(Func<Exception> exception, Func<string, bool>? matches = null) : DbCommandInterceptor
 {
     private volatile bool _armed;
+
+    private bool Fails(DbCommand command) => _armed && (matches is null || matches(command.CommandText));
 
     public void Arm() => _armed = true;
 
@@ -99,15 +102,15 @@ internal sealed class FailingCommands(Func<Exception> exception) : DbCommandInte
 
     public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
-        => _armed ? throw exception() : ValueTask.FromResult(result);
+        => Fails(command) ? throw exception() : ValueTask.FromResult(result);
 
     public override ValueTask<InterceptionResult<object>> ScalarExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<object> result, CancellationToken cancellationToken = default)
-        => _armed ? throw exception() : ValueTask.FromResult(result);
+        => Fails(command) ? throw exception() : ValueTask.FromResult(result);
 
     public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-        => _armed ? throw exception() : ValueTask.FromResult(result);
+        => Fails(command) ? throw exception() : ValueTask.FromResult(result);
 }
 
 /// <summary>
@@ -177,6 +180,35 @@ internal sealed class PauseBeforeCommand(Func<string, bool> matches) : DbCommand
             Reached.SetResult();
             await Release.Task;
         }
+    }
+}
+
+/// <summary>Zapisuje teksty poleceń SQL wykonanych przez kontekst hosta.</summary>
+internal sealed class CommandLog : DbCommandInterceptor
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> _commands = new();
+
+    public string[] Commands => [.. _commands];
+
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+    {
+        _commands.Enqueue(command.CommandText);
+        return ValueTask.FromResult(result);
+    }
+
+    public override ValueTask<InterceptionResult<object>> ScalarExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<object> result, CancellationToken cancellationToken = default)
+    {
+        _commands.Enqueue(command.CommandText);
+        return ValueTask.FromResult(result);
+    }
+
+    public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    {
+        _commands.Enqueue(command.CommandText);
+        return ValueTask.FromResult(result);
     }
 }
 

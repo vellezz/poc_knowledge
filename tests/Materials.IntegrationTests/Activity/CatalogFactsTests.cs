@@ -62,7 +62,8 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
         facts.CompletionPercent.Should().Be(80);
         facts.CompletionMinSec.Should().Be(120);
         facts.RequiredQuizIds.Should().Equal(SampleIds.SenQuiz1Guid);
-        facts.ChecklistItems.Should().Equal(new ChecklistItemRef("l1", "i1"), new ChecklistItemRef("l1", "i2"), new ChecklistItemRef("l2", "i3"));
+        (await Facts(f => f.GetChecklistItemsAsync(versionId, Ct)))
+            .Should().Equal(new ChecklistItemRef("l1", "i1"), new ChecklistItemRef("l1", "i2"), new ChecklistItemRef("l2", "i3"));
         facts.Experiences.Should().BeEquivalentTo("mental", "fizjo");
     }
 
@@ -91,9 +92,9 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var content = await SeedContentAsync(fixture, "zly", body: body);
 
-        var facts = await Facts(f => f.GetVersionAsync(content.VersionId, Ct));
+        var items = await Facts(f => f.GetChecklistItemsAsync(content.VersionId, Ct));
 
-        facts!.ChecklistItems.Should().BeEmpty();
+        items.Should().BeEmpty();
     }
 
     [Fact]
@@ -134,5 +135,34 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await Facts(f => f.GetPublishedCourseIdsContainingAsync(first, Ct))).Should().BeEmpty();
         (await Facts(f => f.GetCourseVersionAsync(courseVersionId, Ct))).Should().NotBeNull("wersja była opublikowana");
+    }
+
+    [Fact]
+    public async Task A_batch_of_progress_events_reads_version_facts_once_without_the_body()
+    {
+        var content = await SeedContentAsync(fixture, "sen");
+        var log = new CommandLog();
+        await using var host = fixture.WithCatalogInterceptor(log);
+        using var user = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), host);
+        var events = Enumerable.Range(0, 50).Select(i => Progress(content, T0.AddSeconds(i), percent: i, delta: 1)).ToArray();
+
+        (await user.PostAsync(events)).Should().HaveCount(50).And.OnlyContain(r => r.Status == "applied");
+
+        log.Commands.Should().ContainSingle("jedno zapytanie o fakty wersji na partię");
+        log.Commands.Should().NotContain(sql => sql.Contains("covex_body_json", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Checklist_items_are_read_only_for_checklist_events_and_once_per_version()
+    {
+        var content = await SeedContentAsync(fixture, "sen");
+        var log = new CommandLog();
+        await using var host = fixture.WithCatalogInterceptor(log);
+        using var user = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), host);
+
+        (await user.PostAsync(Check(content, T0, "l1", "i1", true), Check(content, T0.AddSeconds(1), "l1", "i2", true)))
+            .Should().OnlyContain(r => r.Status == "applied");
+
+        log.Commands.Where(sql => sql.Contains("covex_body_json", StringComparison.Ordinal)).Should().ContainSingle();
     }
 }

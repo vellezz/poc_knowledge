@@ -12,6 +12,15 @@ internal sealed class EventChecks(ICatalogFacts catalog)
 
     private readonly Dictionary<Guid, VersionFacts?> _versions = [];
     private readonly Dictionary<Guid, ContentFacts?> _contents = [];
+    private readonly Dictionary<Guid, IReadOnlyList<ChecklistItemRef>> _checklists = [];
+
+    /// <summary>Pozycje list do odhaczania wersji (czytane tylko dla zdarzeń <c>checklist_item</c>, raz na wersję).</summary>
+    public async Task<IReadOnlyList<ChecklistItemRef>> ChecklistItemsAsync(Guid versionId, CancellationToken ct)
+    {
+        if (!_checklists.TryGetValue(versionId, out var items))
+            _checklists[versionId] = items = await catalog.GetChecklistItemsAsync(versionId, ct);
+        return items;
+    }
 
     /// <summary>
     /// Zdarzenie dotyczące konkretnej wersji: wymagane <c>ContentId</c> i <c>VersionId</c>; wersja dostępna
