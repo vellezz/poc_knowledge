@@ -1,0 +1,53 @@
+using Materials.Activity.Ports;
+
+namespace Materials.Activity.Ingest;
+
+/// <summary>
+/// Wspólne sprawdzenia zdarzeń wobec faktów z Katalogu. Fakty są zapamiętywane na czas żądania (zakres DI): partia
+/// wielu zdarzeń tej samej wersji pyta Katalog raz.
+/// </summary>
+internal sealed class EventChecks(ICatalogFacts catalog)
+{
+    public const int MaxTimeSpentDeltaSec = 86_400;
+
+    private readonly Dictionary<Guid, VersionFacts?> _versions = [];
+    private readonly Dictionary<Guid, ContentFacts?> _contents = [];
+
+    /// <summary>
+    /// Zdarzenie dotyczące konkretnej wersji: wymagane <c>ContentId</c> i <c>VersionId</c>; wersja dostępna
+    /// (<c>unknown_content</c>), należąca do tego materiału (<c>invalid_value</c>) i przypisana do experience z tokenu
+    /// (<c>not_in_experience</c>).
+    /// </summary>
+    public async Task<Preparation> VersionAsync(IncomingEvent incoming, CancellationToken ct)
+    {
+        if (incoming.Event is not { ContentId: { } contentId, VersionId: { } versionId })
+            return Preparation.Ignore(IgnoreReason.InvalidValue);
+
+        if (!_versions.TryGetValue(versionId, out var version))
+            _versions[versionId] = version = await catalog.GetVersionAsync(versionId, ct);
+
+        if (version is null)
+            return Preparation.Ignore(IgnoreReason.UnknownContent);
+        if (version.ContentId != contentId)
+            return Preparation.Ignore(IgnoreReason.InvalidValue);
+        return version.Experiences.Contains(incoming.Experience, StringComparer.Ordinal)
+            ? Preparation.For(version)
+            : Preparation.Ignore(IgnoreReason.NotInExperience);
+    }
+
+    /// <summary>Zdarzenie dotyczące materiału jako całości (ulubione, ocena): wymagane <c>ContentId</c>; reszta jak wyżej.</summary>
+    public async Task<Preparation> ContentAsync(IncomingEvent incoming, CancellationToken ct)
+    {
+        if (incoming.Event.ContentId is not { } contentId)
+            return Preparation.Ignore(IgnoreReason.InvalidValue);
+
+        if (!_contents.TryGetValue(contentId, out var content))
+            _contents[contentId] = content = await catalog.GetContentAsync(contentId, ct);
+
+        if (content is null)
+            return Preparation.Ignore(IgnoreReason.UnknownContent);
+        return content.Experiences.Contains(incoming.Experience, StringComparer.Ordinal)
+            ? Preparation.Ready
+            : Preparation.Ignore(IgnoreReason.NotInExperience);
+    }
+}

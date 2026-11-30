@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Materials.Activity.Migrations
 {
     [DbContext(typeof(ActivityDbContext))]
-    [Migration("20261130224835_InitialActivity")]
+    [Migration("20261130231013_InitialActivity")]
     partial class InitialActivity
     {
         /// <inheritdoc />
@@ -39,8 +39,8 @@ namespace Materials.Activity.Migrations
 
                     b.Property<string>("BlockId")
                         .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
                         .HasColumnName("blkst_block_id");
 
                     b.Property<Guid>("ContentId")
@@ -53,8 +53,8 @@ namespace Materials.Activity.Migrations
 
                     b.Property<string>("ItemId")
                         .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
                         .HasColumnName("blkst_item_id");
 
                     b.Property<string>("UserId")

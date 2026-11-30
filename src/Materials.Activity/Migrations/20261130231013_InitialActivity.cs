@@ -38,8 +38,8 @@ namespace Materials.Activity.Migrations
                     blkst_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     blkst_user_id = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
                     blkst_content_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    blkst_block_id = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    blkst_item_id = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    blkst_block_id = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    blkst_item_id = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     blkst_done = table.Column<bool>(type: "bit", nullable: false),
                     blkst_at = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },

@@ -2,6 +2,8 @@ using Materials.Activity.Entities;
 using Materials.Shared.Outbox;
 using Materials.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace Materials.Activity;
 
@@ -23,10 +25,18 @@ public class ActivityDbContext(DbContextOptions<ActivityDbContext> options) : Db
     public DbSet<UserQuizCompletion> UserQuizCompletions => Set<UserQuizCompletion>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
-    /// <summary>Konfiguruje providera SQL Server: własna tabela historii migracji w schemacie modułu.</summary>
+    /// <summary>
+    /// Konfiguruje providera SQL Server: własna tabela historii migracji w schemacie modułu. Błędy poleceń i zapisu EF
+    /// logowane są na poziomie Debug: naruszenie indeksu unikalnego jest tu oczekiwanym wynikiem (duplikat, wyścig
+    /// wstawień), a komunikat SQL Servera zawiera wartości klucza (identyfikator użytkownika i materiału — dane osobowe).
+    /// Błąd, który nie jest obsłużony, i tak trafia do hosta jako wyjątek.
+    /// </summary>
     public static void Configure(DbContextOptionsBuilder options, string connectionString)
-        => options.UseSqlServer(connectionString,
-            sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema));
+        => options
+            .UseSqlServer(connectionString, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema))
+            .ConfigureWarnings(w => w.Log(
+                (RelationalEventId.CommandError, LogLevel.Debug),
+                (CoreEventId.SaveChangesFailed, LogLevel.Debug)));
 
     /// <summary>Znaczniki czasu: <see cref="DateTimeOffset"/> w C#, <c>datetime2</c> z wartością w UTC w bazie (decyzja D20).</summary>
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
