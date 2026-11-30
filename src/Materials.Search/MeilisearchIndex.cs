@@ -1,8 +1,11 @@
 using System.Collections.Concurrent;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Materials.Search.Engine;
 using Materials.Search.Lemmas;
 using Meilisearch;
+using Meilisearch.QueryParameters;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Materials.Search;
@@ -11,16 +14,20 @@ namespace Materials.Search;
 /// <see cref="ISearchIndex"/> na Meilisearch: indeks na język (<c>{IndexPrefix}{język}</c>, klucz <c>contentId</c>).
 /// </summary>
 /// <remarks>
-/// <para>Ustawienia indeksu są sprawdzane leniwie przy pierwszym użyciu języka w procesie: brakujący indeks jest
-/// zakładany, ustawienia różne od oczekiwanych są poprawiane (także po zmianie ustawień w nowym wdrożeniu). Wynik jest
-/// pamiętany w procesie po pierwszym udanym sprawdzeniu.</para>
+/// <para>Ustawienia indeksu: brakujący indeks jest zakładany, ustawienia różne od oczekiwanych są poprawiane (także po
+/// zmianie ustawień w nowym wdrożeniu). Zapisy i operacje utrzymaniowe sprawdzają to za każdym razem, więc indeks
+/// utracony w silniku nigdy nie powstaje od nowa z domyślnymi ustawieniami przez sam zapis dokumentów. Wyszukiwanie
+/// pamięta wynik sprawdzenia w procesie; gdy silnik odpowie, że indeksu nie ma albo filtr jest nieprawidłowy (np. indeks
+/// założony przez silnik z domyślnymi ustawieniami), wpis jest zapominany, indeks sprawdzany i naprawiany, a zapytanie
+/// ponawiane raz. Każdy inny błąd silnika na ścieżce zapytania to <see cref="SearchUnavailableException"/>.</para>
 /// <para>Zmiany w indeksie czekają na zakończenie zadania silnika (najwyżej <see cref="MeilisearchOptions.TaskTimeout"/>)
-/// i rzucają wyjątek, gdy zadanie się nie powiodło lub nie skończyło — dzięki temu outbox ponawia zdarzenie.</para>
+/// i rzucają <see cref="SearchIndexingException"/>, gdy zadanie lub żądanie się nie powiodło — outbox ponawia zdarzenie.</para>
 /// <para>Wyszukiwanie to jedno wywołanie multi-search z federacją (<see cref="QueryVariants"/>): wyniki scalone przez
 /// silnik według trafności, bez powtórzeń materiału.</para>
 /// </remarks>
 public sealed partial class MeilisearchIndex(
-    IHttpClientFactory httpClients, IOptions<MeilisearchOptions> options, LemmatizerRegistry lemmatizers)
+    IHttpClientFactory httpClients, IOptions<MeilisearchOptions> options, LemmatizerRegistry lemmatizers,
+    ILogger<MeilisearchIndex> logger)
     : ISearchIndex, ISearchIndexMaintenance
 {
     public const string HttpClientName = "meilisearch";
@@ -28,6 +35,14 @@ public sealed partial class MeilisearchIndex(
     private const string IndexNotFound = "index_not_found";
     private const string IndexAlreadyExists = "index_already_exists";
     private const int CropWords = 30;
+    private const int DocumentPage = 1000;
+
+    /// <summary>Kody błędów silnika oznaczające brak indeksu albo ustawienia niezgodne z zapytaniem.</summary>
+    private static readonly HashSet<string> SettingsProblems = new(StringComparer.Ordinal)
+    {
+        IndexNotFound, "invalid_search_filter", "invalid_search_sort", "invalid_search_attributes_to_search_on",
+        "invalid_search_attributes_to_crop", "invalid_search_attributes_to_highlight",
+    };
 
     private static readonly string[] Retrieved = ["contentId", "slug", "title", "bodyText"];
     private static readonly string[] RetrievedForSuggest = ["contentId", "slug", "title"];
@@ -41,43 +56,24 @@ public sealed partial class MeilisearchIndex(
     public async Task<SearchResult> SearchAsync(SearchQuery query, CancellationToken ct)
     {
         var uid = IndexUid(query.Language);
-        var client = Client();
-        await EnsureIndexAsync(client, uid, ct);
-
-        var lemmatizer = lemmatizers.For(query.Language);
-        var filter = SearchFilter.For(query);
-        var federated = new FederatedMultiSearchQuery
-        {
-            Queries = [.. QueryVariants.For(query.Text, lemmatizer).Select(text => Query(uid, text, filter, query.SuggestOnly))],
-            FederationOptions = new MultiSearchFederationOptions { Offset = query.Offset, Limit = query.Limit + 1 },
-        };
-
-        ISearchable<IndexedHit> response;
         try
         {
-            response = await client.FederatedMultiSearchAsync<IndexedHit>(federated, ct);
-        }
-        catch (MeilisearchApiError e) when (e.Code == IndexNotFound)
-        {
-            // Indeks usunięty poza serwisem: następne użycie założy go od nowa.
-            _ensured.TryRemove(uid, out _);
-            return new SearchResult([], null);
-        }
-
-        var queryLemmas = QueryVariants.Lemmas(query.Text, lemmatizer);
-        var hits = new List<SearchHit>();
-        var seen = new HashSet<Guid>();
-        foreach (var hit in response.Hits ?? [])
-        {
-            if (Guid.TryParse(hit.ContentId, out var id) && seen.Add(id))
+            try
             {
-                var snippet = query.SuggestOnly ? null : Snippet(hit, queryLemmas, lemmatizer);
-                hits.Add(new SearchHit(id, hit.Slug ?? string.Empty, hit.Title ?? string.Empty, snippet));
+                return await SearchOnceAsync(uid, query, ct);
+            }
+            catch (MeilisearchApiError e) when (e.Code is not null && SettingsProblems.Contains(e.Code))
+            {
+                logger.LogWarning("Indeks {Index} wymaga naprawy ({Code}); sprawdzam ustawienia i ponawiam zapytanie.", uid, e.Code);
+                _ensured.TryRemove(uid, out _);
+                return await SearchOnceAsync(uid, query, ct);
             }
         }
-
-        var more = hits.Count > query.Limit;
-        return new SearchResult([.. hits.Take(query.Limit)], more ? query.Offset + query.Limit : null);
+        catch (MeilisearchApiError e)
+        {
+            logger.LogError(e, "Silnik wyszukiwania odrzucił zapytanie do {Index} kodem {Code}.", uid, e.Code);
+            throw new SearchUnavailableException($"Silnik wyszukiwania odrzucił zapytanie ({e.Code}).", e);
+        }
     }
 
     public async Task IndexAsync(SearchDocument document, CancellationToken ct)
@@ -96,38 +92,102 @@ public sealed partial class MeilisearchIndex(
             return;
         }
 
-        var client = Client();
-        await EnsureIndexAsync(client, uid, ct);
-        var lemmatizer = lemmatizers.For(language);
-        var task = await client.Index(uid).AddDocumentsAsync(
-            documents.Select(d => IndexedDocument.From(d, lemmatizer)), IndexSettings.PrimaryKey, ct);
-        await WaitAsync(client, task, ct);
+        await WriteAsync(uid, async client =>
+        {
+            // Zawsze pełne sprawdzenie: zapis do utraconego indeksu założyłby go z domyślnymi ustawieniami.
+            await EnsureIndexAsync(client, uid, ct);
+            var lemmatizer = lemmatizers.For(language);
+            var task = await client.Index(uid).AddDocumentsAsync(
+                documents.Select(d => IndexedDocument.From(d, lemmatizer)), IndexSettings.PrimaryKey, ct);
+            await WaitAsync(client, task, ct);
+        });
     }
 
     public async Task RemoveAsync(Guid contentId, string language, CancellationToken ct)
+        => await RemoveBatchAsync(language, [contentId], ct);
+
+    public async Task RemoveBatchAsync(string language, IReadOnlyCollection<Guid> contentIds, CancellationToken ct)
     {
         var uid = IndexUid(language);
-        var client = Client();
-        TaskInfo task;
-        try
+        if (contentIds.Count == 0)
         {
-            task = await client.Index(uid).DeleteOneDocumentAsync(contentId.ToString(), ct);
-        }
-        catch (MeilisearchApiError e) when (e.Code == IndexNotFound)
-        {
-            return; // brak indeksu = brak dokumentu
+            return;
         }
 
-        await WaitAsync(client, task, ct, tolerated: IndexNotFound);
+        await WriteAsync(uid, async client =>
+        {
+            TaskInfo task;
+            try
+            {
+                task = await client.Index(uid).DeleteDocumentsAsync(contentIds.Select(id => id.ToString()), ct);
+            }
+            catch (MeilisearchApiError e) when (e.Code == IndexNotFound)
+            {
+                return; // brak indeksu = brak dokumentów; usuwanie indeksu nie zakłada
+            }
+
+            await WaitAsync(client, task, ct, tolerated: IndexNotFound);
+        });
     }
 
-    public async Task ClearAsync(string language, CancellationToken ct)
+    public async Task EnsureIndexAsync(string language, CancellationToken ct)
     {
         var uid = IndexUid(language);
+        await WriteAsync(uid, client => EnsureIndexAsync(client, uid, ct));
+    }
+
+    public async Task<IReadOnlyList<Guid>> ListDocumentIdsAsync(string language, CancellationToken ct)
+    {
+        var uid = IndexUid(language);
+        var ids = new List<Guid>();
+        await WriteAsync(uid, async client =>
+        {
+            for (var offset = 0; ; offset += DocumentPage)
+            {
+                var page = await client.Index(uid).GetDocumentsAsync<DocumentId>(
+                    new DocumentsQuery { Limit = DocumentPage, Offset = offset, Fields = [IndexSettings.PrimaryKey] }, ct);
+                var results = page.Results?.ToList() ?? [];
+                ids.AddRange(results.Select(d => Guid.TryParse(d.ContentId, out var id) ? id : (Guid?)null).OfType<Guid>());
+                if (results.Count < DocumentPage)
+                {
+                    break;
+                }
+            }
+        });
+        return ids;
+    }
+
+    private async Task<SearchResult> SearchOnceAsync(string uid, SearchQuery query, CancellationToken ct)
+    {
         var client = Client();
-        await EnsureIndexAsync(client, uid, ct);
-        var task = await client.Index(uid).DeleteAllDocumentsAsync(ct);
-        await WaitAsync(client, task, ct);
+        if (!_ensured.ContainsKey(uid))
+        {
+            await EnsureIndexAsync(client, uid, ct);
+        }
+
+        var lemmatizer = lemmatizers.For(query.Language);
+        var filter = SearchFilter.For(query);
+        var federated = new FederatedMultiSearchQuery
+        {
+            Queries = [.. QueryVariants.For(query.Text, lemmatizer).Select(text => Query(uid, text, filter, query.SuggestOnly))],
+            FederationOptions = new MultiSearchFederationOptions { Offset = query.Offset, Limit = query.Limit + 1 },
+        };
+        var response = await client.FederatedMultiSearchAsync<IndexedHit>(federated, ct);
+
+        var queryLemmas = QueryVariants.Lemmas(query.Text, lemmatizer);
+        var hits = new List<SearchHit>();
+        var seen = new HashSet<Guid>();
+        foreach (var hit in response.Hits ?? [])
+        {
+            if (Guid.TryParse(hit.ContentId, out var id) && seen.Add(id))
+            {
+                var snippet = query.SuggestOnly ? null : Snippet(hit, queryLemmas, lemmatizer);
+                hits.Add(new SearchHit(id, hit.Slug ?? string.Empty, hit.Title ?? string.Empty, snippet));
+            }
+        }
+
+        var more = hits.Count > query.Limit;
+        return new SearchResult([.. hits.Take(query.Limit)], more ? query.Offset + query.Limit : null);
     }
 
     private static FederatedSearchQuery Query(string uid, string text, string filter, bool suggest) => new()
@@ -158,13 +218,12 @@ public sealed partial class MeilisearchIndex(
             : SnippetBuilder.Build(hit.BodyText, queryLemmas, lemmatizer ?? NoLemmatizer.Instance);
     }
 
+    /// <summary>
+    /// Pełne sprawdzenie indeksu (bez pamięci): załóż brakujący, popraw różne od oczekiwanych ustawienia. Po sukcesie
+    /// wynik jest zapamiętany dla wyszukiwania.
+    /// </summary>
     private async Task EnsureIndexAsync(MeilisearchClient client, string uid, CancellationToken ct)
     {
-        if (_ensured.ContainsKey(uid))
-        {
-            return;
-        }
-
         Settings? current = null;
         try
         {
@@ -183,6 +242,20 @@ public sealed partial class MeilisearchIndex(
         }
 
         _ensured[uid] = true;
+    }
+
+    /// <summary>Operacja zapisu: błąd API silnika (4xx) staje się <see cref="SearchIndexingException"/>.</summary>
+    private async Task WriteAsync(string uid, Func<MeilisearchClient, Task> write)
+    {
+        try
+        {
+            await write(Client());
+        }
+        catch (MeilisearchApiError e)
+        {
+            _ensured.TryRemove(uid, out _);
+            throw new SearchIndexingException($"Silnik odrzucił zmianę indeksu {uid} ({e.Code}).", e);
+        }
     }
 
     private async Task WaitAsync(MeilisearchClient client, TaskInfo task, CancellationToken ct, string? tolerated = null)
@@ -219,4 +292,9 @@ public sealed partial class MeilisearchIndex(
         => LanguageCode().IsMatch(language)
             ? options.Value.IndexPrefix + language
             : throw new ArgumentException($"Nieprawidłowy kod języka '{language}'.", nameof(language));
+
+    private sealed class DocumentId
+    {
+        [JsonPropertyName("contentId")] public string? ContentId { get; set; }
+    }
 }

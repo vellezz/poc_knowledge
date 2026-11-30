@@ -9,7 +9,7 @@ namespace Materials.Catalog.Reading;
 /// experience tej wersji, kody jej tagów i nazwy tagów w tym języku (tag bez nazwy w tym języku jest pomijany w nazwach).
 /// </summary>
 public sealed record IndexableContent(
-    Guid ContentId, string Language, string Slug, string Type, string Title, string? Summary,
+    Guid ContentId, Guid VersionId, string Language, string Slug, string Type, string Title, string? Summary,
     IReadOnlyList<string> TagNames, IReadOnlyList<string> TagCodes, string BodyText,
     IReadOnlyList<string> Experiences, string? Level, string? AgeBand, DateTimeOffset PublishedAt);
 
@@ -48,7 +48,7 @@ public sealed class SearchSourceService(CatalogDbContext db)
 
         var tags = await ReaderTags.ForContentVersionsAsync(db, [.. rows.Select(r => r.Id)], language, ct);
         return [.. rows.OrderBy(r => r.ContentId).Select(r => new IndexableContent(
-            r.ContentId, r.Language, r.Slug, EnumText.ToText(r.Type), r.Title, r.Summary,
+            r.ContentId, r.Id, r.Language, r.Slug, EnumText.ToText(r.Type), r.Title, r.Summary,
             [.. (tags.GetValueOrDefault(r.Id) ?? []).Select(t => t.Name)],
             [.. r.TagCodes.Order(StringComparer.Ordinal)],
             r.BodyText,
@@ -56,13 +56,15 @@ public sealed class SearchSourceService(CatalogDbContext db)
             r.Level, r.AgeBand, r.PublishedAt))];
     }
 
-    /// <summary>Identyfikatory wszystkich materiałów opublikowanych w języku (do przebudowy indeksu partiami).</summary>
-    public async Task<IReadOnlyList<Guid>> ListPublishedIdsAsync(string language, CancellationToken ct)
+    /// <summary>
+    /// Materiały opublikowane teraz w języku: identyfikator materiału → identyfikator opublikowanej wersji (do przebudowy
+    /// indeksu partiami i do wykrycia zmian, które zaszły w jej trakcie).
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, Guid>> ListPublishedVersionsAsync(string language, CancellationToken ct)
         => await db.ContentVersions.AsNoTracking()
             .Where(Visibility.Indexable(language))
-            .Select(v => v.ContentId)
-            .OrderBy(id => id)
-            .ToListAsync(ct);
+            .Select(v => new { v.ContentId, v.Id })
+            .ToDictionaryAsync(v => v.ContentId, v => v.Id, ct);
 
     /// <summary>Czy kod języka istnieje w słowniku języków.</summary>
     public Task<bool> LanguageExistsAsync(string code, CancellationToken ct)

@@ -5,8 +5,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace Materials.Api.Http;
 
 /// <summary>
-/// Niedostępny silnik wyszukiwania (odmowa połączenia, limit czasu, 5xx) z dowolnego endpointu: 503
-/// <c>search_unavailable</c> z <c>Retry-After: 5</c> — nigdy 500 ani pusty wynik udający brak trafień.
+/// Niedostępny silnik wyszukiwania (odmowa połączenia, limit czasu, 5xx, odrzucone zapytanie) albo niezastosowana
+/// zmiana indeksu (np. w przebudowie operatora) z dowolnego endpointu: 503 <c>search_unavailable</c> z
+/// <c>Retry-After: 5</c> — nigdy 500 ani pusty wynik udający brak trafień.
 /// </summary>
 internal sealed class SearchUnavailableExceptionHandler(IProblemDetailsService problems, ILogger<SearchUnavailableExceptionHandler> logger)
     : IExceptionHandler
@@ -15,12 +16,12 @@ internal sealed class SearchUnavailableExceptionHandler(IProblemDetailsService p
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        if (exception is not SearchUnavailableException unavailable)
+        if (exception is not (SearchUnavailableException or SearchIndexingException))
         {
             return false;
         }
 
-        logger.LogWarning("Silnik wyszukiwania niedostępny: {Reason}", unavailable.Message);
+        logger.LogWarning("Silnik wyszukiwania niedostępny: {Reason}", exception.Message);
         httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         httpContext.Response.Headers.RetryAfter = "5";
         var problem = new ProblemDetails
