@@ -29,6 +29,7 @@ public static class ApiProblems
     public const string NotFound = "not_found";
     public const string MethodNotAllowed = "method_not_allowed";
     public const string UnsupportedMediaType = "unsupported_media_type";
+    public const string PayloadTooLarge = "payload_too_large";
     public const string InternalError = "internal_error";
     public const string IfMatchRequired = "if_match_required";
     public const string InvalidIfMatch = "invalid_if_match";
@@ -67,6 +68,7 @@ public static class ApiProblems
         StatusCodes.Status403Forbidden => Forbidden,
         StatusCodes.Status404NotFound => NotFound,
         StatusCodes.Status405MethodNotAllowed => MethodNotAllowed,
+        StatusCodes.Status413PayloadTooLarge => PayloadTooLarge,
         StatusCodes.Status415UnsupportedMediaType => UnsupportedMediaType,
         StatusCodes.Status422UnprocessableEntity => Failure.ValidationFailedCode,
         StatusCodes.Status428PreconditionRequired => IfMatchRequired,

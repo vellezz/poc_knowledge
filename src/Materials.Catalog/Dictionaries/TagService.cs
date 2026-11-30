@@ -21,17 +21,20 @@ public sealed class TagService(CatalogDbContext db)
             return Failure.Validation(errors);
         }
 
-        var tag = await db.Tags.SingleOrDefaultAsync(t => t.Code == code && t.Language == languageCode, ct);
-        var created = tag is null;
-        if (tag is null)
+        return await SqlErrors.UpsertWithRetryAsync(db, async () =>
         {
-            tag = new Tag { Id = Guid.CreateVersion7(), Code = code, Language = languageCode! };
-            db.Tags.Add(tag);
-        }
+            var tag = await db.Tags.SingleOrDefaultAsync(t => t.Code == code && t.Language == languageCode, ct);
+            var created = tag is null;
+            if (tag is null)
+            {
+                tag = new Tag { Id = Guid.CreateVersion7(), Code = code, Language = languageCode! };
+                db.Tags.Add(tag);
+            }
 
-        tag.Name = input.Name!;
-        await db.SaveChangesAsync(ct);
-        return new Upserted<TagDto>(ToDto(tag), created);
+            tag.Name = input.Name!;
+            await db.SaveChangesAsync(ct);
+            return new Upserted<TagDto>(ToDto(tag), created);
+        });
     }
 
     public async Task<Result<TagDto>> GetAsync(string code, string language, CancellationToken ct)

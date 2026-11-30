@@ -10,6 +10,9 @@ namespace Materials.Api.Endpoints;
 /// <summary>Panel redakcyjny: materiały i wersje (D5 — tworzy i zapisuje szkic autor, czyta każda rola panelu).</summary>
 public static class AdminContentEndpoints
 {
+    /// <summary>Limit ciała zapisu wersji: treść ma najwyżej 1 000 000 znaków, reszta komendy jest mała.</summary>
+    public const long SaveBodyLimit = 2 * 1024 * 1024;
+
     public sealed record CreateContentBody(string? Slug, string? Type);
 
     public sealed record CreateVersionBody(string? Language, Guid? FromVersionId);
@@ -59,7 +62,8 @@ public static class AdminContentEndpoints
                     return TypedResults.Ok(new { rowVersion = Convert.ToBase64String(saved.RowVersion), saved.BodyMarkdown, saved.IsStale });
                 });
             })
-            .RequireAuthorization(Policies.Author);
+            .RequireAuthorization(Policies.Author)
+            .WithBodySizeLimit(SaveBodyLimit);
 
         return app;
     }

@@ -9,6 +9,8 @@ namespace Materials.Catalog.Versions;
 /// <summary>Zapis wersji materiału: utworzenie szkicu (pustego, kopii albo tłumaczenia) i zapis szkicu przez potok treści.</summary>
 public sealed class ContentVersionService(CatalogDbContext db, TimeProvider clock)
 {
+    private const string VersionNoIndex = "UQ_covex_contx_id_covex_language_covex_version_no";
+
     /// <summary>
     /// Zapis szkicu w jednej transakcji: walidacja pól, przetworzenie treści, sprawdzenie wskazanych kodów,
     /// potem zastąpienie pól, treści i kolekcji podrzędnych oraz przeliczenie spisów. Przy błędach nic się nie zmienia.
@@ -35,6 +37,12 @@ public sealed class ContentVersionService(CatalogDbContext db, TimeProvider cloc
 
         var errors = new List<ValidationError>();
         var data = VersionCommandValidator.Validate(cmd, errors);
+        if (errors.Any(e => e.Code == CatalogErrors.TooLarge))
+        {
+            // Za duże listy: bez przetwarzania treści i zapytań o kody.
+            return Failure.Validation(errors);
+        }
+
         var markup = MarkupProcessor.Process(cmd.BodyMarkdown ?? string.Empty);
         errors.AddRange(markup.Errors.Select(e => ValidationError.ForLine(e.Line, e.Code, e.Message)));
         await new ReferenceChecks(db).CheckAsync(version.Language, cmd, markup, data, errors, ct);
@@ -43,18 +51,37 @@ public sealed class ContentVersionService(CatalogDbContext db, TimeProvider cloc
             return Failure.Validation(errors);
         }
 
-        VersionWriter.Apply(version, data, markup);
-        version.Content.UpdatedAt = clock.GetUtcNow();
-
-        // Warunek współbieżności dotyczy wiersza wersji, więc wiersz musi trafić do UPDATE także wtedy,
-        // gdy zmieniły się tylko kolekcje podrzędne.
-        db.Entry(version).Property(v => v.RowVersion).OriginalValue = rowVersion;
-        db.Entry(version).Property(v => v.Title).IsModified = true;
         try
         {
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+            // Zajęcie wiersza wersji warunkowo na rowVersion klienta, zanim ruszą wiersze podrzędne: równoległy zapis
+            // z tym samym If-Match czeka na blokadę, a po zatwierdzeniu tego nie znajduje już swojego rowVersion (0 wierszy).
+            var claimed = await db.ContentVersions
+                .Where(v => v.Id == versionId && v.RowVersion == rowVersion && v.State == VersionState.Draft)
+                .ExecuteUpdateAsync(s => s.SetProperty(v => v.Title, v => v.Title), ct);
+            if (claimed == 0)
+            {
+                return ConcurrencyConflict();
+            }
+
+            var claimedRowVersion = await db.ContentVersions.Where(v => v.Id == versionId).Select(v => v.RowVersion).SingleAsync(ct);
+
+            VersionWriter.Apply(version, data, markup);
+            version.Content.UpdatedAt = clock.GetUtcNow();
+
+            // Wiersz wersji zawsze trafia do UPDATE (także gdy zmieniły się tylko kolekcje), więc rowVersion zwrócony
+            // klientowi jest końcowy dla całego zapisu.
+            db.Entry(version).Property(v => v.RowVersion).OriginalValue = claimedRowVersion;
+            db.Entry(version).Property(v => v.Title).IsModified = true;
             await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
         }
         catch (DbUpdateConcurrencyException)
+        {
+            return ConcurrencyConflict();
+        }
+        catch (DbUpdateException exception) when (SqlErrors.IsUniqueViolation(exception) || SqlErrors.IsDeadlock(exception))
         {
             return ConcurrencyConflict();
         }
@@ -123,7 +150,7 @@ public sealed class ContentVersionService(CatalogDbContext db, TimeProvider cloc
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (SqlErrors.IsUniqueViolation(exception, VersionNoIndex))
         {
             // Równoległe utworzenie wersji w tym samym języku zajęło numer (indeks unikalny).
             return Failure.Conflict(CatalogErrors.OpenVersionExists, $"Materiał ma już otwartą wersję w języku '{languageCode}'.");

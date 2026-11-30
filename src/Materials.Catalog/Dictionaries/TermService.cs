@@ -26,20 +26,23 @@ public sealed class TermService(CatalogDbContext db, TimeProvider clock)
         }
 
         // Indeks unikalny obejmuje też usunięte pojęcia, więc usunięte jest przywracane, a nie wstawiane obok.
-        var term = await db.Terms.IgnoreQueryFilters().SingleOrDefaultAsync(t => t.Code == code && t.Language == languageCode, ct);
-        var created = term is null || term.IsDeleted;
-        if (term is null)
+        return await SqlErrors.UpsertWithRetryAsync(db, async () =>
         {
-            term = new Term { Id = Guid.CreateVersion7(), Code = code, Language = languageCode! };
-            db.Terms.Add(term);
-        }
+            var term = await db.Terms.IgnoreQueryFilters().SingleOrDefaultAsync(t => t.Code == code && t.Language == languageCode, ct);
+            var created = term is null || term.IsDeleted;
+            if (term is null)
+            {
+                term = new Term { Id = Guid.CreateVersion7(), Code = code, Language = languageCode! };
+                db.Terms.Add(term);
+            }
 
-        term.Name = input.Name!;
-        term.Definition = input.Definition!;
-        term.IsDeleted = false;
-        term.UpdatedAt = clock.GetUtcNow();
-        await db.SaveChangesAsync(ct);
-        return new Upserted<TermDto>(ToDto(term), created);
+            term.Name = input.Name!;
+            term.Definition = input.Definition!;
+            term.IsDeleted = false;
+            term.UpdatedAt = clock.GetUtcNow();
+            await db.SaveChangesAsync(ct);
+            return new Upserted<TermDto>(ToDto(term), created);
+        });
     }
 
     public async Task<Result<TermDto>> GetAsync(string code, string language, CancellationToken ct)

@@ -319,6 +319,13 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_query_longer_than_200_characters_is_400()
+    {
+        await (await _author.GetAsync("/admin/contents?q=" + new string('a', 201), Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
+        (await _author.GetAsync("/admin/contents?q=" + new string('a', 200), Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task The_list_limit_is_capped_at_50()
     {
         await fixture.WithCatalogAsync(async db =>

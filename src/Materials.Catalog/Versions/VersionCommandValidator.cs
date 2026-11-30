@@ -17,6 +17,7 @@ internal static class VersionCommandValidator
     private const int LabelMaxLength = 300;
     private const int UrlMaxLength = 2000;
     private const int DoiMaxLength = 200;
+    public const int MaxItems = 100;
 
     private static readonly ReferenceKind[] FollowUpKinds = [ReferenceKind.Quiz, ReferenceKind.Exercise, ReferenceKind.Test, ReferenceKind.Tool];
 
@@ -31,12 +32,12 @@ internal static class VersionCommandValidator
         FieldRules.Range(errors, "completionMinSec", cmd.CompletionMinSec, 0);
         FieldRules.Range(errors, "offlineSizeBytes", cmd.OfflineSizeBytes, 0);
 
-        var experiences = DistinctCodes(errors, "experiences", cmd.Experiences ?? []);
-        var tags = DistinctCodes(errors, "tags", cmd.Tags ?? []);
-        var persons = Persons(errors, cmd.Persons ?? []);
-        var sources = Sources(errors, cmd.Sources ?? []);
-        var followUps = FollowUps(errors, cmd.FollowUps ?? []);
-        var required = RequiredQuizIds(errors, cmd.RequiredQuizCodes ?? []);
+        var experiences = DistinctCodes(errors, "experiences", Capped(errors, "experiences", cmd.Experiences));
+        var tags = DistinctCodes(errors, "tags", Capped(errors, "tags", cmd.Tags));
+        var persons = Persons(errors, Capped(errors, "persons", cmd.Persons));
+        var sources = Sources(errors, Capped(errors, "sources", cmd.Sources));
+        var followUps = FollowUps(errors, Capped(errors, "followUps", cmd.FollowUps));
+        var required = RequiredQuizIds(errors, Capped(errors, "requiredQuizCodes", cmd.RequiredQuizCodes));
         required.UnionWith(followUps.Where(f => f.RequiredForCompletion).Select(f => f.ExternalId));
 
         return new VersionData(
@@ -47,6 +48,23 @@ internal static class VersionCommandValidator
             experiences, tags, persons, sources,
             [.. followUps.Select(f => f with { RequiredForCompletion = f.RequiredForCompletion || (f.Kind == ReferenceKind.Quiz && required.Contains(f.ExternalId)) })],
             required);
+    }
+
+    /// <summary>Lista komendy z limitem liczby pozycji; za długa jest zgłaszana i dalej traktowana jak pusta.</summary>
+    private static IReadOnlyList<T> Capped<T>(List<ValidationError> errors, string field, IReadOnlyList<T>? items)
+    {
+        if (items is null)
+        {
+            return [];
+        }
+
+        if (items.Count > MaxItems)
+        {
+            errors.Add(ValidationError.ForField(field, CatalogErrors.TooLarge, $"Lista może mieć najwyżej {MaxItems} pozycji."));
+            return [];
+        }
+
+        return items;
     }
 
     /// <summary>Kody bez powtórzeń (bez rozróżniania wielkości liter, jak indeksy unikalne w bazie).</summary>
@@ -143,6 +161,7 @@ internal static class VersionCommandValidator
     private static List<FollowUpData> FollowUps(List<ValidationError> errors, IReadOnlyList<FollowUpItem> items)
     {
         var result = new List<FollowUpData>();
+        var seen = new HashSet<(ReferenceKind, Guid)>();
         for (var i = 0; i < items.Count; i++)
         {
             var item = items[i];
@@ -175,6 +194,11 @@ internal static class VersionCommandValidator
             {
                 errors.Add(ValidationError.ForField($"{field}.requiredForCompletion", CatalogErrors.NotAllowed,
                     "Wymagane do ukończenia może być tylko odwołanie do quizu."));
+            }
+
+            if (errors.Count == before && !seen.Add((kind, externalId)))
+            {
+                errors.Add(ValidationError.ForField(field, CatalogErrors.DuplicateValue, $"Pozycja {item!.Kind} '{item.Code}' występuje więcej niż raz."));
             }
 
             if (errors.Count == before)

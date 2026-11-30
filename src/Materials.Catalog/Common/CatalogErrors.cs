@@ -11,6 +11,7 @@ public static class CatalogErrors
     public const string InvalidCode = "invalid_code";
     public const string DuplicateValue = "duplicate_value";
     public const string NotAllowed = "not_allowed";
+    public const string TooLarge = "too_large";
 
     // Istnienie wskazanych kodów (422).
     public const string UnknownContent = "unknown_content";

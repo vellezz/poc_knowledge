@@ -31,17 +31,20 @@ public sealed partial class DictionaryService(CatalogDbContext db)
             return Failure.Validation(errors);
         }
 
-        var experience = await db.Experiences.SingleOrDefaultAsync(e => e.Code == code, ct);
-        var created = experience is null;
-        if (experience is null)
+        return await SqlErrors.UpsertWithRetryAsync(db, async () =>
         {
-            experience = new Experience { Id = Guid.CreateVersion7(), Code = code };
-            db.Experiences.Add(experience);
-        }
+            var experience = await db.Experiences.SingleOrDefaultAsync(e => e.Code == code, ct);
+            var created = experience is null;
+            if (experience is null)
+            {
+                experience = new Experience { Id = Guid.CreateVersion7(), Code = code };
+                db.Experiences.Add(experience);
+            }
 
-        experience.Name = input.Name!;
-        await db.SaveChangesAsync(ct);
-        return new Upserted<ExperienceDto>(new ExperienceDto(experience.Code, experience.Name), created);
+            experience.Name = input.Name!;
+            await db.SaveChangesAsync(ct);
+            return new Upserted<ExperienceDto>(new ExperienceDto(experience.Code, experience.Name), created);
+        });
     }
 
     public async Task<Result<ItemList<ExperienceDto>>> ListExperiencesAsync(CancellationToken ct)
@@ -89,18 +92,21 @@ public sealed partial class DictionaryService(CatalogDbContext db)
             return Failure.Validation(errors);
         }
 
-        var language = await db.Languages.SingleOrDefaultAsync(l => l.Code == code, ct);
-        var created = language is null;
-        if (language is null)
+        return await SqlErrors.UpsertWithRetryAsync(db, async () =>
         {
-            language = new Language { Id = Guid.CreateVersion7(), Code = code };
-            db.Languages.Add(language);
-        }
+            var language = await db.Languages.SingleOrDefaultAsync(l => l.Code == code, ct);
+            var created = language is null;
+            if (language is null)
+            {
+                language = new Language { Id = Guid.CreateVersion7(), Code = code };
+                db.Languages.Add(language);
+            }
 
-        language.Name = input.Name!;
-        language.Collation = input.Collation!;
-        await db.SaveChangesAsync(ct);
-        return new Upserted<LanguageDto>(ToDto(language), created);
+            language.Name = input.Name!;
+            language.Collation = input.Collation!;
+            await db.SaveChangesAsync(ct);
+            return new Upserted<LanguageDto>(ToDto(language), created);
+        });
     }
 
     public async Task<Result<ItemList<LanguageDto>>> ListLanguagesAsync(CancellationToken ct)

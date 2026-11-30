@@ -75,6 +75,23 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await (await client.GetAsync("/admin/contents", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
     }
 
+    [Theory]
+    [InlineData("author")]
+    [InlineData("editor")]
+    [InlineData("operator")]
+    [InlineData("reviewer")]
+    public async Task A_role_token_without_sub_is_403(string role)
+    {
+        var (contentId, versionId, rowVersion) = await ArrangeDraftAsync();
+        using var client = fixture.CreateClient(new TestIdentity([new Claim("role", role)]));
+
+        await (await client.GetAsync("/admin/contents", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await client.PostAsJsonAsync($"/admin/contents/{contentId}/versions", new { language = "en" }, Ct))
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await SaveAsync(client, versionId, rowVersion, Command("Akapit."))).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await client.PutAsJsonAsync("/admin/tags/sen/pl", new { name = "Sen" }, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+    }
+
     [Fact]
     public async Task Anonymous_requests_get_401_problem()
     {

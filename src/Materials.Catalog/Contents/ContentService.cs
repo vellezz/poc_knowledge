@@ -14,6 +14,8 @@ public sealed class ContentService(CatalogDbContext db, TimeProvider clock)
 {
     public const int DefaultLimit = 20;
     public const int MaxLimit = 50;
+    public const int MaxQueryLength = 200;
+    private const string SlugIndex = "UQ_contx_contx_slug";
 
     public async Task<Result<Guid>> CreateAsync(string? slug, string? type, CancellationToken ct)
     {
@@ -42,7 +44,7 @@ public sealed class ContentService(CatalogDbContext db, TimeProvider clock)
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception) when (SqlErrors.IsUniqueViolation(exception, SlugIndex))
         {
             return SlugTaken(slug!);
         }
@@ -81,6 +83,11 @@ public sealed class ContentService(CatalogDbContext db, TimeProvider clock)
         if (!PageLimit.TryResolve(limit, DefaultLimit, MaxLimit, out var take))
         {
             return Failure.BadRequest(CatalogErrors.InvalidParameter, "Parametr limit musi być dodatni.");
+        }
+
+        if (q?.Length > MaxQueryLength)
+        {
+            return Failure.BadRequest(CatalogErrors.InvalidParameter, $"Parametr q może mieć najwyżej {MaxQueryLength} znaków.");
         }
 
         VersionState? stateFilter = null;

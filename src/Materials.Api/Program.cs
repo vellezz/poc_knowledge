@@ -35,6 +35,7 @@ app.UseStatusCodePages(); // pusta odpowiedź 4xx/5xx (401/403 z autoryzacji, 40
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseBodySizeLimits();
 
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapAdminContentEndpoints();

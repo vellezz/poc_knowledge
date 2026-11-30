@@ -38,11 +38,12 @@ public static class AuthExtensions
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(Policies.Reader, p => p.RequireAuthenticatedUser().RequireClaim(Policies.Claims.Experience))
             // Role kumulatywne (D5): operator może wszystko, editor to co autor, plus własne uprawnienia.
-            .AddPolicy(Policies.Author, p => p.RequireRole(Policies.Roles.Author, Policies.Roles.Editor, Policies.Roles.Operator))
-            .AddPolicy(Policies.Reviewer, p => p.RequireRole(Policies.Roles.Reviewer, Policies.Roles.Operator))
-            .AddPolicy(Policies.Editor, p => p.RequireRole(Policies.Roles.Editor, Policies.Roles.Operator))
-            .AddPolicy(Policies.Operator, p => p.RequireRole(Policies.Roles.Operator))
-            .AddPolicy(Policies.AdminRead, p => p.RequireRole(
+            // Każda polityka panelu wymaga też claimu sub: to identyfikator działającego użytkownika (dziennik obiegu).
+            .AddPolicy(Policies.Author, p => Panel(p, Policies.Roles.Author, Policies.Roles.Editor, Policies.Roles.Operator))
+            .AddPolicy(Policies.Reviewer, p => Panel(p, Policies.Roles.Reviewer, Policies.Roles.Operator))
+            .AddPolicy(Policies.Editor, p => Panel(p, Policies.Roles.Editor, Policies.Roles.Operator))
+            .AddPolicy(Policies.Operator, p => Panel(p, Policies.Roles.Operator))
+            .AddPolicy(Policies.AdminRead, p => Panel(p,
                 Policies.Roles.Author, Policies.Roles.Reviewer, Policies.Roles.Editor, Policies.Roles.Operator))
             .AddPolicy(Policies.Internal, p => p.RequireAuthenticatedUser().RequireAssertion(ctx =>
                 ctx.User.FindAll(Policies.Claims.Scope)
@@ -51,6 +52,9 @@ public static class AuthExtensions
 
         return services;
     }
+
+    private static void Panel(AuthorizationPolicyBuilder policy, params string[] roles)
+        => policy.RequireClaim(Policies.Claims.Subject).RequireRole(roles);
 
     private static string Required(IConfiguration config, string key)
         => config[key] is { Length: > 0 } value

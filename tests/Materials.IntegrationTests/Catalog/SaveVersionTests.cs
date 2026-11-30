@@ -451,6 +451,97 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await response.ShouldBeValidationErrorAsync("too_long", field: "title");
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(8)]
+    public async Task Parallel_saves_with_the_same_if_match_let_exactly_one_win_without_mixing_payloads(int n)
+    {
+        await AddTagAsync(fixture, "wspolny");
+        await AddPersonAsync(fixture, "wspolna");
+        for (var i = 0; i < n; i++)
+        {
+            await AddTagAsync(fixture, $"t{i}");
+            await AddPersonAsync(fixture, $"p{i}");
+        }
+
+        var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
+        SaveVersionCommand CommandFor(int i) => Command($"Treść {i}.") with
+        {
+            Experiences = ["mental"],
+            Tags = ["wspolny", $"t{i}"],
+            Persons = [new PersonRef("wspolna", "author"), new PersonRef($"p{i}", "author")],
+            Sources = [new SourceItem("z1", $"Źródło {i}", null, null)],
+        };
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, n).Select(i => SaveAsync(_author, versionId, rowVersion, CommandFor(i))));
+
+        responses.Select(r => (int)r.StatusCode).Should().OnlyContain(s => s == 200 || s == 409, "żaden zapis nie może skończyć się 5xx");
+        responses.Count(r => r.StatusCode == HttpStatusCode.OK).Should().Be(1);
+        foreach (var loser in responses.Where(r => r.StatusCode == HttpStatusCode.Conflict))
+            await loser.ShouldBeProblemAsync(HttpStatusCode.Conflict, "concurrency_conflict");
+
+        var winner = Array.FindIndex(responses, r => r.StatusCode == HttpStatusCode.OK);
+        var returnedRowVersion = (await responses[winner].Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("rowVersion").GetString();
+        var version = await LoadVersionAsync(fixture, versionId);
+        version.BodyMarkdown.Should().Be($"Treść {winner}.");
+        version.Tags.Select(t => t.TagCode).Should().BeEquivalentTo(["wspolny", $"t{winner}"]);
+        version.People.Select(p => p.PersonCode).Should().BeEquivalentTo(["wspolna", $"p{winner}"]);
+        version.Sources.Should().ContainSingle().Which.Text.Should().Be($"Źródło {winner}");
+        version.Experiences.Should().ContainSingle();
+        Convert.ToBase64String(version.RowVersion).Should().Be(returnedRowVersion, "klient dostaje końcowy rowVersion zapisu");
+    }
+
+    [Fact]
+    public async Task The_same_follow_up_listed_twice_is_a_duplicate()
+    {
+        var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
+        var item = new FollowUpItem("quiz", SampleIds.Id2, "Quiz", null, false);
+
+        var response = await SaveAsync(_author, versionId, rowVersion, Command("Akapit.") with
+        {
+            FollowUps = [item, new FollowUpItem("exercise", SampleIds.Id2, "Ćwiczenie", null, false), item with { Label = "Znowu" }],
+        });
+
+        var json = await response.ShouldBeValidationErrorAsync("duplicate_value", field: "followUps[2]");
+        json.GetProperty("errors").GetArrayLength().Should().Be(1, "ten sam kod innego rodzaju to inna pozycja");
+    }
+
+    [Theory]
+    [InlineData("experiences")]
+    [InlineData("tags")]
+    [InlineData("persons")]
+    [InlineData("sources")]
+    [InlineData("followUps")]
+    [InlineData("requiredQuizCodes")]
+    public async Task Collections_are_capped_at_100_items(string field)
+    {
+        var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
+        var many = Enumerable.Range(0, 101).ToList();
+        var command = field switch
+        {
+            "experiences" => Command("Akapit.") with { Experiences = [.. many.Select(i => $"e{i}")] },
+            "tags" => Command("Akapit.") with { Tags = [.. many.Select(i => $"t{i}")] },
+            "persons" => Command("Akapit.") with { Persons = [.. many.Select(i => new PersonRef($"p{i}", "author"))] },
+            "sources" => Command("Akapit.") with { Sources = [.. many.Select(i => new SourceItem($"z{i}", "Tekst", null, null))] },
+            "followUps" => Command("Akapit.") with { FollowUps = [.. many.Select(i => new FollowUpItem("quiz", ExternalId.Format(new Guid(i, 0, 0, new byte[8])), "Quiz", null, false))] },
+            _ => Command("Akapit.") with { RequiredQuizCodes = [.. many.Select(_ => SampleIds.Id1)] },
+        };
+
+        var response = await SaveAsync(_author, versionId, rowVersion, command);
+
+        await response.ShouldBeValidationErrorAsync("too_large", field: field);
+    }
+
+    [Fact]
+    public async Task A_request_body_over_2_mb_is_413()
+    {
+        var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
+
+        var response = await SaveAsync(_author, versionId, rowVersion, Command(new string('a', 2 * 1024 * 1024 + 1)));
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.RequestEntityTooLarge, "payload_too_large");
+    }
+
     [Fact]
     public async Task Two_saves_with_the_same_if_match_conflict()
     {

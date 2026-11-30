@@ -277,6 +277,41 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await Delete("/admin/languages/cs")).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
+    // --- równoległe PUT tego samego klucza ---
+
+    public static TheoryData<string, string> ParallelUpserts => new()
+    {
+        { "/admin/tags/rownolegly/pl", """{"name":"Tag"}""" },
+        { "/admin/persons/rownolegla/pl", """{"name":"Osoba"}""" },
+        { "/admin/terms/rownolegle/pl", """{"name":"Pojęcie","definition":"Definicja."}""" },
+        { "/admin/experiences/rownolegle", """{"name":"Experience"}""" },
+        { "/admin/languages/xx", """{"name":"Język","collation":"Latin1_General_100_CI_AI"}""" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ParallelUpserts))]
+    public async Task Parallel_puts_of_the_same_key_create_one_row_without_errors(string url, string body)
+    {
+        const int n = 8;
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, n).Select(_ =>
+            _editor.PutAsync(url, new StringContent(body, System.Text.Encoding.UTF8, "application/json"), Ct)));
+
+        var statuses = responses.Select(r => r.StatusCode).ToList();
+        statuses.Should().OnlyContain(s => s == HttpStatusCode.Created || s == HttpStatusCode.OK, string.Join(", ", statuses));
+        statuses.Count(s => s == HttpStatusCode.Created).Should().Be(1);
+        var kind = url.Split('/')[2];
+        var rows = await fixture.WithCatalogAsync(db => kind switch
+        {
+            "tags" => db.Tags.CountAsync(t => t.Code == "rownolegly", Ct),
+            "persons" => db.People.CountAsync(p => p.Code == "rownolegla", Ct),
+            "terms" => db.Terms.IgnoreQueryFilters().CountAsync(t => t.Code == "rownolegle", Ct),
+            "experiences" => db.Experiences.CountAsync(e => e.Code == "rownolegle", Ct),
+            _ => db.Languages.CountAsync(l => l.Code == "xx", Ct),
+        });
+        rows.Should().Be(1);
+    }
+
     // --- role ---
 
     [Theory]

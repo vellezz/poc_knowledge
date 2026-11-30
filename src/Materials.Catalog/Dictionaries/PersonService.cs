@@ -33,20 +33,23 @@ public sealed class PersonService(CatalogDbContext db)
             return Failure.Validation(errors);
         }
 
-        var person = await db.People.SingleOrDefaultAsync(p => p.Code == code && p.Language == languageCode, ct);
-        var created = person is null;
-        if (person is null)
+        return await SqlErrors.UpsertWithRetryAsync(db, async () =>
         {
-            person = new Person { Id = Guid.CreateVersion7(), Code = code, Language = languageCode! };
-            db.People.Add(person);
-        }
+            var person = await db.People.SingleOrDefaultAsync(p => p.Code == code && p.Language == languageCode, ct);
+            var created = person is null;
+            if (person is null)
+            {
+                person = new Person { Id = Guid.CreateVersion7(), Code = code, Language = languageCode! };
+                db.People.Add(person);
+            }
 
-        person.Name = input.Name!;
-        person.Title = input.Title;
-        person.Bio = input.Bio;
-        person.PhotoMediaId = photo;
-        await db.SaveChangesAsync(ct);
-        return new Upserted<PersonDto>(ToDto(person), created);
+            person.Name = input.Name!;
+            person.Title = input.Title;
+            person.Bio = input.Bio;
+            person.PhotoMediaId = photo;
+            await db.SaveChangesAsync(ct);
+            return new Upserted<PersonDto>(ToDto(person), created);
+        });
     }
 
     public async Task<Result<PersonDto>> GetAsync(string code, string language, CancellationToken ct)
