@@ -10,7 +10,8 @@ public interface IOutboxSource
     string Name { get; }
 
     /// <summary>
-    /// Przetwarza jedną partię: pobiera najstarsze niewysłane wiadomości (blokując wiersze), dostarcza je po kolei przez
+    /// Przetwarza jedną partię (naraz tylko jeden dispatcher na źródło; gdy inny pracuje, wynik jest pusty): pobiera
+    /// najstarsze niewysłane wiadomości (blokując wiersze), dostarcza je po kolei przez
     /// <paramref name="deliver"/> i oznacza dostarczone jako wysłane. Pierwszy błąd dostarczenia kończy partię:
     /// ta wiadomość i późniejsze zostają niewysłane, wcześniejsze zachowują <see cref="OutboxMessage.SentAt"/>.
     /// </summary>

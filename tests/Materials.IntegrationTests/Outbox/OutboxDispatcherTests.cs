@@ -352,7 +352,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var first = dispatcher.DispatchOnceAsync(Ct);
         await reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
 
-        // Pierwszy przebieg trzyma blokady wierszy wewnątrz dostarczania; drugi je pomija zamiast czekać.
+        // Pierwszy przebieg trzyma blokadę źródła (sp_getapplock) wewnątrz dostarczania; drugi kończy się pustym wynikiem.
         var second = await dispatcher.DispatchOnceAsync(Ct).WaitAsync(TimeSpan.FromSeconds(30), Ct);
         second.Should().Be(0);
         transport.Published.Should().BeEmpty();
@@ -364,12 +364,162 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Two_instances_with_a_backlog_larger_than_the_batch_deliver_in_order_across_passes()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var transport = new RecordingTransport
+        {
+            OnPublish = async (_, _, ct) =>
+            {
+                reached.TrySetResult();
+                await gate.Task.WaitAsync(ct);
+            },
+        };
+        var a = Host(transport, configure: s => s.Configure<OutboxOptions>(o => o.BatchSize = 2));
+        var b = Host(transport, configure: s => s.Configure<OutboxOptions>(o => o.BatchSize = 2));
+        var rows = Enumerable.Range(0, 6).Select(i => Row(Event(), T0.AddMinutes(i))).ToArray();
+        await SeedCatalogAsync([.. rows.Reverse()]);
+
+        var first = a.DispatchOnceAsync(Ct);
+        await reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+
+        (await b.DispatchOnceAsync(Ct).WaitAsync(TimeSpan.FromSeconds(30), Ct)).Should().Be(0);
+        transport.Published.Should().BeEmpty();
+
+        gate.SetResult();
+        (await first).Should().Be(2);
+        (await b.DispatchOnceAsync(Ct)).Should().Be(2);
+        (await a.DispatchOnceAsync(Ct)).Should().Be(2);
+        (await b.DispatchOnceAsync(Ct)).Should().Be(0);
+        transport.Published.Should().Equal(rows.Select(r => r.Id));
+    }
+
+    [Fact]
+    public async Task When_the_first_instance_fails_on_its_first_row_the_second_sends_nothing_later()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var transport = new RecordingTransport
+        {
+            OnPublish = async (_, _, ct) =>
+            {
+                reached.TrySetResult();
+                await gate.Task.WaitAsync(ct);
+                throw new InvalidOperationException("broker down");
+            },
+        };
+        var a = Host(transport, configure: s => s.Configure<OutboxOptions>(o => o.BatchSize = 2));
+        var b = Host(transport, configure: s => s.Configure<OutboxOptions>(o => o.BatchSize = 2));
+        await SeedCatalogAsync([.. Enumerable.Range(0, 6).Select(i => Row(Event(), T0.AddMinutes(i)))]);
+
+        var first = a.DispatchOnceAsync(Ct);
+        await reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+        (await b.DispatchOnceAsync(Ct).WaitAsync(TimeSpan.FromSeconds(30), Ct)).Should().Be(0);
+
+        gate.SetResult();
+        (await first).Should().Be(0);
+
+        transport.Published.Should().BeEmpty();
+        (await CatalogSentAsync()).Values.Should().OnlyContain(v => v == null);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_claim_waits_for_an_uncommitted_earlier_row_then_sends_it_first_or_proceeds_after_rollback(bool commit)
+    {
+        var transport = new RecordingTransport();
+        var dispatcher = Host(transport);
+        var later = (await SeedCatalogAsync(Row(Event(), T0.AddMinutes(5))))[0];
+        var earlier = Row(Event(), T0.AddMinutes(1));
+
+        await using var scope = fixture.CreateScope();
+        var publisher = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
+        await using var publishTransaction = await publisher.Database.BeginTransactionAsync(Ct);
+        publisher.Set<OutboxMessage>().Add(earlier);
+        await publisher.SaveChangesAsync(Ct);
+
+        var pass = dispatcher.DispatchOnceAsync(Ct);
+        await Task.Delay(TimeSpan.FromSeconds(1.5), Ct);
+        pass.IsCompleted.Should().BeFalse("zapytanie czeka na niezatwierdzony wiersz zamiast go pominąć");
+        transport.Published.Should().BeEmpty();
+
+        if (commit)
+            await publishTransaction.CommitAsync(Ct);
+        else
+            await publishTransaction.RollbackAsync(Ct);
+
+        (await pass.WaitAsync(TimeSpan.FromSeconds(30), Ct)).Should().Be(commit ? 2 : 1);
+        transport.Published.Should().Equal(commit ? [earlier.Id, later.Id] : [later.Id]);
+    }
+
+    [Fact]
+    public async Task Delivery_that_exceeds_the_timeout_is_a_failure_and_the_message_stays_unsent()
+    {
+        var logs = new CapturingLoggerProvider();
+        var transport = new RecordingTransport { OnPublish = (_, _, ct) => Task.Delay(Timeout.Infinite, ct) };
+        var dispatcher = Host(transport, configure: s =>
+        {
+            s.Configure<OutboxOptions>(o => o.DeliveryTimeout = TimeSpan.FromSeconds(1));
+            s.AddLogging(b => b.AddProvider(logs));
+        });
+        var rows = await SeedCatalogAsync(Row(Event(), T0.AddMinutes(1)), Row(Event(), T0.AddMinutes(2)));
+
+        (await dispatcher.DispatchOnceAsync(Ct).WaitAsync(TimeSpan.FromSeconds(30), Ct)).Should().Be(0);
+
+        (await CatalogSentAsync()).Values.Should().OnlyContain(v => v == null);
+        logs.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error && e.Message.Contains(rows[0].Id.ToString()));
+    }
+
+    [Fact]
+    public async Task Failing_subscriber_with_its_own_DbContext_persists_nothing_and_earlier_marks_survive()
+    {
+        var settings = new DbSubscriberSettings { Code = "x-fail", FailOn = call => call == 2 };
+        var dispatcher = Host(new RecordingTransport(), configure: s =>
+        {
+            s.AddSingleton(settings);
+            s.AddScoped<IEventSubscriber, DbSubscriber>();
+        });
+        var rows = await SeedCatalogAsync(Row(Event(), T0.AddMinutes(1)), Row(Event(), T0.AddMinutes(2)));
+
+        (await dispatcher.DispatchOnceAsync(Ct)).Should().Be(1);
+
+        var sent = await CatalogSentAsync();
+        sent[rows[0].Id].Should().NotBeNull("wcześniejsza wiadomość zachowuje SentAt");
+        sent[rows[1].Id].Should().BeNull();
+        var codes = await ExperienceCodesAsync();
+        codes.Should().Contain("x-fail-1").And.NotContain("x-fail-2");
+    }
+
+    [Fact]
+    public async Task Subscriber_saving_its_own_change_persists_it_independently_of_the_batch()
+    {
+        var settings = new DbSubscriberSettings { Code = "x-ok" };
+        var dispatcher = Host(new RecordingTransport(), configure: s =>
+        {
+            s.AddSingleton(settings);
+            s.AddScoped<IEventSubscriber, DbSubscriber>();
+        });
+        await SeedCatalogAsync(Row(Event(), T0.AddMinutes(1)), Row(Event(), T0.AddMinutes(2)));
+
+        (await dispatcher.DispatchOnceAsync(Ct)).Should().Be(2);
+
+        (await ExperienceCodesAsync()).Should().Contain(["x-ok-1", "x-ok-2"]);
+        (await CatalogSentAsync()).Values.Should().OnlyContain(v => v != null);
+    }
+
+    private Task<string[]> ExperienceCodesAsync()
+        => fixture.WithCatalogAsync(async db => await db.Set<Materials.Catalog.Entities.Experience>().Select(e => e.Code).ToArrayAsync(Ct));
+
+    [Fact]
     public async Task Background_loop_delivers_without_explicit_calls_and_stops_promptly()
     {
         var transport = new RecordingTransport();
         var row = (await SeedCatalogAsync(Row(Event(), T0)))[0];
         var host = fixture.WithServices(s => s.AddSingleton<IEventTransport>(transport))
             .WithWebHostBuilder(b => b.UseSetting("Outbox:Enabled", "true").UseSetting("Outbox:PollInterval", "00:00:00.050"));
+        _hosts.Add(host); // zwalniany także przy błędzie asercji
         _ = host.Services;
 
         var deadline = DateTime.UtcNow.AddSeconds(30);
@@ -404,6 +554,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
         options.Enabled.Should().BeTrue();
         options.BatchSize.Should().Be(100);
         options.PollInterval.Should().Be(TimeSpan.FromSeconds(2));
+        options.DeliveryTimeout.Should().Be(TimeSpan.FromSeconds(30));
     }
 
     [Fact]
@@ -451,6 +602,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     [Theory]
     [InlineData(0, 2, 2)]
+    [InlineData(0, 120, 120)]
     [InlineData(1, 2, 4)]
     [InlineData(2, 2, 8)]
     [InlineData(5, 2, 60)]

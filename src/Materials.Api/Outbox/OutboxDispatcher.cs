@@ -7,8 +7,10 @@ namespace Materials.Api.Outbox;
 
 /// <summary>
 /// Czyta niewysłane wiadomości ze wszystkich źródeł outboxa i dostarcza je: najpierw do transportu, potem do
-/// subskrybentów w procesie (co najmniej raz, subskrybenci muszą być idempotentni). Singleton; każdy przebieg ma własny
-/// zakres DI. Błąd jednego źródła nie blokuje pozostałych; kolejność w źródle zostaje zachowana.
+/// subskrybentów w procesie (co najmniej raz, subskrybenci muszą być idempotentni). Singleton. Źródła żyją w zakresie
+/// DI przebiegu; transport i subskrybenci dostają osobny zakres na każdą wiadomość, poza transakcją źródła.
+/// Naraz jeden dispatcher na źródło (patrz <see cref="EfOutboxSource{TContext}"/>); błąd jednego źródła nie blokuje
+/// pozostałych. W źródle wiadomości wychodzą w kolejności (CreatedAt, Id) wśród zatwierdzonych wierszy.
 /// </summary>
 public sealed partial class OutboxDispatcher(
     IServiceScopeFactory scopes, IOptions<OutboxOptions> options, ILogger<OutboxDispatcher> logger) : BackgroundService
@@ -25,14 +27,12 @@ public sealed partial class OutboxDispatcher(
         // Zakres przebiegu: źródła, transport i subskrybenci (a przez nich DbContexty) żyją do końca przebiegu.
         await using var scope = scopes.CreateAsyncScope();
         var services = scope.ServiceProvider;
-        var transport = services.GetRequiredService<IEventTransport>();
-        var subscribers = services.GetServices<IEventSubscriber>().ToList();
 
         foreach (var source in services.GetServices<IOutboxSource>())
         {
             try
             {
-                var result = await source.DispatchBatchAsync(batchSize, (m, token) => DeliverAsync(m, transport, subscribers, token), ct);
+                var result = await source.DispatchBatchAsync(batchSize, DeliverAsync, ct);
                 delivered += result.Delivered;
                 if (result.Failure is { } failure)
                 {
@@ -59,14 +59,31 @@ public sealed partial class OutboxDispatcher(
         return (delivered, failed);
     }
 
-    private static async Task DeliverAsync(OutboxMessage message, IEventTransport transport, List<IEventSubscriber> subscribers, CancellationToken ct)
+    private async Task DeliverAsync(OutboxMessage message, CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(options.Value.DeliveryTimeout);
+        try
+        {
+            // WaitAsync: transport ignorujący token też nie zawiesi przebiegu.
+            await DeliverCoreAsync(message, timeout.Token).WaitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            throw new TimeoutException($"Dostarczenie przekroczyło limit {options.Value.DeliveryTimeout}.");
+        }
+    }
+
+    private async Task DeliverCoreAsync(OutboxMessage message, CancellationToken ct)
     {
         var type = EventTypeRegistry.Resolve(message.Type);
         var payload = JsonSerializer.Deserialize(message.Payload, type, JsonSerializerOptions.Web)
                       ?? throw new InvalidOperationException($"Pusta treść wiadomości typu '{message.Type}'.");
 
-        await transport.PublishAsync(message.Id, payload, ct);
-        foreach (var subscriber in subscribers.Where(s => s.Handles(type)))
+        // Własny zakres na wiadomość: subskrybent dostaje własny DbContext i połączenie, poza transakcją źródła.
+        await using var scope = scopes.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IEventTransport>().PublishAsync(message.Id, payload, ct);
+        foreach (var subscriber in scope.ServiceProvider.GetServices<IEventSubscriber>().Where(s => s.Handles(type)))
             await subscriber.HandleAsync(payload, ct);
     }
 

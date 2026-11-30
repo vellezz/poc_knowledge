@@ -11,11 +11,15 @@ public sealed class OutboxOptions
     public bool Enabled { get; set; } = true;
 
     /// <summary>Maksymalna liczba wiadomości na źródło w jednym przebiegu.</summary>
-    [Range(1, 10_000)]
+    [Range(1, 1000)]
     public int BatchSize { get; set; } = 100;
 
     [Range(typeof(TimeSpan), "00:00:00.001", "01:00:00")]
     public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>Limit dostarczenia jednej wiadomości (transport i subskrybenci); po przekroczeniu to błąd dostarczenia.</summary>
+    [Range(typeof(TimeSpan), "00:00:01", "00:05:00")]
+    public TimeSpan DeliveryTimeout { get; set; } = TimeSpan.FromSeconds(30);
 }
 
 /// <summary>Sekcja <c>Events</c>.</summary>

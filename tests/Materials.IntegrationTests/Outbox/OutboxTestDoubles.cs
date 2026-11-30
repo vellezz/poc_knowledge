@@ -89,3 +89,30 @@ internal sealed class SecondOutboxContext(DbContextOptions<SecondOutboxContext> 
             e.Property(m => m.SentAt).HasColumnName("tsm_sent_at");
         });
 }
+
+/// <summary>Ustawienia <see cref="DbSubscriber"/> (singleton, żeby test mógł je zmieniać).</summary>
+internal sealed class DbSubscriberSettings
+{
+    private int _calls;
+
+    public string Code { get; set; } = "x";
+
+    public Func<int, bool>? FailOn { get; set; }
+
+    public int NextCall() => Interlocked.Increment(ref _calls);
+}
+
+/// <summary>Subskrybent zależny od zakresowego DbContextu: dodaje encję i zapisuje albo zawodzi bez zapisu.</summary>
+internal sealed class DbSubscriber(Materials.Catalog.CatalogDbContext db, DbSubscriberSettings settings) : IEventSubscriber
+{
+    public bool Handles(Type messageType) => true;
+
+    public async Task HandleAsync(object message, CancellationToken ct)
+    {
+        var call = settings.NextCall();
+        db.Set<Materials.Catalog.Entities.Experience>().Add(new() { Id = Guid.NewGuid(), Code = $"{settings.Code}-{call}", Name = "test" });
+        if (settings.FailOn?.Invoke(call) == true)
+            throw new InvalidOperationException("subscriber failed after changing an entity");
+        await db.SaveChangesAsync(ct);
+    }
+}
