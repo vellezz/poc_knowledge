@@ -46,6 +46,21 @@ public static class MarkupProcessor
             return Invalid(markdown, [.. errors]);
         }
 
+        try
+        {
+            return Produce(markdown, document);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // Walidator przepuścił coś, czego model wyjścia nie umie zapisać (rozjazd reguł). Zapis jest blokowany
+            // błędem zamiast wyjątku, a wyjątek nie jest gubiony po cichu w samym budowaniu modelu.
+            return Invalid(markdown,
+                new MarkupError(MarkupErrorCodes.InternalError, 1, "Nie udało się przetworzyć treści. Zgłoś ten błąd administratorowi serwisu."));
+        }
+    }
+
+    private static MarkupResult Produce(string markdown, MarkdownDocument document)
+    {
         var ids = IdAssigner.Assign(markdown, document);
         var blocks = BlockModelBuilder.Build(document, ids);
         var collected = ReferenceCollector.Collect(blocks);

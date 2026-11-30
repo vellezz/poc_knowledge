@@ -24,4 +24,7 @@ public static class MarkupErrorCodes
     public const string DuplicateId = "duplicate_id";
     public const string InvalidCode = "invalid_code";
     public const string BodyTooLarge = "body_too_large";
+
+    /// <summary>Treść przeszła walidację, ale nie dało się z niej wyliczyć wyjścia (błąd po stronie serwisu).</summary>
+    public const string InternalError = "internal_error";
 }

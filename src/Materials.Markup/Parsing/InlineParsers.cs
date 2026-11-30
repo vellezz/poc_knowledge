@@ -24,16 +24,58 @@ internal sealed class TrailingIdParser : InlineParser
         }
 
         var precededByWhitespace = slice.Start > 0 && char.IsWhiteSpace(slice.Text[slice.Start - 1]);
-        if (!TrailingAttributes.TryFind(slice.AsSpan(), precededByWhitespace, out var start, out var attributes) || start != 0)
+        if (TrailingAttributes.TryFind(slice.AsSpan(), precededByWhitespace, out var start, out var attributes) && start == 0)
+        {
+            processor.Block!.SetMarkupAttributes(attributes);
+            slice.Start = slice.End + 1;
+            return true;
+        }
+
+        return TryMatchStrayGroup(processor, ref slice);
+    }
+
+    /// <summary>
+    /// <c>{#…}</c> na końcu linii, która nie jest ostatnią linią pozycji (nagłówka): to nie jest id całości,
+    /// a jako zwykły tekst trafiłoby do treści. Staje się węzłem <see cref="StrayIdGroupInline"/>, który walidator odrzuca.
+    /// </summary>
+    private static bool TryMatchStrayGroup(InlineProcessor processor, ref StringSlice slice)
+    {
+        var text = slice.AsSpan();
+        var lineEnd = text.IndexOfAny('\r', '\n');
+        if (lineEnd < 0)
         {
             return false;
         }
 
-        processor.Block!.SetMarkupAttributes(attributes);
-        slice.Start = slice.End + 1;
+        var group = text[..lineEnd].TrimEnd();
+        if (group is not ['{', '#', .., '}'] || group.LastIndexOf('{') != 0)
+        {
+            return false;
+        }
+
+        var start = slice.Start;
+        var position = processor.GetSourcePosition(start, out var line, out var column);
+        if (processor.Block is HeadingBlock { IsSetext: true } heading)
+        {
+            // W nagłówku podkreślonym Markdig podaje linie liczone od linii podkreślenia (Block.Line), więc linię
+            // wylicza się z tekstu nagłówka: pierwsza linia tekstu + liczba końców linii przed nawiasem.
+            var content = slice.Text.AsSpan(0, slice.End + 1);
+            line = heading.Line - (content.Count('\n') + 1) + content[..start].Count('\n');
+        }
+
+        processor.Inline = new StrayIdGroupInline
+        {
+            Span = new SourceSpan(position, processor.GetSourcePosition(start + group.Length - 1)),
+            Line = line,
+            Column = column,
+        };
+        slice.Start += group.Length;
         return true;
     }
 }
+
+/// <summary>Nawias <c>{#…}</c> kończący linię, która nie jest ostatnią linią pozycji listy do odhaczania lub nagłówka.</summary>
+internal sealed class StrayIdGroupInline : LeafInline;
 
 /// <summary>
 /// Cel linku, którego Markdig nie uznał za link, bo ma spację lub inny błąd: <c>[x](content:Zły Kod)</c>.

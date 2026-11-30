@@ -159,6 +159,50 @@ public class ValidationTests
         { "## A {#a} ## {#b}", InvalidId, 1 },
     };
 
+    public static TheoryData<string, int> ListItemShapeCases() => new()
+    {
+        // Pozycja to tekst (akapity), potem najwyżej jedna lista zagnieżdżona i nic po niej.
+        { "- a\n  1. b\n  - c", 3 },
+        { "- a\n  - b\n  1. c", 3 },
+        { "- a\n\n  - b\n\n  tail", 5 },
+        { ":::callout{#c variant=info}\n- a\n  - b\n  1. c\n:::", 4 },
+        { ":::expandable{#x title=T}\n- a\n\n  - b\n\n  tail\n:::", 6 },
+        { ":::faq{#f}\n### P {#p}\n- a\n  - b\n  1. c\n:::", 5 },
+        { ":::takeaways{#t}\n- a\n\n  - b\n\n  tail\n:::", 6 },
+        { ":::steps{#k}\n1. a\n   - b\n   1. c\n:::", 4 },
+    };
+
+    [Theory]
+    [MemberData(nameof(ListItemShapeCases))]
+    public void List_item_has_text_then_at_most_one_nested_list(string markdown, int line) =>
+        Invalid_construct_gives_exactly_one_error(markdown, InvalidBlockContent, line);
+
+    [Theory]
+    [InlineData("- a\n\n  b\n\n  - c\n  - d\n- e")]
+    [InlineData(":::callout{#c variant=info}\n- a\n\n  b\n  1. c\n:::")]
+    [InlineData(":::steps{#k}\n1. a\n\n   b\n   - c\n:::")]
+    public void List_item_with_paragraphs_then_one_nested_list_is_valid(string markdown)
+    {
+        var result = MarkupProcessor.Process(markdown);
+
+        result.Errors.Should().BeEmpty();
+        result.BodyText.Should().Contain("c");
+    }
+
+    public static TheoryData<string, int> StrayIdGroupCases() => new()
+    {
+        { ":::checklist{#l}\n- [ ] a {#x}\n  b\n:::", 2 },
+        { ":::checklist{#l}\n- [ ] a{#x}\n  b {#i1}\n:::", 2 },
+        { "Tytuł {#x}\ndalej\n---", 1 },
+        { "## Wstęp {#w}\n\nA\nB {#x}\nC\n---", 4 },
+        { "Tekst.\r\n\r\nA {#x}\r\nB\r\n---", 3 },
+    };
+
+    [Theory]
+    [MemberData(nameof(StrayIdGroupCases))]
+    public void Id_group_ending_a_line_that_is_not_the_last_line_is_an_invalid_id(string markdown, int line) =>
+        Invalid_construct_gives_exactly_one_error(markdown, InvalidId, line);
+
     [Theory]
     [InlineData(":::steps{#k}\n1. Krok\n   ![A](media:a)\n   ![B](media:b)\n:::", 4)]
     [InlineData(":::steps{#k}\n1. Krok\n2. Krok ![A](media:a) i **![B](media:b)**\n:::", 3)]

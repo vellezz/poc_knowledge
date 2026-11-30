@@ -50,6 +50,7 @@ internal static class AllowedNodes
         LinkReferenceDefinitionGroup or LinkReferenceDefinition =>
             (UnknownBlock, "Definicje odnośników („[x]: adres”) są niedozwolone; link zapisuje się jako [tekst](cel)."),
         AutolinkInline => (InlineNotAllowed, "Link zapisuje się jako [tekst](https://adres)."),
+        StrayIdGroupInline => (InvalidId, "Identyfikator {#id} zapisuje się raz, na końcu ostatniej linii pozycji lub nagłówka."),
         Block => (UnknownBlock, "Niedozwolony element składni."),
         _ => (InlineNotAllowed, "Niedozwolony element w tekście; dozwolone są **pogrubienie**, *kursywa* i [link](cel)."),
     };

@@ -46,6 +46,22 @@ public class BodyTextTests
     }
 
     [Fact]
+    public void Multi_line_checklist_item_keeps_plain_braces_and_no_id_group()
+    {
+        var result = MarkupProcessor.Process(":::checklist{#l}\n- [ ] a {x}\n  b {#i1}\n:::");
+
+        result.Errors.Should().BeEmpty();
+        result.BodyText.Should().Be("• a {x} b");
+    }
+
+    [Fact]
+    public void Nested_list_content_is_not_lost_or_reordered()
+    {
+        MarkupProcessor.Process("- a\n\n  tekst\n\n  - b\n  - c\n- d")
+            .BodyText.Should().Be("• a\n\ntekst\n  • b\n  • c\n• d");
+    }
+
+    [Fact]
     public void Inline_links_contribute_their_text_only()
     {
         MarkupProcessor.Process("Zobacz [poradnik](content:sen-1), [źródło](cite:z1) i [stronę](https://example.org/a).")

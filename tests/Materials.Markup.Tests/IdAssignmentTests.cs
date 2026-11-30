@@ -138,7 +138,8 @@ public class IdAssignmentTests
     [InlineData("## A   ", "## A {#h1}   ")]
     [InlineData("Tytuł\n---\n\nTekst", "Tytuł {#h1}\n---\n\nTekst")]
     [InlineData(":::checklist{#l}\n- [ ] Długa\n  pozycja\n:::", ":::checklist{#l}\n- [ ] Długa\n  pozycja {#i1}\n:::")]
-    [InlineData(":::expandable{#x title=T}\n## W środku\n\nTekst\n:::", ":::expandable{#x title=T}\n## W środku {#h1}\n\nTekst\n:::")]
+    [InlineData(":::checklist{#l}\n- [ ] a {x}\n  b\n:::", ":::checklist{#l}\n- [ ] a {x}\n  b {#i1}\n:::")]
+    [InlineData(":::expandable{#x title=T}\n## W środku\n\nTekst\n:::",":::expandable{#x title=T}\n## W środku {#h1}\n\nTekst\n:::")]
     // Ostatnia linia, która jest samym znacznikiem listy, po dopisaniu tekstu zaczęłaby listę — znacznik jest escapowany.
     [InlineData("Tekst\n*\n---", "Tekst\n\\* {#h1}\n---")]
     [InlineData("Tekst\n 1.\n---", "Tekst\n 1\\. {#h1}\n---")]

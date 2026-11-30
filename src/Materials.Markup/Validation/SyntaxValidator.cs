@@ -139,14 +139,20 @@ internal sealed partial class SyntaxValidator
                 ReportExtraStepImages((ListItemBlock)item);
             }
 
+            // Kształt pozycji (jak w modelu wyjścia): tekst, potem najwyżej jedna lista zagnieżdżona i nic po niej.
+            ListBlock? nestedList = null;
             foreach (var child in Allowed((ListItemBlock)item))
             {
                 switch (child)
                 {
+                    case ParagraphBlock or ListBlock when nestedList is not null:
+                        Report(InvalidBlockContent, child, "Po liście zagnieżdżonej pozycja nie może mieć dalszego tekstu ani drugiej listy.");
+                        break;
                     case ParagraphBlock paragraph:
                         ValidateInlines(paragraph.Inline, kind == ListKind.Steps ? InlineRules.TextWithImages : InlineRules.Text);
                         break;
                     case ListBlock nested:
+                        nestedList = nested;
                         ValidateList(nested, depth + 1, kind);
                         break;
                     default:
