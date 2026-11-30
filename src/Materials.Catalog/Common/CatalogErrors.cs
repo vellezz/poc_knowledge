@@ -31,8 +31,16 @@ public static class CatalogErrors
     public const string OpenVersionExists = "open_version_exists";
     public const string ConcurrencyConflict = "concurrency_conflict";
     public const string InUse = "in_use";
+    public const string InvalidTransition = "invalid_transition";
+    public const string ExperienceRequired = "experience_required";
+    public const string CompletionConditionRequired = "completion_condition_required";
+    public const string BrokenReference = "broken_reference";
+    public const string InvalidBody = "invalid_body";
+    public const string QuizReferenceExists = "quiz_reference_exists";
+    public const string UsedInCourse = "used_in_course";
 
     // Źle zbudowane żądanie (400).
     public const string InvalidCursor = "invalid_cursor";
     public const string InvalidParameter = "invalid_parameter";
+    public const string DifferentContent = "different_content";
 }

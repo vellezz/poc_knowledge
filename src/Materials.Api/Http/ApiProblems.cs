@@ -34,13 +34,19 @@ public static class ApiProblems
     public const string IfMatchRequired = "if_match_required";
     public const string InvalidIfMatch = "invalid_if_match";
 
-    public static IResult Problem(int status, string code, string? detail, IEnumerable<ApiError>? errors = null)
+    public static IResult Problem(
+        int status, string code, string? detail, IEnumerable<ApiError>? errors = null, IReadOnlyDictionary<string, object>? details = null)
     {
         var problem = new ProblemDetails { Status = status, Detail = detail };
         problem.Extensions[CodeKey] = code;
         if (errors is not null)
         {
             problem.Extensions[ErrorsKey] = errors.ToList();
+        }
+
+        foreach (var (key, value) in details ?? new Dictionary<string, object>())
+        {
+            problem.Extensions[key] = value;
         }
 
         return TypedResults.Problem(problem);
@@ -51,7 +57,11 @@ public static class ApiProblems
         FailureKind.Validation => Problem(StatusCodes.Status422UnprocessableEntity, failure.Code, failure.Message,
             failure.Errors.Select(e => new ApiError(e.Code, e.Line, e.Field, e.Message))),
         FailureKind.NotFound => Problem(StatusCodes.Status404NotFound, failure.Code, failure.Message),
-        FailureKind.Conflict => Problem(StatusCodes.Status409Conflict, failure.Code, failure.Message),
+        // Konflikt może nieść błędy (np. zepsute odwołania przy publikacji) i pola dodatkowe (np. kody blokujące usunięcie).
+        FailureKind.Conflict => Problem(StatusCodes.Status409Conflict, failure.Code, failure.Message,
+            failure.Errors.Count > 0 ? failure.Errors.Select(e => new ApiError(e.Code, e.Line, e.Field, e.Message)) : null,
+            failure.Details),
+        FailureKind.Forbidden => Problem(StatusCodes.Status403Forbidden, failure.Code, failure.Message),
         FailureKind.BadRequest => Problem(StatusCodes.Status400BadRequest, failure.Code, failure.Message),
         _ => throw new ArgumentOutOfRangeException(nameof(failure), failure.Kind, "Nieznany rodzaj porażki."),
     };

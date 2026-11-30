@@ -1,6 +1,7 @@
 using Materials.Catalog.Contents;
 using Materials.Catalog.Dictionaries;
 using Materials.Catalog.Versions;
+using Materials.Catalog.Workflow;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -14,6 +15,9 @@ public static class CatalogModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<ContentService>();
         services.AddScoped<ContentVersionService>();
+        services.AddScoped<WorkflowService>();
+        services.AddScoped<WorkflowQueries>();
+        services.AddScoped<ContentDeletionService>();
         services.AddScoped<TagService>();
         services.AddScoped<PersonService>();
         services.AddScoped<TermService>();

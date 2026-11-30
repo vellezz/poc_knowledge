@@ -23,6 +23,14 @@ internal static class SqlErrors
         => exception.InnerException is SqlException { Number: DeadlockVictim };
 
     /// <summary>
+    /// Przegrana współbieżności w dowolnym poleceniu: naruszenie indeksu unikalnego albo ofiara zakleszczenia.
+    /// <c>ExecuteUpdate</c> zgłasza <see cref="SqlException"/> wprost, <c>SaveChanges</c> opakowuje ją w <see cref="DbUpdateException"/>.
+    /// </summary>
+    public static bool IsConcurrencyLoss(Exception exception)
+        => (exception as SqlException ?? exception.InnerException as SqlException) is
+            { Number: UniqueIndexViolation or UniqueConstraintViolation or DeadlockVictim };
+
+    /// <summary>
     /// „Utwórz albo nadpisz” odporne na wyścig: gdy równoległe żądanie wstawiło ten sam klucz między odczytem
     /// a zapisem, próba jest powtarzana raz (rekord już istnieje, więc staje się aktualizacją). Druga porażka to 409.
     /// </summary>

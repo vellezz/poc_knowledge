@@ -14,6 +14,9 @@ public enum FailureKind
 
     /// <summary>Żądanie jest źle zbudowane, np. nieczytelny kursor (400).</summary>
     BadRequest,
+
+    /// <summary>Rola nie pozwala na operację (403).</summary>
+    Forbidden,
 }
 
 /// <summary>
@@ -27,11 +30,17 @@ public sealed record ValidationError(string Code, string Message, int? Line = nu
     public static ValidationError ForLine(int line, string code, string message) => new(code, message, Line: line);
 }
 
-/// <summary>Oczekiwana porażka: rodzaj, stały kod maszynowy, opis i (dla walidacji) lista błędów.</summary>
-public sealed record Failure(FailureKind Kind, string Code, string Message, IReadOnlyList<ValidationError> Errors)
+/// <summary>
+/// Oczekiwana porażka: rodzaj, stały kod maszynowy, opis, lista błędów (walidacja albo konflikt wynikający z danych)
+/// i dodatkowe pola odpowiedzi (np. lista kodów, które blokują operację).
+/// </summary>
+public sealed record Failure(
+    FailureKind Kind, string Code, string Message, IReadOnlyList<ValidationError> Errors,
+    IReadOnlyDictionary<string, object>? Details = null)
 {
     public const string ValidationFailedCode = "validation_failed";
     public const string NotFoundCode = "not_found";
+    public const string ForbiddenCode = "forbidden";
 
     public static Failure Validation(IReadOnlyList<ValidationError> errors)
         => new(FailureKind.Validation, ValidationFailedCode, "Dane nie przeszły walidacji.", errors);
@@ -41,6 +50,14 @@ public sealed record Failure(FailureKind Kind, string Code, string Message, IRea
     public static Failure NotFound(string message) => new(FailureKind.NotFound, NotFoundCode, message, []);
 
     public static Failure Conflict(string code, string message) => new(FailureKind.Conflict, code, message, []);
+
+    public static Failure Conflict(string code, string message, IReadOnlyList<ValidationError> errors)
+        => new(FailureKind.Conflict, code, message, errors);
+
+    public static Failure Conflict(string code, string message, string detailKey, object detailValue)
+        => new(FailureKind.Conflict, code, message, [], new Dictionary<string, object> { [detailKey] = detailValue });
+
+    public static Failure Forbidden(string message) => new(FailureKind.Forbidden, ForbiddenCode, message, []);
 
     public static Failure BadRequest(string code, string message) => new(FailureKind.BadRequest, code, message, []);
 }
