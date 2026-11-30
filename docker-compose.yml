@@ -1,0 +1,35 @@
+# Tylko do pracy lokalnej. Testy integracyjne używają własnych kontenerów (Testcontainers).
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Materials_Dev_1!"
+    ports: ["1433:1433"]
+    volumes: [mssql-data:/var/opt/mssql]
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    ports: ["5672:5672", "15672:15672"]
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    environment:
+      MEILI_MASTER_KEY: "materials-dev-master-key"
+      MEILI_ENV: development
+      MEILI_NO_ANALYTICS: "true"
+    ports: ["7700:7700"]
+    volumes: [meili-data:/meili_data]
+
+  seaweedfs:
+    image: chrislusf/seaweedfs
+    command: "server -s3 -dir=/data"
+    ports: ["8333:8333", "9333:9333"]
+    volumes: [seaweed-data:/data]
+
+volumes:
+  mssql-data:
+  rabbitmq-data:
+  meili-data:
+  seaweed-data:
