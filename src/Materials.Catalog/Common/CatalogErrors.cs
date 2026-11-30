@@ -24,6 +24,7 @@ public static class CatalogErrors
     public const string UnknownVersion = "unknown_version";
     public const string UnknownRequiredQuiz = "unknown_required_quiz";
     public const string UnknownCollation = "unknown_collation";
+    public const string DuplicateLesson = "duplicate_lesson";
 
     // Konflikty stanu (409).
     public const string SlugTaken = "slug_taken";
@@ -38,6 +39,8 @@ public static class CatalogErrors
     public const string InvalidBody = "invalid_body";
     public const string QuizReferenceExists = "quiz_reference_exists";
     public const string UsedInCourse = "used_in_course";
+    public const string LessonsRequired = "lessons_required";
+    public const string LessonNotPublished = "lesson_not_published";
 
     // Źle zbudowane żądanie (400).
     public const string InvalidCursor = "invalid_cursor";

@@ -40,6 +40,7 @@ app.UseBodySizeLimits();
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapAdminContentEndpoints();
 app.MapAdminWorkflowEndpoints();
+app.MapAdminCourseEndpoints();
 app.MapAdminDictionaryEndpoints();
 
 app.Run();

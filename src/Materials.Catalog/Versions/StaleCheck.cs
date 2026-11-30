@@ -36,4 +36,14 @@ internal static class StaleCheck
 
     public static async Task<bool> IsStaleAsync(CatalogDbContext db, Guid contentId, Guid? sourceVersionId, CancellationToken ct)
         => sourceVersionId is not null && IsStale(sourceVersionId, await LoadFactsAsync(db, contentId, ct));
+
+    /// <summary>Fakty o wersjach kursu (ta sama reguła nieaktualności co dla materiałów).</summary>
+    public static async Task<List<VersionFacts>> LoadCourseFactsAsync(CatalogDbContext db, Guid courseId, CancellationToken ct)
+        => await db.CourseVersions.AsNoTracking()
+            .Where(v => v.CourseId == courseId)
+            .Select(v => new VersionFacts(v.Id, v.Language, v.VersionNo, v.State, v.IsMajorChange))
+            .ToListAsync(ct);
+
+    public static async Task<bool> IsCourseStaleAsync(CatalogDbContext db, Guid courseId, Guid? sourceVersionId, CancellationToken ct)
+        => sourceVersionId is not null && IsStale(sourceVersionId, await LoadCourseFactsAsync(db, courseId, ct));
 }

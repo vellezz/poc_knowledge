@@ -23,15 +23,23 @@ public sealed class WorkflowQueries(CatalogDbContext db, ContentVersionService v
     private const string DateFormat = "yyyy-MM-dd";
 
     public async Task<Result<IReadOnlyList<WorkflowLogItem>>> LogAsync(Guid versionId, CancellationToken ct)
+        => await ReadLogAsync(versionId, SubjectKind.Content, db.ContentVersions.AnyAsync(v => v.Id == versionId && !v.Content.IsDeleted, ct), ct);
+
+    /// <summary>Dziennik wersji kursu; wersje usuniętych kursów są niewidoczne.</summary>
+    public async Task<Result<IReadOnlyList<WorkflowLogItem>>> CourseLogAsync(Guid versionId, CancellationToken ct)
+        => await ReadLogAsync(versionId, SubjectKind.Course, db.CourseVersions.AnyAsync(v => v.Id == versionId && !v.Course.IsDeleted, ct), ct);
+
+    /// <summary>Wiersze dziennika od najstarszego; remis czasu rozstrzyga <c>Id</c> (kolejność tworzenia).</summary>
+    private async Task<Result<IReadOnlyList<WorkflowLogItem>>> ReadLogAsync(Guid versionId, SubjectKind kind, Task<bool> exists, CancellationToken ct)
     {
-        if (!await db.ContentVersions.AnyAsync(v => v.Id == versionId && !v.Content.IsDeleted, ct))
+        if (!await exists)
         {
             return Failure.NotFound($"Wersja {versionId} nie istnieje.");
         }
 
         var rows = await db.WorkflowLogs.AsNoTracking()
-            .Where(l => l.VersionId == versionId && l.SubjectKind == SubjectKind.Content)
-            .OrderBy(l => l.At).ToListAsync(ct);
+            .Where(l => l.VersionId == versionId && l.SubjectKind == kind)
+            .OrderBy(l => l.At).ThenBy(l => l.Id).ToListAsync(ct);
         return Result<IReadOnlyList<WorkflowLogItem>>.Success([.. rows.Select(l => new WorkflowLogItem(
             l.FromState is { } from ? EnumText.ToText(from) : null, EnumText.ToText(l.ToState), l.UserId, l.At, l.Comment))]);
     }

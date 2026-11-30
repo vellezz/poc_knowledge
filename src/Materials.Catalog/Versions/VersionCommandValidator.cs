@@ -11,8 +11,8 @@ namespace Materials.Catalog.Versions;
 /// </summary>
 internal static class VersionCommandValidator
 {
-    private const int TitleMaxLength = 300;
-    private const int ShortCodeMaxLength = 32; // Level, AgeBand (D12)
+    internal const int TitleMaxLength = 300;
+    internal const int ShortCodeMaxLength = 32; // Level, AgeBand (D12)
     private const int MinAppVersionMaxLength = 20;
     private const int LabelMaxLength = 300;
     private const int UrlMaxLength = 2000;
@@ -51,7 +51,7 @@ internal static class VersionCommandValidator
     }
 
     /// <summary>Lista komendy z limitem liczby pozycji; za długa jest zgłaszana i dalej traktowana jak pusta.</summary>
-    private static IReadOnlyList<T> Capped<T>(List<ValidationError> errors, string field, IReadOnlyList<T>? items)
+    internal static IReadOnlyList<T> Capped<T>(List<ValidationError> errors, string field, IReadOnlyList<T>? items)
     {
         if (items is null)
         {
@@ -68,7 +68,7 @@ internal static class VersionCommandValidator
     }
 
     /// <summary>Kody bez powtórzeń (bez rozróżniania wielkości liter, jak indeksy unikalne w bazie).</summary>
-    private static List<string> DistinctCodes(List<ValidationError> errors, string field, IReadOnlyList<string> codes)
+    internal static List<string> DistinctCodes(List<ValidationError> errors, string field, IReadOnlyList<string> codes)
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var result = new List<string>();

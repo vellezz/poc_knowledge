@@ -31,13 +31,10 @@ internal sealed class WorkflowRequestHandlers(WorkflowService workflow, Workflow
 {
     public Task<Result<TransitionResult>> Handle(TransitionVersion request, CancellationToken ct)
     {
-        if (!EnumText.TryParse<VersionState>(request.To, out var to))
-        {
-            return Task.FromResult<Result<TransitionResult>>(Failure.Validation(ValidationError.ForField(
-                "to", CatalogErrors.InvalidValue, "Stan docelowy to draft, in_review, approved, published albo withdrawn.")));
-        }
-
-        return workflow.TransitionAsync(request.VersionId, to, request.Comment, request.UserId, request.Role, ct);
+        var to = TransitionTarget.Parse(request.To);
+        return to.IsSuccess
+            ? workflow.TransitionAsync(request.VersionId, to.Value, request.Comment, request.UserId, request.Role, ct)
+            : Task.FromResult<Result<TransitionResult>>(to.Failure!);
     }
 
     public Task<Result<IReadOnlyList<WorkflowLogItem>>> Handle(GetWorkflowLog request, CancellationToken ct)
@@ -59,4 +56,14 @@ internal sealed class WorkflowRequestHandlers(WorkflowService workflow, Workflow
 
     public Task<Result<Done>> Handle(DeleteContent request, CancellationToken ct)
         => deletion.DeleteAsync(request.ContentId, request.UserId, ct);
+}
+
+/// <summary>Stan docelowy przejścia z żądania (tekst) — wspólny dla wersji materiałów i kursów.</summary>
+internal static class TransitionTarget
+{
+    public static Result<VersionState> Parse(string? text)
+        => EnumText.TryParse<VersionState>(text, out var to)
+            ? to
+            : Failure.Validation(ValidationError.ForField(
+                "to", CatalogErrors.InvalidValue, "Stan docelowy to draft, in_review, approved, published albo withdrawn."));
 }

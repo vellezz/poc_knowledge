@@ -33,10 +33,10 @@ internal sealed class ReferenceChecks(CatalogDbContext db)
         string language, string markdown, MarkupResult markup, VersionData data, List<ValidationError> errors, CancellationToken ct)
     {
         var contentCodes = CodesOf(markup, ContentKind);
-        var existingContents = await Existing(db.Contents.Where(c => contentCodes.Contains(c.Slug)).Select(c => c.Slug), ct);
+        var existingContents = await DictionaryChecks.Existing(db.Contents.Where(c => contentCodes.Contains(c.Slug)).Select(c => c.Slug), ct);
 
         var termCodes = CodesOf(markup, TermKind);
-        var existingTerms = await Existing(
+        var existingTerms = await DictionaryChecks.Existing(
             db.Terms.Where(t => t.Language == language && termCodes.Contains(t.Code)).Select(t => t.Code), ct);
 
         var sources = data.Sources.Select(s => s.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -61,34 +61,13 @@ internal sealed class ReferenceChecks(CatalogDbContext db)
     /// <summary>Indeksy w błędach odnoszą się do list komendy (pozycje puste i powtórzone zgłasza walidacja pól).</summary>
     private async Task CheckDictionariesAsync(string language, SaveVersionCommand cmd, List<ValidationError> errors, CancellationToken ct)
     {
-        var experiences = Codes(cmd.Experiences);
-        var existingExperiences = await Existing(db.Experiences.Where(e => experiences.Contains(e.Code)).Select(e => e.Code), ct);
-        ReportMissing(cmd.Experiences, existingExperiences, i => $"experiences[{i}]", CatalogErrors.UnknownExperience, "Experience");
-
-        var tags = Codes(cmd.Tags);
-        var existingTags = await Existing(db.Tags.Where(t => t.Language == language && tags.Contains(t.Code)).Select(t => t.Code), ct);
-        ReportMissing(cmd.Tags, existingTags, i => $"tags[{i}]", CatalogErrors.UnknownTag, "Tag");
+        await DictionaryChecks.ExperiencesAndTagsAsync(db, language, cmd.Experiences, cmd.Tags, errors, ct);
 
         var personCodes = (cmd.Persons ?? []).Select(p => p?.PersonCode).ToList();
-        var persons = Codes(personCodes);
-        var existingPersons = await Existing(db.People.Where(p => p.Language == language && persons.Contains(p.Code)).Select(p => p.Code), ct);
-        ReportMissing(personCodes, existingPersons, i => $"persons[{i}].personCode", CatalogErrors.UnknownPerson, "Osoba");
-
-        void ReportMissing(IReadOnlyList<string?>? codes, HashSet<string> existing, Func<int, string> field, string error, string what)
-        {
-            codes ??= [];
-            for (var i = 0; i < codes.Count; i++)
-            {
-                if (!string.IsNullOrWhiteSpace(codes[i]) && !existing.Contains(codes[i]!))
-                {
-                    errors.Add(ValidationError.ForField(field(i), error, $"{what} '{codes[i]}' nie istnieje w języku '{language}'."));
-                }
-            }
-        }
+        var persons = DictionaryChecks.Codes(personCodes);
+        var existingPersons = await DictionaryChecks.Existing(db.People.Where(p => p.Language == language && persons.Contains(p.Code)).Select(p => p.Code), ct);
+        DictionaryChecks.ReportMissing(errors, language, personCodes, existingPersons, i => $"persons[{i}].personCode", CatalogErrors.UnknownPerson, "Osoba");
     }
-
-    private static List<string> Codes(IReadOnlyList<string?>? codes)
-        => [.. (codes ?? []).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>Każdy quiz wymagany z komendy musi być quizem, na który wersja wskazuje (w treści albo w „co dalej”).</summary>
     private static void CheckRequiredQuizzes(MarkupResult markup, VersionData data, IReadOnlyList<string> requiredQuizCodes, List<ValidationError> errors)
@@ -111,6 +90,4 @@ internal sealed class ReferenceChecks(CatalogDbContext db)
     private static List<string> CodesOf(MarkupResult markup, string kind)
         => [.. markup.References.Where(r => r.Kind == kind).Select(r => r.Code)];
 
-    private static async Task<HashSet<string>> Existing(IQueryable<string> query, CancellationToken ct)
-        => new(await query.ToListAsync(ct), StringComparer.OrdinalIgnoreCase);
 }

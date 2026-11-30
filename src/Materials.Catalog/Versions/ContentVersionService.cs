@@ -65,10 +65,15 @@ public sealed class ContentVersionService(CatalogDbContext db, TimeProvider cloc
                 return ConcurrencyConflict();
             }
 
+            // Materiał usunięty po wczytaniu wersji: zapis nie może się przemknąć (dotknięcie żywego wiersza materiału).
+            if (!await TouchContentAsync(version.ContentId, clock.GetUtcNow(), ct))
+            {
+                return Failure.NotFound($"Wersja {versionId} nie istnieje.");
+            }
+
             var claimedRowVersion = await db.ContentVersions.Where(v => v.Id == versionId).Select(v => v.RowVersion).SingleAsync(ct);
 
             VersionWriter.Apply(version, data, markup);
-            version.Content.UpdatedAt = clock.GetUtcNow();
 
             // Wiersz wersji zawsze trafia do UPDATE (także gdy zmieniły się tylko kolekcje), więc rowVersion zwrócony
             // klientowi jest końcowy dla całego zapisu.
@@ -97,8 +102,7 @@ public sealed class ContentVersionService(CatalogDbContext db, TimeProvider cloc
     /// </summary>
     public async Task<Result<VersionCreated>> CreateAsync(Guid contentId, string? language, Guid? fromVersionId, string userId, CancellationToken ct)
     {
-        var content = await db.Contents.SingleOrDefaultAsync(c => c.Id == contentId, ct);
-        if (content is null)
+        if (!await db.Contents.AnyAsync(c => c.Id == contentId, ct))
         {
             return Failure.NotFound($"Materiał {contentId} nie istnieje.");
         }
@@ -139,16 +143,24 @@ public sealed class ContentVersionService(CatalogDbContext db, TimeProvider cloc
         };
         Fill(version, source, languageCode);
 
-        db.ContentVersions.Add(version);
-        db.WorkflowLogs.Add(new WorkflowLog
-        {
-            Id = Guid.CreateVersion7(), VersionId = version.Id, SubjectKind = SubjectKind.Content,
-            FromState = null, ToState = VersionState.Draft, UserId = userId, At = now,
-        });
-        content.UpdatedAt = now;
         try
         {
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+            // Materiał usunięty po odczycie: nowa wersja nie może się przemknąć (dotknięcie żywego wiersza materiału).
+            if (!await TouchContentAsync(contentId, now, ct))
+            {
+                return Failure.NotFound($"Materiał {contentId} nie istnieje.");
+            }
+
+            db.ContentVersions.Add(version);
+            db.WorkflowLogs.Add(new WorkflowLog
+            {
+                Id = Guid.CreateVersion7(), VersionId = version.Id, SubjectKind = SubjectKind.Content,
+                FromState = null, ToState = VersionState.Draft, UserId = userId, At = now,
+            });
             await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
         }
         catch (DbUpdateException exception) when (SqlErrors.IsUniqueViolation(exception, VersionNoIndex))
         {
@@ -172,6 +184,11 @@ public sealed class ContentVersionService(CatalogDbContext db, TimeProvider cloc
         var isStale = await StaleCheck.IsStaleAsync(db, version.ContentId, version.SourceVersionId, ct);
         return VersionDetail.From(version, isStale);
     }
+
+    /// <summary>Dotyka żywego wiersza materiału (<c>UpdatedAt</c>); <c>false</c>, gdy materiał jest usunięty albo nie istnieje.</summary>
+    private async Task<bool> TouchContentAsync(Guid contentId, DateTimeOffset now, CancellationToken ct)
+        => await db.Contents.Where(c => c.Id == contentId && !c.IsDeleted)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.UpdatedAt, now), ct) > 0;
 
     private static void Fill(ContentVersion version, ContentVersion? source, string language)
     {
