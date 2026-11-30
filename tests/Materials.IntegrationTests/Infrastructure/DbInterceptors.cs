@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Reflection;
+using Materials.Activity;
 using Materials.Catalog;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,18 @@ internal static class CatalogInterception
     public static WebApplicationFactory<Program> WithCatalogInterceptor(this WebApplicationFactory<Program> host, IInterceptor interceptor)
         => host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             services.ConfigureDbContext<CatalogDbContext>(options => options.AddInterceptors(interceptor))));
+}
+
+internal static class ActivityInterception
+{
+    /// <summary>Osobny host aplikacji, którego <see cref="ActivityDbContext"/> ma dodatkowy interceptor.</summary>
+    public static WebApplicationFactory<Program> WithActivityInterceptor(this MaterialsAppFixture fixture, IInterceptor interceptor)
+        => fixture.WithServices(services => services.ConfigureDbContext<ActivityDbContext>(options => options.AddInterceptors(interceptor)));
+
+    /// <summary>Jak wyżej, ale na bazie podanego hosta (np. z innym interceptorem).</summary>
+    public static WebApplicationFactory<Program> WithActivityInterceptor(this WebApplicationFactory<Program> host, IInterceptor interceptor)
+        => host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.ConfigureDbContext<ActivityDbContext>(options => options.AddInterceptors(interceptor))));
 }
 
 /// <summary>Liczy polecenia SQL wykonane przez <see cref="CatalogDbContext"/> hosta (szukanie zapytań per pozycja, N+1).</summary>

@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Materials.Activity;
 using Materials.Catalog.Entities;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -31,11 +30,10 @@ internal static class ActivityApi
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    /// <summary>Treść z jedną listą do odhaczania <c>l1</c> (pozycje <c>i1</c>, <c>i2</c>) zagnieżdżoną w bloku rozwijanym.</summary>
+    /// <summary>Treść (kształt <c>BodyJson</c>) z jedną listą do odhaczania <c>l1</c> (pozycje <c>i1</c>, <c>i2</c>).</summary>
     public const string ChecklistBody = """
         {"schemaVersion":1,"blocks":[{"type":"paragraph","id":"a1","spans":[],"fallbackText":""},
-        {"type":"expandable","id":"x1","title":"T","blocks":[{"type":"checklist","id":"l1","title":"Przed snem",
-        "items":[{"id":"i1","spans":[]},{"id":"i2","spans":[]}],"fallbackText":""}],"fallbackText":""}]}
+        {"type":"checklist","id":"l1","title":"Przed snem","items":[{"id":"i1","spans":[]},{"id":"i2","spans":[]}],"fallbackText":""}]}
         """;
 
     public static HttpClient User(this MaterialsAppFixture fixture, string userId = "user-1", string experience = "mental")

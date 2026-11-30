@@ -1,5 +1,7 @@
 using Materials.Activity;
+using Materials.Activity.Ports;
 using Materials.Api.Auth;
+using Materials.Api.Composition;
 using Materials.Api.Endpoints;
 using Materials.Api.Http;
 using Materials.Api.Outbox;
@@ -24,6 +26,8 @@ builder.Services.AddDbContext<ActivityDbContext>((sp, options) =>
     ActivityDbContext.Configure(options, ConnectionString(sp)));
 
 builder.Services.AddCatalogModule();
+builder.Services.AddActivityModule();
+builder.Services.AddScoped<ICatalogFacts, CatalogFacts>(); // port Aktywności nad danymi Katalogu
 builder.Services.AddOutbox(builder.Configuration);
 builder.Services.AddSearch(builder.Configuration);
 
@@ -52,6 +56,7 @@ app.MapReaderContentEndpoints();
 app.MapReaderCourseEndpoints();
 app.MapReferenceEndpoints();
 app.MapSearchEndpoints();
+app.MapActivityEndpoints();
 
 app.Run();
 
