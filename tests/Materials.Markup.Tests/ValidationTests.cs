@@ -1,0 +1,231 @@
+using AwesomeAssertions;
+using Xunit;
+using static Materials.Markup.MarkupErrorCodes;
+
+namespace Materials.Markup.Tests;
+
+public class ValidationTests
+{
+    internal static string ReadSample() =>
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Samples", "sample.md"));
+
+    [Fact]
+    public void Sample_from_spec_is_valid()
+    {
+        var result = MarkupProcessor.Process(ReadSample());
+
+        result.Errors.Should().BeEmpty();
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   \n\n\t\n")]
+    [InlineData(null)]
+    public void Empty_input_is_valid(string? markdown)
+    {
+        var result = MarkupProcessor.Process(markdown!);
+
+        result.IsValid.Should().BeTrue();
+        result.Errors.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Missing_ids_are_not_an_error()
+    {
+        const string markdown = """
+            ## Nagłówek
+
+            :::callout{variant=info}
+            Tekst
+            :::
+
+            :::checklist
+            - [ ] Pozycja
+            :::
+            """;
+
+        MarkupProcessor.Process(markdown).Errors.Should().BeEmpty();
+    }
+
+    public static TheoryData<string, string, int> SingleErrorCases() => new()
+    {
+        { "# Tytuł", H1NotAllowed, 1 },
+        { "## A {#a}\n\n#### B {#b}", HeadingLevelSkipped, 3 },
+        { "### A", HeadingLevelSkipped, 1 },
+        { "Tekst <b>x</b> dalej.", HtmlNotAllowed, 1 },
+        { "<div>\ntekst\n</div>", HtmlNotAllowed, 1 },
+        { "```\nkod\n```", CodeNotAllowed, 1 },
+        { "    kod wcięty", CodeNotAllowed, 1 },
+        { "Tekst `x` dalej.", CodeNotAllowed, 1 },
+        { "| a | b | c | d |\n| --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 |", TableTooWide, 1 },
+        { "- a\n    - b\n        - c", ListTooDeep, 3 },
+        { "![a](https://x/y.png)", ImageUrlNotAllowed, 1 },
+        { "![](media:kod)", ImageAltMissing, 1 },
+        { "[x](http://a)", LinkSchemeNotAllowed, 1 },
+        { "[x](mailto:a@b)", LinkSchemeNotAllowed, 1 },
+        { "[x](javascript:1)", LinkSchemeNotAllowed, 1 },
+        { "~~x~~", InlineNotAllowed, 1 },
+        { "Tekst ![a](media:kod) dalej.", InlineNotAllowed, 1 },
+        { ":::foo{#a}\n:::", UnknownBlock, 1 },
+        { ":::callout{#a variant=info color=red}\nTekst\n:::", UnknownField, 1 },
+        { ":::callout{#a}\nTekst\n:::", MissingField, 1 },
+        { ":::callout{#a variant=big}\nTekst\n:::", InvalidFieldValue, 1 },
+        { ":::embed{#e kind=game code=x}\n:::", InvalidFieldValue, 1 },
+        { ":::video{#v media=x}\nAkapit\n:::", InvalidBlockContent, 2 },
+        { ":::takeaways{#t}\n1. a\n2. b\n:::", InvalidBlockContent, 2 },
+        { ":::steps{#k}\n- a\n- b\n:::", InvalidBlockContent, 2 },
+        { ":::gallery{#g}\n![a](media:x)\n:::", GallerySize, 1 },
+        { Gallery(11), GallerySize, 1 },
+        { ":::expandable{#x title=T}\n:::callout{#c variant=info}\nTekst\n:::\n:::", NestedBlock, 2 },
+        { ":::callout{#a variant=info}\nTekst", UnclosedBlock, 1 },
+        { ":::callout{#a variant=info}\nA\n:::\n\n:::callout{#a variant=tip}\nB\n:::", DuplicateId, 5 },
+        { "## A {#a_b}", InvalidId, 1 },
+        { "## A {#ą}", InvalidId, 1 },
+        { "Tekst [x](content:Zły Kod) dalej.", InvalidCode, 1 },
+        { ":::video{#v media=\"a b\"}\n:::", InvalidCode, 1 },
+        { new string('a', MarkupProcessor.MaxBodyLength + 1), BodyTooLarge, 1 },
+    };
+
+    [Theory]
+    [MemberData(nameof(SingleErrorCases))]
+    public void Invalid_construct_gives_exactly_one_error(string markdown, string code, int line)
+    {
+        var result = MarkupProcessor.Process(markdown);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().ContainSingle()
+            .Which.Should().Match<MarkupError>(e => e.Code == code && e.Line == line && e.Message.Length > 0);
+    }
+
+    public static TheoryData<string, string, int> MoreSingleErrorCases() => new()
+    {
+        { ":::callout{#a variant=info}\n- a\n    - b\n        - c\n:::", ListTooDeep, 4 },
+        { ":::checklist{#l}\n- [ ] A {#i1}\n- [ ] B {#i1}\n:::", DuplicateId, 3 },
+        { ":::checklist{#l}\n- [x] A {#i1}\n:::", InvalidBlockContent, 2 },
+        { "- [ ] zadanie poza blokiem", InlineNotAllowed, 1 },
+        { ":::callout{#c variant=info}\n![Obraz](media:x)\n:::", InvalidBlockContent, 2 },
+        { ":::faq{#f}\n### Pytanie bez odpowiedzi\n:::", InvalidBlockContent, 2 },
+        { ":::link{#n url=http://a title=T}\n:::", InvalidFieldValue, 1 },
+        { ":::callout{#a variant=info .klasa}\nx\n:::", UnknownField, 1 },
+        { "## A {#a x=1}", UnknownField, 1 },
+        { "Tekst\n:::", UnknownBlock, 2 },
+        { "## A [x](content:abc)", InlineNotAllowed, 1 },
+        { "###### Za głęboko", HeadingLevelSkipped, 1 },
+    };
+
+    [Theory]
+    [MemberData(nameof(MoreSingleErrorCases))]
+    public void Other_rules_give_exactly_one_error(string markdown, string code, int line) =>
+        Invalid_construct_gives_exactly_one_error(markdown, code, line);
+
+    [Theory]
+    [InlineData("Tekst \\[a\\](b) i \\[c](d) dalej.")]
+    [InlineData("Zbiór [a, b] (opcjonalnie) i f(x).")]
+    [InlineData("Tekst [x](content:abc), [y](https://example.org/a?b=c), [1](cite:z1) i [t](term:sen).")]
+    [InlineData(":::steps{#k}\n1. Krok\n   ![Obraz](media:krok-1)\n2. Krok drugi\n:::")]
+    [InlineData("## A {#a}\n\n:::expandable{#x title=T}\n### B {#b}\n\nTekst\n:::")]
+    [InlineData("Twarde  \nłamanie linii i **pogrubienie *z kursywą***.")]
+    public void Allowed_constructs_are_valid(string markdown)
+    {
+        MarkupProcessor.Process(markdown).Errors.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Gallery_with_two_to_ten_images_is_valid()
+    {
+        MarkupProcessor.Process(Gallery(2)).Errors.Should().BeEmpty();
+        MarkupProcessor.Process(Gallery(10)).Errors.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Faq_questions_are_exempt_from_heading_level_rule_and_do_not_change_previous_level()
+    {
+        const string markdown = """
+            :::faq{#f}
+            ### Pytanie pierwsze {#p1}
+            Odpowiedź.
+            :::
+
+            ## Rozdział {#a}
+
+            :::faq{#f2}
+            ### Pytanie drugie {#p2}
+            Odpowiedź.
+            :::
+
+            #### Za głęboko {#c}
+            """;
+
+        var errors = MarkupProcessor.Process(markdown).Errors;
+
+        errors.Should().ContainSingle()
+            .Which.Should().Match<MarkupError>(e => e.Code == HeadingLevelSkipped && e.Line == 13);
+    }
+
+    private const string MultipleErrors = """
+        # Tytuł
+
+        Tekst `kod`.
+
+        :::callout{#c1 variant=info}
+        Tekst
+        :::
+
+        ![a](https://x/y.png)
+
+        :::callout{#c1 variant=tip}
+        Tekst <b>x</b>
+        :::
+        """;
+
+    [Fact]
+    public void Multiple_errors_are_returned_together_sorted_by_line()
+    {
+        var errors = MarkupProcessor.Process(MultipleErrors).Errors;
+
+        errors.Select(e => (e.Code, e.Line)).Should().Equal(
+            (H1NotAllowed, 1),
+            (CodeNotAllowed, 3),
+            (ImageUrlNotAllowed, 9),
+            (DuplicateId, 11),
+            (HtmlNotAllowed, 12));
+    }
+
+    [Fact]
+    public void Crlf_line_endings_give_the_same_errors_and_lines()
+    {
+        var lf = MarkupProcessor.Process(MultipleErrors.ReplaceLineEndings("\n")).Errors;
+        var crlf = MarkupProcessor.Process(MultipleErrors.ReplaceLineEndings("\r\n")).Errors;
+
+        crlf.Should().Equal(lf);
+        lf.Should().HaveCount(5);
+    }
+
+    [Fact]
+    public void Sample_with_crlf_line_endings_is_valid()
+    {
+        MarkupProcessor.Process(ReadSample().ReplaceLineEndings("\r\n")).Errors.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(">")]
+    [InlineData("[")]
+    [InlineData("*")]
+    [InlineData("- ")]
+    [InlineData(":::callout{#a variant=info}\n")]
+    [InlineData("{")]
+    public void Pathological_input_does_not_throw(string fragment)
+    {
+        var markdown = string.Concat(Enumerable.Repeat(fragment, 20_000));
+
+        var act = () => MarkupProcessor.Process(markdown);
+
+        act.Should().NotThrow();
+    }
+
+    private static string Gallery(int images) =>
+        ":::gallery{#g}\n"
+        + string.Concat(Enumerable.Range(1, images).Select(i => $"![Obraz {i}](media:obraz-{i})\n"))
+        + ":::";
+}
