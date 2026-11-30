@@ -163,6 +163,45 @@ public class BodyJsonTests
         FirstBlock(markdown)["fallbackText"]!.GetValue<string>().Should().Be(expected);
     }
 
+    public static TheoryData<string, string> ListNumberingCases() => new()
+    {
+        {
+            "- a\n    1. b\n    2. c\n- d",
+            """{"type":"list","ordered":false,"items":[{"spans":[{"text":"a"}],"items":[{"spans":[{"text":"b"}]},{"spans":[{"text":"c"}]}],"itemsOrdered":true},{"spans":[{"text":"d"}]}],"fallbackText":"• a\n  1. b\n  2. c\n• d"}"""
+        },
+        {
+            "3. a\n4. b",
+            """{"type":"list","ordered":true,"start":3,"items":[{"spans":[{"text":"a"}]},{"spans":[{"text":"b"}]}],"fallbackText":"3. a\n4. b"}"""
+        },
+        {
+            "1. a\n\n    2. b\n    3. c", // lista od 2 nie przerywa akapitu (CommonMark), więc przed nią pusta linia
+            """{"type":"list","ordered":true,"items":[{"spans":[{"text":"a"}],"items":[{"spans":[{"text":"b"}]},{"spans":[{"text":"c"}]}],"itemsOrdered":true,"itemsStart":2}],"fallbackText":"1. a\n  2. b\n  3. c"}"""
+        },
+        {
+            "1. a\n    - b",
+            """{"type":"list","ordered":true,"items":[{"spans":[{"text":"a"}],"items":[{"spans":[{"text":"b"}]}]}],"fallbackText":"1. a\n  • b"}"""
+        },
+        {
+            ":::steps{#k}\n2. Dwa\n3. Trzy\n:::",
+            """{"type":"steps","id":"k","start":2,"items":[{"spans":[{"text":"Dwa"}]},{"spans":[{"text":"Trzy"}]}],"fallbackText":"2. Dwa\n3. Trzy"}"""
+        },
+    };
+
+    [Theory]
+    [MemberData(nameof(ListNumberingCases))]
+    public void List_numbering_and_nested_list_kind_are_kept(string markdown, string expectedBlock)
+    {
+        var block = FirstBlock(markdown);
+
+        block.ToJsonString().Should().Be(JsonNode.Parse(expectedBlock)!.ToJsonString());
+    }
+
+    [Fact]
+    public void Body_text_uses_the_real_item_numbers()
+    {
+        MarkupProcessor.Process("3. a\n4. b\n\n    2. c").BodyText.Should().Be("3. a\n4. b\n  2. c");
+    }
+
     [Fact]
     public void Blocks_inside_containers_carry_their_own_fallback_text()
     {

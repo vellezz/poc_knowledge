@@ -21,14 +21,14 @@ internal static class FallbackText
     {
         HeadingBlock heading => heading.Text,
         ParagraphBlock paragraph => Text(paragraph.Spans),
-        ListBlock list => ListLines(list.Items, list.Ordered, search, indent: ""),
+        ListBlock list => ListLines(list.Items, list.Ordered, list.Start, search, indent: ""),
         QuoteBlock quote => Lines(Text(quote.Spans), Attribution(quote)),
         ImageBlock image => ImageText(image.Caption, image.Alt, search),
         DividerBlock => "",
         TableBlock table => Lines([table.Header, .. table.Rows], row => string.Join(" | ", row.Select(Text))),
         CalloutBlock callout => Lines(callout.Title, Inner(callout.Blocks, search)),
-        StepsBlock steps => Lines(steps.Title, ListLines(steps.Items, ordered: true, search, indent: "")),
-        TakeawaysBlock takeaways => Lines(takeaways.Title, ListLines(takeaways.Items, ordered: false, search, indent: "")),
+        StepsBlock steps => Lines(steps.Title, ListLines(steps.Items, ordered: true, steps.Start, search, indent: "")),
+        TakeawaysBlock takeaways => Lines(takeaways.Title, ListLines(takeaways.Items, ordered: false, start: null, search, indent: "")),
         ChecklistBlock checklist => Lines(checklist.Title, Lines(checklist.Items, item => Bullet + Text(item.Spans))),
         ExpandableBlock expandable => Lines(expandable.Title, Inner(expandable.Blocks, search)),
         FaqBlock faq => string.Join("\n\n", faq.Items.Select(item => Lines(item.Question, Inner(item.Blocks, search)))),
@@ -54,14 +54,14 @@ internal static class FallbackText
 
     private static string Inner(IEnumerable<Block> blocks, bool search) => Lines(blocks, block => Render(block, search));
 
-    /// <summary>Pozycje w osobnych liniach z „• ” albo „1. ”; lista zagnieżdżona z wcięciem.</summary>
-    private static string ListLines(IReadOnlyList<ListItem> items, bool ordered, bool search, string indent)
+    /// <summary>Pozycje w osobnych liniach z „• ” albo numerem (od <paramref name="start"/>); lista zagnieżdżona z wcięciem.</summary>
+    private static string ListLines(IReadOnlyList<ListItem> items, bool ordered, int? start, bool search, string indent)
     {
         var lines = new List<string>();
         for (var i = 0; i < items.Count; i++)
         {
             var item = items[i];
-            lines.Add(indent + (ordered ? $"{i + 1}. " : Bullet) + Text(item.Spans));
+            lines.Add(indent + (ordered ? $"{(start ?? 1) + i}. " : Bullet) + Text(item.Spans));
             if (search && item.Image?.Caption is { } caption)
             {
                 lines.Add(caption);
@@ -69,7 +69,7 @@ internal static class FallbackText
 
             if (item.Items is { Count: > 0 } nested)
             {
-                lines.Add(ListLines(nested, ordered, search, indent + NestedIndent));
+                lines.Add(ListLines(nested, item.ItemsOrdered == true, item.ItemsStart, search, indent + NestedIndent));
             }
         }
 

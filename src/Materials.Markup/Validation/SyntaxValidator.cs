@@ -134,6 +134,11 @@ internal sealed partial class SyntaxValidator
                 continue;
             }
 
+            if (kind == ListKind.Steps)
+            {
+                ReportExtraStepImages((ListItemBlock)item);
+            }
+
             foreach (var child in Allowed((ListItemBlock)item))
             {
                 switch (child)
@@ -149,6 +154,19 @@ internal sealed partial class SyntaxValidator
                         break;
                 }
             }
+        }
+    }
+
+    private void ReportExtraStepImages(ListItemBlock item)
+    {
+        var second = item.OfType<ParagraphBlock>()
+            .SelectMany(paragraph => paragraph.Inline?.Descendants<LinkInline>() ?? [])
+            .Where(link => link.IsImage)
+            .Skip(1)
+            .FirstOrDefault();
+        if (second is not null)
+        {
+            Report(InvalidBlockContent, second, "Krok może zawierać najwyżej jeden obraz.");
         }
     }
 

@@ -159,6 +159,12 @@ public class ValidationTests
         { "## A {#a} ## {#b}", InvalidId, 1 },
     };
 
+    [Theory]
+    [InlineData(":::steps{#k}\n1. Krok\n   ![A](media:a)\n   ![B](media:b)\n:::", 4)]
+    [InlineData(":::steps{#k}\n1. Krok\n2. Krok ![A](media:a) i **![B](media:b)**\n:::", 3)]
+    public void Step_with_more_than_one_image_is_invalid(string markdown, int line) =>
+        Invalid_construct_gives_exactly_one_error(markdown, InvalidBlockContent, line);
+
     [Fact]
     public void Heading_id_before_the_closing_hashes_is_the_heading_id()
     {

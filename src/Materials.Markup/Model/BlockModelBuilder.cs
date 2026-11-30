@@ -27,7 +27,7 @@ internal sealed class BlockModelBuilder(IdAssignment ids)
         Md.HeadingBlock heading => new HeadingBlock(heading.Level, SpanBuilder.PlainText(heading.Inline)) { Id = ids.IdOf(heading) },
         Md.ParagraphBlock paragraph when SyntaxValidator.IsSingleImage(paragraph, out var image) => ImageBlockOf(image),
         Md.ParagraphBlock paragraph => new ParagraphBlock(SpanBuilder.Build(paragraph.Inline)),
-        Md.ListBlock list => new ListBlock(list.IsOrdered, Items(list)),
+        Md.ListBlock list => new ListBlock(list.IsOrdered, StartOf(list), Items(list)),
         Md.QuoteBlock quote => new QuoteBlock(Paragraphs(quote)),
         Md.ThematicBreakBlock => new DividerBlock(),
         Table table => TableOf(table),
@@ -44,7 +44,7 @@ internal sealed class BlockModelBuilder(IdAssignment ids)
         {
             "callout" => new CalloutBlock(Required("variant"), Field("title"), Flow(container)),
             "quote" => new QuoteBlock(Paragraphs(container), Field("author"), Field("source"), Field("variant")),
-            "steps" => new StepsBlock(Field("title"), Items(SingleList(container))),
+            "steps" => new StepsBlock(Field("title"), StartOf(SingleList(container)), Items(SingleList(container))),
             "takeaways" => new TakeawaysBlock(Field("title"), Items(SingleList(container))),
             "checklist" => new ChecklistBlock(Field("title"), ChecklistItems(SingleList(container))),
             "expandable" => new ExpandableBlock(Required("title"), Flow(container)),
@@ -65,7 +65,7 @@ internal sealed class BlockModelBuilder(IdAssignment ids)
     private static Md.ListBlock SingleList(MarkupContainer container) =>
         container.Count == 1 && container[0] is Md.ListBlock list ? list : throw Unexpected(container);
 
-    /// <summary>Pozycje listy; w <c>:::steps</c> pierwszy obraz pozycji trafia do <see cref="ListItem.Image"/>.</summary>
+    /// <summary>Pozycje listy; w <c>:::steps</c> obraz pozycji (walidator dopuszcza jeden) trafia do <see cref="ListItem.Image"/>.</summary>
     private static List<ListItem> Items(Md.ListBlock list) =>
     [
         .. list.OfType<Md.ListItemBlock>().Select(item =>
@@ -73,11 +73,20 @@ internal sealed class BlockModelBuilder(IdAssignment ids)
             var paragraphs = item.OfType<Md.ParagraphBlock>().ToList();
             var nested = item.OfType<Md.ListBlock>().FirstOrDefault();
             var image = paragraphs
-                .SelectMany(p => p.Inline?.OfType<MdInlines.LinkInline>() ?? [])
+                .SelectMany(p => p.Inline is null ? [] : Md.MarkdownObjectExtensions.Descendants<MdInlines.LinkInline>(p.Inline))
                 .FirstOrDefault(link => link.IsImage);
-            return new ListItem(JoinParagraphs(paragraphs), nested is null ? null : Items(nested), image is null ? null : ImageOf(image));
+            return new ListItem(
+                JoinParagraphs(paragraphs),
+                nested is null ? null : Items(nested),
+                nested is { IsOrdered: true } ? true : null,
+                nested is null ? null : StartOf(nested),
+                image is null ? null : ImageOf(image));
         }),
     ];
+
+    /// <summary>Numer pierwszej pozycji listy numerowanej; <c>null</c> dla 1 i dla listy punktowanej.</summary>
+    private static int? StartOf(Md.ListBlock list) =>
+        list.IsOrdered && int.TryParse(list.OrderedStart, out var start) && start != 1 ? start : null;
 
     private List<ChecklistItem> ChecklistItems(Md.ListBlock list) =>
     [
