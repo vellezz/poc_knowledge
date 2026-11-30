@@ -1,6 +1,6 @@
 namespace Materials.Catalog.Entities;
 
-public class Content
+public class Content : IListedParent
 {
     public Guid Id { get; set; }
     public string Slug { get; set; } = string.Empty;

@@ -22,10 +22,10 @@ internal static class RaceHarness
     }
 }
 
-/// <summary>Wstrzymuje pierwsze polecenie UPDATE do zwolnienia bramki.</summary>
-internal sealed class PauseBeforeFirstUpdate : DbCommandInterceptor
+/// <summary>Wstrzymuje <paramref name="pauseAt"/>-te (domyślnie pierwsze) polecenie UPDATE do zwolnienia bramki.</summary>
+internal sealed class PauseBeforeFirstUpdate(int pauseAt = 1) : DbCommandInterceptor
 {
-    private int _paused;
+    private int _updates;
 
     public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -35,7 +35,7 @@ internal sealed class PauseBeforeFirstUpdate : DbCommandInterceptor
         DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
         if (command.CommandText.TrimStart().StartsWith("UPDATE", StringComparison.OrdinalIgnoreCase)
-            && Interlocked.Exchange(ref _paused, 1) == 0)
+            && Interlocked.Increment(ref _updates) == pauseAt)
         {
             Reached.SetResult();
             await Release.Task;

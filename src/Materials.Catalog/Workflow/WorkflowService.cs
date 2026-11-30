@@ -35,7 +35,21 @@ public sealed class WorkflowService(CatalogDbContext db, TimeProvider clock)
         Guid versionId, VersionState to, string? comment, string userId, string role, CancellationToken ct)
         => TransitionAsync(_course, versionId, to, comment, userId, role, ct);
 
+    /// <summary>Także odczyty przed transakcją (wersja, migawka publikacji) mogą paść ofiarą zakleszczenia z zapisem: to 409, nie 500.</summary>
     private async Task<Result<TransitionResult>> TransitionAsync(
+        IWorkflowSubject subject, Guid versionId, VersionState to, string? comment, string userId, string role, CancellationToken ct)
+    {
+        try
+        {
+            return await TransitionCoreAsync(subject, versionId, to, comment, userId, role, ct);
+        }
+        catch (Exception exception) when (SqlErrors.IsConcurrencyLoss(exception))
+        {
+            return ConcurrencyConflict();
+        }
+    }
+
+    private async Task<Result<TransitionResult>> TransitionCoreAsync(
         IWorkflowSubject subject, Guid versionId, VersionState to, string? comment, string userId, string role, CancellationToken ct)
     {
         var head = await subject.FindAsync(versionId, ct);
@@ -78,14 +92,7 @@ public sealed class WorkflowService(CatalogDbContext db, TimeProvider clock)
             snapshot = prepared.Value;
         }
 
-        try
-        {
-            return await RunAsync(subject, head, to, text, userId, snapshot, ct);
-        }
-        catch (Exception exception) when (SqlErrors.IsConcurrencyLoss(exception))
-        {
-            return ConcurrencyConflict();
-        }
+        return await RunAsync(subject, head, to, text, userId, snapshot, ct);
     }
 
     private async Task<Result<TransitionResult>> RunAsync(

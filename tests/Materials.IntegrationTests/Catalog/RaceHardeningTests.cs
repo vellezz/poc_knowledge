@@ -1,6 +1,7 @@
 using System.Data.SqlTypes;
 using System.Net;
 using System.Net.Http.Json;
+using Materials.Catalog;
 using Materials.Catalog.Entities;
 using Materials.Catalog.Versions;
 using Materials.Catalog.Workflow;
@@ -137,5 +138,95 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
             var items = (await GetJsonAsync(_author, url)).GetProperty("items").EnumerateArray().ToList();
             items.Skip(1).Select(i => i.GetProperty("comment").GetString()).Should().Equal(comments, url);
         }
+    }
+
+    // --- kolejność blokad: zapis trzyma rodzica, zanim zajmie wersję (rodzic -> wersja, jak usuwanie i przejścia) ---
+
+    /// <summary>Zapis wstrzymany po dotknięciu rodzica (przed zajęciem wiersza wersji): drugie polecenie UPDATE.</summary>
+    private static async Task<(Task<Materials.Shared.Results.Result<T>> Save, PauseBeforeFirstUpdate Gate, CatalogDbContext Db)> HoldSaveAsync<T>(
+        MaterialsAppFixture fixture, Func<CatalogDbContext, Task<Materials.Shared.Results.Result<T>>> save)
+    {
+        var gate = new PauseBeforeFirstUpdate(pauseAt: 2);
+        var db = NewDb(fixture, gate);
+        var task = Task.Run(() => save(db), Ct);
+        await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
+        return (task, gate, db);
+    }
+
+    [Fact]
+    public async Task A_content_save_held_between_its_statements_makes_a_delete_wait_and_both_finish_without_5xx()
+    {
+        var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author);
+        var (save, gate, db) = await HoldSaveAsync(fixture, d => new ContentVersionService(d, TimeProvider.System)
+            .SaveAsync(versionId, Convert.FromBase64String(rowVersion), Command("Nowa treść.", "Nowy"), "a", Ct));
+        await using var _ = db;
+
+        var delete = _operator.DeleteAsync($"/admin/contents/{contentId}", Ct);
+        await Task.Delay(500, Ct);
+        delete.IsCompleted.Should().BeFalse("zapis trzyma wiersz materiału");
+        gate.Release.SetResult();
+
+        (await save.WaitAsync(GateTimeout, Ct)).IsSuccess.Should().BeTrue();
+        (await delete.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var version = await LoadVersionAsync(fixture, versionId);
+        version.Title.Should().Be("Nowy");
+        (await fixture.WithCatalogAsync(c => c.Contents.IgnoreQueryFilters().Where(x => x.Id == contentId).Select(x => x.IsDeleted).SingleAsync(Ct))).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_content_save_held_between_its_statements_makes_a_transition_wait_and_both_finish_without_5xx()
+    {
+        var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
+        var (save, gate, db) = await HoldSaveAsync(fixture, d => new ContentVersionService(d, TimeProvider.System)
+            .SaveAsync(versionId, Convert.FromBase64String(rowVersion), Command("Nowa treść.", "Nowy"), "a", Ct));
+        await using var _ = db;
+
+        var transition = _operator.PostAsJsonAsync($"/admin/versions/{versionId}/transitions", new { to = "in_review" }, Ct);
+        await Task.Delay(500, Ct);
+        transition.IsCompleted.Should().BeFalse("zapis trzyma wiersz materiału");
+        gate.Release.SetResult();
+
+        (await save.WaitAsync(GateTimeout, Ct)).IsSuccess.Should().BeTrue();
+        (await transition.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var version = await LoadVersionAsync(fixture, versionId);
+        (version.Title, version.State).Should().Be(("Nowy", VersionState.InReview));
+    }
+
+    [Fact]
+    public async Task A_course_save_held_between_its_statements_makes_a_delete_wait_and_both_finish_without_5xx()
+    {
+        var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
+        var (save, gate, db) = await HoldSaveAsync(fixture, d => new Materials.Catalog.Courses.CourseVersionService(d, TimeProvider.System)
+            .SaveAsync(versionId, Convert.FromBase64String(rowVersion), CourseCommand("Nowy"), "a", Ct));
+        await using var _ = db;
+
+        var delete = _operator.DeleteAsync($"/admin/courses/{courseId}", Ct);
+        await Task.Delay(500, Ct);
+        delete.IsCompleted.Should().BeFalse("zapis trzyma wiersz kursu");
+        gate.Release.SetResult();
+
+        (await save.WaitAsync(GateTimeout, Ct)).IsSuccess.Should().BeTrue();
+        (await delete.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await LoadCourseVersionAsync(fixture, versionId)).Title.Should().Be("Nowy");
+        (await fixture.WithCatalogAsync(c => c.Courses.IgnoreQueryFilters().Where(x => x.Id == courseId).Select(x => x.IsDeleted).SingleAsync(Ct))).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_course_save_held_between_its_statements_makes_a_transition_wait_and_both_finish_without_5xx()
+    {
+        var (_, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
+        var (save, gate, db) = await HoldSaveAsync(fixture, d => new Materials.Catalog.Courses.CourseVersionService(d, TimeProvider.System)
+            .SaveAsync(versionId, Convert.FromBase64String(rowVersion), CourseCommand("Nowy"), "a", Ct));
+        await using var _ = db;
+
+        var transition = CourseTransitionAsync(_operator, versionId, "in_review");
+        await Task.Delay(500, Ct);
+        transition.IsCompleted.Should().BeFalse("zapis trzyma wiersz kursu");
+        gate.Release.SetResult();
+
+        (await save.WaitAsync(GateTimeout, Ct)).IsSuccess.Should().BeTrue();
+        (await transition.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var version = await LoadCourseVersionAsync(fixture, versionId);
+        (version.Title, version.State).Should().Be(("Nowy", VersionState.InReview));
     }
 }

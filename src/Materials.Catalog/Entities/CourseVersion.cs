@@ -1,6 +1,6 @@
 namespace Materials.Catalog.Entities;
 
-public class CourseVersion
+public class CourseVersion : IWorkflowVersion
 {
     public Guid Id { get; set; }
     public Guid CourseId { get; set; }

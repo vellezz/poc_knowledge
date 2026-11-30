@@ -12,16 +12,16 @@ public sealed class CourseVersionService(CatalogDbContext db, TimeProvider clock
     private const string VersionNoIndex = "UQ_cuvex_courx_id_cuvex_language_cuvex_version_no";
 
     /// <summary>
-    /// Zapis szkicu w jednej transakcji: walidacja pól, sprawdzenie wskazanych kodów i materiałów, potem zajęcie
-    /// wiersza wersji (po <c>rowVersion</c> klienta), dotknięcie żywego kursu i zastąpienie pól oraz kolekcji.
+    /// Zapis szkicu w jednej transakcji: walidacja pól, sprawdzenie wskazanych kodów i materiałów, potem dotknięcie żywego
+    /// kursu, zajęcie wiersza wersji (po <c>rowVersion</c> klienta) i zastąpienie pól oraz kolekcji.
     /// Przy błędach nic się nie zmienia. Szkic może nie mieć modułów ani lekcji — to sprawdza dopiero publikacja.
     /// </summary>
     public async Task<Result<CourseSaveResult>> SaveAsync(
         Guid versionId, byte[] rowVersion, SaveCourseVersionCommand cmd, string userId, CancellationToken ct)
     {
         var version = await LoadWithCollections(db.CourseVersions)
-            .SingleOrDefaultAsync(v => v.Id == versionId && !v.Course.IsDeleted, ct);
-        if (version is null)
+            .SingleOrDefaultAsync(v => v.Id == versionId, ct);
+        if (version is null || !await ParentAliveAsync(version.CourseId, ct))
         {
             return Failure.NotFound($"Wersja {versionId} nie istnieje.");
         }
@@ -50,44 +50,24 @@ public sealed class CourseVersionService(CatalogDbContext db, TimeProvider clock
             return Failure.Validation(errors);
         }
 
-        try
+        var failure = await DraftSave.RunAsync(db, async () =>
         {
-            await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-            // Zajęcie wiersza wersji warunkowo na rowVersion klienta, zanim ruszą wiersze podrzędne: równoległy zapis
-            // z tym samym If-Match czeka na blokadę, a po zatwierdzeniu tego nie znajduje już swojego rowVersion (0 wierszy).
-            var claimed = await db.CourseVersions
-                .Where(v => v.Id == versionId && v.RowVersion == rowVersion && v.State == VersionState.Draft)
-                .ExecuteUpdateAsync(s => s.SetProperty(v => v.Title, v => v.Title), ct);
-            if (claimed == 0)
+            var claimed = await DraftSave.ClaimAsync(
+                db.CourseVersions, versionId, rowVersion, () => TouchCourseAsync(version.CourseId, clock.GetUtcNow(), ct),
+                Failure.NotFound($"Wersja {versionId} nie istnieje."), ConcurrencyConflict(), ct);
+            if (!claimed.IsSuccess)
             {
-                return ConcurrencyConflict();
+                return claimed.Failure;
             }
-
-            // Kurs usunięty po wczytaniu wersji: zapis nie może się przemknąć (dotknięcie żywego wiersza kursu).
-            if (!await TouchCourseAsync(version.CourseId, clock.GetUtcNow(), ct))
-            {
-                return Failure.NotFound($"Wersja {versionId} nie istnieje.");
-            }
-
-            var claimedRowVersion = await db.CourseVersions.Where(v => v.Id == versionId).Select(v => v.RowVersion).SingleAsync(ct);
 
             CourseVersionWriter.Apply(version, data);
-
-            // Wiersz wersji zawsze trafia do UPDATE (także gdy zmieniły się tylko kolekcje), więc rowVersion zwrócony
-            // klientowi jest końcowy dla całego zapisu.
-            db.Entry(version).Property(v => v.RowVersion).OriginalValue = claimedRowVersion;
-            db.Entry(version).Property(v => v.Title).IsModified = true;
+            DraftSave.MarkForUpdate(db, version, claimed.Value);
             await db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-        }
-        catch (DbUpdateConcurrencyException)
+            return null;
+        }, ConcurrencyConflict(), ct);
+        if (failure is not null)
         {
-            return ConcurrencyConflict();
-        }
-        catch (DbUpdateException exception) when (SqlErrors.IsUniqueViolation(exception) || SqlErrors.IsDeadlock(exception))
-        {
-            return ConcurrencyConflict();
+            return failure;
         }
 
         var isStale = await StaleCheck.IsCourseStaleAsync(db, version.CourseId, version.SourceVersionId, ct);
@@ -169,6 +149,10 @@ public sealed class CourseVersionService(CatalogDbContext db, TimeProvider clock
             // Równoległe utworzenie wersji w tym samym języku zajęło numer (indeks unikalny).
             return OpenVersionExists(languageCode);
         }
+        catch (Exception exception) when (SqlErrors.IsConcurrencyLoss(exception))
+        {
+            return ConcurrencyConflict();
+        }
 
         return new CourseVersionCreated(version.Id, version.VersionNo, version.RowVersion);
     }
@@ -177,8 +161,8 @@ public sealed class CourseVersionService(CatalogDbContext db, TimeProvider clock
     public async Task<Result<CourseVersionDetail>> GetAsync(Guid versionId, CancellationToken ct)
     {
         var version = await LoadWithCollections(db.CourseVersions.AsNoTracking())
-            .SingleOrDefaultAsync(v => v.Id == versionId && !v.Course.IsDeleted, ct);
-        if (version is null)
+            .SingleOrDefaultAsync(v => v.Id == versionId, ct);
+        if (version is null || !await ParentAliveAsync(version.CourseId, ct))
         {
             return Failure.NotFound($"Wersja {versionId} nie istnieje.");
         }
@@ -207,6 +191,12 @@ public sealed class CourseVersionService(CatalogDbContext db, TimeProvider clock
             }
         }
     }
+
+    /// <summary>
+    /// Odczyt wersji i żywości rodzica to osobne polecenia, nie złączenie: odczyt wersji nie trzyma blokady, gdy czeka na
+    /// wiersz rodzica zajęty przez zapis (rodzic -> wersja), więc nie wchodzi z nim w zakleszczenie.
+    /// </summary>
+    private Task<bool> ParentAliveAsync(Guid courseId, CancellationToken ct) => db.Courses.AnyAsync(c => c.Id == courseId, ct);
 
     /// <summary>Dotyka żywego wiersza kursu (<c>UpdatedAt</c>); <c>false</c>, gdy kurs jest usunięty albo nie istnieje.</summary>
     private async Task<bool> TouchCourseAsync(Guid courseId, DateTimeOffset now, CancellationToken ct)
