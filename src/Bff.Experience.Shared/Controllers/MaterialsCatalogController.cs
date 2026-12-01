@@ -13,6 +13,12 @@ namespace Bff.Experience.Shared.Controllers;
 public sealed class MaterialsCatalogController(IMaterialsApi materials, BffExperience experience)
     : MaterialsControllerBase(materials, experience)
 {
+    /// <summary>
+    /// Limit ciała batcha: serwis nie ustawia własnego dla <c>POST /v1/catalog/contents/batch</c>, więc obowiązuje domyślny
+    /// limit Kestrela (30 000 000 bajtów) — BFF przyjmuje tyle samo.
+    /// </summary>
+    public const long BatchMaxBodyBytes = 30_000_000;
+
     /// <summary>→ <c>GET /v1/catalog/contents</c>.</summary>
     [HttpGet("contents")]
     public async Task<IActionResult> ListContents(CancellationToken cancellationToken)
@@ -32,13 +38,18 @@ public sealed class MaterialsCatalogController(IMaterialsApi materials, BffExper
     public async Task<IActionResult> GetContent(string slug, CancellationToken cancellationToken)
         => ForwardWithETag(await Materials.CatalogContentsGetAsync(slug, Experience, Language, cancellationToken));
 
-    /// <summary>→ <c>POST /v1/catalog/contents/batch</c>; ciało przechodzi bajt w bajt.</summary>
+    /// <summary>→ <c>POST /v1/catalog/contents/batch</c>; ciało przechodzi bajt w bajt, strumieniowo.</summary>
     [HttpPost("contents/batch")]
     public async Task<IActionResult> Batch(CancellationToken cancellationToken)
     {
         var language = Language;
-        var (content, contentType) = await ReadBodyAsync(cancellationToken);
-        return Forward(await Materials.CatalogContentsBatchAsync(Experience, language, new ContentBatchRequest(content, contentType), cancellationToken));
+        if (OpenBody(BatchMaxBodyBytes, out var body) is { } problem)
+        {
+            return problem;
+        }
+
+        var request = new ContentBatchRequest(body, Request.ContentType, Request.ContentLength);
+        return Forward(await Materials.CatalogContentsBatchAsync(Experience, language, request, cancellationToken));
     }
 
     /// <summary>→ <c>GET /v1/catalog/contents/{slug}/offline</c>.</summary>

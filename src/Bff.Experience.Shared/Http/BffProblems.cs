@@ -22,6 +22,8 @@ public static class BffProblems
     public const string NotFound = "not_found";
     public const string MethodNotAllowed = "method_not_allowed";
     public const string InternalError = "internal_error";
+    public const string PayloadTooLarge = "payload_too_large";
+    public const string UnsupportedMediaType = "unsupported_media_type";
 
     /// <summary>Problem z kodem jako wynik akcji MVC.</summary>
     public static IActionResult Result(int status, string code, string detail)
@@ -41,6 +43,8 @@ public static class BffProblems
         StatusCodes.Status403Forbidden => Forbidden,
         StatusCodes.Status404NotFound => NotFound,
         StatusCodes.Status405MethodNotAllowed => MethodNotAllowed,
+        StatusCodes.Status413PayloadTooLarge => PayloadTooLarge,
+        StatusCodes.Status415UnsupportedMediaType => UnsupportedMediaType,
         StatusCodes.Status503ServiceUnavailable => DownstreamUnavailable,
         StatusCodes.Status504GatewayTimeout => DownstreamTimeout,
         >= 500 => InternalError,

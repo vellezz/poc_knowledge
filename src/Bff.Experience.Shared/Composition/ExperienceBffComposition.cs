@@ -27,7 +27,7 @@ public static class ExperienceBffComposition
         services.AddControllers(options => options.ModelValidatorProviders.Clear())
             .AddApplicationPart(typeof(MaterialsCatalogController).Assembly);
 
-        services.AddMaterialsClient(builder.Configuration);
+        services.AddMaterialsClient();
         services.AddHealthChecks();
         return builder;
     }

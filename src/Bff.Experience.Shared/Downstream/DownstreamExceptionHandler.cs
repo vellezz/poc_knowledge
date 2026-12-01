@@ -11,7 +11,9 @@ namespace Bff.Experience.Shared.Downstream;
 /// <summary>
 /// Awaria wywołania serwisu jako problem BFF-a: przekroczony czas (limit próby albo całości w potoku odporności,
 /// <see cref="TimeoutRejectedException"/>) → 504 <c>downstream.timeout</c>; brak połączenia albo otwarty wyłącznik
-/// (<see cref="HttpRequestException"/>, <see cref="BrokenCircuitException"/>) → 503 <c>downstream.unavailable</c>.
+/// (<see cref="HttpRequestException"/>, <see cref="BrokenCircuitException"/>) albo zerwane ciało odpowiedzi
+/// (<see cref="IOException"/>) → 503 <c>downstream.unavailable</c>. Nieczytelne żądanie klienta
+/// (<see cref="BadHttpRequestException"/>, np. ciało ponad limit) → jego status (413 <c>payload_too_large</c>).
 /// Żądanie przerwane przez klienta i inne wyjątki zostają dla domyślnej obsługi (500 <c>internal_error</c>).
 /// </summary>
 public sealed partial class DownstreamExceptionHandler(IProblemDetailsService problems, ILogger<DownstreamExceptionHandler> logger)
@@ -27,6 +29,16 @@ public sealed partial class DownstreamExceptionHandler(IProblemDetailsService pr
         int status;
         string code;
         string detail;
+        if (ClientRequestFailure(exception) is { } badRequest)
+        {
+            // Żądanie klienta, którego nie da się odczytać (np. ciało ponad limit → 413) — błąd klienta, nie serwisu.
+            status = badRequest.StatusCode;
+            httpContext.Response.StatusCode = status;
+            var clientProblem = new ProblemDetails { Status = status, Detail = badRequest.Message };
+            clientProblem.Extensions[BffProblems.CodeKey] = BffProblems.DefaultCode(status);
+            return await problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = httpContext, ProblemDetails = clientProblem, Exception = exception });
+        }
+
         switch (Classify(exception))
         {
             case DownstreamFailure.Timeout:
@@ -46,6 +58,20 @@ public sealed partial class DownstreamExceptionHandler(IProblemDetailsService pr
         return await problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = httpContext, ProblemDetails = problem, Exception = exception });
     }
 
+    /// <summary>Błąd odczytu żądania klienta (Kestrel albo limit ciała BFF-a) gdziekolwiek w łańcuchu wyjątków.</summary>
+    public static BadHttpRequestException? ClientRequestFailure(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is BadHttpRequestException bad)
+            {
+                return bad;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Rodzaj awarii z łańcucha wyjątków (klient Refit i potok odporności mogą je opakowywać).</summary>
     public static DownstreamFailure Classify(Exception exception)
     {
@@ -55,7 +81,8 @@ public sealed partial class DownstreamExceptionHandler(IProblemDetailsService pr
             {
                 case TimeoutRejectedException:
                     return DownstreamFailure.Timeout;
-                case BrokenCircuitException or HttpRequestException:
+                // IOException: m.in. HttpIOException przy zerwanym ciele odpowiedzi serwisu (ResponseBufferingHandler).
+                case BrokenCircuitException or HttpRequestException or IOException:
                     return DownstreamFailure.Unavailable;
             }
         }

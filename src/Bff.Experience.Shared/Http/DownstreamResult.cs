@@ -4,10 +4,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace Bff.Experience.Shared.Http;
 
 /// <summary>
-/// Odpowiedź serwisu przekazana klientowi bez zmian: status, ciało (strumieniowo, bajt w bajt — nieznane pola i
+/// Odpowiedź serwisu przekazana klientowi bez zmian: status, ciało (bajt w bajt — nieznane pola i
 /// <c>null</c> zostają) i nagłówki, które coś znaczą dla klienta: <c>Content-Type</c> (<c>application/json</c> albo
-/// <c>application/problem+json</c>) i <c>Retry-After</c> (503 <c>retry_later</c>, <c>search_unavailable</c>). Zwalnia
-/// odpowiedź serwisu po zapisaniu.
+/// <c>application/problem+json</c>), <c>Retry-After</c> (503 <c>retry_later</c>, <c>search_unavailable</c>) i
+/// <c>WWW-Authenticate</c> (401 serwisu). Ciało jest już wczytane w potoku klienta (<c>ResponseBufferingHandler</c>), więc
+/// zapis nie czeka na serwis. Zwalnia odpowiedź serwisu po zapisaniu.
 /// </summary>
 public sealed class DownstreamResult(HttpResponseMessage response) : IActionResult
 {
@@ -38,6 +39,11 @@ public sealed class DownstreamResult(HttpResponseMessage response) : IActionResu
         if (from.Headers.TryGetValues("Retry-After", out var retryAfter))
         {
             to.Headers.RetryAfter = retryAfter.ToArray();
+        }
+
+        if (from.Headers.TryGetValues("WWW-Authenticate", out var challenge))
+        {
+            to.Headers.WWWAuthenticate = challenge.ToArray();
         }
     }
 }

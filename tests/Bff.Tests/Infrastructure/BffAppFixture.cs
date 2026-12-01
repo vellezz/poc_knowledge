@@ -68,15 +68,33 @@ public sealed class BffAppFixture : IAsyncLifetime
 
     /// <summary>
     /// Osobny host BFF-a mental z inną główną obsługą klienta serwisu (atrapa awarii, licznik wywołań) i dodatkowymi
-    /// ustawieniami (np. limity czasu odporności). Wywołujący go zwalnia.
+    /// ustawieniami (np. limity czasu odporności). Odstęp ponowień jest skrócony do 10 ms, żeby testy awarii nie czekały
+    /// na domyślny wykładniczy backoff (2 s, 4 s, …). Wywołujący go zwalnia.
     /// </summary>
     public WebApplicationFactory<mental::Program> MentalWith(Func<HttpMessageHandler> primaryHandler, params (string Key, string Value)[] settings)
         => Mental.WithWebHostBuilder(builder =>
         {
+            builder.UseSetting($"{MaterialsClient.ResilienceSection}:Retry:Delay", "00:00:00.010");
             foreach (var (key, value) in settings)
                 builder.UseSetting(key, value);
             builder.ConfigureTestServices(services =>
                 services.AddHttpClient(MaterialsClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(primaryHandler));
+        });
+
+    /// <summary>
+    /// Nowy host BFF-a (bez konfiguracji wspólnych hostów testowych) wyłącznie z podanym środowiskiem i ustawieniami —
+    /// do sprawdzania startu z konfiguracją jak w produkcji. Główna obsługa klienta serwisu: host serwisu w pamięci.
+    /// Wywołujący go zwalnia.
+    /// </summary>
+    public WebApplicationFactory<TEntryPoint> Bare<TEntryPoint>(string environment, params (string Key, string Value)[] settings)
+        where TEntryPoint : class
+        => new WebApplicationFactory<TEntryPoint>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment(environment);
+            foreach (var (key, value) in settings)
+                builder.UseSetting(key, value);
+            builder.ConfigureTestServices(services =>
+                services.AddHttpClient(MaterialsClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(Service.CreateServerHandler));
         });
 
     private static WebApplicationFactory<TEntryPoint> Configure<TEntryPoint>(
@@ -88,8 +106,7 @@ public sealed class BffAppFixture : IAsyncLifetime
             builder.UseSetting("Auth:Audiences:0", audience);
             builder.UseSetting("Auth:SigningKey", TestIdentity.SigningKey);
             builder.UseSetting($"{MaterialsClient.ConfigurationSection}:BaseAddress", ServiceAddress);
-            // Krótkie odstępy ponowień: testy awarii nie czekają na domyślny wykładniczy backoff (2 s, 4 s, …).
-            builder.UseSetting($"{MaterialsClient.ConfigurationSection}:Resilience:Retry:Delay", "00:00:00.010");
+            // Bez sekcji Downstream:Materials:Resilience — wspólne hosty działają na wartościach domyślnych, jak w produkcji.
             builder.ConfigureTestServices(services =>
                 services.AddHttpClient(MaterialsClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(serviceHandler));
         });

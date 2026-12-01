@@ -19,13 +19,16 @@ public static class BffTokens
     /// <summary>Odbiorcy domyślnego tokenu testów BFF: oba BFF-y experience i serwis.</summary>
     public static readonly string[] AllAudiences = [MentalAudience, FizjoAudience, TestIdentity.Audience];
 
-    public static string Create(IEnumerable<Claim> claims, params string[] audiences)
+    public static string Create(IEnumerable<Claim> claims, params string[] audiences) => Create(claims, DateTime.UtcNow.AddHours(1), audiences);
+
+    /// <summary>Token ważny do <paramref name="expires"/> (UTC); w przeszłości — token przeterminowany.</summary>
+    public static string Create(IEnumerable<Claim> claims, DateTime expires, params string[] audiences)
     {
         var credentials = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestIdentity.SigningKey)), SecurityAlgorithms.HmacSha256);
         var all = claims.Concat(audiences.Select(a => new Claim(JwtRegisteredClaimNames.Aud, a)));
         var token = new JwtSecurityToken(TestIdentity.Issuer, audience: null, all,
-            expires: DateTime.UtcNow.AddHours(1), signingCredentials: credentials);
+            notBefore: expires.AddHours(-2), expires: expires, signingCredentials: credentials);
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 

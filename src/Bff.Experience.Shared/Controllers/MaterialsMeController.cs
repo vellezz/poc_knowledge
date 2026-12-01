@@ -12,6 +12,9 @@ namespace Bff.Experience.Shared.Controllers;
 public sealed class MaterialsMeController(IMaterialsApi materials, BffExperience experience)
     : MaterialsControllerBase(materials, experience)
 {
+    /// <summary>Limit ciała partii zdarzeń — taki sam jak w serwisie (<c>MeEventsController.MaxBodyBytes</c>, 1 MiB).</summary>
+    public const long EventsMaxBodyBytes = 1024 * 1024;
+
     /// <summary>→ <c>GET /v1/me/favorites</c>.</summary>
     [HttpGet("favorites")]
     public async Task<IActionResult> Favorites(CancellationToken cancellationToken)
@@ -70,7 +73,12 @@ public sealed class MaterialsMeController(IMaterialsApi materials, BffExperience
     [HttpPost("events")]
     public async Task<IActionResult> Events(CancellationToken cancellationToken)
     {
-        var (content, contentType) = await ReadBodyAsync(cancellationToken);
-        return Forward(await Materials.MeEventsIngestAsync(Experience, new EventsRequest(content, contentType), cancellationToken));
+        if (OpenBody(EventsMaxBodyBytes, out var body) is { } problem)
+        {
+            return problem;
+        }
+
+        var request = new EventsRequest(body, Request.ContentType, Request.ContentLength);
+        return Forward(await Materials.MeEventsIngestAsync(Experience, request, cancellationToken));
     }
 }
