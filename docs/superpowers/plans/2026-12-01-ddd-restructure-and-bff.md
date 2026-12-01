@@ -53,6 +53,8 @@ src/
       Outbox/  Messaging/  Persistence/  Paging/  Http/  Auth/
   Materials.Contracts/                # rekordy zdarzeń integracyjnych
   Bff.Mental/                         # BFF experience mental (każde experience ma własny BFF)
+  Bff.Fizjo/                          # BFF experience fizjo (ten sam wzór, inna stała experience)
+  Bff.Experience.Shared/              # wspólny kod BFF-ów experience (klient Refit, ETag, język, przekazywanie błędów)
   Bff.Admin/                          # BFF administracyjny — część dla panelu materiałów
 tests/
   Materials.Tests/                    # Domain/ (bez bazy), Integration/ (przez HTTP, Testcontainers), Architecture/
@@ -129,7 +131,7 @@ Zadanie 14 poprzedniego planu, w nowym układzie (`Shared/Messaging`): `MassTran
 
 ### Task R6: BFF-y
 
-Każde experience ma własny BFF. W repozytorium powstają: **`src/Bff.Mental`** (BFF experience `mental` — wzorcowy; `Bff.Fizjo` to ten sam wzór z inną stałą experience — zapytać użytkownika przed startem zadania, czy go dodać) oraz **`src/Bff.Admin`** (część materiałowa BFF-a administracyjnego).
+Każde experience ma własny BFF. W repozytorium powstają: **`src/Bff.Mental`** (BFF experience `mental` — wzorcowy), **`src/Bff.Fizjo`** (ten sam wzór ze stałą experience `fizjo` — decyzja użytkownika z 2026-12-01; wspólny kod obu BFF-ów experience nie jest kopiowany: trafia do jednej współdzielonej biblioteki `src/Bff.Experience.Shared`, a hosty różnią się konfiguracją) oraz **`src/Bff.Admin`** (część materiałowa BFF-a administracyjnego).
 
 - BFF jest bezstanowym hostem MVC bez bazy i bez referencji do projektu serwisu ani `Materials.Contracts`. Woła serwis **klientem Refit wygenerowanym Refitterem** z zatwierdzonego `src/Materials/openapi/Materials.json` (`Clients/Materials/materials.refitter`, wynik w `Generated/`), z przekazywaniem tokenu użytkownika i standardową odpornością (timeout; ponowienia tylko GET/HEAD).
 - `Bff.Mental`: waliduje token użytkownika (własne audience), zawsze dokłada `experience=mental` (stała z konfiguracji; klient nie może jej nadpisać), język z jednego kodu w `Accept-Language` (ścisłe reguły jak dotąd w serwisie), ETag/304 + `Cache-Control: private, no-cache` + `Vary` dla szczegółów materiału i kursu. Endpointy `/v1/materials/…` odwzorowujące `/v1/catalog/…` i `/v1/me/…` serwisu; odpowiedzi i `problem+json` serwisu przekazywane bez zmian; serwis niedostępny → 503 `downstream.unavailable`, timeout → 504 `downstream.timeout`.
@@ -139,9 +141,15 @@ Każde experience ma własny BFF. W repozytorium powstają: **`src/Bff.Mental`**
 - README dla całego repozytorium (uruchomienie, konfiguracja, zasady wdrażania zdarzeń, decyzje D1–D20 i decyzje z 2026-12-01).
 - Commit(y): `feat(bff): mental and admin BFFs`.
 
-### Task R7: Magazyn plików (do potwierdzenia przed startem)
+### Task R7: Magazyn plików w infrastrukturze (SeaweedFS)
 
-Zadanie 13 poprzedniego planu (`IMediaStorage` + S3) było biblioteką dla rejestru mediów, którego serwis materiałów nie używa. W układzie jednoprojektowym byłby to kod niewołany przez nikogo. Przed startem potwierdzić z użytkownikiem: (a) pominąć do czasu powstania rejestru mediów, (b) dodać jako `Shared/Storage` mimo braku użycia, (c) osobne repozytorium/projekt rejestru.
+Decyzja użytkownika z 2026-12-01: magazyn dołączyć, w ramach infrastruktury, na SeaweedFS (zgodny z API S3; użytkownik napisał „sweepfs” — przyjęto SeaweedFS).
+
+- Port `IMediaStorage` (nazwy i operacje z zadania 13 poprzedniego planu oraz ze specyfikacji) w `Materials.Shared` bez zależności od SDK; implementacja S3 w `Materials.Shared.Infrastructure.Storage` na `AWSSDK.S3` skonfigurowanym pod SeaweedFS: `Storage:ServiceUrl`, `Storage:Bucket`, `Storage:AccessKey`/`Storage:SecretKey`, `ForcePathStyle = true`, bez założeń specyficznych dla AWS (regiony, ACL, funkcje nieobsługiwane przez SeaweedFS).
+- Rejestracja w DI i kontrola stanu (`/health/ready`) magazynu; brak konfiguracji = magazyn wyłączony, serwis startuje (materiały nadal przechowują tylko identyfikatory mediów).
+- Testy integracyjne na kontenerze SeaweedFS (Testcontainers, obraz `chrislusf/seaweedfs` z bramką S3): zapis, odczyt, usunięcie, adres podpisany, brak obiektu, limit rozmiaru — zgodnie z tym, co definiuje specyfikacja.
+- Reguła architektury: typy `Amazon.*` tylko w `Shared.Infrastructure.Storage`.
+- Commit(y): `feat(storage): media storage on SeaweedFS (S3 API)`.
 
 ## Review Focus
 
