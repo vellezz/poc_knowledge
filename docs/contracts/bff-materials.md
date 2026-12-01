@@ -123,6 +123,51 @@ Kolejność pilnują testy `tests/Materials.Tests/Integration/Http/ErrorPreceden
 - Przekazywanie tokenu użytkownika bez zmian, statusów i problemów serwisu bez zmian; 503/504 przy niedostępności i
   przekroczeniu czasu.
 
+## BFF-y experience w tym repozytorium (R6a)
+
+Każde experience ma własny BFF: `src/Bff.Mental` (`experience=mental`, odbiorca tokenu `mental-bff`) i `src/Bff.Fizjo`
+(`experience=fizjo`, odbiorca `fizjo-bff`). Hosty to sam `Program.cs` (stały kod experience) i `appsettings.json`
+(`Auth:Authority`, `Auth:Audiences`, `Downstream:Materials:BaseAddress`, opcjonalnie `Downstream:Materials:Resilience`);
+cały kod jest we wspólnej bibliotece `src/Bff.Experience.Shared`.
+
+- **Klient serwisu:** `Clients/Materials/materials.refitter` → `Clients/Materials/Generated/IMaterialsApi.cs`, generowany
+  narzędziem Refitter (lokalne narzędzie z `dotnet-tools.json`) z tego dokumentu OpenAPI, tylko ścieżki `/v1/catalog/` i
+  `/v1/me/`. Po zmianie API serwisu: `dotnet refitter --settings-file src/Bff.Experience.Shared/Clients/Materials/materials.refitter`
+  i zatwierdzić wynik; test `GeneratedClientTests` nie przechodzi, gdy zatwierdzony klient różni się od wygenerowanego.
+- **Ścieżki:** `/v1/materials/…` odwzorowuje `/v1/catalog/…` (np. `/v1/materials/contents/{slug}`), a `/v1/materials/me/…`
+  odwzorowuje `/v1/me/…`. Treści nie są przekształcane: ciało odpowiedzi i problemu serwisu przechodzi bajt w bajt
+  (z `Content-Type` i `Retry-After`), ciało żądania klienta (batch, zdarzenia) też — nieznane pola i `null` zostają.
+- **Experience:** parametry `experience`/`experiences` od klienta są **ignorowane** (BFF przekazuje tylko parametry, które
+  zna, i zawsze dokłada swój kod).
+- **Język:** wyłącznie z `Accept-Language`: dokładnie jeden nagłówek z jednym kodem `^[a-z0-9-]{1,10}$` (bez listy, wag,
+  wielkich liter, `*`). Gdy nagłówek tych reguł nie spełnia, BFF podaje serwisowi pusty `language`, więc 400
+  `invalid_language` (z zachowaniem kolejności błędów z tego dokumentu) wystawia serwis. Parametr `language` od klienta
+  jest ignorowany.
+- **Wartości zapytania:** przechodzą tak, jak przyszły (powtórzony parametr: wartości po przecinku, jak w serwisie). Wyjątek:
+  `limit` (klient Refit jest typowany) — nieczytelna wartość to 400 `bad_request` BFF-a, a przy nierozpoznanym języku
+  parametr jest pomijany i odpowiada serwis (400 `invalid_language`). Różnica względem serwisu: przy poprawnym języku,
+  ale braku zakresu albo `sub`, zła liczba daje 400 `bad_request` BFF-a zamiast 403/401 serwisu.
+- **ETag:** `GET /v1/materials/contents/{slug}` i `GET /v1/materials/courses/{slug}` — silny ETag z ciała odpowiedzi
+  BFF-a, 304 na pasujące `If-None-Match` (także `W/"…"`, lista, `*`), `Cache-Control: private, no-cache`,
+  `Vary: Accept-Language, Authorization` (experience nie jest w `Vary`, bo nie pochodzi z żądania).
+- **Błędy BFF-a:** 401 `unauthorized` (token bez odbiorcy BFF-a, zły podpis, brak), 404 `not_found` (nieznana ścieżka),
+  503 `downstream.unavailable`, 504 `downstream.timeout`. Zakresy sprawdza wyłącznie serwis (jego 403 przechodzi).
+- **Odporność:** `Microsoft.Extensions.Http.Resilience`, potok standardowy (limit czasu próby 10 s, całości 30 s, wyłącznik,
+  do 3 ponowień z wykładniczym odstępem); ponowienia wyłącznie dla GET i HEAD — `POST …/contents/batch` i
+  `POST …/me/events` trafiają do serwisu najwyżej raz.
+
+### Miejsce rozszerzenia: składanie ekranów
+
+BFF-y w R6a niczego nie składają — przekazują identyfikatory mediów, testów (quizów) i ćwiczeń tak, jak podaje je serwis
+(np. `followUps`, `references`, kody w `body`). Gdy powstaną rejestr mediów i serwisy testów i ćwiczeń, składanie
+dochodzi w `Bff.Experience.Shared` jako **osobne endpointy ekranów** (np. `/v1/materials/screens/content/{slug}`), które
+równolegle wołają serwis materiałów i pozostałe serwisy, każdy z własnym limitem czasu, i zwracają odpowiedź z wynikiem
+każdej części (`ok`/`forbidden`/`unavailable`/`timeout`). Istniejące endpointy `/v1/materials/…` zostają przekazaniem
+bez zmian (kontrakt dla klientów, którym wystarczą dane domenowe). Odczyty typowane, potrzebne do składania, wymagają
+włączenia kontraktów w `materials.refitter` (`generateContracts: true`, z `additionalProperties`, żeby nieznane pola nie
+ginęły) albo czytania `JsonElement`. Klienci kolejnych serwisów: osobny plik `.refitter` w `Clients/<Serwis>/` i osobny
+klient nazwany w `IHttpClientFactory`, z tym samym przekazywaniem tokenu i odpornością.
+
 ## Dokument OpenAPI
 
 - Plik: `src/Materials/openapi/Materials.json` (OpenAPI 3.0, jeden dokument serwisu). Generuje go
