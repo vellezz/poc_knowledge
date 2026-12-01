@@ -23,7 +23,7 @@
   - `Materials.Catalog.*` i `Materials.Activity.*` nie odwołują się do siebie nawzajem; jedynym miejscem, które zna oba, jest `Materials.ContextMap` (i `Program.cs`).
 - **DDD taktycznie:** agregaty z zachowaniem i niezmiennikami (bez publicznych setterów), obiekty wartości, zdarzenia domenowe podnoszone przez agregaty i tłumaczone na zdarzenia integracyjne (`Materials.Contracts`) zapisywane do outboxa w tej samej transakcji, repozytoria per agregat, usługi domenowe tam, gdzie reguła obejmuje kilka agregatów. Strona odczytu (listy, szczegóły, wyszukiwanie, biblioteka użytkownika) to zapytania omijające agregaty (CQRS) — interfejsy w `Application`, SQL/EF w `Infrastructure`.
 - **Współbieżność ma pierwszeństwo przed czystością wzorca.** Atomowe operacje (zajęcie wiersza warunkowym UPDATE, „tylko wyższa wartość”, przyrost czasu, przejście „raz” do ukończenia, blokada aplikacyjna dispatchera) zostają operacjami zbiorowymi w SQL — jako nazwane metody repozytoriów wyrażające intencję domenową. Reguła żyje w domenie (obiekt polityki, maszyna stanów), a repozytorium wykonuje ją atomowo. Wszystkie istniejące testy wyścigów muszą przechodzić.
-- **Serwis nie rozmawia z klientami końcowymi.** Po R4 nie ma w nim tokenów użytkowników ani panelu, `Accept-Language`, ETag/304 ani kształtów ekranów — to rola BFF-ów.
+- **Serwis nie rozmawia z klientami końcowymi.** Woła go tylko BFF, który przekazuje token użytkownika; po R4 nie ma w serwisie `Accept-Language`, ETag/304 odczytów ani kształtów ekranów — to rola BFF-ów.
 - `TreatWarningsAsErrors`, `Nullable`, Central Package Management, zero ostrzeżeń, wynik testów bez szumu.
 
 ## Struktura docelowa
@@ -52,7 +52,7 @@ src/
       Domain/          Entity, AggregateRoot, IDomainEvent, Result
       Outbox/  Messaging/  Persistence/  Paging/  Http/  Auth/
   Materials.Contracts/                # rekordy zdarzeń integracyjnych
-  Bff.Experience/                     # BFF experience (jedno wdrożenie na experience, konfiguracja `Experience`)
+  Bff.Mental/                         # BFF experience mental (każde experience ma własny BFF)
   Bff.Admin/                          # BFF administracyjny — część dla panelu materiałów
 tests/
   Materials.Tests/                    # Domain/ (bez bazy), Integration/ (przez HTTP, Testcontainers), Architecture/
@@ -61,19 +61,22 @@ tests/
 
 ## Granica BFF ↔ serwis (obowiązuje od R4)
 
+Decyzje użytkownika z 2026-12-01 po analizie szablonu organizacji (`.superpowers/reference/template-digest.md`; szablon jest wzorem podejścia, nie kodem do skopiowania):
+
 | Sprawa | Serwis materiałów | BFF |
 |---|---|---|
-| Kto woła | tylko BFF-y i wywołania techniczne | aplikacja mobilna / panel |
-| Uwierzytelnienie | token usługi (JWT, client credentials) z `scope`: `materials.catalog.read`, `materials.editorial`, `materials.activity`, `materials.internal` | token użytkownika końcowego / konta panelu |
-| Experience | claim `experience` w tokenie usługi BFF-a experience (specyfikacja: „kontekst przekazywany w tokenie między serwisami”) — BFF nie może poprosić o cudze | z własnej konfiguracji wdrożenia |
-| Język | jawny parametr `language` (kod ze słownika) | ustala z ustawień użytkownika / `Accept-Language` |
-| Użytkownik | jawnie w ścieżce `/activity/users/{userId}/…` (zaufany wywołujący) | z tokenu użytkownika (`sub`) |
-| Aktor redakcyjny | nagłówki `X-Actor-Id`, `X-Actor-Role` (`author\|reviewer\|editor\|operator`) — rola jest wejściem reguł obiegu | z tokenu konta panelu |
-| ETag / 304, `Cache-Control`, `Vary` | brak | BFF liczy z własnej odpowiedzi |
-| Kształt odpowiedzi | zasoby domenowe | ekrany; składanie z innymi serwisami (rejestr mediów, testy, ćwiczenia — gdy powstaną) |
-| Błędy | `problem+json` z `code` | mapuje na kontrakt klienta (przekazuje `code`) |
+| Kto woła | tylko BFF-y (izolacja sieciowa po stronie wdrożenia) | aplikacja mobilna / panel |
+| Tożsamość | **token użytkownika przekazany przez BFF bez zmian**; serwis sam waliduje JWT i bierze użytkownika wyłącznie z `sub`; nigdy nie ufa identyfikatorowi użytkownika z treści, ścieżki ani nagłówków | waliduje token użytkownika i przekazuje go dalej |
+| Uprawnienia | **zakresy (scope) z CIAM, nie role**: `materials.catalog.read`, `materials.activity` (czytelnik); `materials.content.read`, `materials.content.write`, `materials.content.review`, `materials.content.publish`, `materials.content.delete`, `materials.dictionaries.write` (redakcja) | może sprawdzić wcześniej dla wygody, ale rozstrzyga serwis |
+| Experience | **jawny parametr żądania** (`experience`, kod ze słownika) — filtr treści, nie granica bezpieczeństwa | każdy experience ma własny BFF, który zawsze podaje swój kod (stała w konfiguracji BFF-a); klient nie może go zmienić |
+| Język | jawny parametr `language` (kod ze słownika) | ustala z `Accept-Language` / ustawień użytkownika |
+| ETag / 304, `Cache-Control`, `Vary` | brak dla odczytów czytelnika; `If-Match` z wersją wiersza przy zapisie redakcyjnym zostaje (ochrona przed równoczesną edycją to reguła domeny) | BFF liczy ETag z własnej odpowiedzi |
+| Styl API | **kontrolery MVC**, zatwierdzony w repozytorium dokument OpenAPI (`src/Materials/openapi/Materials.json`, generowany przy budowaniu), stronicowanie kursorem, `problem+json` z obecnymi kodami `code` (format kodów bez zmian) | woła serwis **klientem Refit generowanym z OpenAPI** (Refitter); przekazuje status i `problem+json` serwisu bez zmian; serwis niedostępny → 503, timeout → 504 |
+| Usuwanie danych użytkownika (RODO) | **usunięte z zakresu** — działanie administracyjne do opracowania później; endpoint i kod usuwania znikają | — |
 
-Ścieżki serwisu: `/catalog/…` (listy, szczegóły, batch, kursy, references, sync, offline, search, suggest), `/editorial/…` (materiały, wersje, obieg, kursy, słowniki, where-used, reindex), `/activity/users/{userId}/…` (events, favorites, history, continue, contents/{id}/state, courses; `DELETE /activity/users/{userId}` = usunięcie danych, scope `materials.internal`).
+Mapowanie dotychczasowych ról (D5) na zakresy: autor = `content.read` + `content.write`; recenzent = `content.read` + `content.review`; redaktor = autor + `content.publish` + `dictionaries.write`; operator = redaktor + `content.review` + `content.delete`. Reguły obiegu w domenie operują na uprawnieniach (zapis i wysłanie do recenzji wymaga `write`, zatwierdzenie i odrzucenie `review`, publikacja, wycofanie i cofnięcie do szkicu `publish`, usunięcie `delete`); brak uprawnienia → 403 `forbidden`.
+
+Ścieżki serwisu (wersjonowane, `/v1/…`): `/v1/catalog/…` (listy, szczegóły, batch, kursy, references, sync, offline, search, suggest — wymagają `experience` i `language`), `/v1/editorial/…` (materiały, wersje, obieg, kursy, słowniki, where-used, reindex), `/v1/me/…` (events, favorites, history, continue, contents/{id}/state, courses — użytkownik z `sub`; odczyty wymagają `experience` i `language`, zapis zdarzeń `experience`).
 
 ---
 
@@ -110,12 +113,14 @@ Wprowadzić DDD w kontekście Katalogu bez zmiany zachowania.
 
 ### Task R4: Czyste API domenowe serwisu
 
-- Nowe ścieżki i uwierzytelnienie według sekcji „Granica BFF ↔ serwis”. Usunąć z serwisu: polityki oparte na rolach panelu i tokenach użytkowników, parsowanie `Accept-Language`, ETag/304/`Cache-Control`/`Vary`, ścieżki `/v1/*`, `/admin/*`, `/internal/*`.
-- Polityki: po jednej na `scope`; `/catalog/*` wymaga dodatkowo claimu `experience`; `/editorial/*` wymaga nagłówków aktora (brak lub nieznana rola → 400 `invalid_actor`); reguły ról przejść i operacji (D5) pozostają regułami domeny, a zła rola nadal daje 403 `forbidden`.
-- `language` jako wymagany parametr zapytania w `/catalog/*` i w odczytach `/activity/users/{userId}/*` (brak/nieznany → 400 `invalid_language`).
-- Testy integracyjne serwisu przepiąć na nowe ścieżki i tokeny usług przez warstwę pomocniczą testów (asercje zachowania bez zmian); testy ETag/304 i `Accept-Language` przenieść do R6 (BFF) — w R4 zastąpić je testami parametru `language`; wynik: lista usuniętych/przeniesionych testów w raporcie.
-- Dokument `docs/contracts/bff-materials.md`: pełna lista endpointów serwisu z parametrami, scope'ami, kodami błędów oraz obowiązkami BFF-a.
-- Commit: `refactor(api): internal domain API for BFFs`.
+- Kontrolery MVC w `*/Api` zamiast minimal API; ścieżki, tożsamość, zakresy, parametry `experience`/`language` według sekcji „Granica BFF ↔ serwis”. Kontrolery są cienkie (`ISender` + mapowanie wyniku); publiczne typy API mają dokumentację XML (z niej powstaje OpenAPI).
+- Uwierzytelnienie: JWT użytkownika (konfiguracja `Auth:Authority`/`Auth:Audiences`; w testach klucz symetryczny jak dotąd), użytkownik z `sub`, autoryzacja po zakresach (claim `scope`, wartości rozdzielone spacją). Usunąć: role panelu, claim `experience`, zakres `materials.internal`, parsowanie `Accept-Language`, ETag/304/`Cache-Control`/`Vary` odczytów, endpoint i kod usuwania danych użytkownika (`UserDataEraser` i jego testy — decyzja użytkownika), ścieżki `/admin/*` i `/internal/*`.
+- `experience`: wymagany parametr zapytania w `/v1/catalog/*` i `/v1/me/*` (kod ze słownika; brak/nieznany → 400 `invalid_experience`); `language`: wymagany parametr w odczytach (brak/nieznany → 400 `invalid_language`). Reguła widoczności bez zmian — zmienia się tylko źródło wartości.
+- Reguły obiegu przechodzą z ról na uprawnienia (zakresy) zgodnie z mapowaniem; macierz „kto może co” w testach zostaje ta sama po przełożeniu ról na zestawy zakresów.
+- OpenAPI: dokument generowany przy budowaniu i zatwierdzony w repozytorium (`src/Materials/openapi/Materials.json`); test, który nie przechodzi, gdy zatwierdzony dokument różni się od wygenerowanego.
+- Testy integracyjne przepiąć przez warstwę pomocniczą testów (ścieżki, tokeny z zakresami, parametry); asercje zachowania bez zmian. Testy ETag/304 i `Accept-Language` przenieść do R6 (BFF). Testy usuwania danych usunąć razem z funkcją. Raport: lista przeniesionych/usuniętych testów.
+- Dokument `docs/contracts/bff-materials.md`: obowiązki BFF-a i serwisu, zakresy, parametry, kody błędów (lista endpointów wynika z OpenAPI).
+- Commit(y): `refactor(api): controllers, user-token auth with scopes, explicit experience and language`.
 
 ### Task R5: Transport zdarzeń — MassTransit na RabbitMQ
 
@@ -124,12 +129,15 @@ Zadanie 14 poprzedniego planu, w nowym układzie (`Shared/Messaging`): `MassTran
 
 ### Task R6: BFF-y
 
-- **`Bff.Experience`** (wdrażany osobno dla każdego experience; konfiguracja `Bff:Experience`): waliduje token użytkownika końcowego (JWT; konfiguracja `Auth:*`), pozyskuje token usługi z claimem `experience` (klient OAuth client-credentials za interfejsem `IServiceTokenProvider`; w testach i lokalnie dostawca podpisujący kluczem symetrycznym z konfiguracji), woła serwis typowanym `HttpClient` z odpornością (timeout, ponowienie idempotentnych odczytów, 503 `retry_later` przekazywane z `Retry-After`). Endpointy dla aplikacji: `/v1/contents`, `/v1/contents/{slug}` (ETag/304, `Cache-Control: private, no-cache`, `Vary`), `/v1/contents/batch`, `/v1/courses`, `/v1/courses/{slug}`, `/v1/search`, `/v1/search/suggest`, `/v1/sync`, `/v1/contents/{slug}/offline`, `/v1/references`, `/v1/me/events`, `/v1/me/favorites|history|continue`, `/v1/me/contents/{id}/state`, `/v1/me/courses[/{id}]`. Język: jeden kod z `Accept-Language` (ścisłe reguły jak dotąd). Użytkownik: `sub`.
-- **`Bff.Admin`** (część materiałowa globalnego BFF administracyjnego): waliduje token konta panelu (role `author|reviewer|editor|operator`), przekazuje aktora nagłówkami, endpointy `/admin/materials/…` odwzorowujące `/editorial/…`.
-- Składanie z rejestrem mediów oraz serwisami testów i ćwiczeń nie jest budowane (serwisy nie istnieją; specyfikacja każe działać bez nich) — BFF przekazuje identyfikatory, a miejsce rozszerzenia opisuje `docs/contracts/bff-materials.md`. Bez atrap w kodzie.
-- **Testy (`tests/Bff.Tests`):** BFF + serwis w jednym procesie testowym (dwa `WebApplicationFactory`, serwis na Testcontainers jak dotąd): przeniesione testy ETag/304 i `Accept-Language`; izolacja experience (BFF `mental` nie zobaczy treści `fizjo`); `sub` → `userId`; rola z tokenu panelu → reguły obiegu (403); przekazanie `code` błędu; token użytkownika wysłany wprost do serwisu jest odrzucany (401/403); serwis niedostępny → 503.
-- README dla całego repozytorium (uruchomienie, konfiguracja, zasady wdrażania zdarzeń, kontrakt usunięcia danych po zablokowaniu konta, decyzje).
-- Commit(y): `feat(bff): experience and admin BFFs`.
+Każde experience ma własny BFF. W repozytorium powstają: **`src/Bff.Mental`** (BFF experience `mental` — wzorcowy; `Bff.Fizjo` to ten sam wzór z inną stałą experience — zapytać użytkownika przed startem zadania, czy go dodać) oraz **`src/Bff.Admin`** (część materiałowa BFF-a administracyjnego).
+
+- BFF jest bezstanowym hostem MVC bez bazy i bez referencji do projektu serwisu ani `Materials.Contracts`. Woła serwis **klientem Refit wygenerowanym Refitterem** z zatwierdzonego `src/Materials/openapi/Materials.json` (`Clients/Materials/materials.refitter`, wynik w `Generated/`), z przekazywaniem tokenu użytkownika i standardową odpornością (timeout; ponowienia tylko GET/HEAD).
+- `Bff.Mental`: waliduje token użytkownika (własne audience), zawsze dokłada `experience=mental` (stała z konfiguracji; klient nie może jej nadpisać), język z jednego kodu w `Accept-Language` (ścisłe reguły jak dotąd w serwisie), ETag/304 + `Cache-Control: private, no-cache` + `Vary` dla szczegółów materiału i kursu. Endpointy `/v1/materials/…` odwzorowujące `/v1/catalog/…` i `/v1/me/…` serwisu; odpowiedzi i `problem+json` serwisu przekazywane bez zmian; serwis niedostępny → 503 `downstream.unavailable`, timeout → 504 `downstream.timeout`.
+- `Bff.Admin`: waliduje token konta panelu, przekazuje go dalej; endpointy `/v1/materials/…` odwzorowujące `/v1/editorial/…` (w tym `If-Match`).
+- Składanie z rejestrem mediów oraz serwisami testów i ćwiczeń nie jest budowane (nie istnieją; specyfikacja każe działać bez nich) — BFF przekazuje identyfikatory; miejsce rozszerzenia opisuje `docs/contracts/bff-materials.md`. Bez atrap.
+- **Testy (`tests/Bff.Tests`):** BFF + serwis w jednym procesie testowym (serwis na Testcontainers jak dotąd): przeniesione testy ETag/304 i `Accept-Language`; klient nie może podać cudzego experience (parametr z żądania klienta jest odrzucany lub ignorowany) — BFF `mental` nie zobaczy treści `fizjo`; token użytkownika dociera do serwisu i `sub` wyznacza użytkownika; zakresy konta panelu → reguły obiegu (403 przekazane); `code` błędu przekazany bez zmian; serwis niedostępny → 503; test zgodności wygenerowanego klienta z bieżącym OpenAPI.
+- README dla całego repozytorium (uruchomienie, konfiguracja, zasady wdrażania zdarzeń, decyzje D1–D20 i decyzje z 2026-12-01).
+- Commit(y): `feat(bff): mental and admin BFFs`.
 
 ### Task R7: Magazyn plików (do potwierdzenia przed startem)
 
