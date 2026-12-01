@@ -60,6 +60,10 @@ internal sealed class ContentVersionWriteConfiguration : IEntityTypeConfiguratio
         builder.HasMany(x => x.References).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvref_covex_id").OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(x => x.Media).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvmed_covex_id").OnDelete(DeleteBehavior.Cascade);
 
+        // Odwołania do innych agregatów: tylko klucz obcy schematu, bez nawigacji.
+        builder.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).HasConstraintName("FK_covex_contx_id").OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ContentVersion>().WithMany().HasForeignKey(x => x.SourceVersionId).HasConstraintName("FK_covex_covex_id_source").OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(x => new { x.ContentId, x.Language, x.VersionNo }).IsUnique().HasDatabaseName(VersionNoIndex);
 
         // Ostateczny arbiter wyścigu publikacji: najwyżej jedna opublikowana wersja w linii języka.

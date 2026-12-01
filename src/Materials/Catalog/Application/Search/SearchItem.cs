@@ -1,5 +1,4 @@
 using Materials.Catalog.Application.Reading;
-using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 
 namespace Materials.Catalog.Application.Search;
 

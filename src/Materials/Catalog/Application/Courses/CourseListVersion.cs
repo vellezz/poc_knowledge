@@ -1,5 +1,4 @@
 using Materials.Catalog.Domain.Common;
-using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 
 namespace Materials.Catalog.Application.Courses;
 

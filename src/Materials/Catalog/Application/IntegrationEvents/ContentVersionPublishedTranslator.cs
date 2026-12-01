@@ -1,6 +1,5 @@
 using Materials.Catalog.Domain.ContentVersions.Events;
 using Materials.Catalog.Domain.Common;
-using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Contracts;
 using Materials.Shared.Application;
 

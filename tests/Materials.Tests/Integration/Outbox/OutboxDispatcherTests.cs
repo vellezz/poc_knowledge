@@ -514,21 +514,51 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Background_loop_delivers_without_explicit_calls_and_stops_promptly()
     {
+        // Pierwsza wiadomość: pętla tła dostarcza ją sama (sygnał z transportu, bez odpytywania zegara). Druga wiadomość
+        // zatrzymuje się w transporcie aż do anulowania; limit dostarczenia jest długi, więc anulować może tylko
+        // zatrzymanie hosta — transport, który to zobaczy, dowodzi, że pętla kończy się od razu, a nie po limicie.
         var transport = new RecordingTransport();
+        var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var row = (await SeedCatalogAsync(Row(Event(), T0)))[0];
+        Guid? held = null; // ustawiany przed zapisem drugiej wiadomości
+        transport.OnPublish = async (id, _, ct) =>
+        {
+            if (id != held)
+                return;
+            waiting.TrySetResult();
+            try
+            {
+                await Task.Delay(Timeout.Infinite, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                cancelled.TrySetResult();
+                throw;
+            }
+        };
+        transport.OnPublished = id =>
+        {
+            if (id == row.Id)
+                delivered.TrySetResult();
+        };
         var host = fixture.WithServices(s => s.AddSingleton<IEventTransport>(transport))
-            .WithWebHostBuilder(b => b.UseSetting("Outbox:Enabled", "true").UseSetting("Outbox:PollInterval", "00:00:00.050"));
+            .WithWebHostBuilder(b => b.UseSetting("Outbox:Enabled", "true").UseSetting("Outbox:PollInterval", "00:00:00.050")
+                .UseSetting("Outbox:DeliveryTimeout", "00:05:00"));
         _hosts.Add(host); // zwalniany także przy błędzie asercji
         _ = host.Services;
 
-        var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (transport.Published.Length == 0 && DateTime.UtcNow < deadline)
-            await Task.Delay(50, Ct);
+        await delivered.Task.WaitAsync(TimeSpan.FromSeconds(60), Ct);
         transport.Published.Should().Equal(row.Id);
 
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-        await host.DisposeAsync();
-        stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
+        var second = Row(Event(), T0.AddSeconds(1));
+        held = second.Id;
+        await SeedCatalogAsync(second);
+        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(60), Ct);
+        await host.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(60), Ct);
+        // Anulować mogło tylko zatrzymanie hosta: limit dostarczenia (5 min) jest dłuższy niż to oczekiwanie.
+        await cancelled.Task.WaitAsync(TimeSpan.FromSeconds(60), Ct);
         (await CatalogSentAsync())[row.Id].Should().NotBeNull();
     }
 

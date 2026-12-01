@@ -1,4 +1,3 @@
-using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Shared.Domain;
 using MediatR;
 

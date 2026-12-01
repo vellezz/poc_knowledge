@@ -1,3 +1,4 @@
+using Materials.Catalog.Domain.Contents;
 using Materials.Catalog.Domain.Courses;
 using Materials.Catalog.Domain.CourseVersions;
 using Microsoft.EntityFrameworkCore;
@@ -17,5 +18,8 @@ internal sealed class LessonWriteConfiguration : IEntityTypeConfiguration<Lesson
         builder.Property<CourseModuleId>(CourseModuleWriteConfiguration.ModuleId).HasColumnName("cumod_id").HasConversion(IdConversions.CourseModuleId);
         builder.Property(x => x.Order).HasColumnName("lesso_order");
         builder.Property(x => x.ContentId).HasColumnName("contx_id").HasConversion(IdConversions.ContentId);
+
+        // Materiał lekcji to inny agregat: tylko klucz obcy schematu, bez nawigacji.
+        builder.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).HasConstraintName("FK_lesso_contx_id").OnDelete(DeleteBehavior.Restrict);
     }
 }

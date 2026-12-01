@@ -13,6 +13,9 @@ internal sealed class RecordingTransport : IEventTransport
     /// <summary>Wywoływane przed zapisem; rzucenie wyjątku oznacza odrzucenie wiadomości przez transport.</summary>
     public Func<Guid, object, CancellationToken, Task>? OnPublish { get; set; }
 
+    /// <summary>Wywoływane po zapisie przyjętej wiadomości (sygnał dla testu zamiast odpytywania).</summary>
+    public Action<Guid>? OnPublished { get; set; }
+
     public Guid[] Published => [.. _published];
 
     public async Task PublishAsync(Guid messageId, object message, CancellationToken ct)
@@ -20,6 +23,7 @@ internal sealed class RecordingTransport : IEventTransport
         if (OnPublish is not null)
             await OnPublish(messageId, message, ct);
         _published.Enqueue(messageId);
+        OnPublished?.Invoke(messageId);
     }
 }
 

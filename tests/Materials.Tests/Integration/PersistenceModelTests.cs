@@ -10,7 +10,7 @@ namespace Materials.Tests.Integration;
 /// <summary>
 /// Modele EF kontekstów bez połączenia z bazą: zbiór encji każdego kontekstu (konfiguracja w złym folderze nie może po cichu
 /// dołączyć do kontekstu ani z niego wypaść), zgodność modelu zapisu katalogu ze schematem, którego właścicielem jest
-/// <see cref="CatalogDbContext"/>, w obie strony (tabele, kolumny, typy, konwertery, nullowalność, wartości domyślne, klucze obce
+/// <see cref="CatalogDbContext"/>, w obie strony (tabele, kolumny, typy, konwertery, nullowalność, wartości domyślne, collation, klucze obce
 /// z zachowaniem przy usuwaniu, indeksy unikalne z filtrami), oraz to, co model zapisu przejmuje z konfiguracji bazy katalogu.
 /// </summary>
 public class PersistenceModelTests
@@ -111,6 +111,10 @@ public class PersistenceModelTests
                 if (match is null || Describe(match) != Describe(key))
                     problems.Add($"{table.Name}: klucz obcy {Describe(key)}, w schemacie {(match is null ? "brak" : Describe(match))}");
             }
+
+            // I odwrotnie: każdy klucz obcy schematu na zmapowanej tabeli jest w modelu zapisu.
+            foreach (var key in owner.ForeignKeyConstraints.Where(k => table.ForeignKeyConstraints.All(w => w.Name != k.Name)))
+                problems.Add($"{table.Name}: klucz obcy schematu {Describe(key)} nie jest zmapowany w modelu zapisu");
         }
 
         string.Join(Environment.NewLine, problems).Should().BeEmpty();
@@ -142,7 +146,7 @@ public class PersistenceModelTests
 
     private static string Describe(IColumn column)
         => $"{column.StoreType} {(column.IsNullable ? "null" : "not null")} provider {column.ProviderClrType.Name}"
-           + $" default {column.DefaultValue ?? column.DefaultValueSql ?? "-"}"
+           + $" default {column.DefaultValue ?? column.DefaultValueSql ?? "-"} collation {column.Collation ?? "-"}"
            + (column.IsRowVersion ? " rowversion" : string.Empty);
 
     private static string Describe(ITableIndex index)
