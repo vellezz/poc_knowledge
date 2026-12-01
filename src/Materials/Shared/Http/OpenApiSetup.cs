@@ -42,6 +42,12 @@ public static class OpenApiSetup
 
                 return Task.CompletedTask;
             });
+            options.AddSchemaTransformer((schema, context, _) =>
+            {
+                ApplyRequired(schema, context.JsonTypeInfo);
+                schema.Description = Lf(schema.Description);
+                return Task.CompletedTask;
+            });
             options.AddDocumentTransformer((document, _, _) =>
             {
                 document.Info = new OpenApiInfo
@@ -64,6 +70,18 @@ public static class OpenApiSetup
             });
             options.AddOperationTransformer((operation, context, _) =>
             {
+                operation.Summary = Lf(operation.Summary);
+                operation.Description = Lf(operation.Description);
+                foreach (var response in operation.Responses?.Values.OfType<OpenApiResponse>() ?? [])
+                {
+                    response.Description = Lf(response.Description);
+                }
+
+                if (operation.RequestBody is OpenApiRequestBody body)
+                {
+                    body.Description = Lf(body.Description);
+                }
+
                 if (context.Description.ActionDescriptor is ControllerActionDescriptor action)
                 {
                     operation.OperationId = $"{action.ControllerName}_{action.ActionName}";
@@ -85,8 +103,10 @@ public static class OpenApiSetup
                     operation.Description = string.IsNullOrEmpty(operation.Description) ? required : $"{operation.Description}\n\n{required}";
                 }
 
+                DescribeRowVersion(operation, context.Description.ActionDescriptor.EndpointMetadata);
                 foreach (var parameter in operation.Parameters?.OfType<OpenApiParameter>() ?? [])
                 {
+                    parameter.Description = Lf(parameter.Description);
                     if (parameter.In == ParameterLocation.Query && IsRequiredByContract(context, parameter.Name))
                     {
                         parameter.Required = true;
@@ -100,6 +120,91 @@ public static class OpenApiSetup
             });
         });
     }
+
+    /// <summary>
+    /// Lista <c>required</c> mówi prawdę: pole jest wymagane, gdy serwis zawsze je zapisuje (odpowiedzi) albo naprawdę go
+    /// żąda (żądania). Pole nullowalne nie jest wymagane — odpowiedzi czytelnika i błędy pomijają wartości <c>null</c>,
+    /// a w żądaniach brak to <c>null</c>. Wyjątek: <see cref="ContractRequiredAttribute"/> — wymagane i nienullowalne.
+    /// </summary>
+    private static void ApplyRequired(OpenApiSchema schema, System.Text.Json.Serialization.Metadata.JsonTypeInfo typeInfo)
+    {
+        if (typeInfo.Kind != System.Text.Json.Serialization.Metadata.JsonTypeInfoKind.Object || schema.Properties is not { Count: > 0 } properties)
+        {
+            return;
+        }
+
+        var nullability = new System.Reflection.NullabilityInfoContext();
+        var required = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var property in typeInfo.Properties)
+        {
+            if (!properties.TryGetValue(property.Name, out var propertySchema))
+            {
+                continue;
+            }
+
+            var member = property.AttributeProvider as System.Reflection.PropertyInfo;
+            if (member?.IsDefined(typeof(ContractRequiredAttribute), inherit: true) == true)
+            {
+                required.Add(property.Name);
+                if (propertySchema is OpenApiSchema inline && inline.Type is { } type)
+                {
+                    inline.Type = type & ~JsonSchemaType.Null;
+                }
+
+                continue;
+            }
+
+            var nullable = Nullable.GetUnderlyingType(property.PropertyType) is not null
+                           || (member is not null && !property.PropertyType.IsValueType
+                               && nullability.Create(member).ReadState == System.Reflection.NullabilityState.Nullable)
+                           || (propertySchema is OpenApiSchema { Type: { } t } && t.HasFlag(JsonSchemaType.Null));
+            if (!nullable && schema.Required?.Contains(property.Name) == true)
+            {
+                required.Add(property.Name);
+            }
+        }
+
+        schema.Required = required;
+    }
+
+    /// <summary>
+    /// Ochrona przed równoczesną edycją w kontrakcie: zapis z <see cref="RequiresIfMatchAttribute"/> ma wymagany nagłówek
+    /// <c>If-Match</c>, a odpowiedzi 2xx akcji z <see cref="RowVersionETagAttribute"/> — nagłówek <c>ETag</c>.
+    /// </summary>
+    private static void DescribeRowVersion(OpenApiOperation operation, IList<object> metadata)
+    {
+        if (metadata.OfType<RequiresIfMatchAttribute>().Any())
+        {
+            operation.Parameters ??= [];
+            operation.Parameters.Add(new OpenApiParameter
+            {
+                Name = "If-Match",
+                In = ParameterLocation.Header,
+                Required = true,
+                Description = "rowVersion wersji (base64, z cudzysłowami ETag albo bez) z ostatniego odczytu lub zapisu; brak — 428 if_match_required, nieczytelny — 400 invalid_if_match, nieaktualny — 409.",
+                Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+            });
+        }
+
+        if (metadata.OfType<RowVersionETagAttribute>().Any())
+        {
+            foreach (var (status, response) in operation.Responses ?? [])
+            {
+                if (status.StartsWith('2') && response is OpenApiResponse concrete)
+                {
+                    concrete.Headers ??= new Dictionary<string, IOpenApiHeader>();
+                    concrete.Headers["ETag"] = new OpenApiHeader
+                    {
+                        Description = "rowVersion wersji (base64 w cudzysłowach) — do nagłówka If-Match przy zapisie.",
+                        Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                    };
+                }
+            }
+        }
+    }
+
+    /// <summary>Opisy z komentarzy XML bez końców linii systemu, na którym zbudowano (plik CRLF albo LF daje ten sam dokument).</summary>
+    private static string? Lf(string? text) => text?.Replace("\r\n", "\n", StringComparison.Ordinal);
 
     /// <summary>Parametry z <c>[Required]</c> w typach parametrów czytelnika (MVC ich nie waliduje, kontrakt — tak).</summary>
     private static bool IsRequiredByContract(OpenApiOperationTransformerContext context, string? name)

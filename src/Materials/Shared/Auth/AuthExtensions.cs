@@ -10,18 +10,22 @@ namespace Materials.Shared.Auth;
 /// </summary>
 public static class AuthExtensions
 {
+    /// <summary>Środowisko testów, w którym (obok Development) wolno użyć <c>Auth:SigningKey</c>.</summary>
+    public const string TestingEnvironment = "Testing";
+
     /// <summary>
     /// Konfiguracja <c>Auth</c>: <c>Authority</c> (wystawca; klucze z jego metadanych OIDC) i <c>Audiences</c> (lista
     /// akceptowanych odbiorców). <c>Auth:SigningKey</c> — wyłącznie testy i praca lokalna — zastępuje metadane kluczem
-    /// symetrycznym (tylko HS256), a wystawcą jest wtedy wartość <c>Authority</c>.
+    /// symetrycznym (tylko HS256), a wystawcą jest wtedy wartość <c>Authority</c>; w innym środowisku host nie wstaje.
+    /// Zakresy wyłącznie z claimu <c>scope</c> (<c>scp</c> nie jest obsługiwany — brak zakresu to 403).
     /// </summary>
     public static IServiceCollection AddMaterialsAuth(this IServiceCollection services)
     {
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 
         // Opcje czytane leniwie, żeby konfiguracja nadpisana przez hosta testowego została uwzględniona.
-        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-            .Configure<IConfiguration>((options, config) =>
+        var jwt = services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IConfiguration, IHostEnvironment>((options, config, environment) =>
             {
                 var authority = Required(config, "Auth:Authority");
                 var audiences = config.GetSection("Auth:Audiences").Get<string[]>() is { Length: > 0 } list
@@ -41,6 +45,13 @@ public static class AuthExtensions
 
                 if (config["Auth:SigningKey"] is { Length: > 0 } signingKey)
                 {
+                    // Klucz symetryczny to furtka testowa: poza Development/Testing serwis nie wstaje (ValidateOnStart).
+                    if (!environment.IsDevelopment() && !environment.IsEnvironment(TestingEnvironment))
+                    {
+                        throw new InvalidOperationException(
+                            $"Auth:SigningKey (klucz testowy) jest dozwolony tylko w środowisku Development albo {TestingEnvironment}, nie w {environment.EnvironmentName}.");
+                    }
+
                     parameters.ValidIssuer = authority;
                     parameters.IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
                     // Tylko algorytm klucza testowego; inne (także "none") są odrzucane.
@@ -53,6 +64,13 @@ public static class AuthExtensions
 
                 options.TokenValidationParameters = parameters;
             });
+
+        // Konfiguracja tokenów sprawdzana przy starcie hosta — oprócz generowania OpenAPI przy budowaniu (GetDocument.Insider
+        // uruchamia aplikację bez konfiguracji wdrożenia; dokumentu nie dotyczy uwierzytelnienie).
+        if (System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
+        {
+            jwt.ValidateOnStart();
+        }
 
         var authorization = services.AddAuthorizationBuilder()
             // Endpoint bez jawnej polityki jest zamknięty: wymaga uwierzytelnienia. Wyjątki (np. /health) są oznaczone AllowAnonymous.

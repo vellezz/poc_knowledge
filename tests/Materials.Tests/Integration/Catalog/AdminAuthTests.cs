@@ -111,6 +111,28 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await (await editor.GetAsync($"{Routes.Editorial.Versions}/nie-guid", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }
 
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    public async Task The_symmetric_test_key_is_refused_outside_development_and_testing(string environment)
+    {
+        await using var host = fixture.WithEnvironment(environment);
+
+        var start = () => host.CreateClient();
+
+        start.Should().Throw<Exception>().Where(e => e.ToString().Contains("Auth:SigningKey"));
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task The_symmetric_test_key_is_accepted_in_the_testing_environment()
+    {
+        await using var host = fixture.WithEnvironment("Testing");
+        using var editor = fixture.CreateClient(TestIdentity.Admin("editor"), host);
+
+        (await editor.GetAsync(Routes.Editorial.Contents, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     [Fact]
     public async Task Tokens_signed_with_another_algorithm_are_rejected()
     {

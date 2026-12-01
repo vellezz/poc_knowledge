@@ -2544,6 +2544,14 @@
           },
           "201": {
             "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "rowVersion wersji (base64 w cudzysłowach) — do nagłówka If-Match przy zapisie.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3137,6 +3145,14 @@
           },
           "201": {
             "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "rowVersion wersji (base64 w cudzysłowach) — do nagłówka If-Match przy zapisie.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3270,6 +3286,14 @@
           },
           "200": {
             "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "rowVersion wersji (base64 w cudzysłowach) — do nagłówka If-Match przy zapisie.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3314,6 +3338,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "rowVersion wersji (base64, z cudzysłowami ETag albo bez) z ostatniego odczytu lub zapisu; brak — 428 if_match_required, nieczytelny — 400 invalid_if_match, nieaktualny — 409.",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -3381,6 +3414,14 @@
           },
           "200": {
             "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "rowVersion wersji (base64 w cudzysłowach) — do nagłówka If-Match przy zapisie.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4930,7 +4971,7 @@
           "EditorialSearchIndex"
         ],
         "summary": "Przebudowuje indeks języka z opublikowanych wersji; zwraca liczbę zaindeksowanych dokumentów.",
-        "description": "Wymagane zakresy: materials.content.delete, materials.content.read.",
+        "description": "Wymagane zakresy: materials.content.read, materials.search.reindex.",
         "operationId": "EditorialSearchIndex_Reindex",
         "parameters": [
           {
@@ -5010,8 +5051,8 @@
           }
         ],
         "x-required-scopes": [
-          "materials.content.delete",
-          "materials.content.read"
+          "materials.content.read",
+          "materials.search.reindex"
         ]
       }
     },
@@ -6016,6 +6057,14 @@
           },
           "200": {
             "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "rowVersion wersji (base64 w cudzysłowach) — do nagłówka If-Match przy zapisie.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -6060,6 +6109,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "rowVersion wersji (base64, z cudzysłowami ETag albo bez) z ostatniego odczytu lub zapisu; brak — 428 if_match_required, nieczytelny — 400 invalid_if_match, nieaktualny — 409.",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -6127,6 +6185,14 @@
           },
           "200": {
             "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "rowVersion wersji (base64 w cudzysłowach) — do nagłówka If-Match przy zapisie.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -6837,8 +6903,6 @@
       "ApiError": {
         "required": [
           "code",
-          "line",
-          "field",
           "message"
         ],
         "type": "object",
@@ -6899,8 +6963,6 @@
       },
       "CompletionDto": {
         "required": [
-          "percent",
-          "minSec",
           "requiredQuizCodes"
         ],
         "type": "object",
@@ -6925,10 +6987,6 @@
         "description": "Warunek ukończenia: próg czytania, minimalny czas i wymagane quizy (base62)."
       },
       "ContentBatchRequest": {
-        "required": [
-          "ids",
-          "slugs"
-        ],
         "type": "object",
         "properties": {
           "ids": {
@@ -7056,13 +7114,10 @@
       },
       "ContentStateDto": {
         "required": [
-          "status",
           "progressPercent",
           "position",
           "timeSpentSec",
-          "completedAt",
           "isFavorite",
-          "rating",
           "checklistDone"
         ],
         "type": "object",
@@ -7103,7 +7158,7 @@
             }
           }
         },
-        "description": "Stan materiału użytkownika dla języka żądania. string? ContentStateDto.Status to `started|completed` albo `null`\r\n(materiał nigdy nie otwarty — zawsze w odpowiedzi, także jako `null`); int ContentStateDto.Position to pozycja\r\nw języku żądania (D9), 0 gdy jej nie ma; IReadOnlyList&lt;ChecklistItemDone&gt; ContentStateDto.ChecklistDone — tylko odhaczone pozycje."
+        "description": "Stan materiału użytkownika dla języka żądania. string? ContentStateDto.Status to `started|completed` albo `null`\n(materiał nigdy nie otwarty — zawsze w odpowiedzi, także jako `null`); int ContentStateDto.Position to pozycja\nw języku żądania (D9), 0 gdy jej nie ma; IReadOnlyList&lt;ChecklistItemDone&gt; ContentStateDto.ChecklistDone — tylko odhaczone pozycje."
       },
       "ContentSummary": {
         "required": [
@@ -7113,13 +7168,8 @@
           "versionId",
           "language",
           "title",
-          "summary",
-          "durationSec",
-          "level",
-          "ageBand",
           "tags",
           "publishedAt",
-          "minAppVersion",
           "allowOffline"
         ],
         "type": "object",
@@ -7189,9 +7239,6 @@
           "state",
           "title",
           "isMajorChange",
-          "publishedAt",
-          "reviewDueAt",
-          "sourceVersionId",
           "isStale"
         ],
         "type": "object",
@@ -7403,10 +7450,6 @@
           "courseVersionId",
           "language",
           "title",
-          "summary",
-          "durationSec",
-          "level",
-          "ageBand",
           "tags",
           "publishedAt",
           "lessonCount"
@@ -7472,15 +7515,7 @@
           "versionNo",
           "state",
           "title",
-          "summary",
-          "durationSec",
-          "level",
-          "ageBand",
-          "reviewComment",
-          "publishedAt",
-          "reviewDueAt",
           "isMajorChange",
-          "sourceVersionId",
           "isStale",
           "rowVersion",
           "experiences",
@@ -7584,9 +7619,6 @@
           "state",
           "title",
           "isMajorChange",
-          "publishedAt",
-          "reviewDueAt",
-          "sourceVersionId",
           "isStale"
         ],
         "type": "object",
@@ -7640,13 +7672,11 @@
         "properties": {
           "slug": {
             "type": "string",
-            "description": "Slug materiału.",
-            "nullable": true
+            "description": "Slug materiału."
           },
           "type": {
             "type": "string",
-            "description": "Typ materiału.",
-            "nullable": true
+            "description": "Typ materiału."
           }
         },
         "description": "Ciało tworzenia materiału."
@@ -7659,23 +7689,20 @@
         "properties": {
           "slug": {
             "type": "string",
-            "description": "Slug kursu.",
-            "nullable": true
+            "description": "Slug kursu."
           }
         },
         "description": "Ciało tworzenia kursu."
       },
       "CreateCourseVersionRequest": {
         "required": [
-          "language",
-          "fromVersionId"
+          "language"
         ],
         "type": "object",
         "properties": {
           "language": {
             "type": "string",
-            "description": "Kod języka wersji.",
-            "nullable": true
+            "description": "Kod języka wersji."
           },
           "fromVersionId": {
             "type": "string",
@@ -7702,15 +7729,13 @@
       },
       "CreateVersionRequest": {
         "required": [
-          "language",
-          "fromVersionId"
+          "language"
         ],
         "type": "object",
         "properties": {
           "language": {
             "type": "string",
-            "description": "Kod języka wersji.",
-            "nullable": true
+            "description": "Kod języka wersji."
           },
           "fromVersionId": {
             "type": "string",
@@ -7725,10 +7750,7 @@
         "required": [
           "code",
           "language",
-          "name",
-          "title",
-          "bio",
-          "photoMediaCode"
+          "name"
         ],
         "type": "object",
         "properties": {
@@ -7807,38 +7829,23 @@
         "required": [
           "clientEventId",
           "type",
-          "occurredAt",
-          "contentId",
-          "versionId",
-          "progressPercent",
-          "position",
-          "timeSpentSecDelta",
-          "blockId",
-          "itemId",
-          "done",
-          "rating",
-          "courseId",
-          "courseVersionId",
-          "lessonId"
+          "occurredAt"
         ],
         "type": "object",
         "properties": {
           "clientEventId": {
             "type": "string",
             "description": "Identyfikator zdarzenia nadany przez klienta (idempotencja).",
-            "format": "uuid",
-            "nullable": true
+            "format": "uuid"
           },
           "type": {
             "type": "string",
-            "description": "Typ zdarzenia.",
-            "nullable": true
+            "description": "Typ zdarzenia."
           },
           "occurredAt": {
             "type": "string",
             "description": "Czas zdarzenia na urządzeniu.",
-            "format": "date-time",
-            "nullable": true
+            "format": "date-time"
           },
           "contentId": {
             "type": "string",
@@ -7910,7 +7917,7 @@
             "nullable": true
           }
         },
-        "description": "Zdarzenie w postaci z sieci: pola wymagane (`clientEventId`, `type`, `occurredAt`) są tu opcjonalne,\r\nżeby brak dało się odróżnić od wartości domyślnej; pozostałe pola zależą od typu zdarzenia."
+        "description": "Zdarzenie w postaci z sieci: pola wymagane (`clientEventId`, `type`, `occurredAt`) są tu opcjonalne,\nżeby brak dało się odróżnić od wartości domyślnej; pozostałe pola zależą od typu zdarzenia."
       },
       "EventsRequest": {
         "required": [
@@ -7923,8 +7930,7 @@
             "items": {
               "$ref": "#/components/schemas/EventRequest"
             },
-            "description": "Zdarzenia w kolejności z kolejki klienta.",
-            "nullable": true
+            "description": "Zdarzenia w kolejności z kolejki klienta."
           }
         },
         "description": "Ciało `POST /v1/me/events`: partia zdarzeń z kolejki telefonu."
@@ -7961,9 +7967,6 @@
         }
       },
       "ExperienceInput": {
-        "required": [
-          "name"
-        ],
         "type": "object",
         "properties": {
           "name": {
@@ -7976,8 +7979,6 @@
         "required": [
           "kind",
           "code",
-          "label",
-          "role",
           "requiredForCompletion"
         ],
         "type": "object",
@@ -8000,7 +8001,7 @@
             "type": "boolean"
           }
         },
-        "description": "Pozycja listy „co dalej”: string FollowUpItem.Kind to `quiz|exercise|test|tool`, string FollowUpItem.Code to base62,\r\nstring? FollowUpItem.Role to `checks|suggests` albo brak (domyślna wg rodzaju).\r\nbool FollowUpItem.RequiredForCompletion wolno ustawić tylko dla quizu."
+        "description": "Pozycja listy „co dalej”: string FollowUpItem.Kind to `quiz|exercise|test|tool`, string FollowUpItem.Code to base62,\nstring? FollowUpItem.Role to `checks|suggests` albo brak (domyślna wg rodzaju).\nbool FollowUpItem.RequiredForCompletion wolno ustawić tylko dla quizu."
       },
       "ItemListOfExperienceDto": {
         "required": [
@@ -8083,10 +8084,6 @@
         }
       },
       "LanguageInput": {
-        "required": [
-          "name",
-          "collation"
-        ],
         "type": "object",
         "properties": {
           "name": {
@@ -8153,8 +8150,7 @@
       },
       "MyContentPage": {
         "required": [
-          "items",
-          "nextCursor"
+          "items"
         ],
         "type": "object",
         "properties": {
@@ -8174,9 +8170,7 @@
         "required": [
           "courseId",
           "courseVersionId",
-          "lastLessonId",
           "enrolledAt",
-          "completedAt",
           "completedLessons",
           "totalLessons",
           "lessons",
@@ -8224,7 +8218,7 @@
             "$ref": "#/components/schemas/CourseSummary"
           }
         },
-        "description": "Zapis na kurs z postępem. IReadOnlyList&lt;MyLessonDto&gt; MyCourseDto.Lessons to lekcje wersji zapisu, których materiał jest widoczny;\r\nint MyCourseDto.TotalLessons i int MyCourseDto.CompletedLessons liczą tylko je, Guid? MyCourseDto.LastLessonId jest podany tylko,\r\ngdy jest wśród nich. CourseSummary MyCourseDto.Course to streszczenie obecnie widocznej wersji kursu (tytuł do ekranu)."
+        "description": "Zapis na kurs z postępem. IReadOnlyList&lt;MyLessonDto&gt; MyCourseDto.Lessons to lekcje wersji zapisu, których materiał jest widoczny;\nint MyCourseDto.TotalLessons i int MyCourseDto.CompletedLessons liczą tylko je, Guid? MyCourseDto.LastLessonId jest podany tylko,\ngdy jest wśród nich. CourseSummary MyCourseDto.Course to streszczenie obecnie widocznej wersji kursu (tytuł do ekranu)."
       },
       "MyCourseList": {
         "required": [
@@ -8288,8 +8282,7 @@
       },
       "PageOfContentListItem": {
         "required": [
-          "items",
-          "nextCursor"
+          "items"
         ],
         "type": "object",
         "properties": {
@@ -8308,8 +8301,7 @@
       },
       "PageOfContentSummary": {
         "required": [
-          "items",
-          "nextCursor"
+          "items"
         ],
         "type": "object",
         "properties": {
@@ -8328,8 +8320,7 @@
       },
       "PageOfCourseListItem": {
         "required": [
-          "items",
-          "nextCursor"
+          "items"
         ],
         "type": "object",
         "properties": {
@@ -8348,8 +8339,7 @@
       },
       "PageOfCourseSummary": {
         "required": [
-          "items",
-          "nextCursor"
+          "items"
         ],
         "type": "object",
         "properties": {
@@ -8368,8 +8358,7 @@
       },
       "PageOfPersonDto": {
         "required": [
-          "items",
-          "nextCursor"
+          "items"
         ],
         "type": "object",
         "properties": {
@@ -8388,8 +8377,7 @@
       },
       "PageOfReviewDueItem": {
         "required": [
-          "items",
-          "nextCursor"
+          "items"
         ],
         "type": "object",
         "properties": {
@@ -8408,8 +8396,7 @@
       },
       "PageOfTagDto": {
         "required": [
-          "items",
-          "nextCursor"
+          "items"
         ],
         "type": "object",
         "properties": {
@@ -8428,8 +8415,7 @@
       },
       "PageOfTermDto": {
         "required": [
-          "items",
-          "nextCursor"
+          "items"
         ],
         "type": "object",
         "properties": {
@@ -8447,12 +8433,6 @@
         "description": "Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia)."
       },
       "PersonInput": {
-        "required": [
-          "name",
-          "title",
-          "bio",
-          "photoMediaCode"
-        ],
         "type": "object",
         "properties": {
           "name": {
@@ -8539,7 +8519,7 @@
             "nullable": true
           }
         },
-        "description": "Kształt każdej odpowiedzi błędu (`application/problem+json`, RFC 7807) — tylko do opisu kontraktu w OpenAPI;\r\nodpowiedzi buduje ApiProblems. Odpowiedź może nieść inne pola dodatkowe (np. kody blokujące usunięcie)."
+        "description": "Kształt każdej odpowiedzi błędu (`application/problem+json`, RFC 7807) — tylko do opisu kontraktu w OpenAPI;\nodpowiedzi buduje ApiProblems. Odpowiedź może nieść inne pola dodatkowe (np. kody blokujące usunięcie)."
       },
       "ReadingContentDetail": {
         "required": [
@@ -8647,7 +8627,6 @@
         "required": [
           "kind",
           "code",
-          "label",
           "role"
         ],
         "type": "object",
@@ -8672,9 +8651,6 @@
         "required": [
           "code",
           "name",
-          "title",
-          "bio",
-          "photoMediaCode",
           "role"
         ],
         "type": "object",
@@ -8743,7 +8719,6 @@
           "kind",
           "code",
           "placement",
-          "role",
           "requiredForCompletion"
         ],
         "type": "object",
@@ -8816,11 +8791,6 @@
       "SaveCourseVersionCommand": {
         "required": [
           "title",
-          "summary",
-          "durationSec",
-          "level",
-          "ageBand",
-          "reviewDueAt",
           "isMajorChange",
           "experiences",
           "tags",
@@ -8875,7 +8845,7 @@
             }
           }
         },
-        "description": "Pełny stan szkicu wersji kursu wysyłany przez panel. Kolejność tablic to `Order`:\r\nmodułów w kursie i lekcji w module."
+        "description": "Pełny stan szkicu wersji kursu wysyłany przez panel. Kolejność tablic to `Order`:\nmodułów w kursie i lekcji w module."
       },
       "SavedCourseVersionResponse": {
         "required": [
@@ -8921,17 +8891,8 @@
       "SaveVersionCommand": {
         "required": [
           "title",
-          "summary",
-          "durationSec",
-          "level",
-          "ageBand",
-          "reviewDueAt",
           "isMajorChange",
-          "completionPercent",
-          "completionMinSec",
-          "minAppVersion",
           "allowOffline",
-          "offlineSizeBytes",
           "bodyMarkdown",
           "experiences",
           "tags",
@@ -9032,12 +8993,11 @@
             "nullable": true
           }
         },
-        "description": "Pełny stan szkicu wysyłany przez panel. Kolekcje zastępują poprzednie w całości; kolejność list\r\n(IReadOnlyList&lt;PersonRef&gt; SaveVersionCommand.Persons, IReadOnlyList&lt;SourceItem&gt; SaveVersionCommand.Sources, IReadOnlyList&lt;FollowUpItem&gt; SaveVersionCommand.FollowUps) to ich `Order`.\r\nKody zewnętrzne (string FollowUpItem.Code, IReadOnlyList&lt;string&gt;? SaveVersionCommand.RequiredQuizCodes) to GUID-y w base62 (D19)."
+        "description": "Pełny stan szkicu wysyłany przez panel. Kolekcje zastępują poprzednie w całości; kolejność list\n(IReadOnlyList&lt;PersonRef&gt; SaveVersionCommand.Persons, IReadOnlyList&lt;SourceItem&gt; SaveVersionCommand.Sources, IReadOnlyList&lt;FollowUpItem&gt; SaveVersionCommand.FollowUps) to ich `Order`.\nKody zewnętrzne (string FollowUpItem.Code, IReadOnlyList&lt;string&gt;? SaveVersionCommand.RequiredQuizCodes) to GUID-y w base62 (D19)."
       },
       "SearchItem": {
         "required": [
-          "content",
-          "snippet"
+          "content"
         ],
         "type": "object",
         "properties": {
@@ -9053,8 +9013,7 @@
       },
       "SearchPage": {
         "required": [
-          "items",
-          "nextCursor"
+          "items"
         ],
         "type": "object",
         "properties": {
@@ -9073,9 +9032,7 @@
       "SourceDto": {
         "required": [
           "code",
-          "text",
-          "url",
-          "doi"
+          "text"
         ],
         "type": "object",
         "properties": {
@@ -9098,9 +9055,7 @@
       "SourceItem": {
         "required": [
           "code",
-          "text",
-          "url",
-          "doi"
+          "text"
         ],
         "type": "object",
         "properties": {
@@ -9161,12 +9116,9 @@
             "type": "string"
           }
         },
-        "description": "Synchronizacja różnicowa: materiały widoczne teraz i opublikowane po tokenie, identyfikatory tych, które przestały\r\nbyć widoczne, oraz token następnego wywołania (kontynuacja albo nowy punkt odniesienia)."
+        "description": "Synchronizacja różnicowa: materiały widoczne teraz i opublikowane po tokenie, identyfikatory tych, które przestały\nbyć widoczne, oraz token następnego wywołania (kontynuacja albo nowy punkt odniesienia)."
       },
       "TagInput": {
-        "required": [
-          "name"
-        ],
         "type": "object",
         "properties": {
           "name": {
@@ -9176,10 +9128,6 @@
         }
       },
       "TermInput": {
-        "required": [
-          "name",
-          "definition"
-        ],
         "type": "object",
         "properties": {
           "name": {
@@ -9194,15 +9142,13 @@
       },
       "TransitionRequest": {
         "required": [
-          "to",
-          "comment"
+          "to"
         ],
         "type": "object",
         "properties": {
           "to": {
             "type": "string",
-            "description": "Stan docelowy.",
-            "nullable": true
+            "description": "Stan docelowy."
           },
           "comment": {
             "type": "string",
@@ -9216,7 +9162,6 @@
         "required": [
           "versionId",
           "state",
-          "publishedAt",
           "rowVersion"
         ],
         "type": "object",
@@ -9287,26 +9232,14 @@
           "versionNo",
           "state",
           "title",
-          "summary",
-          "durationSec",
-          "level",
-          "ageBand",
-          "reviewComment",
-          "publishedAt",
-          "reviewDueAt",
           "isMajorChange",
-          "sourceVersionId",
           "isStale",
-          "completionPercent",
-          "completionMinSec",
           "bodyMarkdown",
           "bodyJson",
           "bodyText",
           "bodyFormatVersion",
           "bodySchemaVersion",
-          "minAppVersion",
           "allowOffline",
-          "offlineSizeBytes",
           "rowVersion",
           "experiences",
           "tags",
@@ -9473,7 +9406,7 @@
             }
           }
         },
-        "description": "Wersja dla panelu: wszystkie pola z markdownem, kolekcje, spisy odwołań i mediów, `rowVersion` (base64)\r\ni `isStale` (D7). Enumy jako tekst, identyfikatory zewnętrzne jako base62 (D19)."
+        "description": "Wersja dla panelu: wszystkie pola z markdownem, kolekcje, spisy odwołań i mediów, `rowVersion` (base64)\ni `isStale` (D7). Enumy jako tekst, identyfikatory zewnętrzne jako base62 (D19)."
       },
       "VersionPersonDto": {
         "required": [
@@ -9499,7 +9432,6 @@
         "required": [
           "kind",
           "code",
-          "label",
           "role",
           "requiredForCompletion",
           "order"
@@ -9564,11 +9496,9 @@
       },
       "WorkflowLogItem": {
         "required": [
-          "fromState",
           "toState",
           "userId",
-          "at",
-          "comment"
+          "at"
         ],
         "type": "object",
         "properties": {

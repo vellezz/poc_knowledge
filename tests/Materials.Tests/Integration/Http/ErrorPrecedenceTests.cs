@@ -8,16 +8,16 @@ using static Materials.Tests.Integration.Catalog.AdminApi;
 namespace Materials.Tests.Integration.Http;
 
 /// <summary>
-/// Kolejność błędów żądania (kontrakt BFF ↔ serwis, <c>docs/contracts/bff-materials.md</c>):
+/// Kolejność błędów żądania — ta sama co w kontrakcie BFF ↔ serwis (<c>docs/contracts/bff-materials.md</c>):
 /// <list type="number">
-/// <item>ciało: nieczytelny JSON albo zły typ treści — 400 <c>bad_request</c> / 415, przed wszystkim poniżej (jak dotąd);</item>
-/// <item>uwierzytelnienie i zakres: 401 <c>unauthorized</c>, 403 <c>forbidden</c>; w <c>/v1/me</c> brak <c>sub</c> — 401;</item>
+/// <item>uwierzytelnienie i zakres (middleware): 401 <c>unauthorized</c>, 403 <c>forbidden</c>;</item>
+/// <item>ciało: zły typ treści, brak wymaganego ciała, nieczytelny JSON — 415 / 400 <c>bad_request</c> (413 za duże);</item>
+/// <item><c>/v1/me</c> bez <c>sub</c> — 401 <c>unauthorized</c>;</item>
 /// <item>experience: brak, zły format, kod spoza słownika — 400 <c>invalid_experience</c>;</item>
 /// <item>język (odczyty): brak, zły format, kod spoza słownika — 400 <c>invalid_language</c>;</item>
 /// <item>nieczytelna wartość innego parametru zapytania lub trasy — 400 <c>bad_request</c>;</item>
-/// <item>reguły parametrów sprawdzane przez aplikację (np. <c>invalid_parameter</c>, <c>invalid_cursor</c>).</item>
+/// <item><c>If-Match</c>, potem reguły przypadku użycia (np. <c>invalid_parameter</c>, <c>invalid_cursor</c>, 404, 409, 422).</item>
 /// </list>
-/// Wyjątek od punktu 1: uwierzytelnienie i autoryzacja działają w middleware, więc 401/403 z polityki są przed ciałem.
 /// </summary>
 [Collection("app")]
 public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime

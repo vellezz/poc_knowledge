@@ -1,6 +1,8 @@
 using Materials.Catalog.Application.Common;
 using Materials.Catalog.Application.Features.Versions;
+using Materials.Catalog.Application.Features.Workflow;
 using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Domain.Workflow;
 using Materials.Catalog.Domain.CourseVersions;
 using Materials.Catalog.Domain.Courses;
 using Materials.Shared.Application;
@@ -28,6 +30,11 @@ internal sealed class SaveCourseVersionHandler(
         if (version is null || !await courses.ExistsAsync(version.CourseId, ct))
         {
             return DraftFailures.VersionNotFound(request.VersionId);
+        }
+
+        if (EditorialWorkflow.AuthorizeSave(request.Grants.ToActor(request.UserId)) is { IsSuccess: false } forbidden)
+        {
+            return forbidden.Failure!;
         }
 
         if (version.EnsureEditable() is { IsSuccess: false } notEditable)

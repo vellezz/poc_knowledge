@@ -1,3 +1,5 @@
+using Materials.Shared.Http;
+
 namespace Materials.Activity.Api;
 
 /// <summary>
@@ -20,7 +22,7 @@ namespace Materials.Activity.Api;
 /// <param name="CourseVersionId">Wersja kursu.</param>
 /// <param name="LessonId">Lekcja kursu.</param>
 public sealed record EventRequest(
-    Guid? ClientEventId, string? Type, DateTimeOffset? OccurredAt,
+    [property: ContractRequired] Guid? ClientEventId, [property: ContractRequired] string? Type, [property: ContractRequired] DateTimeOffset? OccurredAt,
     Guid? ContentId, Guid? VersionId, int? ProgressPercent, int? Position, int? TimeSpentSecDelta,
     string? BlockId, string? ItemId, bool? Done, int? Rating,
     Guid? CourseId, Guid? CourseVersionId, Guid? LessonId);

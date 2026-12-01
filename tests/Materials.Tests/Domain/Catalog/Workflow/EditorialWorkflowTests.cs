@@ -14,17 +14,18 @@ public class EditorialWorkflowTests
     private const EditorialPermission Write = EditorialPermission.Write;
     private const EditorialPermission Review = EditorialPermission.Review;
     private const EditorialPermission Publish = EditorialPermission.Publish;
+    private const EditorialPermission Delete = EditorialPermission.Delete;
 
     /// <summary>
     /// Rola → uprawnienia (przez zakresy): autor = content.write; recenzent = content.review; redaktor = content.write +
-    /// content.publish; operator = content.write + content.review + content.publish; czytelnik i brak roli — nic.
+    /// content.publish; operator = content.write + content.review + content.publish + content.delete; czytelnik i brak roli — nic.
     /// </summary>
     public static readonly Dictionary<string, EditorialPermission[]> RolePermissions = new()
     {
         ["author"] = [Write],
         ["reviewer"] = [Review],
         ["editor"] = [Write, Publish],
-        ["operator"] = [Write, Review, Publish],
+        ["operator"] = [Write, Review, Publish, Delete],
         ["reader"] = [],
         [""] = [],
     };
@@ -89,7 +90,7 @@ public class EditorialWorkflowTests
     /// <summary>Każdy podzbiór uprawnień dla każdego dozwolonego przejścia — także te, których role nie dawały.</summary>
     public static TheoryData<VersionState, VersionState, EditorialPermission[]> PermissionSubsets()
     {
-        EditorialPermission[] all = [Write, Review, Publish];
+        EditorialPermission[] all = [Write, Review, Publish, Delete];
         var data = new TheoryData<VersionState, VersionState, EditorialPermission[]>();
         foreach (var (from, to) in Required.Keys)
         for (var mask = 0; mask < 1 << all.Length; mask++)
@@ -111,6 +112,50 @@ public class EditorialWorkflowTests
         {
             result.Failure!.Kind.Should().Be(FailureKind.Forbidden);
         }
+    }
+
+    /// <summary>Zapis szkicu: dawne role autor, redaktor, operator (uprawnienie write); usunięcie: tylko operator (delete).</summary>
+    [Theory]
+    [InlineData("author", true, false)]
+    [InlineData("reviewer", false, false)]
+    [InlineData("editor", true, false)]
+    [InlineData("operator", true, true)]
+    [InlineData("reader", false, false)]
+    [InlineData("", false, false)]
+    public void Saving_needs_write_and_deleting_needs_delete_with_the_former_role_outcomes(string role, bool save, bool delete)
+    {
+        var actor = Actor(role);
+
+        EditorialWorkflow.AuthorizeSave(actor).IsSuccess.Should().Be(save);
+        EditorialWorkflow.AuthorizeDeletion(actor).IsSuccess.Should().Be(delete);
+        if (!save)
+        {
+            EditorialWorkflow.AuthorizeSave(actor).Failure!.Kind.Should().Be(FailureKind.Forbidden);
+            EditorialWorkflow.AuthorizeSave(actor).Failure!.Code.Should().Be("forbidden");
+        }
+
+        if (!delete)
+        {
+            EditorialWorkflow.AuthorizeDeletion(actor).Failure!.Kind.Should().Be(FailureKind.Forbidden);
+        }
+    }
+
+    [Fact]
+    public void Save_and_delete_depend_only_on_their_own_permission()
+    {
+        EditorialWorkflow.AuthorizeSave(new EditorialActor("u", [Review, Publish, Delete])).Failure!.Message.Should().Contain("wymaga uprawnienia write");
+        EditorialWorkflow.AuthorizeSave(new EditorialActor("u", [Write])).IsSuccess.Should().BeTrue();
+        EditorialWorkflow.AuthorizeDeletion(new EditorialActor("u", [Write, Review, Publish])).Failure!.Message.Should().Contain("wymaga uprawnienia delete");
+        EditorialWorkflow.AuthorizeDeletion(new EditorialActor("u", [Delete])).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Delete_alone_moves_no_version_through_the_workflow()
+    {
+        var deleter = new EditorialActor("u", [Delete]);
+
+        foreach (var (from, to) in Required.Keys)
+            EditorialWorkflow.Plan(from, to, deleter, "komentarz").Failure!.Kind.Should().Be(FailureKind.Forbidden);
     }
 
     [Fact]

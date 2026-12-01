@@ -1,6 +1,7 @@
 using Materials.Catalog.Application.Common;
 using Materials.Catalog.Domain.Contents;
 using Materials.Catalog.Domain.ContentVersions;
+using Materials.Catalog.Domain.Workflow;
 using Materials.Shared.Application;
 using Materials.Shared.Domain;
 using MediatR;
@@ -35,6 +36,11 @@ internal sealed class DeleteContentHandler(
         if (content is null)
         {
             return NotFound(request.ContentId);
+        }
+
+        if (EditorialWorkflow.AuthorizeDeletion(request.Grants.ToActor(request.UserId)) is { IsSuccess: false } forbidden)
+        {
+            return forbidden.Failure!;
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(ct);

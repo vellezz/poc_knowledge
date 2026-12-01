@@ -15,7 +15,29 @@
     <OpenApiGenerateDocumentsOptions>--file-name Materials --openapi-version OpenApi3_0</OpenApiGenerateDocumentsOptions>
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/obj/openapi</OpenApiDocumentsDirectory>
   </PropertyGroup>
-  <Target Name="UpdateCommittedOpenApiDocument" AfterTargets="GenerateOpenApiDocuments" Condition="'$(UpdateOpenApiDocument)' == 'true'">
+  <!-- Ten sam plik na każdym systemie: końce linii LF (generator pisze Environment.NewLine). -->
+  <UsingTask TaskName="NormalizeLineEndings" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <File ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        if (System.IO.File.Exists(File))
+        {
+            var text = System.IO.File.ReadAllText(File);
+            var normalized = text.Replace("\r\n", "\n");
+            if (normalized != text)
+            {
+                System.IO.File.WriteAllText(File, normalized, new System.Text.UTF8Encoding(false));
+            }
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="NormalizeOpenApiDocument" AfterTargets="GenerateOpenApiDocuments">
+    <NormalizeLineEndings File="$(OpenApiDocumentsDirectory)/Materials.json" />
+  </Target>
+  <Target Name="UpdateCommittedOpenApiDocument" AfterTargets="NormalizeOpenApiDocument" Condition="'$(UpdateOpenApiDocument)' == 'true'">
     <Copy SourceFiles="$(OpenApiDocumentsDirectory)/Materials.json" DestinationFolder="$(MSBuildProjectDirectory)/openapi" />
   </Target>
   <ItemGroup>

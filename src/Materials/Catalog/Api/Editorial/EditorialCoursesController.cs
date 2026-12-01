@@ -55,7 +55,7 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(Guid id)
-        => Send(new DeleteCourse(id, User.UserId()), EditorialResults.NoContent);
+        => Send(new DeleteCourse(id, User.UserId(), User.EditorialGrants()), EditorialResults.NoContent);
 
     /// <summary>Nowa wersja kursu w języku (pusta albo kopia wskazanej wersji); 201 z <c>ETag</c> = <c>rowVersion</c>.</summary>
     /// <param name="id">Identyfikator kursu.</param>
@@ -68,6 +68,7 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [ProducesProblem(StatusCodes.Status409Conflict)]
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
+    [RowVersionETag]
     public Task<IResult> AddVersion(Guid id, CreateCourseVersionRequest body)
         => Send(new CreateCourseVersion(id, body.Language, body.FromVersionId, User.UserId()),
             created => EditorialResults.CreatedCourseVersion(Response, created));

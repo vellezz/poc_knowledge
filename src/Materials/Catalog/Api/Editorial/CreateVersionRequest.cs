@@ -1,6 +1,8 @@
+using Materials.Shared.Http;
+
 namespace Materials.Catalog.Api.Editorial;
 
 /// <summary>Ciało tworzenia wersji materiału.</summary>
 /// <param name="Language">Kod języka wersji.</param>
 /// <param name="FromVersionId">Wersja, której treść kopiuje nowa wersja (opcjonalnie).</param>
-public sealed record CreateVersionRequest(string? Language, Guid? FromVersionId);
+public sealed record CreateVersionRequest([property: ContractRequired] string? Language, Guid? FromVersionId);

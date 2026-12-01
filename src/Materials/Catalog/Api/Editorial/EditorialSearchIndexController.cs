@@ -17,7 +17,7 @@ public sealed class EditorialSearchIndexController(ISender sender) : ApiControll
     /// <summary>Przebudowuje indeks języka z opublikowanych wersji; zwraca liczbę zaindeksowanych dokumentów.</summary>
     /// <param name="language">Kod języka indeksu.</param>
     [HttpPost("reindex")]
-    [Authorize(Policy = Scopes.ContentDelete)]
+    [Authorize(Policy = Scopes.SearchReindex)]
     [ProducesResponseType<ReindexResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Reindex(string? language)

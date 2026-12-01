@@ -69,6 +69,16 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Reindex_needs_the_search_reindex_scope_and_delete_is_not_enough()
+    {
+        using var deleter = fixture.CreateClient(TestIdentity.Scoped("usuwajacy-1", Scopes.ContentRead, Scopes.ContentDelete));
+        using var reindexer = fixture.CreateClient(TestIdentity.Scoped("operacje-1", Scopes.ContentRead, Scopes.SearchReindex));
+
+        await (await deleter.PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        (await reindexer.PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Dictionaries_write_alone_changes_dictionaries_but_not_contents()
     {
         using var lexicographer = fixture.CreateClient(TestIdentity.Scoped("slownik-1", Scopes.ContentRead, Scopes.DictionariesWrite));

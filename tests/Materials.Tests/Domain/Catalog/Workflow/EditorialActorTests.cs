@@ -17,31 +17,32 @@ public class EditorialActorTests
 
     /// <summary>Dawne role przełożone na zestawy zakresów dają te same uprawnienia co przedtem role.</summary>
     [Theory]
-    [InlineData("author", true, false, false)]
-    [InlineData("reviewer", false, true, false)]
-    [InlineData("editor", true, false, true)]
-    [InlineData("operator", true, true, true)]
-    [InlineData("reader", false, false, false)]
-    [InlineData("Operator", false, false, false)]
-    public void A_former_role_scope_set_grants_exactly_its_permissions(string role, bool write, bool review, bool publish)
+    [InlineData("author", true, false, false, false)]
+    [InlineData("reviewer", false, true, false, false)]
+    [InlineData("editor", true, false, true, false)]
+    [InlineData("operator", true, true, true, true)]
+    [InlineData("reader", false, false, false, false)]
+    [InlineData("Operator", false, false, false, false)]
+    public void A_former_role_scope_set_grants_exactly_its_permissions(string role, bool write, bool review, bool publish, bool delete)
     {
         var actor = ActorFor(TestIdentity.RoleScopes(role));
 
-        (actor.Has(EditorialPermission.Write), actor.Has(EditorialPermission.Review), actor.Has(EditorialPermission.Publish))
-            .Should().Be((write, review, publish));
+        (actor.Has(EditorialPermission.Write), actor.Has(EditorialPermission.Review), actor.Has(EditorialPermission.Publish), actor.Has(EditorialPermission.Delete))
+            .Should().Be((write, review, publish, delete));
     }
 
     [Theory]
     [InlineData(Scopes.ContentWrite, EditorialPermission.Write)]
     [InlineData(Scopes.ContentReview, EditorialPermission.Review)]
     [InlineData(Scopes.ContentPublish, EditorialPermission.Publish)]
+    [InlineData(Scopes.ContentDelete, EditorialPermission.Delete)]
     public void Each_workflow_scope_grants_exactly_one_permission(string scope, EditorialPermission permission)
         => ActorFor(scope).Permissions.Should().Equal(permission);
 
     [Theory]
     [InlineData(Scopes.ContentRead)]
-    [InlineData(Scopes.ContentDelete)]
     [InlineData(Scopes.DictionariesWrite)]
+    [InlineData(Scopes.SearchReindex)]
     [InlineData(Scopes.CatalogRead)]
     [InlineData("MATERIALS.CONTENT.PUBLISH")]
     [InlineData("materials.content.publish.extra")]

@@ -27,6 +27,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [HttpGet("{id:guid}")]
     [ProducesResponseType<VersionDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status404NotFound)]
+    [RowVersionETag]
     public Task<IResult> Get(Guid id)
         => Send(new GetVersion(id), version => EditorialResults.Version(Response, version));
 
@@ -45,8 +46,9 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     [ProducesProblem(StatusCodes.Status428PreconditionRequired)]
+    [RowVersionETag]
     public Task<IResult> Save(Guid id, SaveVersionCommand command)
-        => Send(new SaveVersion(id, IfMatch.RowVersion(HttpContext), command, User.UserId()), saved => EditorialResults.SavedVersion(Response, saved));
+        => Send(new SaveVersion(id, IfMatch.RowVersion(HttpContext), command, User.UserId(), User.EditorialGrants()), saved => EditorialResults.SavedVersion(Response, saved));
 
     /// <summary>Przejście obiegu wersji (np. do recenzji, zatwierdzenie, publikacja, wycofanie). Wymagane uprawnienie zależy od przejścia: do recenzji — <c>materials.content.write</c>; zatwierdzenie i odrzucenie — <c>materials.content.review</c>; publikacja, cofnięcie do szkicu i wycofanie — <c>materials.content.publish</c> (brak → 403).</summary>
     /// <param name="id">Identyfikator wersji.</param>

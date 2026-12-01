@@ -1,6 +1,7 @@
 using Materials.Catalog.Application.Common;
 using Materials.Catalog.Domain.Courses;
 using Materials.Catalog.Domain.CourseVersions;
+using Materials.Catalog.Domain.Workflow;
 using Materials.Shared.Application;
 using Materials.Shared.Domain;
 using MediatR;
@@ -34,6 +35,11 @@ internal sealed class DeleteCourseHandler(
         if (course is null)
         {
             return NotFound(request.CourseId);
+        }
+
+        if (EditorialWorkflow.AuthorizeDeletion(request.Grants.ToActor(request.UserId)) is { IsSuccess: false } forbidden)
+        {
+            return forbidden.Failure!;
         }
 
         await using var transaction = await unitOfWork.BeginTransactionAsync(ct);

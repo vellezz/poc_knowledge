@@ -4,12 +4,13 @@ namespace Materials.Catalog.Application.Features.Workflow;
 
 /// <summary>
 /// Uprawnienia redakcyjne działającego użytkownika w postaci wejścia komendy. Ustala je API z zakresów tokenu; o tym,
-/// czy wystarczą do przejścia, rozstrzyga domena (<see cref="EditorialWorkflow"/>).
+/// czy wystarczą do operacji, rozstrzyga domena (<see cref="EditorialWorkflow"/>).
 /// </summary>
 /// <param name="Write">Zapis szkicu i wysłanie do recenzji.</param>
 /// <param name="Review">Zatwierdzenie i odrzucenie.</param>
 /// <param name="Publish">Publikacja, cofnięcie do szkicu, wycofanie.</param>
-public sealed record EditorialGrants(bool Write, bool Review, bool Publish)
+/// <param name="Delete">Usunięcie materiału albo kursu.</param>
+public sealed record EditorialGrants(bool Write, bool Review, bool Publish, bool Delete)
 {
     /// <summary>Wykonawca domenowy z identyfikatorem użytkownika i uprawnieniami z tych zgód.</summary>
     public EditorialActor ToActor(string userId)
@@ -28,6 +29,11 @@ public sealed record EditorialGrants(bool Write, bool Review, bool Publish)
         if (Publish)
         {
             permissions.Add(EditorialPermission.Publish);
+        }
+
+        if (Delete)
+        {
+            permissions.Add(EditorialPermission.Delete);
         }
 
         return new EditorialActor(userId, permissions);

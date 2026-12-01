@@ -1,11 +1,12 @@
 using Materials.Activity.Application.Features.Ingest;
 using Materials.Shared.Auth;
+using Materials.Shared.Http;
 
 namespace Materials.Activity.Api;
 
 /// <summary>Ciało <c>POST /v1/me/events</c>: partia zdarzeń z kolejki telefonu.</summary>
 /// <param name="Events">Zdarzenia w kolejności z kolejki klienta.</param>
-public sealed record EventsRequest(IReadOnlyList<EventRequest?>? Events)
+public sealed record EventsRequest([property: ContractRequired] IReadOnlyList<EventRequest?>? Events)
 {
     /// <summary>Komenda zapisu partii użytkownika; brak ciała albo źle zbudowana partia to komenda bez zdarzeń (400).</summary>
     public static IngestClientEvents ToCommand(EventsRequest? body, ActivityUser user, string experience)

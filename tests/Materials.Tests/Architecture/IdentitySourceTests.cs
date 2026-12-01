@@ -5,7 +5,8 @@ namespace Materials.Tests.Architecture;
 
 /// <summary>
 /// Granica BFF ↔ serwis (R4): uprawnienia wyłącznie z zakresów, język wyłącznie z parametru. Żaden kod serwisu nie
-/// czyta ról (claim <c>role</c>, <c>IsInRole</c>, polityki ról) ani nagłówka <c>Accept-Language</c>.
+/// czyta ról (claim <c>role</c>, <c>IsInRole</c>, polityki ról), claimu <c>experience</c>, zakresu <c>materials.internal</c>
+/// ani nagłówków <c>Accept-Language</c> i <c>If-None-Match</c> (ETag odczytów liczy BFF).
 /// </summary>
 public class IdentitySourceTests
 {
@@ -21,6 +22,8 @@ public class IdentitySourceTests
         ("Microsoft.AspNetCore.Authorization.AuthorizeAttribute", "set_Roles"),
         ("Microsoft.AspNetCore.Http.IHeaderDictionary", "get_AcceptLanguage"),
         ("Microsoft.AspNetCore.Http.Headers.RequestHeaders", "get_AcceptLanguage"),
+        ("Microsoft.AspNetCore.Http.IHeaderDictionary", "get_IfNoneMatch"),
+        ("Microsoft.AspNetCore.Http.Headers.RequestHeaders", "get_IfNoneMatch"),
         ("Microsoft.AspNetCore.Localization.RequestLocalizationOptions", ".ctor"),
     ];
 
@@ -29,8 +32,12 @@ public class IdentitySourceTests
     /// <c>Role</c> osoby w materiale to co innego), nagłówek bez wielkości liter.
     /// </summary>
     private static bool IsForbiddenLiteral(string text)
-        => text is "role" or "roles" or "http://schemas.microsoft.com/ws/2008/06/identity/claims/role"
-           || string.Equals(text, "Accept-Language", StringComparison.OrdinalIgnoreCase);
+        => text is "role" or "roles" or "http://schemas.microsoft.com/ws/2008/06/identity/claims/role" or "materials.internal"
+           || string.Equals(text, "Accept-Language", StringComparison.OrdinalIgnoreCase)
+           || string.Equals(text, "If-None-Match", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Metody, którymi kod czyta claimy tokenu (z nazwą claimu jako argumentem).</summary>
+    private static readonly string[] ClaimReaders = ["FindFirst", "FindAll", "FindFirstValue", "HasClaim", "RequireClaim"];
 
     [Fact]
     public void No_service_code_calls_role_or_accept_language_apis()
@@ -41,10 +48,20 @@ public class IdentitySourceTests
             .Distinct()
             .Should().BeEmpty();
 
+    /// <summary>Experience to parametr żądania, nie claim: żadna metoda nie czyta claimu o nazwie <c>experience</c>.</summary>
     [Fact]
-    public void No_service_code_reads_the_accept_language_header_field()
+    public void No_service_code_reads_an_experience_claim()
         => Instructions()
-            .Where(i => i.Instruction.Operand is FieldReference f && f.Name == "AcceptLanguage")
+            .GroupBy(i => i.Method)
+            .Where(m => m.Any(i => i.Instruction.OpCode == OpCodes.Ldstr && (string)i.Instruction.Operand == "experience")
+                        && m.Any(i => i.Instruction.Operand is MethodReference called && ClaimReaders.Contains(called.Name)))
+            .Select(m => m.Key)
+            .Should().BeEmpty();
+
+    [Fact]
+    public void No_service_code_reads_the_accept_language_or_if_none_match_header_field()
+        => Instructions()
+            .Where(i => i.Instruction.Operand is FieldReference f && f.Name is "AcceptLanguage" or "IfNoneMatch")
             .Select(i => i.Method)
             .Distinct()
             .Should().BeEmpty();
@@ -68,6 +85,8 @@ public class IdentitySourceTests
 
         instructions.Should().Contain(i => i.OpCode == OpCodes.Ldstr && (string)i.Operand == "Accept-Language");
         instructions.Where(i => i.Operand is MethodReference { Name: "IsInRole" }).Should().NotBeEmpty();
+        instructions.Should().Contain(i => i.OpCode == OpCodes.Ldstr && (string)i.Operand == "experience");
+        instructions.Where(i => i.Operand is MethodReference { Name: "FindFirst" }).Should().NotBeEmpty();
     }
 
     private static readonly Lazy<List<(string Method, Instruction Instruction)>> ServiceInstructions = new(() =>
@@ -88,6 +107,6 @@ public class IdentitySourceTests
     private static class Probe
     {
         public static bool Uses(System.Security.Claims.ClaimsPrincipal user, IDictionary<string, string> headers)
-            => user.IsInRole("operator") || headers.ContainsKey("Accept-Language");
+            => user.IsInRole("operator") || headers.ContainsKey("Accept-Language") || user.FindFirst("experience") is not null;
     }
 }

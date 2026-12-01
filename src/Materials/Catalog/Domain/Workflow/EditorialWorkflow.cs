@@ -73,8 +73,25 @@ public static class EditorialWorkflow
         EditorialPermission.Write => "write",
         EditorialPermission.Review => "review",
         EditorialPermission.Publish => "publish",
+        EditorialPermission.Delete => "delete",
         _ => throw new ArgumentOutOfRangeException(nameof(permission), permission, null),
     };
+
+    /// <summary>
+    /// Czy <paramref name="actor"/> ma uprawnienie do operacji redakcyjnej spoza tabeli przejść: zapis szkicu wymaga
+    /// <see cref="EditorialPermission.Write"/>, usunięcie materiału albo kursu — <see cref="EditorialPermission.Delete"/>.
+    /// Brak to ta sama porażka 403 co przy przejściu.
+    /// </summary>
+    public static Result<Done> Authorize(EditorialActor actor, EditorialPermission permission, string operation)
+        => actor.Has(permission)
+            ? Done.Value
+            : Failure.Forbidden($"{operation} wymaga uprawnienia {PermissionText(permission)}.");
+
+    /// <summary>Zapis szkicu (materiału albo kursu): uprawnienie <see cref="EditorialPermission.Write"/>.</summary>
+    public static Result<Done> AuthorizeSave(EditorialActor actor) => Authorize(actor, EditorialPermission.Write, "Zapis szkicu");
+
+    /// <summary>Usunięcie materiału albo kursu: uprawnienie <see cref="EditorialPermission.Delete"/>.</summary>
+    public static Result<Done> AuthorizeDeletion(EditorialActor actor) => Authorize(actor, EditorialPermission.Delete, "Usunięcie");
 
     public static Failure InvalidTransition(VersionState from, VersionState to)
         => Failure.Conflict(CatalogErrorCodes.InvalidTransition,

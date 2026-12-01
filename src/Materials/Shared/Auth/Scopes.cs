@@ -25,17 +25,20 @@ public static class Scopes
     /// <summary>Redakcja: publikacja, cofnięcie zatwierdzonej do szkicu, wycofanie opublikowanej.</summary>
     public const string ContentPublish = "materials.content.publish";
 
-    /// <summary>Redakcja: usunięcie materiału albo kursu i przebudowa indeksu wyszukiwania.</summary>
+    /// <summary>Redakcja: usunięcie materiału albo kursu.</summary>
     public const string ContentDelete = "materials.content.delete";
 
     /// <summary>Redakcja: zmiany słowników (tagi, osoby, pojęcia, experience, języki).</summary>
     public const string DictionariesWrite = "materials.dictionaries.write";
 
+    /// <summary>Operacje: przebudowa indeksu wyszukiwania (decyzja R4b, do potwierdzenia w CIAM; z dawnych ról ma go tylko operator).</summary>
+    public const string SearchReindex = "materials.search.reindex";
+
     /// <summary>Wszystkie zakresy serwisu.</summary>
     public static IReadOnlyList<string> All { get; } =
-        [CatalogRead, Activity, ContentRead, ContentWrite, ContentReview, ContentPublish, ContentDelete, DictionariesWrite];
+        [CatalogRead, Activity, ContentRead, ContentWrite, ContentReview, ContentPublish, ContentDelete, DictionariesWrite, SearchReindex];
 
     /// <summary>Zakresy redakcji: każdy wymaga też identyfikatora użytkownika (<c>sub</c>) — działający użytkownik trafia do dziennika.</summary>
     public static IReadOnlyList<string> Editorial { get; } =
-        [ContentRead, ContentWrite, ContentReview, ContentPublish, ContentDelete, DictionariesWrite];
+        [ContentRead, ContentWrite, ContentReview, ContentPublish, ContentDelete, DictionariesWrite, SearchReindex];
 }

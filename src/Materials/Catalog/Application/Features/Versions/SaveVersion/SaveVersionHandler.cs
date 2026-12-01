@@ -1,5 +1,7 @@
 using Materials.Catalog.Application.Common;
+using Materials.Catalog.Application.Features.Workflow;
 using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Domain.Workflow;
 using Materials.Catalog.Domain.Contents;
 using Materials.Catalog.Domain.ContentVersions;
 using Materials.Catalog.Domain.Markup;
@@ -29,6 +31,11 @@ internal sealed class SaveVersionHandler(
         if (version is null || !await contents.ExistsAsync(version.ContentId, ct))
         {
             return DraftFailures.VersionNotFound(request.VersionId);
+        }
+
+        if (EditorialWorkflow.AuthorizeSave(request.Grants.ToActor(request.UserId)) is { IsSuccess: false } forbidden)
+        {
+            return forbidden.Failure!;
         }
 
         if (version.EnsureEditable() is { IsSuccess: false } notEditable)

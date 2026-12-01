@@ -30,7 +30,7 @@ public sealed record TestIdentity(IReadOnlyList<Claim> Claims, string? Language 
     /// <summary>
     /// Dawna rola panelu przełożona na zestaw zakresów (plan, „Granica BFF ↔ serwis”): autor = content.read +
     /// content.write; recenzent = content.read + content.review; redaktor = autor + content.publish +
-    /// dictionaries.write; operator = redaktor + content.review + content.delete. Inna nazwa nie daje zakresów.
+    /// dictionaries.write; operator = redaktor + content.review + content.delete + search.reindex (decyzja R4b). Inna nazwa nie daje zakresów.
     /// </summary>
     public static TestIdentity Admin(string role, string userId = "panel-1")
         => Scoped(userId, RoleScopes(role));
@@ -48,7 +48,7 @@ public sealed record TestIdentity(IReadOnlyList<Claim> Claims, string? Language 
             "author" => author,
             "reviewer" => [Scopes.ContentRead, Scopes.ContentReview],
             "editor" => editor,
-            "operator" => [.. editor, Scopes.ContentReview, Scopes.ContentDelete],
+            "operator" => [.. editor, Scopes.ContentReview, Scopes.ContentDelete, Scopes.SearchReindex],
             _ => [],
         };
     }

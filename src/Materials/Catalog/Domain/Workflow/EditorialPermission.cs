@@ -1,7 +1,7 @@
 namespace Materials.Catalog.Domain.Workflow;
 
 /// <summary>
-/// Uprawnienie redakcyjne wymagane przez operację obiegu. Domena nie wie, skąd pochodzi (zakresy tokenu mapuje API);
+/// Uprawnienie redakcyjne wymagane przez operację redakcyjną (zapis szkicu, przejście obiegu, usunięcie). Domena nie wie, skąd pochodzi (zakresy tokenu mapuje API);
 /// wie tylko, które przejście wymaga którego uprawnienia (<see cref="EditorialWorkflow"/>).
 /// </summary>
 public enum EditorialPermission
@@ -14,4 +14,7 @@ public enum EditorialPermission
 
     /// <summary>Publikacja, cofnięcie zatwierdzonej do szkicu, wycofanie opublikowanej.</summary>
     Publish,
+
+    /// <summary>Usunięcie materiału albo kursu.</summary>
+    Delete,
 }

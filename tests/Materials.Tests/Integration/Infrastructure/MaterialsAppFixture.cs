@@ -114,6 +114,10 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     public WebApplicationFactory<Program> WithSetting(string key, string value)
         => Factory.WithWebHostBuilder(builder => builder.UseSetting(key, value));
 
+    /// <summary>Osobny host aplikacji w innym środowisku (np. Production). Wywołujący go zwalnia.</summary>
+    public WebApplicationFactory<Program> WithEnvironment(string environment)
+        => Factory.WithWebHostBuilder(builder => Microsoft.AspNetCore.Hosting.HostingAbstractionsWebHostBuilderExtensions.UseEnvironment(builder, environment));
+
     /// <summary>Jeden przebieg dispatchera outboxa wspólnego hosta (dostarcza zdarzenia, m.in. do indeksowania wyszukiwania).</summary>
     public Task<int> DispatchOnceAsync() => Service<OutboxDispatcher>().DispatchOnceAsync(TestContext.Current.CancellationToken);
 

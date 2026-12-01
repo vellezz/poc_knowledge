@@ -61,7 +61,7 @@ internal sealed class CatalogWriteSide : IAsyncDisposable
     internal sealed class ContentVersionCommands(IServiceProvider services)
     {
         public Task<Result<SaveResult>> SaveAsync(Guid versionId, byte[] rowVersion, SaveVersionCommand command, string userId, CancellationToken ct)
-            => Handler<SaveVersionHandler>(services).Handle(new SaveVersion(versionId, rowVersion, command, userId), ct);
+            => Handler<SaveVersionHandler>(services).Handle(new SaveVersion(versionId, rowVersion, command, userId, WorkflowCommands.GrantsOf("author")), ct);
 
         public Task<Result<VersionCreated>> CreateAsync(Guid contentId, string? language, Guid? fromVersionId, string userId, CancellationToken ct)
             => Handler<CreateVersionHandler>(services).Handle(new CreateVersion(contentId, language, fromVersionId, userId), ct);
@@ -70,7 +70,7 @@ internal sealed class CatalogWriteSide : IAsyncDisposable
     internal sealed class CourseVersionCommands(IServiceProvider services)
     {
         public Task<Result<CourseSaveResult>> SaveAsync(Guid versionId, byte[] rowVersion, SaveCourseVersionCommand command, string userId, CancellationToken ct)
-            => Handler<SaveCourseVersionHandler>(services).Handle(new SaveCourseVersion(versionId, rowVersion, command, userId), ct);
+            => Handler<SaveCourseVersionHandler>(services).Handle(new SaveCourseVersion(versionId, rowVersion, command, userId, WorkflowCommands.GrantsOf("author")), ct);
 
         public Task<Result<CourseVersionCreated>> CreateAsync(Guid courseId, string? language, Guid? fromVersionId, string userId, CancellationToken ct)
             => Handler<CreateCourseVersionHandler>(services).Handle(new CreateCourseVersion(courseId, language, fromVersionId, userId), ct);
@@ -85,7 +85,7 @@ internal sealed class CatalogWriteSide : IAsyncDisposable
             => Handler<TransitionCourseVersionHandler>(services).Handle(new TransitionCourseVersion(versionId, EnumText.ToText(to), comment, userId, GrantsOf(role)), ct);
 
         /// <summary>Dawna rola → jej zestaw zakresów → uprawnienia redakcyjne (tak, jak mapuje je API).</summary>
-        private static EditorialGrants GrantsOf(string role)
+        internal static EditorialGrants GrantsOf(string role)
             => new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
                 [TestIdentity.ScopeClaim(TestIdentity.RoleScopes(role))], "test")).EditorialGrants();
     }

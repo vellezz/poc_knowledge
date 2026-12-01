@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Materials.Shared.Auth;
 
@@ -44,7 +43,9 @@ public class OpenApiDocumentTests
         File.Exists(GeneratedPath).Should().BeTrue("build projektu src/Materials generuje dokument do obj/openapi");
         File.Exists(CommittedPath).Should().BeTrue(Regenerate);
 
-        Normalize(File.ReadAllText(CommittedPath)).Should().Be(Normalize(File.ReadAllText(GeneratedPath)), Regenerate);
+        // Porównanie bajt w bajt: build pisze LF i opisy bez końców linii systemu (ten sam plik na Windows i Linux).
+        File.ReadAllBytes(CommittedPath).Should().Equal(File.ReadAllBytes(GeneratedPath), Regenerate);
+        File.ReadAllText(CommittedPath).Should().NotContain("\r\n").And.NotContain("\\r\\n");
     }
 
     [Fact]
@@ -130,7 +131,54 @@ public class OpenApiDocumentTests
             .Select(o => $"{o.Method} {o.Path}")
             .Should().BeEmpty();
 
-    /// <summary>Ten sam JSON niezależnie od formatowania i końców linii w opisach (komentarze XML z plików CRLF albo LF).</summary>
-    private static string Normalize(string json)
-        => JsonNode.Parse(json)!.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).Replace("\\r\\n", "\\n", StringComparison.Ordinal);
+    /// <summary>
+    /// Lista <c>required</c> mówi prawdę: serwis pomija pola <c>null</c> (odpowiedzi czytelnika, błędy), a w żądaniach brak
+    /// pola to <c>null</c> — pole nullowalne nie może więc być wymagane.
+    /// </summary>
+    [Fact]
+    public void No_property_is_both_required_and_nullable()
+        => Schemas()
+            .SelectMany(s => (s.Schema["required"]?.AsArray() ?? []).Select(r => (s.Name, Property: r!.GetValue<string>())))
+            .Where(x => Schemas().First(s => s.Name == x.Name).Schema["properties"]?[x.Property]?["nullable"]?.GetValue<bool>() == true)
+            .Select(x => $"{x.Name}.{x.Property}")
+            .Should().BeEmpty();
+
+    /// <summary>Wymagane pola żądań to dokładnie te, których brak serwis odrzuca (422 albo 400 <c>invalid_batch</c>).</summary>
+    [Theory]
+    [InlineData("TransitionRequest", new[] { "to" })]
+    [InlineData("EventRequest", new[] { "clientEventId", "type", "occurredAt" })]
+    [InlineData("EventsRequest", new[] { "events" })]
+    [InlineData("CreateContentRequest", new[] { "slug", "type" })]
+    [InlineData("CreateVersionRequest", new[] { "language" })]
+    [InlineData("ContentBatchRequest", new string[0])]
+    public void Request_schemas_require_exactly_what_the_service_validates(string schema, string[] required)
+    {
+        var node = Document["components"]!["schemas"]![schema]!;
+        (node["required"]?.AsArray().Select(r => r!.GetValue<string>()).ToList() ?? []).Should().BeEquivalentTo(required);
+        foreach (var property in required)
+            node["properties"]![property]!["nullable"].Should().BeNull($"{schema}.{property} jest wymagane");
+    }
+
+    [Fact]
+    public void Version_saves_require_if_match_and_version_reads_and_writes_return_the_etag()
+    {
+        foreach (var path in new[] { "/v1/editorial/versions/{id}", "/v1/editorial/course-versions/{id}" })
+        {
+            var put = Document["paths"]![path]!["put"]!;
+            put["parameters"]!.AsArray().Should().ContainSingle(p => (string?)p!["name"] == "If-Match" && (string?)p!["in"] == "header" && (bool?)p!["required"] == true);
+            put["responses"]!["428"].Should().NotBeNull();
+            put["responses"]!["200"]!["headers"]!["ETag"].Should().NotBeNull();
+            Document["paths"]![path]!["get"]!["responses"]!["200"]!["headers"]!["ETag"].Should().NotBeNull();
+        }
+
+        Document["paths"]!["/v1/editorial/contents/{id}/versions"]!["post"]!["responses"]!["201"]!["headers"]!["ETag"].Should().NotBeNull();
+    }
+
+    [Fact]
+    public void Reindex_needs_its_own_scope()
+        => Document["paths"]!["/v1/editorial/search/reindex"]!["post"]!["x-required-scopes"]!.AsArray().Select(s => s!.GetValue<string>())
+            .Should().BeEquivalentTo([Scopes.ContentRead, Scopes.SearchReindex]);
+
+    private static List<(string Name, JsonNode Schema)> Schemas()
+        => [.. Document["components"]!["schemas"]!.AsObject().Select(s => (s.Key, s.Value!))];
 }

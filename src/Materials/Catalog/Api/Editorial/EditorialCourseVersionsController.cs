@@ -27,6 +27,7 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     [HttpGet("{id:guid}")]
     [ProducesResponseType<CourseVersionDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status404NotFound)]
+    [RowVersionETag]
     public Task<IResult> Get(Guid id)
         => Send(new GetCourseVersion(id), version => EditorialResults.CourseVersion(Response, version));
 
@@ -45,8 +46,9 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     [ProducesProblem(StatusCodes.Status428PreconditionRequired)]
+    [RowVersionETag]
     public Task<IResult> Save(Guid id, SaveCourseVersionCommand command)
-        => Send(new SaveCourseVersion(id, IfMatch.RowVersion(HttpContext), command, User.UserId()),
+        => Send(new SaveCourseVersion(id, IfMatch.RowVersion(HttpContext), command, User.UserId(), User.EditorialGrants()),
             saved => EditorialResults.SavedCourseVersion(Response, saved));
 
     /// <summary>Przejście obiegu wersji kursu. Wymagane uprawnienie zależy od przejścia: do recenzji — <c>materials.content.write</c>; zatwierdzenie i odrzucenie — <c>materials.content.review</c>; publikacja, cofnięcie do szkicu i wycofanie — <c>materials.content.publish</c> (brak → 403).</summary>

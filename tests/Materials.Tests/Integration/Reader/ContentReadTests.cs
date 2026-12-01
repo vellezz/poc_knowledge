@@ -345,6 +345,16 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await response.Content.ReadAsByteArrayAsync(Ct)).Should().NotBeEmpty();
     }
+    [Fact]
+    public async Task The_detail_shows_the_republished_version()
+    {
+        var (contentId, _) = await PublishDetailedAsync();
+
+        await PublishVersionAsync(_operator, contentId, Publishable("Sen, wydanie 2"));
+        var republished = await _reader.ReadOkAsync($"{Routes.Catalog.Contents}/sen");
+        republished.GetProperty("summary").GetProperty("title").GetString().Should().Be("Sen, wydanie 2");
+    }
+
     // --- batch ---
 
     [Fact]
