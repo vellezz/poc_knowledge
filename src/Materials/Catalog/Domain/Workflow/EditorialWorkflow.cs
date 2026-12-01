@@ -1,0 +1,69 @@
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Domain.Model;
+using Materials.Shared.Domain;
+
+namespace Materials.Catalog.Domain.Workflow;
+
+/// <summary>
+/// Tabela przejść obiegu — jedyne miejsce, które mówi, co wolno (D5). Taka sama dla wersji materiału i wersji kursu;
+/// wszystko, czego tu nie ma, to <c>invalid_transition</c>. Stan <c>withdrawn</c> jest końcowy.
+/// </summary>
+public static class EditorialWorkflow
+{
+    public const int MaxCommentLength = 2000;
+
+    public static IReadOnlyList<WorkflowTransition> All { get; } =
+    [
+        new(VersionState.Draft, VersionState.InReview, EditorialPermission.Submit),
+        new(VersionState.InReview, VersionState.Approved, EditorialPermission.Review),
+        new(VersionState.InReview, VersionState.Draft, EditorialPermission.Review, RequiresComment: true),
+        new(VersionState.Approved, VersionState.Published, EditorialPermission.Publish),
+        new(VersionState.Approved, VersionState.Draft, EditorialPermission.Publish),
+        new(VersionState.Published, VersionState.Withdrawn, EditorialPermission.Publish),
+    ];
+
+    /// <summary>Stany wersji otwartej (w pracy); w linii języka może być najwyżej jedna otwarta wersja.</summary>
+    public static IReadOnlyList<VersionState> OpenStates { get; } = [VersionState.Draft, VersionState.InReview, VersionState.Approved];
+
+    public static WorkflowTransition? Find(VersionState from, VersionState to)
+        => All.FirstOrDefault(t => t.From == from && t.To == to);
+
+    /// <summary>
+    /// Czy <paramref name="actor"/> może przenieść wersję ze stanu <paramref name="from"/> do <paramref name="to"/>, w kolejności:
+    /// przejście istnieje (409), uprawnienie (403), komentarz wymagany (422), długość komentarza (422).
+    /// </summary>
+    public static Result<WorkflowStep> Plan(VersionState from, VersionState to, EditorialActor actor, string? comment)
+    {
+        var transition = Find(from, to);
+        if (transition is null)
+        {
+            return InvalidTransition(from, to);
+        }
+
+        if (!actor.Has(transition.Permission))
+        {
+            return Failure.Forbidden($"Rola '{actor.Role}' nie może przenieść wersji ze stanu {EnumText.ToText(from)} do {EnumText.ToText(to)}.");
+        }
+
+        var text = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
+        if (transition.RequiresComment && text is null)
+        {
+            return Failure.Validation(ValidationError.ForField("comment", CatalogErrorCodes.Required, "Odrzucenie wymaga komentarza."));
+        }
+
+        if (text?.Length > MaxCommentLength)
+        {
+            return Failure.Validation(ValidationError.ForField("comment", CatalogErrorCodes.TooLong, $"Komentarz może mieć najwyżej {MaxCommentLength} znaków."));
+        }
+
+        return new WorkflowStep(transition, actor, text);
+    }
+
+    public static Failure InvalidTransition(VersionState from, VersionState to)
+        => Failure.Conflict(CatalogErrorCodes.InvalidTransition,
+            $"Przejście ze stanu {EnumText.ToText(from)} do {EnumText.ToText(to)} nie jest dozwolone.");
+
+    /// <summary>Przegrana współbieżności przy zmianie wersji (zajęcie wiersza, zakleszczenie, indeks unikalny).</summary>
+    public static Failure ConcurrencyConflict()
+        => Failure.Conflict(CatalogErrorCodes.ConcurrencyConflict, "Wersję zmienił w międzyczasie ktoś inny. Odśwież ją i spróbuj ponownie.");
+}

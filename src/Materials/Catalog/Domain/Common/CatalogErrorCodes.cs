@@ -1,0 +1,23 @@
+namespace Materials.Catalog.Domain.Common;
+
+/// <summary>Kody błędów reguł domenowych katalogu (pole <c>code</c> problemu); te same wartości zna API.</summary>
+public static class CatalogErrorCodes
+{
+    public const string InvalidValue = "invalid_value";
+    public const string Required = "required";
+    public const string TooLong = "too_long";
+    public const string OutOfRange = "out_of_range";
+    public const string SlugTaken = "slug_taken";
+    public const string VersionNotEditable = "version_not_editable";
+    public const string OpenVersionExists = "open_version_exists";
+    public const string ConcurrencyConflict = "concurrency_conflict";
+    public const string InvalidTransition = "invalid_transition";
+    public const string ExperienceRequired = "experience_required";
+    public const string CompletionConditionRequired = "completion_condition_required";
+    public const string BrokenReference = "broken_reference";
+    public const string InvalidBody = "invalid_body";
+    public const string QuizReferenceExists = "quiz_reference_exists";
+    public const string UsedInCourse = "used_in_course";
+    public const string LessonsRequired = "lessons_required";
+    public const string LessonNotPublished = "lesson_not_published";
+}
