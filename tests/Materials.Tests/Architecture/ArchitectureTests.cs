@@ -141,11 +141,34 @@ public class ArchitectureTests
                     || IsIn(ns, context + ".Domain") || IsIn(ns, SharedDomain)))
             .ToList();
 
-    /// <summary>API zależy od aplikacji (<c>ISender</c> i mapowanie HTTP), nie od domeny ani infrastruktury kontekstu.</summary>
+    /// <summary>
+    /// API <c>ContextMap</c> (odczyty „moje”) składa oba konteksty tylko przez ich aplikację i filtr kontekstu czytelnika
+    /// z API Katalogu — bez domeny i infrastruktury kontekstów.
+    /// </summary>
+    [Fact]
+    public void ContextMap_api_depends_only_on_application_and_http_helpers()
+        => Check(nameof(ContextMap_api_depends_only_on_application_and_http_helpers),
+            Service.Violations(ns => IsIn(ns, "Materials.ContextMap.Api"),
+                ns => !(IsAllowedForApi(ns) || IsIn(ns, "Materials.ContextMap.Api") || IsIn(ns, "Materials.ContextMap.Features")
+                        || IsIn(ns, Catalog + ".Application") || IsIn(ns, Activity + ".Application") || IsIn(ns, Catalog + ".Api"))));
+
+    /// <summary>
+    /// API zależy tylko od aplikacji własnego kontekstu (<c>ISender</c>, komendy, zapytania, DTO) i pomocników HTTP
+    /// (<c>Materials.Shared.Http</c>, <c>Materials.Shared.Auth</c>, typ wyniku z <c>Materials.Shared.Domain</c>, strona
+    /// z <c>Materials.Shared.Paging</c>) — nie od
+    /// domeny, infrastruktury, drugiego kontekstu, outboxa, trwałości ani EF Core.
+    /// </summary>
     private static List<string> ApiViolations(string context)
         => Service.Violations(ns => IsIn(ns, context + ".Api"),
-            ns => IsIn(ns, context + ".Domain") || IsIn(ns, context + ".Infrastructure"))
+                ns => !(IsAllowedForApi(ns) || IsIn(ns, context + ".Api") || IsIn(ns, context + ".Application")))
             .ToList();
+
+    /// <summary>Wspólne dla każdego API: BCL, ASP.NET Core, rozszerzenia hosta, MediatR i pomocnicy HTTP serwisu.</summary>
+    private static bool IsAllowedForApi(string ns)
+        => ns.Length == 0 || IsIn(ns, "System") || IsIn(ns, "Microsoft.AspNetCore") || IsIn(ns, "Microsoft.Extensions")
+           || IsIn(ns, "Microsoft.Net.Http.Headers") || IsIn(ns, "MediatR")
+           || IsIn(ns, "Materials.Shared.Http") || IsIn(ns, "Materials.Shared.Auth") || IsIn(ns, SharedDomain)
+           || IsIn(ns, "Materials.Shared.Paging");
 
     private static void Check(string rule, IReadOnlyList<string> violations)
     {
