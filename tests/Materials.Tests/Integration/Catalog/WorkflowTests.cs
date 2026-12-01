@@ -598,13 +598,10 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>Serwis obiegu na własnym kontekście z interceptorem (poza kontenerem DI aplikacji).</summary>
-    private (CatalogDbContext Db, WorkflowService Service) ServiceWith(IInterceptor interceptor)
+    private (CatalogWriteSide Db, CatalogWriteSide.WorkflowCommands Service) ServiceWith(IInterceptor interceptor)
     {
-        var options = new DbContextOptionsBuilder<CatalogDbContext>();
-        CatalogDbContext.Configure(options, fixture.Service<IConfiguration>().GetConnectionString("Materials")!);
-        options.AddInterceptors(interceptor);
-        var db = new CatalogDbContext(options.Options);
-        return (db, new WorkflowService(db, TimeProvider.System));
+        var db = CatalogWriteSide.Create(fixture, interceptor);
+        return (db, db.Workflow);
     }
 
     [Fact]

@@ -44,8 +44,8 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var versionId = await ApprovedContentVersionAsync();
         var gate = new PauseBeforeFirstUpdate();
-        await using var db = NewDb(fixture, gate);
-        var service = new WorkflowService(db, TimeProvider.System);
+        await using var write = CatalogWriteSide.Create(fixture, gate);
+        var service = write.Workflow;
 
         var publish = Task.Run(() => service.TransitionAsync(versionId, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
@@ -77,8 +77,8 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author);
         var before = await LoadVersionAsync(fixture, versionId);
         var gate = new PauseBeforeFirstUpdate();
-        await using var db = NewDb(fixture, gate);
-        var service = new ContentVersionService(db, TimeProvider.System);
+        await using var write = CatalogWriteSide.Create(fixture, gate);
+        var service = write.ContentVersions;
 
         var save = Task.Run(() => service.SaveAsync(versionId, Convert.FromBase64String(rowVersion), Command("Nowa treść.", "Nowy"), "a", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
@@ -98,8 +98,8 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var contentId = await CreateContentAsync(_author, "sen");
         var gate = new PauseBeforeFirstUpdate();
-        await using var db = NewDb(fixture, gate);
-        var service = new ContentVersionService(db, TimeProvider.System);
+        await using var write = CatalogWriteSide.Create(fixture, gate);
+        var service = write.ContentVersions;
 
         var create = Task.Run(() => service.CreateAsync(contentId, "pl", null, "a", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
@@ -143,11 +143,11 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
     // --- kolejność blokad: zapis trzyma rodzica, zanim zajmie wersję (rodzic -> wersja, jak usuwanie i przejścia) ---
 
     /// <summary>Zapis wstrzymany po dotknięciu rodzica (przed zajęciem wiersza wersji): drugie polecenie UPDATE.</summary>
-    private static async Task<(Task<Materials.Shared.Domain.Result<T>> Save, PauseBeforeFirstUpdate Gate, CatalogDbContext Db)> HoldSaveAsync<T>(
-        MaterialsAppFixture fixture, Func<CatalogDbContext, Task<Materials.Shared.Domain.Result<T>>> save)
+    private static async Task<(Task<Materials.Shared.Domain.Result<T>> Save, PauseBeforeFirstUpdate Gate, CatalogWriteSide Db)> HoldSaveAsync<T>(
+        MaterialsAppFixture fixture, Func<CatalogWriteSide, Task<Materials.Shared.Domain.Result<T>>> save)
     {
         var gate = new PauseBeforeFirstUpdate(pauseAt: 2);
-        var db = NewDb(fixture, gate);
+        var db = CatalogWriteSide.Create(fixture, gate);
         var task = Task.Run(() => save(db), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
         return (task, gate, db);
@@ -157,7 +157,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_content_save_held_between_its_statements_makes_a_delete_wait_and_both_finish_without_5xx()
     {
         var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author);
-        var (save, gate, db) = await HoldSaveAsync(fixture, d => new ContentVersionService(d, TimeProvider.System)
+        var (save, gate, db) = await HoldSaveAsync(fixture, d => d.ContentVersions
             .SaveAsync(versionId, Convert.FromBase64String(rowVersion), Command("Nowa treść.", "Nowy"), "a", Ct));
         await using var _ = db;
 
@@ -177,7 +177,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_content_save_held_between_its_statements_makes_a_transition_wait_and_both_finish_without_5xx()
     {
         var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
-        var (save, gate, db) = await HoldSaveAsync(fixture, d => new ContentVersionService(d, TimeProvider.System)
+        var (save, gate, db) = await HoldSaveAsync(fixture, d => d.ContentVersions
             .SaveAsync(versionId, Convert.FromBase64String(rowVersion), Command("Nowa treść.", "Nowy"), "a", Ct));
         await using var _ = db;
 
@@ -196,7 +196,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_course_save_held_between_its_statements_makes_a_delete_wait_and_both_finish_without_5xx()
     {
         var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
-        var (save, gate, db) = await HoldSaveAsync(fixture, d => new Materials.Catalog.Application.Courses.CourseVersionService(d, TimeProvider.System)
+        var (save, gate, db) = await HoldSaveAsync(fixture, d => d.CourseVersions
             .SaveAsync(versionId, Convert.FromBase64String(rowVersion), CourseCommand("Nowy"), "a", Ct));
         await using var _ = db;
 
@@ -215,7 +215,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_course_save_held_between_its_statements_makes_a_transition_wait_and_both_finish_without_5xx()
     {
         var (_, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
-        var (save, gate, db) = await HoldSaveAsync(fixture, d => new Materials.Catalog.Application.Courses.CourseVersionService(d, TimeProvider.System)
+        var (save, gate, db) = await HoldSaveAsync(fixture, d => d.CourseVersions
             .SaveAsync(versionId, Convert.FromBase64String(rowVersion), CourseCommand("Nowy"), "a", Ct));
         await using var _ = db;
 

@@ -1,0 +1,30 @@
+using Materials.Catalog.Domain.Contents;
+using Materials.Catalog.Infrastructure.Persistence.Conversion;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ContentType = Materials.Catalog.Domain.Model.ContentType;
+
+namespace Materials.Catalog.Infrastructure.Persistence.WriteModel;
+
+internal sealed class ContentWriteConfiguration : IEntityTypeConfiguration<Content>
+{
+    public const string SlugIndex = "UQ_contx_contx_slug";
+
+    public void Configure(EntityTypeBuilder<Content> builder)
+    {
+        builder.ToTable("contx_content", "catalog");
+
+        builder.HasKey(x => x.Id).HasName("PK_contx_content");
+
+        builder.Property(x => x.Id).HasColumnName("contx_id").HasConversion(IdConversions.ContentId).ValueGeneratedNever();
+        builder.Property(x => x.Slug).HasColumnName("contx_slug").HasMaxLength(200).HasConversion(IdConversions.Slug);
+        builder.Property(x => x.Type).HasColumnName("contx_type").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ContentType>>();
+        builder.Property(x => x.CreatedAt).HasColumnName("contx_created_at");
+        builder.Property(x => x.UpdatedAt).HasColumnName("contx_updated_at");
+        builder.Property(x => x.IsDeleted).HasColumnName("contx_is_deleted");
+
+        builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);
+
+        builder.Ignore(x => x.DomainEvents);
+    }
+}

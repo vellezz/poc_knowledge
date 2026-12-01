@@ -8,43 +8,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Catalog.Application.Courses;
 
-/// <summary>Kursy w panelu: utworzenie, odczyt z listą wersji, lista stronicowana kursorem.</summary>
-public sealed class CourseService(CatalogDbContext db, TimeProvider clock)
+/// <summary>Kursy w panelu: odczyt z listą wersji, lista stronicowana kursorem.</summary>
+public sealed class CourseService(CatalogDbContext db)
 {
     public const int DefaultLimit = 20;
     public const int MaxLimit = 50;
     public const int MaxQueryLength = 200;
-    private const string SlugIndex = "UQ_courx_courx_slug";
-
-    public async Task<Result<Guid>> CreateAsync(string? slug, CancellationToken ct)
-    {
-        var errors = new List<ValidationError>();
-        FieldRules.Code(errors, "slug", slug, FieldRules.SlugMaxLength);
-        if (errors.Count > 0)
-        {
-            return Failure.Validation(errors);
-        }
-
-        // Slug jest unikalny także wśród kursów usuniętych (indeks unikalny obejmuje wszystkie wiersze).
-        if (await db.Courses.IgnoreQueryFilters().AnyAsync(c => c.Slug == slug, ct))
-        {
-            return SlugTaken(slug!);
-        }
-
-        var now = clock.GetUtcNow();
-        var course = new Course { Id = Guid.CreateVersion7(), Slug = slug!, CreatedAt = now, UpdatedAt = now };
-        db.Courses.Add(course);
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException exception) when (SqlErrors.IsUniqueViolation(exception, SlugIndex))
-        {
-            return SlugTaken(slug!);
-        }
-
-        return course.Id;
-    }
 
     public async Task<Result<CourseDetail>> GetAsync(Guid courseId, CancellationToken ct)
     {
@@ -107,6 +76,4 @@ public sealed class CourseService(CatalogDbContext db, TimeProvider clock)
                 .Select(v => new CourseListVersion(v.Id, v.Language, v.VersionNo, EnumText.ToText(v.State), v.Title))])).ToList();
         return new Page<CourseListItem>(items, next);
     }
-
-    private static Failure SlugTaken(string slug) => Failure.Conflict(CatalogErrors.SlugTaken, $"Slug '{slug}' jest już zajęty.");
 }

@@ -1,7 +1,6 @@
 using Materials.Catalog.Application.Common;
-using Materials.Catalog.Infrastructure.Persistence;
+using Materials.Catalog.Domain.Common;
 using Materials.Shared.Domain;
-using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Catalog.Application.Versions;
 
@@ -12,20 +11,18 @@ namespace Materials.Catalog.Application.Versions;
 internal static class DictionaryChecks
 {
     public static async Task ExperiencesAndTagsAsync(
-        CatalogDbContext db, string language, IReadOnlyList<string?>? experiences, IReadOnlyList<string?>? tags,
+        IReferenceDirectory directory, LanguageCode language, IReadOnlyList<string?>? experiences, IReadOnlyList<string?>? tags,
         List<ValidationError> errors, CancellationToken ct)
     {
-        var experienceCodes = Codes(experiences);
-        var existingExperiences = await Existing(db.Experiences.Where(e => experienceCodes.Contains(e.Code)).Select(e => e.Code), ct);
+        var existingExperiences = await directory.ExistingExperiencesAsync(Codes(experiences), ct);
         ReportMissing(errors, language, experiences, existingExperiences, i => $"experiences[{i}]", CatalogErrors.UnknownExperience, "Experience");
 
-        var tagCodes = Codes(tags);
-        var existingTags = await Existing(db.Tags.Where(t => t.Language == language && tagCodes.Contains(t.Code)).Select(t => t.Code), ct);
+        var existingTags = await directory.ExistingTagsAsync(language, Codes(tags), ct);
         ReportMissing(errors, language, tags, existingTags, i => $"tags[{i}]", CatalogErrors.UnknownTag, "Tag");
     }
 
     public static void ReportMissing(
-        List<ValidationError> errors, string language, IReadOnlyList<string?>? codes, HashSet<string> existing,
+        List<ValidationError> errors, LanguageCode language, IReadOnlyList<string?>? codes, IReadOnlySet<string> existing,
         Func<int, string> field, string error, string what)
     {
         codes ??= [];
@@ -40,7 +37,4 @@ internal static class DictionaryChecks
 
     public static List<string> Codes(IReadOnlyList<string?>? codes)
         => [.. (codes ?? []).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!).Distinct(StringComparer.OrdinalIgnoreCase)];
-
-    public static async Task<HashSet<string>> Existing(IQueryable<string> query, CancellationToken ct)
-        => new(await query.ToListAsync(ct), StringComparer.OrdinalIgnoreCase);
 }

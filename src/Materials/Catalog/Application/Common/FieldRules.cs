@@ -1,23 +1,20 @@
-using System.Text.RegularExpressions;
+using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Markup;
 using Materials.Shared.Domain;
 
 namespace Materials.Catalog.Application.Common;
 
 /// <summary>Wspólne reguły pól: kody słownikowe, teksty wymagane i limity długości. Błędy dopisywane do listy.</summary>
-internal static partial class FieldRules
+internal static class FieldRules
 {
-    public const int CodeMaxLength = 64;
-    public const int LanguageMaxLength = 10;
-    public const int SlugMaxLength = 200;
-
-    [GeneratedRegex("^[a-z0-9-]+$")]
-    private static partial Regex CodePattern();
+    public const int CodeMaxLength = CodeFormat.DefaultMaxLength;
+    public const int LanguageMaxLength = LanguageCode.MaxLength;
+    public const int SlugMaxLength = Slug.MaxLength;
 
     /// <summary>Kod własny (slug, tag, osoba, pojęcie, experience, język): <c>^[a-z0-9-]+$</c> i limit długości.</summary>
     public static bool Code(List<ValidationError> errors, string field, string? value, int maxLength = CodeMaxLength)
     {
-        if (string.IsNullOrEmpty(value) || value.Length > maxLength || !CodePattern().IsMatch(value))
+        if (!CodeFormat.IsWellFormed(value, maxLength))
         {
             errors.Add(ValidationError.ForField(field, CatalogErrors.InvalidValue,
                 $"Kod musi pasować do ^[a-z0-9-]+$ i mieć najwyżej {maxLength} znaków."));

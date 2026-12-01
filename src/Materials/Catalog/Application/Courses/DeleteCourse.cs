@@ -1,0 +1,7 @@
+using Materials.Shared.Domain;
+using MediatR;
+
+namespace Materials.Catalog.Application.Courses;
+
+/// <summary>Miękkie usunięcie kursu (<c>DELETE /admin/courses/{id}</c>).</summary>
+public sealed record DeleteCourse(Guid CourseId, string UserId) : IRequest<Result<Done>>;

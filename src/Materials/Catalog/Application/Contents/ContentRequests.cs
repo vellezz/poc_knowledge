@@ -4,9 +4,6 @@ using MediatR;
 
 namespace Materials.Catalog.Application.Contents;
 
-/// <summary>Nowy materiał (<c>POST /admin/contents</c>).</summary>
-public sealed record CreateContent(string? Slug, string? Type) : IRequest<Result<Guid>>;
-
 /// <summary>Materiał z listą wersji (<c>GET /admin/contents/{id}</c>).</summary>
 public sealed record GetContent(Guid ContentId) : IRequest<Result<ContentDetail>>;
 
@@ -15,13 +12,9 @@ public sealed record ListContents(string? State, string? Language, string? Q, st
     : IRequest<Result<Page<ContentListItem>>>;
 
 internal sealed class ContentRequestHandlers(ContentService service)
-    : IRequestHandler<CreateContent, Result<Guid>>,
-      IRequestHandler<GetContent, Result<ContentDetail>>,
+    : IRequestHandler<GetContent, Result<ContentDetail>>,
       IRequestHandler<ListContents, Result<Page<ContentListItem>>>
 {
-    public Task<Result<Guid>> Handle(CreateContent request, CancellationToken ct)
-        => service.CreateAsync(request.Slug, request.Type, ct);
-
     public Task<Result<ContentDetail>> Handle(GetContent request, CancellationToken ct)
         => service.GetAsync(request.ContentId, ct);
 

@@ -1,34 +1,33 @@
 using Materials.Catalog.Application.Common;
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Contents;
 using Materials.Shared.Domain;
+using ReferenceKind = Materials.Catalog.Domain.Model.ReferenceKind;
+using ReferenceRole = Materials.Catalog.Domain.Model.ReferenceRole;
+using PersonRole = Materials.Catalog.Domain.Model.PersonRole;
+using EnumText = Materials.Catalog.Domain.Model.EnumText;
 
 namespace Materials.Catalog.Application.Versions;
 
 /// <summary>
 /// Walidacja pól komendy zapisu bez bazy: wymagane pola, zakresy, długości, rodzaje i role, powtórzenia,
-/// składnia kodów zewnętrznych. Zwraca dane gotowe do zapisu (pozycje z błędami są pomijane) i dopisuje błędy.
+/// składnia kodów zewnętrznych. Zwraca dane szkicu gotowe do zapisu (pozycje z błędami są pomijane) i dopisuje błędy.
+/// Limity i reguły pochodzą z domeny.
 /// </summary>
 internal static class VersionCommandValidator
 {
-    internal const int TitleMaxLength = 300;
-    internal const int ShortCodeMaxLength = 32; // Level, AgeBand (D12)
-    private const int MinAppVersionMaxLength = 20;
-    private const int LabelMaxLength = 300;
-    private const int UrlMaxLength = 2000;
-    private const int DoiMaxLength = 200;
-    public const int MaxItems = 100;
-
-    private static readonly ReferenceKind[] FollowUpKinds = [ReferenceKind.Quiz, ReferenceKind.Exercise, ReferenceKind.Test, ReferenceKind.Tool];
-
-    public static VersionData Validate(SaveVersionCommand cmd, List<ValidationError> errors)
+    public static ContentRevision Validate(SaveVersionCommand cmd, List<ValidationError> errors)
     {
-        FieldRules.RequiredText(errors, "title", cmd.Title, TitleMaxLength);
-        FieldRules.MaxLength(errors, "level", cmd.Level, ShortCodeMaxLength);
-        FieldRules.MaxLength(errors, "ageBand", cmd.AgeBand, ShortCodeMaxLength);
-        FieldRules.MaxLength(errors, "minAppVersion", cmd.MinAppVersion, MinAppVersionMaxLength);
+        FieldRules.RequiredText(errors, "title", cmd.Title, ContentVersion.TitleMaxLength);
+        FieldRules.MaxLength(errors, "level", cmd.Level, ContentVersion.ShortCodeMaxLength);
+        FieldRules.MaxLength(errors, "ageBand", cmd.AgeBand, ContentVersion.ShortCodeMaxLength);
+        FieldRules.MaxLength(errors, "minAppVersion", cmd.MinAppVersion, ContentVersion.MinAppVersionMaxLength);
         FieldRules.Range(errors, "durationSec", cmd.DurationSec, 0);
-        FieldRules.Range(errors, "completionPercent", cmd.CompletionPercent, 1, 100);
-        FieldRules.Range(errors, "completionMinSec", cmd.CompletionMinSec, 0);
+        var completion = CompletionRule.Create(cmd.CompletionPercent, cmd.CompletionMinSec);
+        if (!completion.IsSuccess)
+        {
+            errors.AddRange(completion.Failure!.Errors);
+        }
+
         FieldRules.Range(errors, "offlineSizeBytes", cmd.OfflineSizeBytes, 0);
 
         var experiences = DistinctCodes(errors, "experiences", Capped(errors, "experiences", cmd.Experiences));
@@ -39,10 +38,10 @@ internal static class VersionCommandValidator
         var required = RequiredQuizIds(errors, Capped(errors, "requiredQuizCodes", cmd.RequiredQuizCodes));
         required.UnionWith(followUps.Where(f => f.RequiredForCompletion).Select(f => f.ExternalId));
 
-        return new VersionData(
+        return new ContentRevision(
             cmd.Title?.Trim() ?? string.Empty, cmd.Summary, cmd.DurationSec, cmd.Level, cmd.AgeBand,
             cmd.ReviewDueAt, cmd.IsMajorChange,
-            cmd.CompletionPercent, cmd.CompletionMinSec,
+            completion.IsSuccess ? completion.Value : CompletionRule.None,
             cmd.MinAppVersion, cmd.AllowOffline, cmd.OfflineSizeBytes,
             experiences, tags, persons, sources,
             [.. followUps.Select(f => f with { RequiredForCompletion = f.RequiredForCompletion || (f.Kind == ReferenceKind.Quiz && required.Contains(f.ExternalId)) })],
@@ -57,9 +56,9 @@ internal static class VersionCommandValidator
             return [];
         }
 
-        if (items.Count > MaxItems)
+        if (items.Count > ContentVersion.MaxItems)
         {
-            errors.Add(ValidationError.ForField(field, CatalogErrors.TooLarge, $"Lista może mieć najwyżej {MaxItems} pozycji."));
+            errors.Add(ValidationError.ForField(field, CatalogErrors.TooLarge, $"Lista może mieć najwyżej {ContentVersion.MaxItems} pozycji."));
             return [];
         }
 
@@ -91,10 +90,10 @@ internal static class VersionCommandValidator
         return result;
     }
 
-    private static List<(string Code, PersonRole Role)> Persons(List<ValidationError> errors, IReadOnlyList<PersonRef> persons)
+    private static List<PersonCredit> Persons(List<ValidationError> errors, IReadOnlyList<PersonRef> persons)
     {
         var seen = new HashSet<(string, PersonRole)>(new CodeRoleComparer());
-        var result = new List<(string, PersonRole)>();
+        var result = new List<PersonCredit>();
         for (var i = 0; i < persons.Count; i++)
         {
             var person = persons[i];
@@ -122,24 +121,24 @@ internal static class VersionCommandValidator
                 continue;
             }
 
-            result.Add((person.PersonCode, role));
+            result.Add(new PersonCredit(person.PersonCode, role));
         }
 
         return result;
     }
 
-    private static List<SourceItem> Sources(List<ValidationError> errors, IReadOnlyList<SourceItem> sources)
+    private static List<SourceEntry> Sources(List<ValidationError> errors, IReadOnlyList<SourceItem> sources)
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var result = new List<SourceItem>();
+        var result = new List<SourceEntry>();
         for (var i = 0; i < sources.Count; i++)
         {
             var source = sources[i];
             var before = errors.Count;
-            FieldRules.RequiredText(errors, $"sources[{i}].code", source?.Code, FieldRules.CodeMaxLength);
+            FieldRules.RequiredText(errors, $"sources[{i}].code", source?.Code, ContentVersion.SourceCodeMaxLength);
             FieldRules.RequiredText(errors, $"sources[{i}].text", source?.Text);
-            FieldRules.MaxLength(errors, $"sources[{i}].url", source?.Url, UrlMaxLength);
-            FieldRules.MaxLength(errors, $"sources[{i}].doi", source?.Doi, DoiMaxLength);
+            FieldRules.MaxLength(errors, $"sources[{i}].url", source?.Url, ContentVersion.UrlMaxLength);
+            FieldRules.MaxLength(errors, $"sources[{i}].doi", source?.Doi, ContentVersion.DoiMaxLength);
             if (errors.Count > before)
             {
                 continue;
@@ -151,15 +150,15 @@ internal static class VersionCommandValidator
                 continue;
             }
 
-            result.Add(source);
+            result.Add(new SourceEntry(source.Code, source.Text, source.Url, source.Doi));
         }
 
         return result;
     }
 
-    private static List<FollowUpData> FollowUps(List<ValidationError> errors, IReadOnlyList<FollowUpItem> items)
+    private static List<FollowUpEntry> FollowUps(List<ValidationError> errors, IReadOnlyList<FollowUpItem> items)
     {
-        var result = new List<FollowUpData>();
+        var result = new List<FollowUpEntry>();
         var seen = new HashSet<(ReferenceKind, Guid)>();
         for (var i = 0; i < items.Count; i++)
         {
@@ -167,14 +166,14 @@ internal static class VersionCommandValidator
             var before = errors.Count;
             var field = $"followUps[{i}]";
 
-            var kindOk = EnumText.TryParse<ReferenceKind>(item?.Kind, out var kind) && FollowUpKinds.Contains(kind);
+            var kindOk = EnumText.TryParse<ReferenceKind>(item?.Kind, out var kind) && ReferenceDefaults.FollowUpKinds.Contains(kind);
             if (!kindOk)
             {
                 errors.Add(ValidationError.ForField($"{field}.kind", CatalogErrors.InvalidValue, "Rodzaj to quiz, exercise, test albo tool."));
             }
 
             FieldRules.ExternalCode(errors, $"{field}.code", item?.Code, out var externalId);
-            FieldRules.MaxLength(errors, $"{field}.label", item?.Label, LabelMaxLength);
+            FieldRules.MaxLength(errors, $"{field}.label", item?.Label, ContentVersion.LabelMaxLength);
 
             ReferenceRole? role = null;
             if (item?.Role is not null)
@@ -202,7 +201,7 @@ internal static class VersionCommandValidator
 
             if (errors.Count == before)
             {
-                result.Add(new FollowUpData(kind, externalId, item!.Label, role ?? ReferenceDefaults.RoleFor(kind), item.RequiredForCompletion));
+                result.Add(new FollowUpEntry(kind, externalId, item!.Label, role ?? ReferenceDefaults.RoleFor(kind), item.RequiredForCompletion));
             }
         }
 

@@ -19,12 +19,9 @@ public static class CatalogModule
         services.AddEfOutboxSource<CatalogDbContext>("catalog");
         services.AddScoped<ContentService>();
         services.AddScoped<ContentVersionService>();
-        services.AddScoped<WorkflowService>();
         services.AddScoped<WorkflowQueries>();
-        services.AddScoped<ContentDeletionService>();
         services.AddScoped<CourseService>();
         services.AddScoped<CourseVersionService>();
-        services.AddScoped<CourseDeletionService>();
         services.AddScoped<TagService>();
         services.AddScoped<PersonService>();
         services.AddScoped<TermService>();

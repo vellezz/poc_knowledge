@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Materials.Activity.Infrastructure.Persistence;
-using Materials.Catalog.Application.Workflow;
 using Materials.Catalog.Domain.Model;
 using Materials.Catalog.Infrastructure.Persistence;
+using Materials.Tests.Integration.Catalog;
 using Materials.Tests.Integration.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
@@ -82,8 +82,8 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         // Publikacja zatrzymana po zajęciu wiersza wersji (UPDATE wykonany), przed zapisem dziennika — transakcja otwarta.
         var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT", StringComparison.Ordinal));
-        await using var db = NewDb(connectionString, gate);
-        var publish = Task.Run(() => new WorkflowService(db, TimeProvider.System).TransitionAsync(versionId, VersionState.Published, null, "redaktor-1", "editor", Ct), Ct);
+        await using var db = CatalogWriteSide.Create(connectionString, gate);
+        var publish = Task.Run(() => db.Workflow.TransitionAsync(versionId, VersionState.Published, null, "redaktor-1", "editor", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
 
         try

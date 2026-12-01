@@ -27,6 +27,7 @@ builder.Services.AddDbContext<CatalogDbContext>((sp, options) =>
     CatalogDbContext.Configure(options, ConnectionString(sp)));
 builder.Services.AddDbContext<ActivityDbContext>((sp, options) =>
     ActivityDbContext.Configure(options, ConnectionString(sp)));
+builder.Services.AddCatalogWriteModel();
 
 builder.Services.AddCatalogModule();
 builder.Services.AddActivityModule();

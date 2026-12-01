@@ -55,13 +55,42 @@ public class ArchitectureTests
     public void Activity_domain_depends_only_on_BCL_and_shared_domain()
         => Check(nameof(Activity_domain_depends_only_on_BCL_and_shared_domain), DomainViolations(Activity));
 
-    [Fact(Skip = "enabled in R2", SkipUnless = nameof(ReportRequested))]
+    [Fact(Skip = "enabled in R2b", SkipUnless = nameof(ReportRequested))]
     public void Catalog_application_does_not_depend_on_infrastructure_or_api()
         => Check(nameof(Catalog_application_does_not_depend_on_infrastructure_or_api), ApplicationViolations(Catalog));
 
     [Fact(Skip = "enabled in R3", SkipUnless = nameof(ReportRequested))]
     public void Activity_application_does_not_depend_on_infrastructure_or_api()
         => Check(nameof(Activity_application_does_not_depend_on_infrastructure_or_api), ApplicationViolations(Activity));
+
+    /// <summary>
+    /// Strona zapisu katalogu (R2a): handlery komend (<c>*Handler</c>; odczyty zostają w <c>*RequestHandlers</c> do R2b), ich
+    /// pomocnicy i tłumacze zdarzeń nie znają EF Core, klienta SQL ani infrastruktury i API kontekstu — dane tylko przez
+    /// repozytoria, katalog odwołań i jednostkę pracy.
+    /// </summary>
+    [Fact]
+    public void Catalog_command_handlers_depend_on_no_persistence_framework_and_no_infrastructure()
+        => Check(nameof(Catalog_command_handlers_depend_on_no_persistence_framework_and_no_infrastructure),
+            Service.Types.Values
+                .Where(t => IsIn(t.Namespace, Catalog + ".Application") && IsWriteSide(t.FullName))
+                .Select(t => (t.FullName, Offending: t.Dependencies.Select(d => d.Namespace).Where(IsPersistenceOrOuterLayer).Distinct().Order(StringComparer.Ordinal).ToList()))
+                .Where(t => t.Offending.Count > 0)
+                .Select(t => $"{t.FullName} -> {string.Join(", ", t.Offending)}")
+                .ToList());
+
+    private static readonly string[] WriteSideHelpers =
+        ["DraftSave", "DraftFailures", "ReferenceChecks", "DictionaryChecks", "VersionCommandValidator", "CourseCommandValidator", "TransitionTarget", "ICatalogUnitOfWork"];
+
+    private static bool IsWriteSide(string fullName)
+    {
+        var name = fullName[(fullName.LastIndexOf('.') + 1)..].Split('`')[0];
+        return name.EndsWith("Handler", StringComparison.Ordinal) || WriteSideHelpers.Contains(name)
+            || fullName.StartsWith(Catalog + ".Application.IntegrationEvents.", StringComparison.Ordinal);
+    }
+
+    private static bool IsPersistenceOrOuterLayer(string ns)
+        => IsIn(ns, "Microsoft.EntityFrameworkCore") || IsIn(ns, "Microsoft.Data.SqlClient")
+           || IsIn(ns, Catalog + ".Infrastructure") || IsIn(ns, Catalog + ".Api");
 
     [Fact]
     public void Catalog_api_depends_only_on_application()

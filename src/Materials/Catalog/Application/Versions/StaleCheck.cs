@@ -1,3 +1,4 @@
+using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Model;
 using Materials.Catalog.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -7,27 +8,13 @@ namespace Materials.Catalog.Application.Versions;
 /// <summary>Fakty o wersji potrzebne do wyliczenia nieaktualności tłumaczenia.</summary>
 internal sealed record VersionFacts(Guid Id, string Language, int VersionNo, VersionState State, bool IsMajorChange);
 
-/// <summary>
-/// Nieaktualne tłumaczenie (D7): wersja ma wersję źródłową, a w linii języka źródła tego samego materiału istnieje
-/// wersja opublikowana lub później wycofana, oznaczona jako zmiana istotna, o numerze wyższym niż źródło.
-/// Liczone przy odczycie, bez kolumny.
-/// </summary>
+/// <summary>Nieaktualność tłumaczeń na stronie odczytu: fakty o wersjach z bazy, reguła z <see cref="TranslationStaleness"/>.</summary>
 internal static class StaleCheck
 {
     /// <param name="versionsOfContent">Wszystkie wersje materiału (źródło tłumaczenia należy do tego samego materiału).</param>
     public static bool IsStale(Guid? sourceVersionId, IReadOnlyCollection<VersionFacts> versionsOfContent)
-    {
-        if (sourceVersionId is not { } sourceId || versionsOfContent.FirstOrDefault(v => v.Id == sourceId) is not { } source)
-        {
-            return false;
-        }
-
-        return versionsOfContent.Any(v =>
-            v.Language == source.Language
-            && v.VersionNo > source.VersionNo
-            && v.IsMajorChange
-            && v.State is VersionState.Published or VersionState.Withdrawn);
-    }
+        => TranslationStaleness.IsStale(sourceVersionId,
+            [.. versionsOfContent.Select(v => new VersionLineFact(v.Id, v.Language, v.VersionNo, v.State, v.IsMajorChange))]);
 
     public static async Task<List<VersionFacts>> LoadFactsAsync(CatalogDbContext db, Guid contentId, CancellationToken ct)
         => await db.ContentVersions.AsNoTracking()

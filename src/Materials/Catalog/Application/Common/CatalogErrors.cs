@@ -1,13 +1,15 @@
+using Materials.Catalog.Domain.Common;
+
 namespace Materials.Catalog.Application.Common;
 
 /// <summary>Stałe kody błędów katalogu widoczne w API (pole <c>code</c> problemu i jego <c>errors</c>).</summary>
 public static class CatalogErrors
 {
     // Walidacja pól komendy (422).
-    public const string Required = "required";
-    public const string TooLong = "too_long";
-    public const string OutOfRange = "out_of_range";
-    public const string InvalidValue = "invalid_value";
+    public const string Required = CatalogErrorCodes.Required;
+    public const string TooLong = CatalogErrorCodes.TooLong;
+    public const string OutOfRange = CatalogErrorCodes.OutOfRange;
+    public const string InvalidValue = CatalogErrorCodes.InvalidValue;
     public const string InvalidCode = "invalid_code";
     public const string DuplicateValue = "duplicate_value";
     public const string NotAllowed = "not_allowed";
@@ -27,20 +29,20 @@ public static class CatalogErrors
     public const string DuplicateLesson = "duplicate_lesson";
 
     // Konflikty stanu (409).
-    public const string SlugTaken = "slug_taken";
-    public const string VersionNotEditable = "version_not_editable";
-    public const string OpenVersionExists = "open_version_exists";
-    public const string ConcurrencyConflict = "concurrency_conflict";
+    public const string SlugTaken = CatalogErrorCodes.SlugTaken;
+    public const string VersionNotEditable = CatalogErrorCodes.VersionNotEditable;
+    public const string OpenVersionExists = CatalogErrorCodes.OpenVersionExists;
+    public const string ConcurrencyConflict = CatalogErrorCodes.ConcurrencyConflict;
     public const string InUse = "in_use";
-    public const string InvalidTransition = "invalid_transition";
-    public const string ExperienceRequired = "experience_required";
-    public const string CompletionConditionRequired = "completion_condition_required";
-    public const string BrokenReference = "broken_reference";
-    public const string InvalidBody = "invalid_body";
-    public const string QuizReferenceExists = "quiz_reference_exists";
-    public const string UsedInCourse = "used_in_course";
-    public const string LessonsRequired = "lessons_required";
-    public const string LessonNotPublished = "lesson_not_published";
+    public const string InvalidTransition = CatalogErrorCodes.InvalidTransition;
+    public const string ExperienceRequired = CatalogErrorCodes.ExperienceRequired;
+    public const string CompletionConditionRequired = CatalogErrorCodes.CompletionConditionRequired;
+    public const string BrokenReference = CatalogErrorCodes.BrokenReference;
+    public const string InvalidBody = CatalogErrorCodes.InvalidBody;
+    public const string QuizReferenceExists = CatalogErrorCodes.QuizReferenceExists;
+    public const string UsedInCourse = CatalogErrorCodes.UsedInCourse;
+    public const string LessonsRequired = CatalogErrorCodes.LessonsRequired;
+    public const string LessonNotPublished = CatalogErrorCodes.LessonNotPublished;
     public const string OfflineNotAllowed = "offline_not_allowed";
 
     // Źle zbudowane żądanie (400).

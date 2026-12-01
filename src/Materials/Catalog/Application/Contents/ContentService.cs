@@ -8,48 +8,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Catalog.Application.Contents;
 
-/// <summary>Materiały w panelu: utworzenie, odczyt z listą wersji, lista stronicowana kursorem.</summary>
-public sealed class ContentService(CatalogDbContext db, TimeProvider clock)
+/// <summary>Materiały w panelu: odczyt z listą wersji, lista stronicowana kursorem.</summary>
+public sealed class ContentService(CatalogDbContext db)
 {
     public const int DefaultLimit = 20;
     public const int MaxLimit = 50;
     public const int MaxQueryLength = 200;
-    private const string SlugIndex = "UQ_contx_contx_slug";
-
-    public async Task<Result<Guid>> CreateAsync(string? slug, string? type, CancellationToken ct)
-    {
-        var errors = new List<ValidationError>();
-        FieldRules.Code(errors, "slug", slug, FieldRules.SlugMaxLength);
-        if (!EnumText.TryParse<ContentType>(type, out var contentType))
-        {
-            errors.Add(ValidationError.ForField("type", CatalogErrors.InvalidValue, "Typ to article, lesson, audio albo video."));
-        }
-
-        if (errors.Count > 0)
-        {
-            return Failure.Validation(errors);
-        }
-
-        // Slug jest unikalny także wśród materiałów usuniętych (indeks unikalny obejmuje wszystkie wiersze).
-        if (await db.Contents.IgnoreQueryFilters().AnyAsync(c => c.Slug == slug, ct))
-        {
-            return SlugTaken(slug!);
-        }
-
-        var now = clock.GetUtcNow();
-        var content = new Content { Id = Guid.CreateVersion7(), Slug = slug!, Type = contentType, CreatedAt = now, UpdatedAt = now };
-        db.Contents.Add(content);
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException exception) when (SqlErrors.IsUniqueViolation(exception, SlugIndex))
-        {
-            return SlugTaken(slug!);
-        }
-
-        return content.Id;
-    }
 
     public async Task<Result<ContentDetail>> GetAsync(Guid contentId, CancellationToken ct)
     {
@@ -113,5 +77,4 @@ public sealed class ContentService(CatalogDbContext db, TimeProvider clock)
         return new Page<ContentListItem>(items, next);
     }
 
-    private static Failure SlugTaken(string slug) => Failure.Conflict(CatalogErrors.SlugTaken, $"Slug '{slug}' jest już zajęty.");
 }

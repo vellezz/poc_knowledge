@@ -38,13 +38,10 @@ public class SaveVersionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
     private static SaveVersionCommand CommandFor(string who) => Command($"Treść {who}.") with { Tags = [who] };
 
     /// <summary>Serwis zapisu na własnym kontekście z podanymi interceptorami (poza kontenerem DI aplikacji).</summary>
-    private (CatalogDbContext Db, ContentVersionService Service) ServiceWith(IInterceptor interceptor)
+    private (CatalogWriteSide Db, CatalogWriteSide.ContentVersionCommands Service) ServiceWith(IInterceptor interceptor)
     {
-        var options = new DbContextOptionsBuilder<CatalogDbContext>();
-        CatalogDbContext.Configure(options, fixture.Service<IConfiguration>().GetConnectionString("Materials")!);
-        options.AddInterceptors(interceptor);
-        var db = new CatalogDbContext(options.Options);
-        return (db, new ContentVersionService(db, TimeProvider.System));
+        var db = CatalogWriteSide.Create(fixture, interceptor);
+        return (db, db.ContentVersions);
     }
 
     [Fact]

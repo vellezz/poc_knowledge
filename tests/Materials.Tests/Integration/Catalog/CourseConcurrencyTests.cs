@@ -57,8 +57,8 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
     {
         var (_, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
         var gate = new PauseBeforeFirstUpdate();
-        await using var db = NewDb(fixture, gate);
-        var service = new CourseVersionService(db, TimeProvider.System);
+        await using var write = CatalogWriteSide.Create(fixture, gate);
+        var service = write.CourseVersions;
 
         var saveB = Task.Run(() => service.SaveAsync(versionId, Convert.FromBase64String(rowVersion), CommandFor("b"), "b", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
@@ -84,8 +84,8 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
         await CourseThroughAsync(_operator, first, "approved");
         var second = await InsertCourseVersionAsync(fixture, courseId, "pl", 2, VersionState.Approved, content);
         var gate = new PauseBeforeFirstUpdate();
-        await using var db = NewDb(fixture, gate);
-        var service = new WorkflowService(db, TimeProvider.System);
+        await using var write = CatalogWriteSide.Create(fixture, gate);
+        var service = write.Workflow;
 
         var publishB = Task.Run(() => service.TransitionCourseAsync(second, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
@@ -111,8 +111,8 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
         await CourseThroughAsync(_operator, first);
         var second = await InsertCourseVersionAsync(fixture, courseId, "pl", 2, VersionState.Approved, content);
         var gate = new PauseBeforeFirstUpdate();
-        await using var db = NewDb(fixture, gate);
-        var service = new WorkflowService(db, TimeProvider.System);
+        await using var write = CatalogWriteSide.Create(fixture, gate);
+        var service = write.Workflow;
 
         var publishB = Task.Run(() => service.TransitionCourseAsync(second, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
@@ -137,8 +137,8 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
         await SaveCourseOkAsync(_author, versionId, rowVersion, Publishable(Module("M", content)));
         await CourseThroughAsync(_operator, versionId, "approved");
         var gate = new PauseBeforeFirstUpdate();
-        await using var db = NewDb(fixture, gate);
-        var service = new WorkflowService(db, TimeProvider.System);
+        await using var write = CatalogWriteSide.Create(fixture, gate);
+        var service = write.Workflow;
 
         var publish = Task.Run(() => service.TransitionCourseAsync(versionId, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
@@ -160,8 +160,8 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
         var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
         var before = await LoadCourseVersionAsync(fixture, versionId);
         var gate = new PauseBeforeFirstUpdate();
-        await using var db = NewDb(fixture, gate);
-        var service = new CourseVersionService(db, TimeProvider.System);
+        await using var write = CatalogWriteSide.Create(fixture, gate);
+        var service = write.CourseVersions;
 
         var save = Task.Run(() => service.SaveAsync(versionId, Convert.FromBase64String(rowVersion), CommandFor("a"), "a", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
@@ -181,8 +181,8 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
     {
         var courseId = await CreateCourseAsync(_author);
         var gate = new PauseBeforeFirstUpdate();
-        await using var db = NewDb(fixture, gate);
-        var service = new CourseVersionService(db, TimeProvider.System);
+        await using var write = CatalogWriteSide.Create(fixture, gate);
+        var service = write.CourseVersions;
 
         var create = Task.Run(() => service.CreateAsync(courseId, "pl", null, "a", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
