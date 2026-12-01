@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <!-- Bez referencji projektowych: silnik wyszukiwania i lematyzacja zależą wyłącznie od pakietów NuGet. -->
-  <ItemGroup>
-    <PackageReference Include="MeiliSearch" />
-    <PackageReference Include="Microsoft.Extensions.Http" />
-    <PackageReference Include="Morfologik.Stemming" />
-    <PackageReference Include="Morfologik.Polish" />
-  </ItemGroup>
-</Project>
