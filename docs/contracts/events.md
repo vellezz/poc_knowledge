@@ -8,7 +8,7 @@ pola camelCase).
 
 | Klucz | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `Events:Transport` | `none` | `none` — bez brokera (wiadomości z outboxa są oznaczane jako wysłane, tylko subskrybenci w procesie, np. indeks wyszukiwania); `rabbitmq` — MassTransit na RabbitMQ. Inna wartość zatrzymuje start. |
+| `Events:Transport` | `none` | `none` — bez brokera (kanał transportu outboxa tylko oznacza wiadomości jako dostarczone; działają subskrybenci w procesie, np. indeks wyszukiwania); `rabbitmq` — MassTransit na RabbitMQ. Inna wartość zatrzymuje start. |
 | `RabbitMq:Host` | brak | wymagany przy `rabbitmq` (bez niego start się nie uda) |
 | `RabbitMq:Port` | `5672` | |
 | `RabbitMq:VirtualHost` | `/` | |
@@ -25,20 +25,30 @@ Lokalnie: `docker compose up -d rabbitmq`, potem np. `Events__Transport=rabbitmq
 ## Publikacja (outbox → broker)
 
 - Zdarzenia zapisuje się do outboxa kontekstu (`catalog`, `activity`) w tej samej transakcji co zmianę danych. Dispatcher
-  outboxa (blokada `sp_getapplock` na źródło) wysyła je w kolejności `(CreatedAt, Id)` w obrębie źródła i oznacza wiersz jako
-  wysłany **dopiero po potwierdzeniu brokera** (publisher confirms); następna wiadomość źródła wychodzi po poprzedniej.
+  outboxa dostarcza każdy wiersz **dwoma niezależnymi kanałami**, każdy z własnym stanem w wierszu:
+  - **transport** (broker; kolumna `…_published_at`) — wiadomości wychodzą w kolejności `(CreatedAt, Id)` w obrębie źródła;
+    wiersz jest oznaczany jako dostarczony do brokera **dopiero po potwierdzeniu brokera** (publisher confirms), następna
+    wiadomość źródła wychodzi po poprzedniej;
+  - **subskrybenci w procesie** (np. indeksowanie wyszukiwania Katalogu; kolumna `…_handled_at`) — też w kolejności, co
+    najmniej raz. Gdy żaden subskrybent nie obsługuje typu (np. zdarzenia Aktywności), kanał kończy się od razu.
+  Wiersz jest skończony (`…_sent_at`), gdy dostarczyły go oba kanały. Błąd w jednym kanale zatrzymuje tylko ten kanał
+  tego źródła (od wiersza, który zawiódł) i jest ponawiany z narastającą przerwą (najwyżej 60 s); drugi kanał działa dalej.
+  Partie obu kanałów źródła biorą tę samą blokadę `sp_getapplock` (jeden dispatcher na źródło w całym klastrze).
 - `MessageId` koperty = identyfikator wiersza outboxa. Dostarczanie jest „co najmniej raz”. **Odbiorca musi eliminować
-  duplikaty po `MessageId`** (albo po `eventId` z treści). Duplikaty powstają nie tylko po utraconym potwierdzeniu:
-  - publikacja przekroczyła `RabbitMq:PublishTimeout`, ale broker przyjął ją później — dispatcher wyśle wiersz ponownie;
-  - publikacja się udała, a zawiódł subskrybent w procesie (np. indeksowanie wyszukiwania przy niedostępnym Meilisearch) —
-    wiersz zostaje niewysłany i **każdy przebieg ponowienia publikuje tę samą wiadomość ponownie** (z narastającą przerwą,
-    w stanie ustalonym mniej więcej co 60 s), dopóki subskrybent nie zadziała. Dotyczy zdarzeń Katalogu.
-- Broker niedostępny: publikacja kończy się błędem po `RabbitMq:PublishTimeout`, wiersz zostaje niewysłany, dispatcher
-  ponawia go z narastającą przerwą, a następne wiadomości tego źródła czekają. Żądania HTTP, które zapisują zdarzenia, od
-  brokera nie zależą. Skutek uboczny: w tym czasie zdarzenia Katalogu **nie docierają też do indeksu wyszukiwania** (patrz
-  „Znane ograniczenia”), więc wyszukiwanie pokazuje stan sprzed awarii, dopóki broker nie wróci.
+  duplikaty po `MessageId`** (albo po `eventId` z treści). Duplikat powstaje tylko wtedy, gdy broker przyjął publikację, ale
+  dispatcher się o tym nie dowiedział albo nie zdążył tego zapisać: publikacja przekroczyła `RabbitMq:PublishTimeout` (albo
+  zerwało się połączenie) przed potwierdzeniem, a broker przyjął ją później; albo zapis znacznika po potwierdzeniu nie
+  doszedł do skutku (np. awaria bazy). Wtedy wiersz zostaje w kanale transportu i wychodzi ponownie, z tym samym
+  `MessageId`. Awaria subskrybenta w procesie (np. niedostępny Meilisearch) **nie** powoduje ponownych publikacji.
+- Broker niedostępny: publikacja kończy się błędem po `RabbitMq:PublishTimeout`, wiersz czeka w kanale transportu,
+  dispatcher ponawia go z narastającą przerwą, a następne wiadomości tego źródła czekają na brokera (kolejność). Żądania
+  HTTP, które zapisują zdarzenia, od brokera nie zależą, a zdarzenia Katalogu **docierają do indeksu wyszukiwania jak
+  zwykle**. Po powrocie brokera zaległe wiadomości wychodzą w kolejności, każda raz (poza przypadkiem utraconego
+  potwierdzenia opisanym wyżej). Jedyny wpływ awarii brokera na kanał subskrybentów: gdy przypada próba publikacji (przy
+  ustalonej awarii najwyżej raz na ~60 s), kanał subskrybentów tego źródła czeka na jej koniec (najwyżej
+  `RabbitMq:PublishTimeout`), bo partie obu kanałów źródła wykonują się po kolei pod jedną blokadą.
 - **Nie ma powtórki historii.** Publikacja na exchange, z którym nie jest związana żadna kolejka, jest przez brokera
-  potwierdzona i przepada (wiersz outboxa jest oznaczony jako wysłany). Odbiorca musi zadeklarować i związać swoją kolejkę
+  potwierdzona i przepada (wiersz outboxa jest oznaczony jako dostarczony do brokera). Odbiorca musi zadeklarować i związać swoją kolejkę
   (trwałą) **zanim** zacznie polegać na zdarzeniach; zdarzeń sprzed powiązania nie dostanie.
 
 ## Topologia — na czym polegają inne serwisy
@@ -86,12 +96,9 @@ i wyjątków.
 
 Broker i Meilisearch nie wpływają na gotowość: zapisy idą do outboxa, a bez silnika nie działa tylko wyszukiwanie.
 
-## Znane ograniczenia i otwarte decyzje
+## Znane ograniczenia
 
-- **Jeden stan dostarczenia na wiersz outboxa.** Dispatcher dostarcza wiadomość najpierw do transportu (broker), potem do
-  subskrybentów w procesie (indeksowanie wyszukiwania), i dopiero wtedy oznacza wiersz jako wysłany. Skutki: (1) przy
-  niedostępnym brokerze indeks wyszukiwania nie dostaje zdarzeń Katalogu przez cały czas awarii; (2) przy niedostępnym
-  Meilisearch ta sama wiadomość jest publikowana na brokera przy każdym przebiegu ponowienia (ten sam `MessageId`).
-  Właściwa poprawka: osobny stan dostarczenia dla transportu i dla subskrybentów (np. osobne kolumny/wiersze „wysłano do
-  brokera” i „przetworzono w procesie”), co wymaga **zmiany schematu** obu tabel outboxa. **Decyzja otwarta** (do podjęcia
-  przez właściciela produktu/architekta); do tego czasu odbiorcy muszą eliminować duplikaty po `MessageId`.
+- Ograniczenie z R5 („jeden stan dostarczenia na wiersz outboxa”: awaria brokera wstrzymywała indeks wyszukiwania,
+  a awaria Meilisearch powodowała ponowne publikacje) zostało usunięte w R5b — kanały transportu i subskrybentów mają
+  osobne stany i osobne ponawianie (patrz „Publikacja”). Nadal obowiązuje: dostarczanie „co najmniej raz” i eliminacja
+  duplikatów po `MessageId` po stronie odbiorcy.

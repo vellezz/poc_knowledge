@@ -312,7 +312,7 @@ Schemat `catalog` trzyma treść i jej wersje. Usuwanie jest miękkie, a między
 | `CourseModule` | CourseVersionId, Order, Title | |
 | `Lesson` | CourseModuleId, Order, ContentId | Lekcja wskazuje materiał |
 | `WorkflowLog` | VersionId, FromState, ToState, UserId, At, Comment | Dziennik obiegu; UserId to konto panelu |
-| `OutboxMessage` | Id, Type, Payload, CreatedAt, SentAt | Zdarzenia domenowe |
+| `OutboxMessage` | Id, Type, Payload, CreatedAt, PublishedAt, HandledAt, SentAt | Zdarzenia domenowe |
 
 Pliki należą do wspólnego rejestru mediów, poza schematem `catalog`. Rejestr zapisuje klucz pliku w magazynie, a adresy do odtwarzania i pobierania generuje interfejs magazynu (wgraj, podaj tymczasowy adres, usuń).
 
@@ -328,7 +328,7 @@ Schemat `activity` trzyma dane użytkownika. Usuwanie jest twarde, bo to dane os
 | `BlockState` | UserId, ContentId, BlockId, ItemId, Done, At | Stan pozycji list do odhaczania (blok `checklist`) |
 | `ContentRating` | UserId, ContentId, Rating, At | |
 | `ProcessedClientEvent` | UserId, ClientEventId, ReceivedAt | Odrzuca powtórnie wysłane zdarzenia offline |
-| `OutboxMessage` | Id, Type, Payload, CreatedAt, SentAt | |
+| `OutboxMessage` | Id, Type, Payload, CreatedAt, PublishedAt, HandledAt, SentAt | |
 
 Oba schematy mają osobny `DbContext` w Entity Framework i mogą zostać później rozdzielone na dwa serwisy bez zmiany modelu.
 

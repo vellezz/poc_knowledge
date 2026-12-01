@@ -7,9 +7,10 @@ namespace Materials.Shared.Messaging;
 /// <summary>
 /// <see cref="IEventTransport"/> na MassTransit/RabbitMQ (<c>Events:Transport = rabbitmq</c>). Publikuje rekord kontraktu
 /// na exchange jego typu z <c>MessageId</c> = identyfikator wiersza outboxa i kończy się dopiero po potwierdzeniu
-/// brokera (publisher confirms) — dispatcher oznacza wiersz jako wysłany i bierze następny dopiero potem, więc kolejność
-/// w źródle zostaje zachowana. Brak potwierdzenia w <see cref="RabbitMqOptions.PublishTimeout"/> (np. broker niedostępny)
-/// to <see cref="TimeoutException"/>: wiadomość zostaje w outboxie i jest ponawiana.
+/// brokera (publisher confirms) — dispatcher oznacza wiersz jako dostarczony do brokera i bierze następny dopiero potem,
+/// więc kolejność w źródle zostaje zachowana. Brak potwierdzenia w <see cref="RabbitMqOptions.PublishTimeout"/> (np. broker
+/// niedostępny) to <see cref="TimeoutException"/>: wiadomość czeka w kanale transportu outboxa i jest ponawiana (kanał
+/// subskrybentów w procesie działa dalej niezależnie).
 /// </summary>
 public sealed class MassTransitEventTransport(IBus bus, IOptions<RabbitMqOptions> options) : IEventTransport
 {
