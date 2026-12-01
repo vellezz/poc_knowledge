@@ -1,4 +1,5 @@
-using Materials.Catalog.Application.Reading;
+using Materials.Catalog.Application.Features.Reading;
+using Materials.Catalog.Application.Ports;
 
 namespace Materials.Catalog.Infrastructure.Queries.Reading;
 

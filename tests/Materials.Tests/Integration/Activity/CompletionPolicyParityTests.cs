@@ -1,4 +1,4 @@
-using Materials.Activity.Application.Completion;
+using Materials.Activity.Application.Features.Completion;
 using Materials.Activity.Domain.CatalogView;
 using Materials.Activity.Domain.Common;
 using Materials.Activity.Domain.Progress;

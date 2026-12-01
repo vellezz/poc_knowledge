@@ -1,4 +1,4 @@
-using Materials.Catalog.Application.Dictionaries;
+using Materials.Catalog.Application.Features.Dictionaries;
 using Materials.Shared.Auth;
 using Materials.Shared.Domain;
 using Materials.Shared.Http;

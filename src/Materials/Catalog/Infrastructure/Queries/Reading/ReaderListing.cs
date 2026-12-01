@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Materials.Catalog.Application.Common;
-using Materials.Catalog.Application.Reading;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence;
 using Materials.Catalog.Infrastructure.Persistence.ReadModel;

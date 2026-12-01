@@ -1,8 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Materials.Catalog.Application.Search;
-using Materials.Catalog.Application.Versions;
+using Materials.Catalog.Application.Features.Versions;
 using Materials.Catalog.Infrastructure.Search;
 using Materials.Catalog.Infrastructure.Search.Indexing;
 using Materials.Contracts;

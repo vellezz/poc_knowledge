@@ -1,3 +1,4 @@
+using Materials.Catalog.Application.Features.Search;
 using Materials.Catalog.Application.Search;
 using Materials.Shared.Domain;
 using MediatR;

@@ -1,4 +1,4 @@
-using Materials.Activity.Application.Completion;
+using Materials.Activity.Application.Features.Completion;
 using Materials.Activity.Domain.Progress;
 using Materials.Activity.Infrastructure.Persistence.ReadModel;
 using Materials.Tests.Integration.Infrastructure;

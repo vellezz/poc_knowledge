@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using Materials.Catalog.Application.Courses;
+using Materials.Catalog.Application.Features.Courses;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
 using MediatR;

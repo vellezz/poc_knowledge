@@ -1,4 +1,4 @@
-using Materials.Catalog.Application.Reading;
+using Materials.Catalog.Application.Features.Reading;
 using Materials.Shared.Domain;
 using Materials.Shared.Paging;
 using MediatR;

@@ -1,4 +1,4 @@
-using Materials.Catalog.Application.Search;
+using Materials.Catalog.Application.Features.Search;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
 using MediatR;

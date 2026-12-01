@@ -1,5 +1,5 @@
 using Materials.Activity.Application.Common;
-using Materials.Activity.Application.Ingest;
+using Materials.Activity.Application.Features.Ingest;
 using Materials.Activity.Domain.CatalogView;
 using Materials.Activity.Domain.Common;
 using Materials.Activity.Domain.Enrollments;

@@ -1,4 +1,4 @@
-using Materials.Catalog.Application.Reading;
+using Materials.Catalog.Application.Features.Reading;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
 using MediatR;

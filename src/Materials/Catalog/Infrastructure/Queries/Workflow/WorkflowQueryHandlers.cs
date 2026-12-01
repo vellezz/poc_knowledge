@@ -1,5 +1,5 @@
 using Materials.Catalog.Application.Common;
-using Materials.Catalog.Application.Workflow;
+using Materials.Catalog.Application.Features.Workflow;
 using Materials.Shared.Domain;
 using Materials.Shared.Paging;
 using MediatR;

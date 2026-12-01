@@ -1,8 +1,8 @@
 using Materials.Activity.Application.Common;
-using Materials.Activity.Application.Completion;
 using Materials.Activity.Application.Courses;
-using Materials.Activity.Application.Ingest;
-using Materials.Activity.Application.Ingest.Appliers;
+using Materials.Activity.Application.Features.Completion;
+using Materials.Activity.Application.Features.Ingest;
+using Materials.Activity.Application.Features.Ingest.Appliers;
 using Materials.Activity.Application.IntegrationEvents;
 using Materials.Activity.Application.Reading;
 using Materials.Activity.Domain.Checklists;

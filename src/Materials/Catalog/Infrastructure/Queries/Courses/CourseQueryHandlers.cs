@@ -1,5 +1,5 @@
-using Materials.Catalog.Application.Courses;
-using Materials.Catalog.Application.Workflow;
+using Materials.Catalog.Application.Features.Courses;
+using Materials.Catalog.Application.Features.Workflow;
 using Materials.Catalog.Infrastructure.Queries.Workflow;
 using Materials.Shared.Domain;
 using Materials.Shared.Paging;

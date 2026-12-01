@@ -1,5 +1,5 @@
 using Materials.Catalog.Application.Availability;
-using Materials.Catalog.Application.Reading;
+using Materials.Catalog.Application.Ports;
 using Materials.Catalog.Infrastructure.Persistence;
 using Materials.Catalog.Infrastructure.Queries.Availability;
 using Materials.Catalog.Infrastructure.Queries.Contents;

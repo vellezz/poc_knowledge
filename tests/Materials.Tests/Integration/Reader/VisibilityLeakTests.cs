@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using Materials.Catalog.Application.Versions;
+using Materials.Catalog.Application.Features.Versions;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Tests.Domain.Markup;

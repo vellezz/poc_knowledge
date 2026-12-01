@@ -1,4 +1,3 @@
-using Materials.Catalog.Application.Reading;
 using Materials.Catalog.Application.Search;
 
 namespace Materials.Catalog.Infrastructure.Search.Indexing;

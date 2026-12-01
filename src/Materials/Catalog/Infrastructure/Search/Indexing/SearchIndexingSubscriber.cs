@@ -1,4 +1,3 @@
-using Materials.Catalog.Application.Reading;
 using Materials.Catalog.Application.Search;
 using Materials.Contracts;
 using Materials.Shared.Outbox;

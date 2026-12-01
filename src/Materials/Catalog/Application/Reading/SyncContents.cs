@@ -1,7 +1,0 @@
-using Materials.Shared.Domain;
-using MediatR;
-
-namespace Materials.Catalog.Application.Reading;
-
-/// <summary>Synchronizacja różnicowa (<c>GET /v1/sync?since</c>).</summary>
-public sealed record SyncContents(ReaderContext Reader, string? Since) : IRequest<Result<SyncResult>>;

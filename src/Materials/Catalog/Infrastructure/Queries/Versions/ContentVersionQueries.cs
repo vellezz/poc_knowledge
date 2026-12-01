@@ -1,4 +1,4 @@
-using Materials.Catalog.Application.Versions;
+using Materials.Catalog.Application.Features.Versions;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence;
 using Materials.Catalog.Infrastructure.Persistence.ReadModel;

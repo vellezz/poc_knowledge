@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using System.Text.Json;
 using Materials.Catalog.Application.Common;
-using Materials.Catalog.Application.Reading;
+using Materials.Catalog.Application.Features.Reading;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Markup;
 using Materials.Catalog.Infrastructure.Persistence;

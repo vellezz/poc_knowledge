@@ -1,7 +1,6 @@
 using System.Globalization;
 using Materials.Catalog.Application.Common;
-using Materials.Catalog.Application.Versions;
-using Materials.Catalog.Application.Workflow;
+using Materials.Catalog.Application.Features.Workflow;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence;
 using Materials.Catalog.Infrastructure.Persistence.ReadModel;

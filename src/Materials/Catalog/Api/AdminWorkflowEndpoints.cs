@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using Materials.Catalog.Application.Workflow;
+using Materials.Catalog.Application.Features.Workflow;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
 using MediatR;

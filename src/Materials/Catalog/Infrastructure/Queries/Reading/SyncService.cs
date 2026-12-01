@@ -1,6 +1,6 @@
 using System.Data;
 using Materials.Catalog.Application.Common;
-using Materials.Catalog.Application.Reading;
+using Materials.Catalog.Application.Features.Reading;
 using Materials.Catalog.Infrastructure.Persistence;
 using Materials.Shared.Domain;
 using Materials.Shared.Paging;

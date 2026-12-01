@@ -1,4 +1,5 @@
 using Materials.Catalog.Application.Common;
+using Materials.Catalog.Application.Features.Search;
 using Materials.Catalog.Application.Search;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Queries.Reading;

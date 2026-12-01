@@ -1,6 +1,6 @@
 using System.Data.Common;
 using System.Net;
-using Materials.Catalog.Application.Versions;
+using Materials.Catalog.Application.Features.Versions;
 using Materials.Catalog.Infrastructure.Persistence;
 using Materials.Tests.Integration.Infrastructure;
 using Microsoft.EntityFrameworkCore;

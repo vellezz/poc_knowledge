@@ -1,5 +1,5 @@
-using Materials.Catalog.Application.Courses;
-using Materials.Catalog.Application.Versions;
+using Materials.Catalog.Application.Features.Courses;
+using Materials.Catalog.Application.Features.Versions;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Markup;
 using Materials.Catalog.Infrastructure.Persistence.ReadModel;

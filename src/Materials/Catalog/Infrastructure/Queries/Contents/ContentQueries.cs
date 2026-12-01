@@ -1,5 +1,5 @@
 using Materials.Catalog.Application.Common;
-using Materials.Catalog.Application.Contents;
+using Materials.Catalog.Application.Features.Contents;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence;
 using Materials.Catalog.Infrastructure.Persistence.ReadModel;

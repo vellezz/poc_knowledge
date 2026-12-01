@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json;
-using Materials.Catalog.Application.Versions;
+using Materials.Catalog.Application.Features.Versions;
 using Materials.Tests.Domain.Markup;
 using Materials.Tests.Integration.Infrastructure;
 using static Materials.Tests.Integration.Catalog.AdminApi;

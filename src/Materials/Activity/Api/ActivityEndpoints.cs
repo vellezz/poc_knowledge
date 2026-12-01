@@ -1,4 +1,4 @@
-using Materials.Activity.Application.Ingest;
+using Materials.Activity.Application.Features.Ingest;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
 using MediatR;

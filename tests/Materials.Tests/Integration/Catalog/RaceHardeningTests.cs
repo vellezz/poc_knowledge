@@ -1,11 +1,9 @@
 using System.Data.SqlTypes;
 using System.Net;
 using System.Net.Http.Json;
-using Materials.Catalog.Application.Versions;
-using Materials.Catalog.Application.Workflow;
 using Materials.Catalog.Domain.Common;
-using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Catalog.Infrastructure.Persistence;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Contracts;
 using Materials.Tests.Integration.Infrastructure;
 using Microsoft.EntityFrameworkCore;

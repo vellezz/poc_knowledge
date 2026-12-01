@@ -1,4 +1,3 @@
-using Materials.Catalog.Application.Reading;
 
 namespace Materials.Catalog.Application.Availability;
 

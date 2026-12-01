@@ -1,6 +1,6 @@
 using System.Security.Claims;
-using Materials.Catalog.Application.Contents;
-using Materials.Catalog.Application.Versions;
+using Materials.Catalog.Application.Features.Contents;
+using Materials.Catalog.Application.Features.Versions;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
 using MediatR;

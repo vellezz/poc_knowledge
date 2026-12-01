@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Materials.Catalog.Application.Courses;
+using Materials.Catalog.Application.Features.Courses;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Shared.Outbox;

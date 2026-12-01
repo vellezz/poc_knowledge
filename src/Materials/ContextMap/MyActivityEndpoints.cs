@@ -1,4 +1,6 @@
 using Materials.Catalog.Api;
+using Materials.ContextMap.Features.MyCourses;
+using Materials.ContextMap.Features.MyLibrary;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
 using MediatR;
