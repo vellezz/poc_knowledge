@@ -4,6 +4,7 @@ using System.Text.Json;
 using Materials.Catalog.Application.Search;
 using Materials.Catalog.Application.Versions;
 using Materials.Catalog.Infrastructure.Search;
+using Materials.Catalog.Infrastructure.Search.Indexing;
 using Materials.Contracts;
 using Materials.Shared.Outbox;
 using Materials.Tests.Integration.Infrastructure;

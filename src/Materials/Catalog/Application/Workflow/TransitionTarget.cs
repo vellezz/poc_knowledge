@@ -1,6 +1,5 @@
 using Materials.Catalog.Application.Common;
 using Materials.Catalog.Domain.Common;
-using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Shared.Domain;
 
 namespace Materials.Catalog.Application.Workflow;

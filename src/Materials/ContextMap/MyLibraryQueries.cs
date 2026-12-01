@@ -3,6 +3,7 @@ using Materials.Activity.Application.Reading;
 using Materials.Activity.Domain.Model;
 using Materials.Catalog.Application.Common;
 using Materials.Catalog.Application.Reading;
+using Materials.Catalog.Infrastructure.Queries.Reading;
 using Materials.Shared.Domain;
 using Materials.Shared.Paging;
 using MediatR;

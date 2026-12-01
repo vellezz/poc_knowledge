@@ -1,3 +1,4 @@
+using Materials.Catalog.Api;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
 using MediatR;

@@ -55,9 +55,15 @@ public class ArchitectureTests
     public void Activity_domain_depends_only_on_BCL_and_shared_domain()
         => Check(nameof(Activity_domain_depends_only_on_BCL_and_shared_domain), DomainViolations(Activity));
 
-    [Fact(Skip = "enabled in R2b", SkipUnless = nameof(ReportRequested))]
+    /// <summary>
+    /// Aplikacja katalogu (R2b): bez infrastruktury i API kontekstu, a także bez EF Core i klienta SQL — zapytania strony odczytu
+    /// mają handlery w <c>Catalog.Infrastructure.Queries</c>, komendy pracują na repozytoriach i jednostce pracy.
+    /// </summary>
+    [Fact]
     public void Catalog_application_does_not_depend_on_infrastructure_or_api()
-        => Check(nameof(Catalog_application_does_not_depend_on_infrastructure_or_api), ApplicationViolations(Catalog));
+        => Check(nameof(Catalog_application_does_not_depend_on_infrastructure_or_api),
+            Service.Violations(ns => IsIn(ns, Catalog + ".Application"),
+                ns => IsIn(ns, Catalog + ".Infrastructure") || IsIn(ns, Catalog + ".Api") || IsPersistenceFramework(ns)));
 
     [Fact(Skip = "enabled in R3", SkipUnless = nameof(ReportRequested))]
     public void Activity_application_does_not_depend_on_infrastructure_or_api()
@@ -89,8 +95,16 @@ public class ArchitectureTests
     }
 
     private static bool IsPersistenceOrOuterLayer(string ns)
-        => IsIn(ns, "Microsoft.EntityFrameworkCore") || IsIn(ns, "Microsoft.Data.SqlClient")
-           || IsIn(ns, Catalog + ".Infrastructure") || IsIn(ns, Catalog + ".Api");
+        => IsPersistenceFramework(ns) || IsIn(ns, Catalog + ".Infrastructure") || IsIn(ns, Catalog + ".Api");
+
+    private static bool IsPersistenceFramework(string ns)
+        => IsIn(ns, "Microsoft.EntityFrameworkCore") || IsIn(ns, "Microsoft.Data.SqlClient");
+
+    /// <summary>Wspólne bloki serwisu (<c>Materials.Shared.*</c>) nie znają żadnego kontekstu; to, co należy do kontekstu, żyje w nim albo w <c>ContextMap</c>.</summary>
+    [Fact]
+    public void Shared_depends_on_no_context()
+        => Check(nameof(Shared_depends_on_no_context),
+            Service.Violations(ns => IsIn(ns, "Materials.Shared"), ns => IsIn(ns, Catalog) || IsIn(ns, Activity) || IsIn(ns, "Materials.ContextMap")));
 
     [Fact]
     public void Catalog_api_depends_only_on_application()
