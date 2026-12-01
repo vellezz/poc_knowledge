@@ -81,10 +81,11 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await TransitionOkAsync(op, versionId, "approved");
         var before = await reader.ReadOkAsync(Routes.Catalog.Sync);
 
-        // Publikacja zatrzymana po zajęciu wiersza wersji (UPDATE wykonany), przed zapisem dziennika — transakcja otwarta.
-        var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT", StringComparison.Ordinal));
-        await using var db = CatalogWriteSide.Create(connectionString, gate);
-        var publish = Task.Run(() => db.Workflow.TransitionAsync(versionId, VersionState.Published, null, "redaktor-1", "editor", Ct), Ct);
+        // Publikacja zatrzymana po wykonaniu zapisów, przed zatwierdzeniem — transakcja otwarta.
+        var gate = new PauseBeforeCommit();
+        await using var publishHost = host is null ? fixture.WithCatalogInterceptor(gate) : host.WithCatalogInterceptor(gate);
+        using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), publishHost);
+        var publish = Task.Run(() => VersionWorkflow.TransitionAsync(editor, versionId, "published"), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
 
         try
@@ -97,7 +98,7 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
             await watermark.Reached.Task.WaitAsync(GateTimeout, Ct);
 
             gate.Release.TrySetResult();
-            (await publish.WaitAsync(GateTimeout, Ct)).IsSuccess.Should().BeTrue();
+            (await publish.WaitAsync(GateTimeout, Ct)).IsSuccessStatusCode.Should().BeTrue();
             var duringSync = await during.WaitAsync(GateTimeout, Ct);
 
             Changed(duringSync).Should().NotContain(contentId, "transakcja publikacji była otwarta, gdy synchronizacja ustaliła swój zakres");

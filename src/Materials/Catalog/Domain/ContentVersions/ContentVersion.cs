@@ -10,7 +10,8 @@ namespace Materials.Catalog.Domain.ContentVersions;
 /// <summary>
 /// Wersja materiału w linii języka: opis, próg ukończenia, treść z polami wyliczonymi, kolekcje (experience, tagi,
 /// osoby, bibliografia, „co dalej”) oraz spisy odwołań i mediów liczone od nowa przy każdym zapisie. Szkic zmienia
-/// <see cref="Revise"/>; stan zmienia obieg (<see cref="ApplyTransition"/>).
+/// <see cref="Revise"/>; stan zmieniają operacje obiegu nazwane intencją: <see cref="SubmitForReview"/>, <see cref="Approve"/>,
+/// <see cref="Reject"/>, <see cref="SendBackToDraft"/>, <see cref="Publish"/> i <see cref="Withdraw"/>.
 /// </summary>
 public sealed class ContentVersion : EditorialVersion<ContentVersionId>
 {
@@ -123,27 +124,99 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
         Write(revision, markup);
     }
 
+    /// <summary>Autor oddaje szkic do recenzji. Uwaga z poprzedniej recenzji znika.</summary>
+    public Result<Done> SubmitForReview(EditorialActor actor, string? comment, DateTimeOffset now)
+        => Perform(EditorialWorkflow.Submission, actor, comment, now);
+
+    /// <summary>Recenzent zatwierdza wersję w recenzji; od tej chwili można ją opublikować.</summary>
+    public Result<Done> Approve(EditorialActor actor, string? comment, DateTimeOffset now)
+        => Perform(EditorialWorkflow.Approval, actor, comment, now);
+
     /// <summary>
-    /// Skutki przejścia dopuszczonego przez <see cref="EditorialVersion{TId}.PlanTransition"/> i wygranego w bazie:
-    /// stan, dziennik (także zastąpionych wersji linii przy publikacji) i zdarzenia publikacji albo wycofania.
+    /// Recenzent odrzuca wersję w recenzji: wraca do szkicu, a wymagany komentarz zostaje przy wersji jako uwaga recenzji
+    /// dla autora.
     /// </summary>
-    public void ApplyTransition(WorkflowStep step, Content content, IReadOnlyCollection<ContentVersionId> superseded, DateTimeOffset now)
+    public Result<Done> Reject(EditorialActor actor, string? comment, DateTimeOffset now)
+        => Perform(EditorialWorkflow.Rejection, actor, comment, now);
+
+    /// <summary>Redaktor cofa zatwierdzoną wersję do szkicu; komentarz trafia tylko do dziennika obiegu.</summary>
+    public Result<Done> SendBackToDraft(EditorialActor actor, string? comment, DateTimeOffset now)
+        => Perform(EditorialWorkflow.SendBack, actor, comment, now);
+
+    /// <summary>
+    /// Redaktor publikuje zatwierdzoną wersję żywego materiału. Odmowy w kolejności: stan, uprawnienie i komentarz, potem
+    /// blokady publikacji samej wersji (<see cref="ContentPublicationGuards.CheckVersion"/>: experience, warunek ukończenia,
+    /// poprawna treść), na końcu odwołania, które przestały istnieć. Poprzednią opublikowaną wersję linii zdejmuje
+    /// <see cref="ContentPublication"/>, bo to już inny agregat.
+    /// </summary>
+    /// <param name="brokenReferences">Kody wskazane przez wersję, których już nie ma (<see cref="BrokenReferences"/>).</param>
+    public Result<Done> Publish(
+        Content content, EditorialActor actor, string? comment, IReadOnlyList<ValidationError> brokenReferences, DateTimeOffset now)
+    {
+        RequireOwn(content);
+        if (content.IsDeleted)
+        {
+            return NotFound(Id);
+        }
+
+        var step = EditorialWorkflow.Publication.Authorize(State, actor, comment);
+        if (!step.IsSuccess)
+        {
+            return step.Failure!;
+        }
+
+        if (ContentPublicationGuards.CheckVersion(this) is { IsSuccess: false } blocked)
+        {
+            return blocked.Failure!;
+        }
+
+        if (ContentPublicationGuards.CheckReferences(brokenReferences) is { IsSuccess: false } broken)
+        {
+            return broken.Failure!;
+        }
+
+        ApplyStep(step.Value, [], now);
+        Raise(new ContentVersionPublished(
+            ContentId, content.Slug.Value, content.Type, Id, Language.Value,
+            [.. _experiences.Select(e => e.Code)], [.. _tags.Select(t => t.Code)], IsMajorChange, now));
+        return Done.Value;
+    }
+
+    /// <summary>Redaktor wycofuje opublikowaną wersję: materiał przestaje być dostępny w tym języku. Stan końcowy.</summary>
+    public Result<Done> Withdraw(Content content, EditorialActor actor, string? comment, DateTimeOffset now)
+    {
+        RequireOwn(content);
+        var withdrawn = Perform(EditorialWorkflow.Withdrawal, actor, comment, now);
+        if (withdrawn.IsSuccess)
+        {
+            Raise(new ContentVersionWithdrawn(ContentId, content.Slug.Value, Id, Language.Value, now));
+        }
+
+        return withdrawn;
+    }
+
+    /// <summary>
+    /// Publikacja <paramref name="successor"/> w tej samej linii zdejmuje tę opublikowaną wersję. Materiał pozostaje dostępny
+    /// (w nowej wersji), więc zdarzenie wycofania nie powstaje — tylko wpis dziennika z komentarzem „superseded”.
+    /// </summary>
+    public void SupersededBy(ContentVersion successor, EditorialActor publisher, DateTimeOffset now)
+    {
+        if (successor.Id == Id || successor.ContentId != ContentId || successor.Language != Language)
+        {
+            throw new ArgumentException($"Wersja {successor.Id} nie jest inną wersją linii wersji {Id}.", nameof(successor));
+        }
+
+        Supersede(publisher.UserId, now);
+    }
+
+    /// <summary>Wersja nie istnieje — także wtedy, gdy jej materiał został usunięty.</summary>
+    public static Failure NotFound(ContentVersionId id) => Failure.NotFound($"Wersja {id.Value} nie istnieje.");
+
+    private void RequireOwn(Content content)
     {
         if (content.Id != ContentId)
         {
             throw new ArgumentException($"Materiał {content.Id} nie jest rodzicem wersji {Id}.", nameof(content));
-        }
-
-        ApplyStep(step, superseded, now);
-        if (step.To == VersionState.Published)
-        {
-            Raise(new ContentVersionPublished(
-                ContentId, content.Slug.Value, content.Type, Id, Language.Value,
-                [.. _experiences.Select(e => e.Code)], [.. _tags.Select(t => t.Code)], IsMajorChange, now));
-        }
-        else if (step.To == VersionState.Withdrawn)
-        {
-            Raise(new ContentVersionWithdrawn(ContentId, content.Slug.Value, Id, Language.Value, now));
         }
     }
 

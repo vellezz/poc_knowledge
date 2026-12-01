@@ -14,6 +14,7 @@ using Materials.Catalog.Infrastructure.Persistence.Repositories;
 using Materials.Catalog.Infrastructure.Persistence.WriteModel;
 using Materials.Shared.Application;
 using Materials.Shared.Persistence;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -44,6 +45,10 @@ public static class CatalogWriteModelModule
         services.AddScoped<ILanguageRepository, LanguageRepository>();
         services.AddScoped<IReferenceDirectory, ReferenceDirectory>();
         services.AddScoped<ICatalogUnitOfWork, CatalogUnitOfWork>();
+        services.AddScoped<ContentPublication>();
+
+        // Potok komend katalogu (ICatalogCommand): transakcja, zapis jednostki pracy, przegrana współbieżności.
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(CatalogTransactionBehavior<,>));
 
         services.AddSingleton<IIntegrationEventTranslator, ContentVersionPublishedTranslator>();
         services.AddSingleton<IIntegrationEventTranslator, ContentVersionWithdrawnTranslator>();

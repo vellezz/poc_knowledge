@@ -134,6 +134,38 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         Raise(new VersionStateChanged(Subject, Id.Value, step.From, step.To, step.Actor.UserId, step.Comment, now));
     }
 
+    /// <summary>
+    /// Wykonuje przejście nazwane intencją, jeśli <paramref name="actor"/> może je teraz wykonać
+    /// (<see cref="WorkflowTransition.Authorize"/>): zmienia stan z jego skutkami i podnosi <see cref="VersionStateChanged"/>.
+    /// </summary>
+    protected Result<Done> Perform(WorkflowTransition transition, EditorialActor actor, string? comment, DateTimeOffset now)
+    {
+        var step = transition.Authorize(State, actor, comment);
+        if (!step.IsSuccess)
+        {
+            return step.Failure!;
+        }
+
+        ApplyStep(step.Value, [], now);
+        return Done.Value;
+    }
+
+    /// <summary>
+    /// Nowsza publikacja w tej samej linii zdejmuje tę opublikowaną wersję: przechodzi do <c>withdrawn</c> z komentarzem
+    /// <see cref="WorkflowComments.Superseded"/> w dzienniku, w imieniu publikującego.
+    /// </summary>
+    protected void Supersede(string userId, DateTimeOffset now)
+    {
+        var withdrawal = EditorialWorkflow.Withdrawal;
+        if (State != withdrawal.From)
+        {
+            throw new InvalidOperationException($"Zastąpić można tylko opublikowaną wersję; wersja {Id} jest w stanie {State}.");
+        }
+
+        State = withdrawal.To;
+        Raise(new VersionStateChanged(Subject, Id.Value, withdrawal.From, withdrawal.To, userId, WorkflowComments.Superseded, now));
+    }
+
     protected void RequireDraft()
     {
         if (!IsEditable)

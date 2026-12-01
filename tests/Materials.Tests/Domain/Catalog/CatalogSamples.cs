@@ -56,14 +56,21 @@ internal static class CatalogSamples
     {
         foreach (var to in Path.TakeWhile(s => version.State != target))
         {
-            version.ApplyTransition(Step(version.PlanTransition(to, Operator, null)), content, [], T0);
+            var moved = to switch
+            {
+                VersionState.InReview => version.SubmitForReview(Operator, null, T0),
+                VersionState.Approved => version.Approve(Operator, null, T0),
+                VersionState.Published => version.Publish(content, Operator, null, [], T0),
+                _ => version.Withdraw(content, Operator, null, T0),
+            };
+            moved.IsSuccess.Should().BeTrue(moved.Failure?.Message);
         }
 
         version.ClearDomainEvents();
         return version;
     }
 
-    /// <inheritdoc cref="MoveTo(ContentVersion, Content, VersionState)"/>
+    /// <summary>Przeprowadza wersję kursu operatorem do stanu <paramref name="target"/> ścieżką draft → … → withdrawn.</summary>
     public static CourseVersion MoveTo(this CourseVersion version, Course course, VersionState target)
     {
         foreach (var to in Path.TakeWhile(s => version.State != target))

@@ -24,7 +24,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private Task<HttpResponseMessage> TransitionAsync(HttpClient client, Guid versionId, string to)
-        => client.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/transitions", new { to }, Ct);
+        => VersionWorkflow.TransitionAsync(client, versionId, to);
 
     [Fact]
     public async Task Publish_without_write_publishes_but_cannot_save_or_submit()

@@ -50,6 +50,20 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return data;
     }
 
+    /// <summary>Operacja obiegu na wersji materiału doprowadzonej do stanu wyjściowego ścieżką <paramref name="path"/>.</summary>
+    private async Task<Prepared> WorkflowSampleAsync(string action, params string[] path)
+    {
+        var (_, versionId, rowVersion) = await CreateDraftAsync(_operator, Unique("m"));
+        await SaveOkAsync(_operator, versionId, rowVersion, Command("Treść.") with { Experiences = ["mental"], CompletionPercent = 100 });
+        foreach (var to in path)
+        {
+            (await VersionWorkflow.TransitionAsync(_operator, versionId, to)).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        return new Prepared(_operator, HttpMethod.Post, $"{Routes.Editorial.Versions}/{versionId}/{action}", null,
+            new JsonObject { ["comment"] = "Komentarz." });
+    }
+
     /// <summary>Próbka każdej operacji z ciałem (świeży stan przy każdym wywołaniu — próba może zmienić dane).</summary>
     private Dictionary<string, Func<Task<Prepared>>> Samples => new()
     {
@@ -99,13 +113,12 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
                 ["modules"] = new JsonArray(new JsonObject { ["title"] = "Moduł", ["lessons"] = new JsonArray(lesson.ToString()) }),
             });
         },
-        ["EditorialVersions_Transition"] = async () =>
-        {
-            var (_, versionId, rowVersion) = await CreateDraftAsync(_operator, Unique("m"));
-            await SaveOkAsync(_operator, versionId, rowVersion, Command("Treść."));
-            return new Prepared(_operator, HttpMethod.Post, $"{Routes.Editorial.Versions}/{versionId}/transitions", null,
-                new JsonObject { ["to"] = "in_review", ["comment"] = "Do recenzji." });
-        },
+        ["EditorialVersions_Submit"] = () => WorkflowSampleAsync(Routes.Editorial.VersionActions.Submit),
+        ["EditorialVersions_Approve"] = () => WorkflowSampleAsync(Routes.Editorial.VersionActions.Approve, "in_review"),
+        ["EditorialVersions_Reject"] = () => WorkflowSampleAsync(Routes.Editorial.VersionActions.Reject, "in_review"),
+        ["EditorialVersions_SendBack"] = () => WorkflowSampleAsync(Routes.Editorial.VersionActions.SendBack, "in_review", "approved"),
+        ["EditorialVersions_Publish"] = () => WorkflowSampleAsync(Routes.Editorial.VersionActions.Publish, "in_review", "approved"),
+        ["EditorialVersions_Withdraw"] = () => WorkflowSampleAsync(Routes.Editorial.VersionActions.Withdraw, "in_review", "approved", "published"),
         ["EditorialCourseVersions_Transition"] = async () =>
         {
             var (_, versionId, rowVersion) = await CreateCourseDraftAsync(_operator, Unique("k"));

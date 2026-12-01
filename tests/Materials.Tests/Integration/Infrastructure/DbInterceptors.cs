@@ -5,6 +5,7 @@ using Materials.Catalog.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -222,5 +223,67 @@ internal sealed class SignalAfterCommand(Func<string, bool> matches) : DbCommand
         if (matches(command.CommandText))
             Reached.TrySetResult();
         return ValueTask.FromResult(result);
+    }
+}
+
+/// <summary>
+/// Wstrzymuje pierwszy zapis jednostki pracy hosta do zwolnienia bramki: komenda odczytała stan i podjęła decyzję, ale nic
+/// jeszcze nie zapisała — tu mieści się zmiana wykonana przez kogoś innego.
+/// </summary>
+internal sealed class PauseBeforeSave : SaveChangesInterceptor
+{
+    private int _paused;
+
+    public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    {
+        if (Interlocked.Exchange(ref _paused, 1) == 0)
+        {
+            Reached.SetResult();
+            await Release.Task;
+        }
+
+        return result;
+    }
+}
+
+/// <summary>Wstrzymuje pierwsze zatwierdzenie transakcji hosta do zwolnienia bramki: zapisy są wykonane, transakcja otwarta.</summary>
+internal sealed class PauseBeforeCommit : DbTransactionInterceptor
+{
+    private int _paused;
+
+    public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public override async ValueTask<InterceptionResult> TransactionCommittingAsync(
+        DbTransaction transaction, TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+    {
+        if (Interlocked.Exchange(ref _paused, 1) == 0)
+        {
+            Reached.SetResult();
+            await Release.Task;
+        }
+
+        return result;
+    }
+}
+
+/// <summary>Każdy zapis jednostki pracy hosta przegrywa współbieżność (jak wiersz zmieniony od odczytu); liczy próby.</summary>
+internal sealed class StaleSaves : SaveChangesInterceptor
+{
+    private int _attempts;
+
+    public int Attempts => Volatile.Read(ref _attempts);
+
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    {
+        Interlocked.Increment(ref _attempts);
+        throw new DbUpdateConcurrencyException("Wiersz zmienił się od odczytu.");
     }
 }

@@ -103,7 +103,7 @@ internal static class CourseApi
         await SaveOkAsync(operatorClient, versionId, rowVersion, Command("Treść.", "Materiał") with { Experiences = ["mental"], CompletionPercent = 100 });
         foreach (var to in new[] { "in_review", "approved", "published" })
         {
-            var response = await operatorClient.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/transitions", new { to }, Ct);
+            var response = await VersionWorkflow.TransitionAsync(operatorClient, versionId, to);
             response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         }
 

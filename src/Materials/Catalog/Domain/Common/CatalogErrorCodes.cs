@@ -21,4 +21,11 @@ public static class CatalogErrorCodes
     public const string LessonsRequired = "lessons_required";
     public const string LessonNotPublished = "lesson_not_published";
     public const string InUse = "in_use";
+
+    // Kody wskazane przez wersję, które nie istnieją (pozycje listy błędów zapisu albo blokady publikacji).
+    public const string UnknownContent = "unknown_content";
+    public const string UnknownTerm = "unknown_term";
+    public const string UnknownExperience = "unknown_experience";
+    public const string UnknownTag = "unknown_tag";
+    public const string UnknownPerson = "unknown_person";
 }

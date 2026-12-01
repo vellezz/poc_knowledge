@@ -262,7 +262,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await CreateVersionAsync(_author, draftOnly, "pl");
         var withdrawn = await LessonContentAsync("wycofana");
         var withdrawnVersion = await fixture.WithCatalogAsync(db => db.ContentVersions.Where(v => v.ContentId == withdrawn).Select(v => v.Id).SingleAsync(Ct));
-        await (await _operator.PostAsJsonAsync($"{Routes.Editorial.Versions}/{withdrawnVersion}/transitions", new { to = "withdrawn" }, Ct)).ShouldBeOkAsync();
+        await (await VersionWorkflow.TransitionAsync(_operator, withdrawnVersion, "withdrawn")).ShouldBeOkAsync();
         var (_, versionId) = await ApprovedAsync("kurs", "pl", published, draftOnly, withdrawn);
         // Materiał usunięty po zapisaniu kursu (wprost w bazie, bo API blokuje usunięcie lekcji z żywego kursu).
         var deleted = await AddContentAsync(fixture, "usuniety");
@@ -419,7 +419,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, versionId) = await PublishedAsync("kurs", "pl", content);
         var contentVersion = await fixture.WithCatalogAsync(db => db.ContentVersions.Where(v => v.ContentId == content).Select(v => v.Id).SingleAsync(Ct));
 
-        var response = await _editor.PostAsJsonAsync($"{Routes.Editorial.Versions}/{contentVersion}/transitions", new { to = "withdrawn" }, Ct);
+        var response = await VersionWorkflow.TransitionAsync(_editor, contentVersion, "withdrawn");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await CourseStateAsync(fixture, versionId)).Should().Be(VersionState.Published);

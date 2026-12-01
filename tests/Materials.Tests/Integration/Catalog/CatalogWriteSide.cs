@@ -78,9 +78,6 @@ internal sealed class CatalogWriteSide : IAsyncDisposable
 
     internal sealed class WorkflowCommands(IServiceProvider services)
     {
-        public Task<Result<TransitionResult>> TransitionAsync(Guid versionId, VersionState to, string? comment, string userId, string role, CancellationToken ct)
-            => Handler<TransitionVersionHandler>(services).Handle(new TransitionVersion(versionId, EnumText.ToText(to), comment, userId, GrantsOf(role)), ct);
-
         public Task<Result<TransitionResult>> TransitionCourseAsync(Guid versionId, VersionState to, string? comment, string userId, string role, CancellationToken ct)
             => Handler<TransitionCourseVersionHandler>(services).Handle(new TransitionCourseVersion(versionId, EnumText.ToText(to), comment, userId, GrantsOf(role)), ct);
 

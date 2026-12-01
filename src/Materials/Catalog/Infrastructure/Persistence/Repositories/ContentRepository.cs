@@ -13,6 +13,17 @@ internal sealed class ContentRepository(CatalogWriteDbContext db) : IContentRepo
         return content is null ? null : db.Enlist(content);
     }
 
+    public Task<Content?> GetAsync(ContentId id, CancellationToken ct)
+        => db.Contents.SingleOrDefaultAsync(c => c.Id == id && !c.IsDeleted, ct);
+
+    /// <summary>
+    /// Niezmiennik „żadnej opublikowanej wersji usuniętego materiału” bez blokady: wiersz materiału trafia do zapisu jednostki
+    /// pracy bez zmiany danych, więc zapis sprawdza jego <c>rowversion</c> z odczytu (przegrywa z równoległym usunięciem)
+    /// i nadaje nowy (równoległa publikacja albo usunięcie oparte na starym odczycie przegra).
+    /// </summary>
+    public void RequireUnchangedOnSave(Content content)
+        => db.Entry(content).Property(c => c.UpdatedAt).IsModified = true;
+
     public Task<bool> ExistsAsync(ContentId id, CancellationToken ct) => db.Contents.AnyAsync(c => c.Id == id && !c.IsDeleted, ct);
 
     public Task<bool> SlugExistsAsync(Slug slug, CancellationToken ct) => db.Contents.AnyAsync(c => c.Slug == slug, ct);

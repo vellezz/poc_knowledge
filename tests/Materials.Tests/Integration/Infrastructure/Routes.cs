@@ -25,6 +25,18 @@ public static class Routes
         public const string Root = "/v1/editorial";
         public const string Contents = Root + "/contents";
         public const string Versions = Root + "/versions";
+
+        /// <summary>Operacje obiegu wersji materiału: <c>POST {Versions}/{id}/{operacja}</c>.</summary>
+        public static class VersionActions
+        {
+            public const string Submit = "submit";
+            public const string Approve = "approve";
+            public const string Reject = "reject";
+            public const string SendBack = "send-back";
+            public const string Publish = "publish";
+            public const string Withdraw = "withdraw";
+        }
+
         public const string Courses = Root + "/courses";
         public const string CourseVersions = Root + "/course-versions";
         public const string ReviewDue = Root + "/review-due";

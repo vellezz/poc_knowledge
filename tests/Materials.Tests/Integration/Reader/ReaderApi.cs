@@ -49,7 +49,7 @@ internal static class ReaderApi
 
     public static async Task TransitionOkAsync(HttpClient op, Guid versionId, string to)
     {
-        var response = await op.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/transitions", new { to }, Ct);
+        var response = await VersionWorkflow.TransitionAsync(op, versionId, to);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
     }
 

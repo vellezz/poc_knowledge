@@ -34,29 +34,8 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, versionId, rowVersion) = await CreateDraftAsync(_author, slug);
         await SaveOkAsync(_author, versionId, rowVersion, Command("Treść.") with { Experiences = ["mental"], CompletionPercent = 100 });
         foreach (var to in new[] { "in_review", "approved" })
-            (await _operator.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/transitions", new { to }, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+            (await VersionWorkflow.TransitionAsync(_operator, versionId, to)).StatusCode.Should().Be(HttpStatusCode.OK);
         return versionId;
-    }
-
-    [Fact]
-    public async Task A_content_publication_claims_the_row_version_it_built_its_guards_and_event_from()
-    {
-        var versionId = await ApprovedContentVersionAsync();
-        var gate = new PauseBeforeFirstUpdate();
-        await using var write = CatalogWriteSide.Create(fixture, gate);
-        var service = write.Workflow;
-
-        var publish = Task.Run(() => service.TransitionAsync(versionId, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
-        await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        await fixture.WithCatalogAsync(c => c.ContentVersions.Where(v => v.Id == versionId).ExecuteUpdateAsync(s => s.SetProperty(v => v.Title, "Zmieniony"), Ct));
-
-        gate.Release.SetResult();
-        var result = await publish.WaitAsync(GateTimeout, Ct);
-
-        result.Failure!.Code.Should().Be("concurrency_conflict");
-        (await LoadVersionAsync(fixture, versionId)).State.Should().Be(VersionState.Approved);
-        (await fixture.WithCatalogAsync(c => c.WorkflowLogs.CountAsync(l => l.VersionId == versionId && l.ToState == VersionState.Published, Ct))).Should().Be(0);
-        (await OutboxAsync<ContentPublished>(fixture)).Should().BeEmpty();
     }
 
     [Fact]
@@ -64,7 +43,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var versionId = await ApprovedContentVersionAsync();
 
-        var response = await _operator.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/transitions", new { to = "published" }, Ct);
+        var response = await VersionWorkflow.TransitionAsync(_operator, versionId, "published");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await OutboxAsync<ContentPublished>(fixture)).Should().ContainSingle();
@@ -180,7 +159,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .SaveAsync(versionId, Convert.FromBase64String(rowVersion), Command("Nowa treść.", "Nowy"), "a", Ct));
         await using var _ = db;
 
-        var transition = _operator.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/transitions", new { to = "in_review" }, Ct);
+        var transition = VersionWorkflow.TransitionAsync(_operator, versionId, "in_review");
         await Task.Delay(500, Ct);
         transition.IsCompleted.Should().BeFalse("zapis trzyma wiersz materiału");
         gate.Release.SetResult();

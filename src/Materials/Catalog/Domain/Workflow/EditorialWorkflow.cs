@@ -11,27 +11,34 @@ public static class EditorialWorkflow
 {
     public const int MaxCommentLength = 2000;
 
-    public static IReadOnlyList<WorkflowTransition> All { get; } =
-    [
-        new(VersionState.Draft, VersionState.InReview, EditorialPermission.Write),
-        new(VersionState.InReview, VersionState.Approved, EditorialPermission.Review),
-        new(VersionState.InReview, VersionState.Draft, EditorialPermission.Review, RequiresComment: true),
-        new(VersionState.Approved, VersionState.Published, EditorialPermission.Publish),
-        new(VersionState.Approved, VersionState.Draft, EditorialPermission.Publish),
-        new(VersionState.Published, VersionState.Withdrawn, EditorialPermission.Publish),
-    ];
+    /// <summary>Autor oddaje szkic do recenzji.</summary>
+    public static WorkflowTransition Submission { get; } = new(VersionState.Draft, VersionState.InReview, EditorialPermission.Write);
+
+    /// <summary>Recenzent zatwierdza wersję w recenzji.</summary>
+    public static WorkflowTransition Approval { get; } = new(VersionState.InReview, VersionState.Approved, EditorialPermission.Review);
+
+    /// <summary>Recenzent odrzuca wersję w recenzji: wraca do szkicu z uwagą recenzji, dlatego komentarz jest wymagany.</summary>
+    public static WorkflowTransition Rejection { get; } = new(VersionState.InReview, VersionState.Draft, EditorialPermission.Review, RequiresComment: true);
+
+    /// <summary>Redaktor publikuje zatwierdzoną wersję.</summary>
+    public static WorkflowTransition Publication { get; } = new(VersionState.Approved, VersionState.Published, EditorialPermission.Publish);
+
+    /// <summary>Redaktor cofa zatwierdzoną wersję do szkicu (jeszcze poprawka przed publikacją).</summary>
+    public static WorkflowTransition SendBack { get; } = new(VersionState.Approved, VersionState.Draft, EditorialPermission.Publish);
+
+    /// <summary>
+    /// Zdjęcie opublikowanej wersji (<c>published → withdrawn</c>): jawne wycofanie przez redaktora, a także skutek zastąpienia
+    /// przez nowszą publikację w linii i usunięcia rodzica.
+    /// </summary>
+    public static WorkflowTransition Withdrawal { get; } = new(VersionState.Published, VersionState.Withdrawn, EditorialPermission.Publish);
+
+    public static IReadOnlyList<WorkflowTransition> All { get; } = [Submission, Approval, Rejection, Publication, SendBack, Withdrawal];
 
     /// <summary>Stany wersji otwartej (w pracy); w linii języka może być najwyżej jedna otwarta wersja.</summary>
     public static IReadOnlyList<VersionState> OpenStates { get; } = [VersionState.Draft, VersionState.InReview, VersionState.Approved];
 
     /// <summary>Jedyny stan, w którym wersję wolno edytować (zapis szkicu).</summary>
     public const VersionState EditableState = VersionState.Draft;
-
-    /// <summary>
-    /// Zdjęcie opublikowanej wersji (<c>published → withdrawn</c>): jawne przejście z tabeli, a także skutek zastąpienia przez
-    /// nowszą publikację w linii i usunięcia rodzica.
-    /// </summary>
-    public static WorkflowTransition Withdrawal { get; } = All.Single(t => t is { From: VersionState.Published, To: VersionState.Withdrawn });
 
     public static WorkflowTransition? Find(VersionState from, VersionState to)
         => All.FirstOrDefault(t => t.From == from && t.To == to);
@@ -41,31 +48,9 @@ public static class EditorialWorkflow
     /// przejście istnieje (409), uprawnienie (403), komentarz wymagany (422), długość komentarza (422).
     /// </summary>
     public static Result<WorkflowStep> Plan(VersionState from, VersionState to, EditorialActor actor, string? comment)
-    {
-        var transition = Find(from, to);
-        if (transition is null)
-        {
-            return InvalidTransition(from, to);
-        }
-
-        if (!actor.Has(transition.Permission))
-        {
-            return Failure.Forbidden($"Przeniesienie wersji ze stanu {EnumText.ToText(from)} do {EnumText.ToText(to)} wymaga uprawnienia {PermissionText(transition.Permission)}.");
-        }
-
-        var text = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
-        if (transition.RequiresComment && text is null)
-        {
-            return Failure.Validation(ValidationError.ForField("comment", CatalogErrorCodes.Required, "Odrzucenie wymaga komentarza."));
-        }
-
-        if (text?.Length > MaxCommentLength)
-        {
-            return Failure.Validation(ValidationError.ForField("comment", CatalogErrorCodes.TooLong, $"Komentarz może mieć najwyżej {MaxCommentLength} znaków."));
-        }
-
-        return new WorkflowStep(transition, actor, text);
-    }
+        => Find(from, to) is { } transition
+            ? transition.Authorize(from, actor, comment)
+            : InvalidTransition(from, to);
 
     /// <summary>Nazwa uprawnienia w komunikatach (małymi literami, jak w kontrakcie).</summary>
     public static string PermissionText(EditorialPermission permission) => permission switch

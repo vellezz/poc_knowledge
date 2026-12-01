@@ -16,12 +16,12 @@ public static class CatalogErrors
     public const string TooLarge = "too_large";
 
     // Istnienie wskazanych kodów (422).
-    public const string UnknownContent = "unknown_content";
-    public const string UnknownTerm = "unknown_term";
+    public const string UnknownContent = CatalogErrorCodes.UnknownContent;
+    public const string UnknownTerm = CatalogErrorCodes.UnknownTerm;
     public const string UnknownSource = "unknown_source";
-    public const string UnknownExperience = "unknown_experience";
-    public const string UnknownTag = "unknown_tag";
-    public const string UnknownPerson = "unknown_person";
+    public const string UnknownExperience = CatalogErrorCodes.UnknownExperience;
+    public const string UnknownTag = CatalogErrorCodes.UnknownTag;
+    public const string UnknownPerson = CatalogErrorCodes.UnknownPerson;
     public const string UnknownLanguage = "unknown_language";
     public const string UnknownVersion = "unknown_version";
     public const string UnknownRequiredQuiz = "unknown_required_quiz";

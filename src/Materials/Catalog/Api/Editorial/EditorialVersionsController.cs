@@ -11,8 +11,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Materials.Catalog.Api.Editorial;
 
 /// <summary>
-/// Redakcja: wersje materiałów — odczyt, zapis szkicu (autor), obieg, dziennik obiegu i porównanie. Rolę dla przejścia
-/// sprawdza obieg (tabela przejść), bo zależy od przejścia; odczyty są dla każdej roli panelu.
+/// Redakcja: wersje materiałów — odczyt, zapis szkicu (autor), operacje obiegu, dziennik obiegu i porównanie. Każda operacja
+/// obiegu ma własny adres; uprawnienie do niej sprawdza domena, odczyty są dla każdej roli panelu.
 /// </summary>
 [ApiController]
 [Route("v1/editorial/versions")]
@@ -50,18 +50,83 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     public Task<IResult> Save(Guid id, SaveVersionCommand command)
         => Send(new SaveVersion(id, IfMatch.RowVersion(HttpContext), command, User.UserId(), User.EditorialGrants()), saved => EditorialResults.SavedVersion(Response, saved));
 
-    /// <summary>Przejście obiegu wersji (np. do recenzji, zatwierdzenie, publikacja, wycofanie). Wymagane uprawnienie zależy od przejścia: do recenzji — <c>materials.content.write</c>; zatwierdzenie i odrzucenie — <c>materials.content.review</c>; publikacja, cofnięcie do szkicu i wycofanie — <c>materials.content.publish</c> (brak → 403).</summary>
+    /// <summary>Autor oddaje szkic do recenzji (<c>draft → in_review</c>); wymaga <c>materials.content.write</c>. Uwaga z poprzedniej recenzji znika. Zły stan wersji to 409 <c>invalid_transition</c>, brak uprawnienia — 403.</summary>
     /// <param name="id">Identyfikator wersji.</param>
-    /// <param name="body">Stan docelowy i komentarz.</param>
-    [HttpPost("{id:guid}/transitions")]
+    /// <param name="body">Komentarz operacji.</param>
+    [HttpPost("{id:guid}/submit")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status400BadRequest)]
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
-    public Task<IResult> Transition(Guid id, TransitionRequest body)
-        => Send(new TransitionVersion(id, body.To, body.Comment, User.UserId(), User.EditorialGrants()), TypedResults.Ok);
+    public Task<IResult> Submit(Guid id, WorkflowRequest body)
+        => Send(new SubmitVersionForReview(id, body.Comment, User.UserId(), User.EditorialGrants()), TypedResults.Ok);
+
+    /// <summary>Recenzent zatwierdza wersję w recenzji (<c>in_review → approved</c>); wymaga <c>materials.content.review</c>. Zły stan wersji to 409 <c>invalid_transition</c>, brak uprawnienia — 403.</summary>
+    /// <param name="id">Identyfikator wersji.</param>
+    /// <param name="body">Komentarz operacji.</param>
+    [HttpPost("{id:guid}/approve")]
+    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesProblem(StatusCodes.Status409Conflict)]
+    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
+    public Task<IResult> Approve(Guid id, WorkflowRequest body)
+        => Send(new ApproveVersion(id, body.Comment, User.UserId(), User.EditorialGrants()), TypedResults.Ok);
+
+    /// <summary>Recenzent odrzuca wersję w recenzji (<c>in_review → draft</c>); wymaga <c>materials.content.review</c> i komentarza, który zostaje przy wersji jako uwaga recenzji. Zły stan wersji to 409 <c>invalid_transition</c>, brak uprawnienia — 403.</summary>
+    /// <param name="id">Identyfikator wersji.</param>
+    /// <param name="body">Komentarz operacji.</param>
+    [HttpPost("{id:guid}/reject")]
+    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesProblem(StatusCodes.Status409Conflict)]
+    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
+    public Task<IResult> Reject(Guid id, RejectVersionRequest body)
+        => Send(new RejectVersion(id, body.Comment, User.UserId(), User.EditorialGrants()), TypedResults.Ok);
+
+    /// <summary>Redaktor cofa zatwierdzoną wersję do szkicu (<c>approved → draft</c>); wymaga <c>materials.content.publish</c>. Zły stan wersji to 409 <c>invalid_transition</c>, brak uprawnienia — 403.</summary>
+    /// <param name="id">Identyfikator wersji.</param>
+    /// <param name="body">Komentarz operacji.</param>
+    [HttpPost("{id:guid}/send-back")]
+    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesProblem(StatusCodes.Status409Conflict)]
+    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
+    public Task<IResult> SendBack(Guid id, WorkflowRequest body)
+        => Send(new SendVersionBackToDraft(id, body.Comment, User.UserId(), User.EditorialGrants()), TypedResults.Ok);
+
+    /// <summary>Redaktor publikuje zatwierdzoną wersję (<c>approved → published</c>); wymaga <c>materials.content.publish</c>. Poprzednia opublikowana wersja w tym języku zostaje zastąpiona. Blokady publikacji to 409: <c>experience_required</c>, <c>completion_condition_required</c>, <c>invalid_body</c>, <c>broken_reference</c>. Zły stan wersji to 409 <c>invalid_transition</c>, brak uprawnienia — 403.</summary>
+    /// <param name="id">Identyfikator wersji.</param>
+    /// <param name="body">Komentarz operacji.</param>
+    [HttpPost("{id:guid}/publish")]
+    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesProblem(StatusCodes.Status409Conflict)]
+    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
+    public Task<IResult> Publish(Guid id, WorkflowRequest body)
+        => Send(new PublishVersion(id, body.Comment, User.UserId(), User.EditorialGrants()), TypedResults.Ok);
+
+    /// <summary>Redaktor wycofuje opublikowaną wersję (<c>published → withdrawn</c>); wymaga <c>materials.content.publish</c>. Stan końcowy. Zły stan wersji to 409 <c>invalid_transition</c>, brak uprawnienia — 403.</summary>
+    /// <param name="id">Identyfikator wersji.</param>
+    /// <param name="body">Komentarz operacji.</param>
+    [HttpPost("{id:guid}/withdraw")]
+    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesProblem(StatusCodes.Status409Conflict)]
+    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
+    public Task<IResult> Withdraw(Guid id, WorkflowRequest body)
+        => Send(new WithdrawVersion(id, body.Comment, User.UserId(), User.EditorialGrants()), TypedResults.Ok);
 
     /// <summary>Dziennik obiegu wersji w kopercie <c>{ items }</c>.</summary>
     /// <param name="id">Identyfikator wersji.</param>

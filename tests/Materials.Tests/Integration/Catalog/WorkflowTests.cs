@@ -51,7 +51,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     };
 
     private static Task<HttpResponseMessage> TransitionAsync(HttpClient client, Guid versionId, string to, string? comment = null)
-        => client.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/transitions", new { to, comment }, Ct);
+        => VersionWorkflow.TransitionAsync(client, versionId, to, comment);
 
     private static async Task<JsonElement> TransitionOkAsync(HttpClient client, Guid versionId, string to, string? comment = null)
     {
@@ -276,20 +276,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "invalid_transition");
         (await StateAsync(versionId)).Should().Be(EnumParse(from));
         (await TransitionLogsAsync(versionId)).Should().BeEmpty();
-    }
-
-    [Theory]
-    [InlineData("nieznany")]
-    [InlineData("InReview")]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task An_unknown_target_state_is_422(string? to)
-    {
-        var (_, versionId) = await DraftAsync();
-
-        var response = await TransitionAsync(_operator, versionId, to!);
-
-        await response.ShouldBeValidationErrorAsync("invalid_value", field: "to");
     }
 
     [Fact]
@@ -597,67 +583,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await OutboxAsync<ContentPublished>()).Should().HaveCount(responses.Count(r => r.StatusCode == HttpStatusCode.OK));
     }
 
-    /// <summary>Serwis obiegu na własnym kontekście z interceptorem (poza kontenerem DI aplikacji).</summary>
-    private (CatalogWriteSide Db, CatalogWriteSide.WorkflowCommands Service) ServiceWith(IInterceptor interceptor)
-    {
-        var db = CatalogWriteSide.Create(fixture, interceptor);
-        return (db, db.Workflow);
-    }
-
-    [Fact]
-    public async Task A_publication_that_loses_to_the_unique_index_after_a_competing_commit_is_409_concurrency_conflict()
-    {
-        var (contentId, first) = await ApprovedAsync();
-        var second = await InsertVersionAsync(contentId, "pl", 2, VersionState.Approved);
-        var gate = new PauseBeforeFirstUpdate();
-        var (db, service) = ServiceWith(gate);
-        await using var _ = db;
-
-        // B: sprawdził, że nic nie jest opublikowane, i stoi tuż przed zajęciem swojej wersji.
-        var publishB = Task.Run(() => service.TransitionAsync(second, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
-        await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
-
-        // A: pełna publikacja przez HTTP wygrywa.
-        await TransitionOkAsync(_editor, first, "published");
-
-        gate.Release.SetResult();
-        var resultB = await publishB.WaitAsync(TimeSpan.FromSeconds(30), Ct);
-
-        resultB.IsSuccess.Should().BeFalse();
-        resultB.Failure!.Code.Should().Be("concurrency_conflict");
-        (await StateAsync(first)).Should().Be(VersionState.Published);
-        (await StateAsync(second)).Should().Be(VersionState.Approved, "przegrany wyścig niczego nie zmienia");
-        (await TransitionLogsAsync(second)).Should().BeEmpty();
-        (await OutboxAsync<ContentPublished>()).Select(e => e.VersionId).Should().Equal(first);
-    }
-
-    [Fact]
-    public async Task A_publication_whose_predecessor_was_withdrawn_in_the_meantime_is_409_and_changes_nothing()
-    {
-        var (contentId, first) = await PublishedAsync();
-        var second = await InsertVersionAsync(contentId, "pl", 2, VersionState.Approved);
-        var gate = new PauseBeforeFirstUpdate();
-        var (db, service) = ServiceWith(gate);
-        await using var _ = db;
-
-        // B: widział first jako opublikowaną i stoi tuż przed jej wycofaniem.
-        var publishB = Task.Run(() => service.TransitionAsync(second, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
-        await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
-
-        await TransitionOkAsync(_editor, first, "withdrawn");
-
-        gate.Release.SetResult();
-        var resultB = await publishB.WaitAsync(TimeSpan.FromSeconds(30), Ct);
-
-        resultB.IsSuccess.Should().BeFalse();
-        resultB.Failure!.Code.Should().Be("concurrency_conflict");
-        (await StateAsync(first)).Should().Be(VersionState.Withdrawn);
-        (await StateAsync(second)).Should().Be(VersionState.Approved);
-        (await TransitionLogsAsync(first)).Select(l => l.Comment).Should().NotContain("superseded");
-        (await OutboxAsync<ContentWithdrawn>()).Should().ContainSingle();
-        (await OutboxAsync<ContentPublished>()).Should().ContainSingle("tylko pierwotna publikacja");
-    }
-
     [Fact]
     public async Task Two_parallel_approvals_of_the_same_version_give_one_success_and_one_invalid_transition()
     {
@@ -669,48 +594,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         responses.Select(r => r.StatusCode).Order().Should().Equal(HttpStatusCode.OK, HttpStatusCode.Conflict);
         await responses.Single(r => r.StatusCode == HttpStatusCode.Conflict).ShouldBeProblemAsync(HttpStatusCode.Conflict, "invalid_transition");
         (await TransitionLogsAsync(versionId)).Where(l => l.ToState == VersionState.Approved).Should().ContainSingle();
-    }
-
-    [Fact]
-    public async Task A_transition_claiming_a_version_gone_stale_in_the_meantime_is_409_invalid_transition()
-    {
-        var (_, versionId) = await DraftAsync();
-        var gate = new PauseBeforeFirstUpdate();
-        var (db, service) = ServiceWith(gate);
-        await using var _ = db;
-
-        var submitB = Task.Run(() => service.TransitionAsync(versionId, VersionState.InReview, null, "autor-b", "author", Ct), Ct);
-        await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
-        await TransitionOkAsync(_author, versionId, "in_review");
-
-        gate.Release.SetResult();
-        var resultB = await submitB.WaitAsync(TimeSpan.FromSeconds(30), Ct);
-
-        resultB.Failure!.Code.Should().Be("invalid_transition");
-        (await TransitionLogsAsync(versionId)).Should().ContainSingle();
-    }
-
-    /// <summary>Wstrzymuje pierwsze polecenie UPDATE (zajęcie wiersza) do zwolnienia bramki.</summary>
-    private sealed class PauseBeforeFirstUpdate : DbCommandInterceptor
-    {
-        private int _paused;
-
-        public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
-            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-        {
-            if (command.CommandText.TrimStart().StartsWith("UPDATE", StringComparison.OrdinalIgnoreCase)
-                && Interlocked.Exchange(ref _paused, 1) == 0)
-            {
-                Reached.SetResult();
-                await Release.Task;
-            }
-
-            return result;
-        }
     }
 
     // --- pełny cykl i nieaktualne tłumaczenia ---

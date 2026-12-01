@@ -33,6 +33,18 @@ internal sealed class ContentVersionRepository(CatalogWriteDbContext db)
             .Include(v => v.FollowUps).Include(v => v.References).Include(v => v.Media)
             .AsSplitQuery();
 
+    public async Task<ContentVersion?> GetAsync(ContentVersionId id, CancellationToken ct)
+    {
+        // Wersja i żywość materiału to dwa odczyty, nie złączenie: odczyt wersji nie czeka wtedy z własną blokadą na wiersz
+        // materiału zajęty przez inny zapis.
+        var version = await WithCollections(Versions).SingleOrDefaultAsync(v => v.Id == id, ct);
+        return version is not null && await Db.Contents.AnyAsync(c => c.Id == version.ContentId && !c.IsDeleted, ct) ? version : null;
+    }
+
+    public Task<ContentVersion?> FindPublishedAsync(ContentId contentId, LanguageCode language, CancellationToken ct)
+        => WithCollections(Versions).SingleOrDefaultAsync(
+            v => v.ContentId == contentId && v.Language == language && v.State == VersionState.Published, ct);
+
     public async Task<IReadOnlySet<Guid>> PublishedInAsync(IReadOnlyCollection<Guid> contentIds, LanguageCode language, CancellationToken ct)
     {
         var ids = contentIds.Select(ContentId.From).ToList();
