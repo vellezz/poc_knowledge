@@ -1,5 +1,6 @@
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Contents;
+using Materials.Catalog.Domain.ContentVersions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Catalog.Infrastructure.Persistence.Repositories;

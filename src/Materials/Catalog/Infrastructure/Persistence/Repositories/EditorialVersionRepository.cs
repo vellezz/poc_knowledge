@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
 using Materials.Catalog.Domain.Common;
-using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Catalog.Domain.Workflow;
 using Materials.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -59,9 +58,10 @@ internal abstract class EditorialVersionRepository<TVersion, TId, TParentId>(Cat
 
     public async Task<bool> TryClaimDraftAsync(TVersion version, byte[] expectedRowVersion, CancellationToken ct)
     {
+        const VersionState editable = EditorialWorkflow.EditableState;
         var claimed = await Versions
             .Where(ById(version.Id))
-            .Where(v => v.RowVersion == expectedRowVersion && v.State == VersionState.Draft)
+            .Where(v => v.RowVersion == expectedRowVersion && v.State == editable)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.Title, v => v.Title), ct);
         if (claimed == 0)
         {
@@ -107,7 +107,8 @@ internal abstract class EditorialVersionRepository<TVersion, TId, TParentId>(Cat
 
     public async Task<IReadOnlyList<TId>?> SupersedePublishedAsync(TVersion publishing, CancellationToken ct)
     {
-        var previous = await Versions.Where(PeersOf(publishing)).Where(v => v.State == VersionState.Published).Select(v => v.Id).ToListAsync(ct);
+        var published = EditorialWorkflow.Withdrawal.From;
+        var previous = await Versions.Where(PeersOf(publishing)).Where(v => v.State == EF.Constant(published)).Select(v => v.Id).ToListAsync(ct);
         if (previous.Count > 0 && await WithdrawAsync(previous, ct) != previous.Count)
         {
             return null;
@@ -118,7 +119,8 @@ internal abstract class EditorialVersionRepository<TVersion, TId, TParentId>(Cat
 
     public async Task<IReadOnlyList<PublishedVersion<TId>>?> WithdrawPublishedAsync(TParentId parentId, CancellationToken ct)
     {
-        var published = await Versions.Where(OfParent(parentId)).Where(v => v.State == VersionState.Published)
+        var publishedState = EditorialWorkflow.Withdrawal.From;
+        var published = await Versions.Where(OfParent(parentId)).Where(v => v.State == EF.Constant(publishedState))
             .Select(v => new { v.Id, v.Language }).ToListAsync(ct);
         if (published.Count > 0 && await WithdrawAsync([.. published.Select(v => v.Id)], ct) != published.Count)
         {
@@ -141,7 +143,11 @@ internal abstract class EditorialVersionRepository<TVersion, TId, TParentId>(Cat
         return [.. rows.Select(v => new VersionLineFact(v.Id.Value, v.Language.Value, v.VersionNo.Value, v.State, v.IsMajorChange))];
     }
 
+    /// <summary>Przejście <see cref="EditorialWorkflow.Withdrawal"/> wykonane zbiorczo, tylko na wersjach wciąż w stanie wyjściowym.</summary>
     private Task<int> WithdrawAsync(IReadOnlyCollection<TId> ids, CancellationToken ct)
-        => Versions.Where(ByIds(ids)).Where(v => v.State == VersionState.Published)
-            .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, VersionState.Withdrawn), ct);
+    {
+        var (from, to) = (EditorialWorkflow.Withdrawal.From, EditorialWorkflow.Withdrawal.To);
+        return Versions.Where(ByIds(ids)).Where(v => v.State == EF.Constant(from))
+            .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, _ => EF.Constant(to)), ct);
+    }
 }

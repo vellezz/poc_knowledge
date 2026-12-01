@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Contents;
+using Materials.Catalog.Domain.ContentVersions;
 using Microsoft.EntityFrameworkCore;
 using VersionState = Materials.Catalog.Domain.Common.VersionState;
 

@@ -1,4 +1,5 @@
 using Materials.Catalog.Domain.Contents;
+using Materials.Catalog.Domain.ContentVersions;
 using Materials.Catalog.Domain.Markup;
 using Materials.Shared.Domain;
 using static Materials.Tests.Domain.Catalog.CatalogSamples;

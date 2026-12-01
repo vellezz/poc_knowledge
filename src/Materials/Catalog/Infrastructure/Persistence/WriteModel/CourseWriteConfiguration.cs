@@ -1,4 +1,5 @@
 using Materials.Catalog.Domain.Courses;
+using Materials.Catalog.Domain.CourseVersions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -18,7 +19,7 @@ internal sealed class CourseWriteConfiguration : IEntityTypeConfiguration<Course
         builder.Property(x => x.Slug).HasColumnName("courx_slug").HasMaxLength(200).HasConversion(IdConversions.Slug);
         builder.Property(x => x.CreatedAt).HasColumnName("courx_created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("courx_updated_at");
-        builder.Property(x => x.IsDeleted).HasColumnName("courx_is_deleted");
+        builder.Property(x => x.IsDeleted).HasColumnName("courx_is_deleted").HasDefaultValue(false, "DF_courx_courx_is_deleted");
 
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);
 

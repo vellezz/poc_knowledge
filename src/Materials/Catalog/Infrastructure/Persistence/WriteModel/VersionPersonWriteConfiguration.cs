@@ -1,4 +1,5 @@
 using Materials.Catalog.Domain.Contents;
+using Materials.Catalog.Domain.ContentVersions;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;

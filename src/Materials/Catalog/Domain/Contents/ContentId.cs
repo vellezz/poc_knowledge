@@ -1,3 +1,4 @@
+using Materials.Catalog.Domain.ContentVersions;
 using Materials.Shared.Domain;
 
 namespace Materials.Catalog.Domain.Contents;

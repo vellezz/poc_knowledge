@@ -1,5 +1,6 @@
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Contents;
+using Materials.Catalog.Domain.ContentVersions;
 
 namespace Materials.Tests.Domain.Catalog.Common;
 

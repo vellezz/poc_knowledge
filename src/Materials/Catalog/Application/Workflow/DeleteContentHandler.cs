@@ -1,5 +1,6 @@
 using Materials.Catalog.Application.Common;
 using Materials.Catalog.Domain.Contents;
+using Materials.Catalog.Domain.ContentVersions;
 using Materials.Shared.Application;
 using Materials.Shared.Domain;
 using MediatR;

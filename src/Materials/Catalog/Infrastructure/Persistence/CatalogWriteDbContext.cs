@@ -5,7 +5,9 @@ using Materials.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using ContentsDomain = Materials.Catalog.Domain.Contents;
+using ContentVersionsDomain = Materials.Catalog.Domain.ContentVersions;
 using CoursesDomain = Materials.Catalog.Domain.Courses;
+using CourseVersionsDomain = Materials.Catalog.Domain.CourseVersions;
 using ExperiencesDomain = Materials.Catalog.Domain.Experiences;
 using LanguagesDomain = Materials.Catalog.Domain.Languages;
 using Model = Materials.Catalog.Infrastructure.Persistence.ReadModel;
@@ -26,9 +28,9 @@ public sealed class CatalogWriteDbContext(DbContextOptions<CatalogWriteDbContext
     private readonly List<IHasDomainEvents> _enlisted = [];
 
     internal DbSet<ContentsDomain.Content> Contents => Set<ContentsDomain.Content>();
-    internal DbSet<ContentsDomain.ContentVersion> ContentVersions => Set<ContentsDomain.ContentVersion>();
+    internal DbSet<ContentVersionsDomain.ContentVersion> ContentVersions => Set<ContentVersionsDomain.ContentVersion>();
     internal DbSet<CoursesDomain.Course> Courses => Set<CoursesDomain.Course>();
-    internal DbSet<CoursesDomain.CourseVersion> CourseVersions => Set<CoursesDomain.CourseVersion>();
+    internal DbSet<CourseVersionsDomain.CourseVersion> CourseVersions => Set<CourseVersionsDomain.CourseVersion>();
     internal DbSet<Model.WorkflowLog> WorkflowLogs => Set<Model.WorkflowLog>();
     internal DbSet<TagsDomain.Tag> Tags => Set<TagsDomain.Tag>();
     internal DbSet<PersonsDomain.Person> People => Set<PersonsDomain.Person>();

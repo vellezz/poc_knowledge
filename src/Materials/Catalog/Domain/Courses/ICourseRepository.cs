@@ -1,3 +1,4 @@
+using Materials.Catalog.Domain.CourseVersions;
 using Materials.Catalog.Domain.Workflow;
 
 namespace Materials.Catalog.Domain.Courses;

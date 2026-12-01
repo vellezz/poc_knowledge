@@ -1,4 +1,5 @@
 using Materials.Catalog.Domain.Contents;
+using Materials.Catalog.Domain.ContentVersions;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -21,7 +22,7 @@ internal sealed class ContentWriteConfiguration : IEntityTypeConfiguration<Conte
         builder.Property(x => x.Type).HasColumnName("contx_type").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ContentType>>();
         builder.Property(x => x.CreatedAt).HasColumnName("contx_created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("contx_updated_at");
-        builder.Property(x => x.IsDeleted).HasColumnName("contx_is_deleted");
+        builder.Property(x => x.IsDeleted).HasColumnName("contx_is_deleted").HasDefaultValue(false, "DF_contx_contx_is_deleted");
 
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);
 

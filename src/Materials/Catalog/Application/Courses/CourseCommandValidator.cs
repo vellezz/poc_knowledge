@@ -1,7 +1,9 @@
 using Materials.Catalog.Application.Common;
 using Materials.Catalog.Application.Versions;
 using Materials.Catalog.Domain.Contents;
+using Materials.Catalog.Domain.ContentVersions;
 using Materials.Catalog.Domain.Courses;
+using Materials.Catalog.Domain.CourseVersions;
 using Materials.Shared.Domain;
 
 namespace Materials.Catalog.Application.Courses;

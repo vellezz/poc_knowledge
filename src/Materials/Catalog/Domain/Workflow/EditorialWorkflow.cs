@@ -24,6 +24,15 @@ public static class EditorialWorkflow
     /// <summary>Stany wersji otwartej (w pracy); w linii języka może być najwyżej jedna otwarta wersja.</summary>
     public static IReadOnlyList<VersionState> OpenStates { get; } = [VersionState.Draft, VersionState.InReview, VersionState.Approved];
 
+    /// <summary>Jedyny stan, w którym wersję wolno edytować (zapis szkicu).</summary>
+    public const VersionState EditableState = VersionState.Draft;
+
+    /// <summary>
+    /// Zdjęcie opublikowanej wersji (<c>published → withdrawn</c>): jawne przejście z tabeli, a także skutek zastąpienia przez
+    /// nowszą publikację w linii i usunięcia rodzica.
+    /// </summary>
+    public static WorkflowTransition Withdrawal { get; } = All.Single(t => t is { From: VersionState.Published, To: VersionState.Withdrawn });
+
     public static WorkflowTransition? Find(VersionState from, VersionState to)
         => All.FirstOrDefault(t => t.From == from && t.To == to);
 

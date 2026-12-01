@@ -1,3 +1,4 @@
+using Materials.Catalog.Domain.CourseVersions;
 using Materials.Shared.Domain;
 
 namespace Materials.Catalog.Domain.Courses;

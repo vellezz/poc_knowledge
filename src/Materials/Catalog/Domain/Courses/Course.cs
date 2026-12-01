@@ -1,5 +1,6 @@
+using Materials.Catalog.Domain.CourseVersions;
 using Materials.Catalog.Domain.Common;
-using Materials.Catalog.Domain.Courses.Events;
+using Materials.Catalog.Domain.CourseVersions.Events;
 using Materials.Catalog.Domain.Workflow;
 using Materials.Catalog.Domain.Workflow.Events;
 using Materials.Shared.Domain;
@@ -58,7 +59,7 @@ public sealed class Course : AggregateRoot<CourseId>
 
         foreach (var version in withdrawn.OrderBy(v => v.Language.Value, StringComparer.Ordinal))
         {
-            Raise(new VersionStateChanged(SubjectKind.Course, version.Id.Value, VersionState.Published, VersionState.Withdrawn, userId, WorkflowComments.Deleted, now));
+            Raise(new VersionStateChanged(SubjectKind.Course, version.Id.Value, EditorialWorkflow.Withdrawal.From, EditorialWorkflow.Withdrawal.To, userId, WorkflowComments.Deleted, now));
             Raise(new CourseVersionWithdrawn(Id, Slug.Value, version.Id, version.Language.Value, now));
         }
     }

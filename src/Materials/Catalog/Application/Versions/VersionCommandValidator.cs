@@ -1,5 +1,6 @@
 using Materials.Catalog.Application.Common;
 using Materials.Catalog.Domain.Contents;
+using Materials.Catalog.Domain.ContentVersions;
 using Materials.Shared.Domain;
 using ReferenceKind = Materials.Catalog.Domain.Common.ReferenceKind;
 using ReferenceRole = Materials.Catalog.Domain.Common.ReferenceRole;

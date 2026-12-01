@@ -1,4 +1,5 @@
 using Materials.Catalog.Domain.Contents;
+using Materials.Catalog.Domain.ContentVersions;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -8,6 +9,8 @@ namespace Materials.Catalog.Infrastructure.Persistence.WriteModel;
 
 internal sealed class ContentVersionWriteConfiguration : IEntityTypeConfiguration<ContentVersion>
 {
+    public const string PublishedIndex = "UQ_covex_contx_id_covex_language_published";
+
     public const string VersionNoIndex = "UQ_covex_contx_id_covex_language_covex_version_no";
 
     public void Configure(EntityTypeBuilder<ContentVersion> builder)
@@ -29,7 +32,7 @@ internal sealed class ContentVersionWriteConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.ReviewComment).HasColumnName("covex_review_comment");
         builder.Property(x => x.PublishedAt).HasColumnName("covex_published_at");
         builder.Property(x => x.ReviewDueAt).HasColumnName("covex_review_due_at");
-        builder.Property(x => x.IsMajorChange).HasColumnName("covex_is_major_change");
+        builder.Property(x => x.IsMajorChange).HasColumnName("covex_is_major_change").HasDefaultValue(false, "DF_covex_covex_is_major_change");
         builder.Property(x => x.SourceVersionId).HasColumnName("covex_id_source").HasConversion(IdConversions.ContentVersionId);
         builder.ComplexProperty(x => x.Completion, completion =>
         {
@@ -45,7 +48,7 @@ internal sealed class ContentVersionWriteConfiguration : IEntityTypeConfiguratio
             body.Property(b => b.SchemaVersion).HasColumnName("covex_body_schema_version");
         });
         builder.Property(x => x.MinAppVersion).HasColumnName("covex_min_app_version").HasMaxLength(20);
-        builder.Property(x => x.AllowOffline).HasColumnName("covex_allow_offline");
+        builder.Property(x => x.AllowOffline).HasColumnName("covex_allow_offline").HasDefaultValue(false, "DF_covex_covex_allow_offline");
         builder.Property(x => x.OfflineSizeBytes).HasColumnName("covex_offline_size_bytes");
         builder.Property(x => x.RowVersion).HasColumnName("covex_row_version").IsRowVersion();
 
@@ -58,6 +61,9 @@ internal sealed class ContentVersionWriteConfiguration : IEntityTypeConfiguratio
         builder.HasMany(x => x.Media).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvmed_covex_id").OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(x => new { x.ContentId, x.Language, x.VersionNo }).IsUnique().HasDatabaseName(VersionNoIndex);
+
+        // Ostateczny arbiter wyścigu publikacji: najwyżej jedna opublikowana wersja w linii języka.
+        builder.HasIndex(x => new { x.ContentId, x.Language }).IsUnique().HasDatabaseName(PublishedIndex).HasFilter("[covex_state] = 'published'");
 
         builder.Ignore(x => x.DomainEvents);
     }

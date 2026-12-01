@@ -1,6 +1,7 @@
 using Materials.Activity.Infrastructure.Persistence;
 using Materials.Catalog.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -8,8 +9,9 @@ namespace Materials.Tests.Integration;
 
 /// <summary>
 /// Modele EF kontekstów bez połączenia z bazą: zbiór encji każdego kontekstu (konfiguracja w złym folderze nie może po cichu
-/// dołączyć do kontekstu ani z niego wypaść) oraz zgodność modelu zapisu katalogu ze schematem, którego właścicielem jest
-/// <see cref="CatalogDbContext"/> (te same tabele, kolumny, typy, nullowalność i nazwy indeksów unikalnych).
+/// dołączyć do kontekstu ani z niego wypaść), zgodność modelu zapisu katalogu ze schematem, którego właścicielem jest
+/// <see cref="CatalogDbContext"/>, w obie strony (tabele, kolumny, typy, konwertery, nullowalność, wartości domyślne, klucze obce
+/// z zachowaniem przy usuwaniu, indeksy unikalne z filtrami), oraz to, co model zapisu przejmuje z konfiguracji bazy katalogu.
 /// </summary>
 public class PersistenceModelTests
 {
@@ -18,24 +20,36 @@ public class PersistenceModelTests
     [Fact]
     public void Each_context_maps_exactly_its_entity_set()
     {
+        const string read = "Materials.Catalog.Infrastructure.Persistence.ReadModel.";
         EntityNames(Model<CatalogDbContext>(CatalogDbContext.Configure)).Should().BeEquivalentTo(
-            "Content", "ContentVersion", "ContentVersionExperience", "ContentVersionTag", "ContentVersionPerson", "ContentVersionSource",
-            "ContentVersionFollowUp", "ContentVersionReference", "ContentVersionMedia", "Course", "CourseVersion", "CourseVersionExperience",
-            "CourseVersionTag", "CourseModule", "Lesson", "Tag", "Person", "Term", "Experience", "Language", "WorkflowLog", "OutboxMessage");
+            [.. new[]
+            {
+                "Content", "ContentVersion", "ContentVersionExperience", "ContentVersionTag", "ContentVersionPerson", "ContentVersionSource",
+                "ContentVersionFollowUp", "ContentVersionReference", "ContentVersionMedia", "Course", "CourseVersion", "CourseVersionExperience",
+                "CourseVersionTag", "CourseModule", "Lesson", "Tag", "Person", "Term", "Experience", "Language", "WorkflowLog",
+            }.Select(name => read + name), "Materials.Shared.Outbox.OutboxMessage"]);
 
+        const string domain = "Materials.Catalog.Domain.";
         EntityNames(Model<CatalogWriteDbContext>(CatalogWriteDbContext.Configure)).Should().BeEquivalentTo(
-            "Contents.Content", "Contents.ContentVersion", "Contents.VersionExperience", "Contents.VersionTag", "Contents.VersionPerson",
-            "Contents.VersionSource", "Contents.VersionFollowUp", "Contents.VersionReference", "Contents.VersionMedia",
-            "Courses.Course", "Courses.CourseVersion", "Courses.CourseExperience", "Courses.CourseTag", "Courses.CourseModule", "Courses.Lesson",
-            "Tags.Tag", "Persons.Person", "Terms.Term", "Experiences.Experience", "Languages.Language", "WorkflowLog", "OutboxMessage");
+            [.. new[]
+            {
+                "Contents.Content", "ContentVersions.ContentVersion", "ContentVersions.VersionExperience", "ContentVersions.VersionTag", "ContentVersions.VersionPerson",
+                "ContentVersions.VersionSource", "ContentVersions.VersionFollowUp", "ContentVersions.VersionReference", "ContentVersions.VersionMedia",
+                "Courses.Course", "CourseVersions.CourseVersion", "CourseVersions.CourseExperience", "CourseVersions.CourseTag", "CourseVersions.CourseModule", "CourseVersions.Lesson",
+                "Tags.Tag", "Persons.Person", "Terms.Term", "Experiences.Experience", "Languages.Language",
+            }.Select(name => domain + name), read + "WorkflowLog", "Materials.Shared.Outbox.OutboxMessage"]);
 
+        const string activity = "Materials.Activity.Domain.Model.";
         EntityNames(Model<ActivityDbContext>(ActivityDbContext.Configure)).Should().BeEquivalentTo(
-            "Favorite", "UserContentState", "UserContentPosition", "Enrollment", "BlockState", "ContentRating", "ProcessedClientEvent",
-            "UserQuizCompletion", "OutboxMessage");
+            [.. new[]
+            {
+                "Favorite", "UserContentState", "UserContentPosition", "Enrollment", "BlockState", "ContentRating", "ProcessedClientEvent",
+                "UserQuizCompletion",
+            }.Select(name => activity + name), "Materials.Shared.Outbox.OutboxMessage"]);
     }
 
     [Fact]
-    public void The_catalog_write_model_maps_only_existing_tables_and_columns_with_the_same_types()
+    public void The_catalog_write_model_maps_existing_tables_column_for_column_with_the_same_types()
     {
         var schema = Model<CatalogDbContext>(CatalogDbContext.Configure).GetRelationalModel();
         var write = Model<CatalogWriteDbContext>(CatalogWriteDbContext.Configure).GetRelationalModel();
@@ -54,30 +68,91 @@ public class PersistenceModelTests
             {
                 var expected = owner.FindColumn(column.Name);
                 if (expected is null)
+                {
                     problems.Add($"{table.Name}.{column.Name}: brak kolumny w schemacie");
-                else if (expected.StoreType != column.StoreType || expected.IsNullable != column.IsNullable)
-                    problems.Add($"{table.Name}.{column.Name}: {column.StoreType} {(column.IsNullable ? "null" : "not null")}, "
-                                 + $"w schemacie {expected.StoreType} {(expected.IsNullable ? "null" : "not null")}");
+                    continue;
+                }
+
+                if (Describe(expected) != Describe(column))
+                    problems.Add($"{table.Name}.{column.Name}: {Describe(column)}, w schemacie {Describe(expected)}");
             }
 
-            foreach (var index in table.Indexes.Where(i => i.IsUnique))
-            {
-                var columns = index.Columns.Select(c => c.Name).ToList();
-                var match = owner.Indexes.FirstOrDefault(i => i.Name == index.Name);
-                if (match is null || !match.IsUnique || !match.Columns.Select(c => c.Name).SequenceEqual(columns))
-                    problems.Add($"{table.Name}: indeks {index.Name} ({string.Join(", ", columns)}) nie odpowiada schematowi");
-            }
+            foreach (var column in owner.Columns.Where(c => table.FindColumn(c.Name) is null))
+                problems.Add($"{table.Name}.{column.Name}: kolumna schematu nie jest zmapowana w modelu zapisu");
         }
 
-        problems.Should().BeEmpty();
+        string.Join(Environment.NewLine, problems).Should().BeEmpty();
         write.Tables.Should().NotBeEmpty();
     }
 
-    private static IEnumerable<string> EntityNames(IModel model)
-        => model.GetEntityTypes().Select(e => e.ClrType.Namespace!.StartsWith("Materials.Catalog.Domain.", StringComparison.Ordinal)
-                                               && e.ClrType.Namespace != "Materials.Catalog.Infrastructure.Persistence.ReadModel"
-            ? e.ClrType.Namespace["Materials.Catalog.Domain.".Length..] + "." + e.ClrType.Name
-            : e.ClrType.Name);
+    [Fact]
+    public void The_catalog_write_model_has_the_unique_indexes_and_foreign_keys_of_the_schema()
+    {
+        var schema = Model<CatalogDbContext>(CatalogDbContext.Configure).GetRelationalModel();
+        var write = Model<CatalogWriteDbContext>(CatalogWriteDbContext.Configure).GetRelationalModel();
+        var problems = new List<string>();
+
+        foreach (var table in write.Tables)
+        {
+            var owner = schema.FindTable(table.Name, table.Schema);
+            if (owner is null)
+                continue;
+
+            // Indeksy unikalne rozstrzygają wyścigi zapisów (także filtrowany „jedna opublikowana wersja na język”): ten sam zestaw.
+            var uniqueInWrite = table.Indexes.Where(i => i.IsUnique).Select(Describe).Order(StringComparer.Ordinal).ToList();
+            var uniqueInSchema = owner.Indexes.Where(i => i.IsUnique).Select(Describe).Order(StringComparer.Ordinal).ToList();
+            if (!uniqueInWrite.SequenceEqual(uniqueInSchema))
+                problems.Add($"{table.Name}: indeksy unikalne [{string.Join("; ", uniqueInWrite)}], w schemacie [{string.Join("; ", uniqueInSchema)}]");
+
+            // Klucze obce modelu zapisu (agregat i jego dzieci) są kluczami schematu z tym samym zachowaniem przy usuwaniu.
+            foreach (var key in table.ForeignKeyConstraints)
+            {
+                var match = owner.ForeignKeyConstraints.FirstOrDefault(k => k.Name == key.Name);
+                if (match is null || Describe(match) != Describe(key))
+                    problems.Add($"{table.Name}: klucz obcy {Describe(key)}, w schemacie {(match is null ? "brak" : Describe(match))}");
+            }
+        }
+
+        string.Join(Environment.NewLine, problems).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void The_catalog_write_context_takes_only_the_connection_and_interceptors_of_the_catalog_database()
+    {
+        var interceptor = new NoopInterceptor();
+        var catalog = new DbContextOptionsBuilder<CatalogDbContext>();
+        CatalogDbContext.Configure(catalog, FakeConnection);
+        catalog.AddInterceptors(interceptor);
+        using (var read = new CatalogDbContext(catalog.Options))
+        {
+            // Model kontekstu odczytu podany wprost (np. skompilowany) nie może trafić do modelu zapisu.
+            catalog.UseModel(read.GetService<IDesignTimeModel>().Model);
+        }
+
+        var write = new DbContextOptionsBuilder<CatalogWriteDbContext>();
+        CatalogWriteDbContext.ConfigureFrom(write, catalog.Options);
+
+        var core = write.Options.FindExtension<CoreOptionsExtension>()!;
+        core.Interceptors.Should().ContainSingle().Which.Should().BeSameAs(interceptor);
+        core.Model.Should().BeNull();
+        Microsoft.EntityFrameworkCore.Infrastructure.RelationalOptionsExtension.Extract(write.Options).ConnectionString.Should().Be(FakeConnection);
+        using var db = new CatalogWriteDbContext(write.Options);
+        db.Model.FindEntityType(typeof(Materials.Catalog.Domain.Contents.Content)).Should().NotBeNull();
+    }
+
+    private static string Describe(IColumn column)
+        => $"{column.StoreType} {(column.IsNullable ? "null" : "not null")} provider {column.ProviderClrType.Name}"
+           + $" default {column.DefaultValue ?? column.DefaultValueSql ?? "-"}"
+           + (column.IsRowVersion ? " rowversion" : string.Empty);
+
+    private static string Describe(ITableIndex index)
+        => $"{index.Name} ({string.Join(", ", index.Columns.Select(c => c.Name))}){(index.Filter is { } filter ? " WHERE " + filter : string.Empty)}";
+
+    private static string Describe(IForeignKeyConstraint key)
+        => $"{key.Name} ({string.Join(", ", key.Columns.Select(c => c.Name))}) -> {key.PrincipalTable.Name} "
+           + $"({string.Join(", ", key.PrincipalColumns.Select(c => c.Name))}) on delete {key.OnDeleteAction}";
+
+    private static IEnumerable<string> EntityNames(IModel model) => model.GetEntityTypes().Select(e => e.ClrType.FullName!);
 
     private static IModel Model<T>(Action<DbContextOptionsBuilder, string> configure)
         where T : DbContext
@@ -87,4 +162,6 @@ public class PersistenceModelTests
         using var db = (T)Activator.CreateInstance(typeof(T), builder.Options)!;
         return db.GetService<IDesignTimeModel>().Model;
     }
+
+    private sealed class NoopInterceptor : IInterceptor;
 }

@@ -1,4 +1,5 @@
 using Materials.Catalog.Domain.Courses;
+using Materials.Catalog.Domain.CourseVersions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

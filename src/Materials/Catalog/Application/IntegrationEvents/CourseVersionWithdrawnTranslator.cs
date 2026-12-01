@@ -1,4 +1,4 @@
-using Materials.Catalog.Domain.Courses.Events;
+using Materials.Catalog.Domain.CourseVersions.Events;
 using Materials.Contracts;
 using Materials.Shared.Application;
 

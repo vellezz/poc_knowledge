@@ -1,5 +1,6 @@
+using Materials.Catalog.Domain.ContentVersions;
 using Materials.Catalog.Domain.Common;
-using Materials.Catalog.Domain.Contents.Events;
+using Materials.Catalog.Domain.ContentVersions.Events;
 using Materials.Catalog.Domain.Markup;
 using Materials.Catalog.Domain.Workflow;
 using Materials.Catalog.Domain.Workflow.Events;
@@ -78,7 +79,7 @@ public sealed class Content : AggregateRoot<ContentId>
 
         foreach (var version in withdrawn.OrderBy(v => v.Language.Value, StringComparer.Ordinal))
         {
-            Raise(new VersionStateChanged(SubjectKind.Content, version.Id.Value, VersionState.Published, VersionState.Withdrawn, userId, WorkflowComments.Deleted, now));
+            Raise(new VersionStateChanged(SubjectKind.Content, version.Id.Value, EditorialWorkflow.Withdrawal.From, EditorialWorkflow.Withdrawal.To, userId, WorkflowComments.Deleted, now));
             Raise(new ContentVersionWithdrawn(Id, Slug.Value, version.Id, version.Language.Value, now));
         }
     }

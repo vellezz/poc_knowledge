@@ -1,4 +1,5 @@
 using Materials.Catalog.Domain.Contents;
+using Materials.Catalog.Domain.ContentVersions;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -17,6 +18,6 @@ internal sealed class VersionFollowUpWriteConfiguration : IEntityTypeConfigurati
         builder.Property(x => x.ExternalId).HasColumnName("cvfol_external_id");
         builder.Property(x => x.Label).HasColumnName("cvfol_label").HasMaxLength(300);
         builder.Property(x => x.Role).HasColumnName("cvfol_role").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ReferenceRole>>();
-        builder.Property(x => x.RequiredForCompletion).HasColumnName("cvfol_required_for_completion");
+        builder.Property(x => x.RequiredForCompletion).HasColumnName("cvfol_required_for_completion").HasDefaultValue(false, "DF_cvfol_cvfol_required_for_completion");
     }
 }

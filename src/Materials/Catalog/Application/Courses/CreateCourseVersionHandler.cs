@@ -2,6 +2,7 @@ using Materials.Catalog.Application.Common;
 using Materials.Catalog.Application.Versions;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Courses;
+using Materials.Catalog.Domain.CourseVersions;
 using Materials.Catalog.Domain.Workflow;
 using Materials.Shared.Application;
 using Materials.Shared.Domain;

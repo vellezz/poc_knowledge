@@ -1,6 +1,8 @@
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Contents;
+using Materials.Catalog.Domain.ContentVersions;
 using Materials.Catalog.Domain.Courses;
+using Materials.Catalog.Domain.CourseVersions;
 using Materials.Catalog.Domain.Markup;
 using Materials.Catalog.Domain.Workflow;
 using Materials.Shared.Domain;

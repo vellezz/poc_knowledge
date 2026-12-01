@@ -1,4 +1,5 @@
 using Materials.Catalog.Domain.Courses;
+using Materials.Catalog.Domain.CourseVersions;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -8,6 +9,8 @@ namespace Materials.Catalog.Infrastructure.Persistence.WriteModel;
 
 internal sealed class CourseVersionWriteConfiguration : IEntityTypeConfiguration<CourseVersion>
 {
+    public const string PublishedIndex = "UQ_cuvex_courx_id_cuvex_language_published";
+
     public const string VersionNoIndex = "UQ_cuvex_courx_id_cuvex_language_cuvex_version_no";
 
     public void Configure(EntityTypeBuilder<CourseVersion> builder)
@@ -29,7 +32,7 @@ internal sealed class CourseVersionWriteConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.ReviewComment).HasColumnName("cuvex_review_comment");
         builder.Property(x => x.PublishedAt).HasColumnName("cuvex_published_at");
         builder.Property(x => x.ReviewDueAt).HasColumnName("cuvex_review_due_at");
-        builder.Property(x => x.IsMajorChange).HasColumnName("cuvex_is_major_change");
+        builder.Property(x => x.IsMajorChange).HasColumnName("cuvex_is_major_change").HasDefaultValue(false, "DF_cuvex_cuvex_is_major_change");
         builder.Property(x => x.SourceVersionId).HasColumnName("cuvex_id_source").HasConversion(IdConversions.CourseVersionId);
         builder.Property(x => x.RowVersion).HasColumnName("cuvex_row_version").IsRowVersion();
 
@@ -38,6 +41,9 @@ internal sealed class CourseVersionWriteConfiguration : IEntityTypeConfiguration
         builder.HasMany(x => x.Modules).WithOne().HasForeignKey(CourseVersionChildren.VersionId).HasConstraintName("FK_cumod_cuvex_id").OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(x => new { x.CourseId, x.Language, x.VersionNo }).IsUnique().HasDatabaseName(VersionNoIndex);
+
+        // Ostateczny arbiter wyścigu publikacji: najwyżej jedna opublikowana wersja w linii języka.
+        builder.HasIndex(x => new { x.CourseId, x.Language }).IsUnique().HasDatabaseName(PublishedIndex).HasFilter("[cuvex_state] = 'published'");
 
         builder.Ignore(x => x.DomainEvents);
     }

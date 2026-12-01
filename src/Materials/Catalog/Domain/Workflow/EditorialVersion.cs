@@ -62,7 +62,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     protected abstract SubjectKind Subject { get; }
 
-    public bool IsEditable => State == VersionState.Draft;
+    public bool IsEditable => State == EditorialWorkflow.EditableState;
 
     /// <summary>Edytować można tylko szkic.</summary>
     public Result<Done> EnsureEditable()
@@ -117,7 +117,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
         foreach (var peer in superseded)
         {
-            Raise(new VersionStateChanged(Subject, peer.Value, VersionState.Published, VersionState.Withdrawn, step.Actor.UserId, WorkflowComments.Superseded, now));
+            Raise(new VersionStateChanged(Subject, peer.Value, EditorialWorkflow.Withdrawal.From, EditorialWorkflow.Withdrawal.To, step.Actor.UserId, WorkflowComments.Superseded, now));
         }
 
         State = step.To;
