@@ -119,7 +119,7 @@ internal static class ActivityApi
         return version;
     }
 
-    public static Task<Materials.Activity.Domain.Model.UserContentState> StateAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
+    public static Task<Materials.Activity.Infrastructure.Persistence.ReadModel.UserContentState> StateAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
         => fixture.WithActivityAsync(db => db.UserContentStates.AsNoTracking().SingleAsync(s => s.UserId == userId && s.ContentId == contentId, Ct));
 
     /// <summary>Wiadomości outboxa Aktywności danego typu (payload jako JSON).</summary>

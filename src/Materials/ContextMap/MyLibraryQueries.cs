@@ -1,6 +1,6 @@
 using System.Globalization;
 using Materials.Activity.Application.Reading;
-using Materials.Activity.Domain.Model;
+using Materials.Activity.Domain.Progress;
 using Materials.Catalog.Application.Common;
 using Materials.Catalog.Application.Reading;
 using Materials.Catalog.Infrastructure.Queries.Reading;
@@ -41,7 +41,7 @@ public sealed record GetMyContentState(ReaderContext Reader, string UserId, Guid
 /// na żądanie. Kursor wskazuje ostatni zużyty wiersz Aktywności (także niewidoczny, pominięty po ostatniej pozycji),
 /// więc następna strona niczego nie pomija ani nie powtarza.
 /// </remarks>
-internal sealed class MyLibraryQueries(ActivityReadService activity, ContentReadService contents)
+internal sealed class MyLibraryQueries(IActivityReader activity, ContentReadService contents)
     : IRequestHandler<GetMyFavorites, Result<MyContentPage>>,
       IRequestHandler<GetMyHistory, Result<MyContentPage>>,
       IRequestHandler<GetMyContinue, Result<MyContentList>>,

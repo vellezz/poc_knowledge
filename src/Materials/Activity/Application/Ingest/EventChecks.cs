@@ -1,15 +1,16 @@
 using Materials.Activity.Application.Ports;
+using Materials.Activity.Domain.CatalogView;
+using Materials.Activity.Domain.ClientEvents;
 
 namespace Materials.Activity.Application.Ingest;
 
 /// <summary>
-/// Wspólne sprawdzenia zdarzeń wobec faktów z Katalogu. Fakty są zapamiętywane na czas żądania (zakres DI): partia
-/// wielu zdarzeń tej samej wersji pyta Katalog raz. Z tej samej pamięci korzystają ukończenia i kursy.
+/// Sprawdzenia zdarzeń wobec faktów z Katalogu (reguły w <see cref="VersionFacts"/>, <see cref="ContentFacts"/>,
+/// <see cref="CourseFacts"/>). Fakty są zapamiętywane na czas żądania (zakres DI): partia wielu zdarzeń tej samej wersji
+/// pyta Katalog raz. Z tej samej pamięci korzystają ukończenia i kursy.
 /// </summary>
 internal sealed class EventChecks(ICatalogFacts catalog)
 {
-    public const int MaxTimeSpentDeltaSec = 86_400;
-
     private readonly Dictionary<Guid, VersionFacts?> _versions = [];
     private readonly Dictionary<Guid, ContentFacts?> _contents = [];
     private readonly Dictionary<Guid, IReadOnlyList<ChecklistItemRef>> _checklists = [];
@@ -41,21 +42,12 @@ internal sealed class EventChecks(ICatalogFacts catalog)
             .ToDictionary(id => id, id => _courses[id]!);
     }
 
-    /// <summary>
-    /// Zapis na kurs: wymagane <c>CourseId</c> i <c>CourseVersionId</c> (<c>invalid_value</c>); wersja dostępna i należąca
-    /// do tego kursu (<c>unknown_course</c>) oraz przypisana do experience z tokenu (<c>not_in_experience</c>).
-    /// </summary>
-    public async Task<Preparation> CourseAsync(IncomingEvent incoming, CancellationToken ct)
+    /// <summary>Zapis na kurs: wersja dostępna (<c>unknown_course</c>), tego kursu i w experience czytelnika (<see cref="CourseFacts.Refuses"/>).</summary>
+    public async Task<Preparation> CourseAsync(EnrollInCourse e, string experience, CancellationToken ct)
     {
-        if (incoming.Event is not { CourseId: { } courseId, CourseVersionId: { } courseVersionId })
-            return Preparation.Ignore(IgnoreReason.InvalidValue);
-
-        var course = await CourseVersionAsync(courseVersionId, ct);
-        if (course is null || course.CourseId != courseId)
+        if (await CourseVersionAsync(e.CourseVersionId, ct) is not { } course)
             return Preparation.Ignore(IgnoreReason.UnknownCourse);
-        return course.Experiences.Contains(incoming.Experience, StringComparer.Ordinal)
-            ? Preparation.For(course)
-            : Preparation.Ignore(IgnoreReason.NotInExperience);
+        return course.Refuses(e.CourseId, experience) is { } reason ? Preparation.Ignore(reason) : Preparation.For(course);
     }
 
     /// <summary>Pozycje list do odhaczania wersji (czytane tylko dla zdarzeń <c>checklist_item</c>, raz na wersję).</summary>
@@ -67,40 +59,27 @@ internal sealed class EventChecks(ICatalogFacts catalog)
     }
 
     /// <summary>
-    /// Zdarzenie dotyczące konkretnej wersji: wymagane <c>ContentId</c> i <c>VersionId</c>; wersja dostępna
-    /// (<c>unknown_content</c>), należąca do tego materiału (<c>invalid_value</c>) i przypisana do experience z tokenu
-    /// (<c>not_in_experience</c>).
+    /// Zdarzenie dotyczące konkretnej wersji: wersja dostępna (<c>unknown_content</c>), tego materiału i w experience czytelnika
+    /// (<see cref="VersionFacts.Refuses"/>).
     /// </summary>
-    public async Task<Preparation> VersionAsync(IncomingEvent incoming, CancellationToken ct)
+    public async Task<Preparation> VersionAsync(ContentVersionEvent e, string experience, CancellationToken ct)
     {
-        if (incoming.Event is not { ContentId: { } contentId, VersionId: { } versionId })
-            return Preparation.Ignore(IgnoreReason.InvalidValue);
-
-        if (!_versions.TryGetValue(versionId, out var version))
-            _versions[versionId] = version = await catalog.GetVersionAsync(versionId, ct);
+        if (!_versions.TryGetValue(e.VersionId, out var version))
+            _versions[e.VersionId] = version = await catalog.GetVersionAsync(e.VersionId, ct);
 
         if (version is null)
             return Preparation.Ignore(IgnoreReason.UnknownContent);
-        if (version.ContentId != contentId)
-            return Preparation.Ignore(IgnoreReason.InvalidValue);
-        return version.Experiences.Contains(incoming.Experience, StringComparer.Ordinal)
-            ? Preparation.For(version)
-            : Preparation.Ignore(IgnoreReason.NotInExperience);
+        return version.Refuses(e.ContentId, experience) is { } reason ? Preparation.Ignore(reason) : Preparation.For(version);
     }
 
-    /// <summary>Zdarzenie dotyczące materiału jako całości (ulubione, ocena): wymagane <c>ContentId</c>; reszta jak wyżej.</summary>
-    public async Task<Preparation> ContentAsync(IncomingEvent incoming, CancellationToken ct)
+    /// <summary>Zdarzenie dotyczące materiału jako całości (ulubione, ocena): materiał dostępny i w experience czytelnika.</summary>
+    public async Task<Preparation> ContentAsync(Guid contentId, string experience, CancellationToken ct)
     {
-        if (incoming.Event.ContentId is not { } contentId)
-            return Preparation.Ignore(IgnoreReason.InvalidValue);
-
         if (!_contents.TryGetValue(contentId, out var content))
             _contents[contentId] = content = await catalog.GetContentAsync(contentId, ct);
 
         if (content is null)
             return Preparation.Ignore(IgnoreReason.UnknownContent);
-        return content.Experiences.Contains(incoming.Experience, StringComparer.Ordinal)
-            ? Preparation.Ready
-            : Preparation.Ignore(IgnoreReason.NotInExperience);
+        return content.Serves(experience) ? Preparation.Ready : Preparation.Ignore(IgnoreReason.NotInExperience);
     }
 }

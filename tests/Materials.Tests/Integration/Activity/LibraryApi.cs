@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Materials.Activity.Application.Completion;
-using Materials.Activity.Domain.Model;
+using Materials.Activity.Infrastructure.Persistence.ReadModel;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Shared.Domain;

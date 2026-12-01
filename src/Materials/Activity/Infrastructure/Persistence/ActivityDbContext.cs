@@ -1,4 +1,4 @@
-using Materials.Activity.Domain.Model;
+using Materials.Activity.Infrastructure.Persistence.ReadModel;
 using Materials.Shared.Outbox;
 using Materials.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +10,10 @@ namespace Materials.Activity.Infrastructure.Persistence;
 /// Schemat <c>activity</c>: dane osobowe użytkownika, usuwane twardo. Materiały i kursy z Katalogu są wskazywane
 /// wyłącznie identyfikatorami w kolumnach własnych, bez kluczy obcych poza schemat.
 /// </summary>
+/// <remarks>
+/// Właściciel schematu i migracji oraz model odczytu (<c>ReadModel</c>); zapisy idą przez agregaty
+/// <see cref="ActivityWriteDbContext"/>, który dostaje stąd połączenie i interceptory.
+/// </remarks>
 public class ActivityDbContext(DbContextOptions<ActivityDbContext> options) : DbContext(options)
 {
     public const string Schema = "activity";

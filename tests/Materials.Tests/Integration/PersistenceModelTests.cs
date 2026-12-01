@@ -9,9 +9,9 @@ namespace Materials.Tests.Integration;
 
 /// <summary>
 /// Modele EF kontekstów bez połączenia z bazą: zbiór encji każdego kontekstu (konfiguracja w złym folderze nie może po cichu
-/// dołączyć do kontekstu ani z niego wypaść), zgodność modelu zapisu katalogu ze schematem, którego właścicielem jest
-/// <see cref="CatalogDbContext"/>, w obie strony (tabele, kolumny, typy, konwertery, nullowalność, wartości domyślne, collation, klucze obce
-/// z zachowaniem przy usuwaniu, indeksy unikalne z filtrami), oraz to, co model zapisu przejmuje z konfiguracji bazy katalogu.
+/// dołączyć do kontekstu ani z niego wypaść), zgodność modeli zapisu katalogu i Aktywności ze schematem, którego właścicielem jest
+/// <see cref="CatalogDbContext"/> / <see cref="ActivityDbContext"/>, w obie strony (tabele, kolumny, typy, konwertery, nullowalność, wartości domyślne, collation, klucze obce
+/// z zachowaniem przy usuwaniu, indeksy unikalne z filtrami), oraz to, co model zapisu przejmuje z konfiguracji bazy kontekstu.
 /// </summary>
 public class PersistenceModelTests
 {
@@ -39,13 +39,22 @@ public class PersistenceModelTests
                 "Tags.Tag", "Persons.Person", "Terms.Term", "Experiences.Experience", "Languages.Language",
             }.Select(name => domain + name), read + "WorkflowLog", "Materials.Shared.Outbox.OutboxMessage"]);
 
-        const string activity = "Materials.Activity.Domain.Model.";
+        const string activity = "Materials.Activity.Infrastructure.Persistence.ReadModel.";
         EntityNames(Model<ActivityDbContext>(ActivityDbContext.Configure)).Should().BeEquivalentTo(
             [.. new[]
             {
                 "Favorite", "UserContentState", "UserContentPosition", "Enrollment", "BlockState", "ContentRating", "ProcessedClientEvent",
                 "UserQuizCompletion",
             }.Select(name => activity + name), "Materials.Shared.Outbox.OutboxMessage"]);
+
+        const string activityDomain = "Materials.Activity.Domain.";
+        EntityNames(Model<ActivityWriteDbContext>(ActivityWriteDbContext.Configure)).Should().BeEquivalentTo(
+            [.. new[]
+            {
+                "ClientEvents.ProcessedClientEvent", "Favorites.Favorite", "Ratings.ContentRating", "Checklists.ChecklistState",
+                "Quizzes.QuizCompletion", "Enrollments.Enrollment",
+            }.Select(name => activityDomain + name), activity + "UserContentState", activity + "UserContentPosition",
+            "Materials.Shared.Outbox.OutboxMessage"]);
     }
 
     [Fact]
@@ -53,6 +62,42 @@ public class PersistenceModelTests
     {
         var schema = Model<CatalogDbContext>(CatalogDbContext.Configure).GetRelationalModel();
         var write = Model<CatalogWriteDbContext>(CatalogWriteDbContext.Configure).GetRelationalModel();
+
+        string.Join(Environment.NewLine, ColumnProblems(schema, write)).Should().BeEmpty();
+        write.Tables.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void The_catalog_write_model_has_the_unique_indexes_and_foreign_keys_of_the_schema()
+    {
+        var schema = Model<CatalogDbContext>(CatalogDbContext.Configure).GetRelationalModel();
+        var write = Model<CatalogWriteDbContext>(CatalogWriteDbContext.Configure).GetRelationalModel();
+
+        string.Join(Environment.NewLine, KeyProblems(schema, write)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void The_activity_write_model_maps_existing_tables_column_for_column_with_the_same_types()
+    {
+        var schema = Model<ActivityDbContext>(ActivityDbContext.Configure).GetRelationalModel();
+        var write = Model<ActivityWriteDbContext>(ActivityWriteDbContext.Configure).GetRelationalModel();
+
+        string.Join(Environment.NewLine, ColumnProblems(schema, write)).Should().BeEmpty();
+        write.Tables.Should().HaveCount(schema.Tables.Count(), "model zapisu Aktywności obejmuje wszystkie tabele schematu");
+    }
+
+    [Fact]
+    public void The_activity_write_model_has_the_unique_indexes_and_foreign_keys_of_the_schema()
+    {
+        var schema = Model<ActivityDbContext>(ActivityDbContext.Configure).GetRelationalModel();
+        var write = Model<ActivityWriteDbContext>(ActivityWriteDbContext.Configure).GetRelationalModel();
+
+        string.Join(Environment.NewLine, KeyProblems(schema, write)).Should().BeEmpty();
+    }
+
+    /// <summary>Tabele i kolumny modelu zapisu wobec schematu, w obie strony (typ, nullowalność, konwerter, domyślne, collation).</summary>
+    private static List<string> ColumnProblems(IRelationalModel schema, IRelationalModel write)
+    {
         var problems = new List<string>();
 
         foreach (var table in write.Tables)
@@ -81,15 +126,12 @@ public class PersistenceModelTests
                 problems.Add($"{table.Name}.{column.Name}: kolumna schematu nie jest zmapowana w modelu zapisu");
         }
 
-        string.Join(Environment.NewLine, problems).Should().BeEmpty();
-        write.Tables.Should().NotBeEmpty();
+        return problems;
     }
 
-    [Fact]
-    public void The_catalog_write_model_has_the_unique_indexes_and_foreign_keys_of_the_schema()
+    /// <summary>Indeksy unikalne (z filtrami) i klucze obce modelu zapisu wobec schematu, w obie strony.</summary>
+    private static List<string> KeyProblems(IRelationalModel schema, IRelationalModel write)
     {
-        var schema = Model<CatalogDbContext>(CatalogDbContext.Configure).GetRelationalModel();
-        var write = Model<CatalogWriteDbContext>(CatalogWriteDbContext.Configure).GetRelationalModel();
         var problems = new List<string>();
 
         foreach (var table in write.Tables)
@@ -117,7 +159,7 @@ public class PersistenceModelTests
                 problems.Add($"{table.Name}: klucz obcy schematu {Describe(key)} nie jest zmapowany w modelu zapisu");
         }
 
-        string.Join(Environment.NewLine, problems).Should().BeEmpty();
+        return problems;
     }
 
     [Fact]
@@ -142,6 +184,29 @@ public class PersistenceModelTests
         Microsoft.EntityFrameworkCore.Infrastructure.RelationalOptionsExtension.Extract(write.Options).ConnectionString.Should().Be(FakeConnection);
         using var db = new CatalogWriteDbContext(write.Options);
         db.Model.FindEntityType(typeof(Materials.Catalog.Domain.Contents.Content)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public void The_activity_write_context_takes_only_the_connection_and_interceptors_of_the_activity_database()
+    {
+        var interceptor = new NoopInterceptor();
+        var activity = new DbContextOptionsBuilder<ActivityDbContext>();
+        ActivityDbContext.Configure(activity, FakeConnection);
+        activity.AddInterceptors(interceptor);
+        using (var read = new ActivityDbContext(activity.Options))
+        {
+            activity.UseModel(read.GetService<IDesignTimeModel>().Model);
+        }
+
+        var write = new DbContextOptionsBuilder<ActivityWriteDbContext>();
+        ActivityWriteDbContext.ConfigureFrom(write, activity.Options);
+
+        var core = write.Options.FindExtension<CoreOptionsExtension>()!;
+        core.Interceptors.Should().ContainSingle().Which.Should().BeSameAs(interceptor);
+        core.Model.Should().BeNull();
+        Microsoft.EntityFrameworkCore.Infrastructure.RelationalOptionsExtension.Extract(write.Options).ConnectionString.Should().Be(FakeConnection);
+        using var db = new ActivityWriteDbContext(write.Options);
+        db.Model.FindEntityType(typeof(Materials.Activity.Domain.Enrollments.Enrollment)).Should().NotBeNull();
     }
 
     private static string Describe(IColumn column)

@@ -31,7 +31,7 @@ public sealed record GetMyCourse(ReaderContext Reader, string UserId, Guid Cours
 /// Kursy „moje” złożone z odczytów Aktywności (zapisy, ukończone materiały) i Katalogu (widoczne kursy, lekcje wersji
 /// zapisu, widoczne materiały lekcji) — stała liczba zapytań na żądanie, bez złączeń między schematami.
 /// </summary>
-internal sealed class MyCourseQueries(ActivityReadService activity, CourseReadService courses, ContentReadService contents)
+internal sealed class MyCourseQueries(IActivityReader activity, CourseReadService courses, ContentReadService contents)
     : IRequestHandler<GetMyCourses, Result<MyCourseList>>,
       IRequestHandler<GetMyCourse, Result<MyCourseDto>>
 {

@@ -1,4 +1,5 @@
-using Materials.Activity.Domain.Model;
+using Materials.Activity.Domain.Progress;
+using Materials.Activity.Infrastructure.Persistence.ReadModel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

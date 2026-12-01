@@ -1,5 +1,5 @@
-using Materials.Activity.Domain.Model;
 using Materials.Activity.Infrastructure.Persistence;
+using Materials.Activity.Infrastructure.Persistence.ReadModel;
 using Materials.Shared.Domain;
 using Materials.Shared.Outbox;
 using Materials.Shared.Persistence;

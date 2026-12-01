@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Materials.Activity.Application.Ports;
+using Materials.Activity.Domain.CatalogView;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Catalog.Infrastructure.Persistence;

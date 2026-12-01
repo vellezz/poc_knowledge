@@ -1,4 +1,5 @@
-using Materials.Activity.Domain.Model;
+using Materials.Activity.Domain.Progress;
+using Materials.Activity.Infrastructure.Persistence.ReadModel;
 using Materials.Tests.Integration.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.Tests.Integration.Activity.ActivityApi;

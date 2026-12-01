@@ -1,6 +1,6 @@
 using Materials.Activity.Api;
-using Materials.Activity.Application;
 using Materials.Activity.Application.Ports;
+using Materials.Activity.Infrastructure;
 using Materials.Activity.Infrastructure.Persistence;
 using Materials.Catalog.Api;
 using Materials.Catalog.Infrastructure;

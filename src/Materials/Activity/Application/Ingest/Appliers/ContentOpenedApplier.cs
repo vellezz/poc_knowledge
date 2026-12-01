@@ -1,32 +1,33 @@
+using Materials.Activity.Application.Common;
 using Materials.Activity.Application.Completion;
 using Materials.Activity.Application.Courses;
-using Materials.Activity.Infrastructure.Persistence;
-using Materials.Contracts;
-using Materials.Shared.Outbox;
+using Materials.Activity.Domain.ClientEvents;
+using Materials.Activity.Domain.Progress;
 
 namespace Materials.Activity.Application.Ingest.Appliers;
 
 /// <summary>
-/// <c>content_opened</c>: stan materiału (otwarcie), zdarzenie <see cref="ContentOpened"/> przy każdym otwarciu i sprawdzenie
-/// ukończenia (np. quiz zaliczony, zanim użytkownik otworzył materiał).
+/// <c>content_opened</c>: stan materiału (otwarcie), <c>ContentOpened</c> przy każdym otwarciu i sprawdzenie ukończenia
+/// (np. quiz zaliczony, zanim użytkownik otworzył materiał).
 /// </summary>
 internal sealed class ContentOpenedApplier(
-    ActivityDbContext db, EventChecks checks, ContentStateWriter state, EnrollmentService enrollments, CompletionEvaluator completion)
-    : IClientEventApplier
+    EventChecks checks, EnrollmentService enrollments, IContentProgressRepository progressStore, ContentCompletion completion,
+    IActivityUnitOfWork unitOfWork)
+    : ClientEventApplier<OpenContent>
 {
-    public string Type => ClientEventTypes.ContentOpened;
+    public override string Type => ClientEventTypes.ContentOpened;
 
-    public Task<Preparation> PrepareAsync(IncomingEvent incoming, CancellationToken ct) => ContentEvents.PrepareAsync(checks, enrollments, incoming, ct);
+    protected override Task<Preparation> PrepareAsync(IncomingEvent incoming, OpenContent e, CancellationToken ct)
+        => ContentEvents.PrepareAsync(checks, enrollments, incoming, e, ct);
 
-    public async Task ApplyAsync(IncomingEvent incoming, Preparation preparation, CancellationToken ct)
+    protected override async Task ApplyAsync(IncomingEvent incoming, OpenContent e, Preparation preparation, CancellationToken ct)
     {
         var version = preparation.Version!;
         if (preparation.LockEnrollments)
             await enrollments.LockOpenAsync(incoming.UserId, ct);
-        await state.RecordAsync(incoming, version, percent: null, position: null, timeSpentDelta: null, ct);
-        db.AddOutbox(new ContentOpened(Guid.CreateVersion7(), incoming.OccurredAt, incoming.UserId,
-            version.ContentId, version.VersionId, version.Language));
-        await db.SaveChangesAsync(ct);
-        await completion.EvaluateAsync(incoming.UserId, version, incoming.OccurredAt, ct);
+        var progress = ContentProgress.Of(incoming.UserId, version.ContentId);
+        await progressStore.RecordProgressAsync(progress, progress.Open(version, e.OccurredAt), ct);
+        await unitOfWork.SaveChangesAsync(ct);
+        await completion.EvaluateAsync(progress, version, e.OccurredAt, ct);
     }
 }

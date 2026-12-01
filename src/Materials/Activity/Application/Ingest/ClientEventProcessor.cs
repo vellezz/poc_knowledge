@@ -1,19 +1,20 @@
-using Materials.Activity.Domain.Model;
-using Materials.Activity.Infrastructure.Persistence;
-using Materials.Activity.Infrastructure.Persistence.Configurations;
-using Materials.Shared.Persistence;
-using Microsoft.EntityFrameworkCore;
+using Materials.Activity.Application.Common;
+using Materials.Activity.Domain.ClientEvents;
+using Materials.Activity.Domain.Common;
+using Materials.Shared.Application;
+using DomainClientEvent = Materials.Activity.Domain.ClientEvents.ClientEvent;
 
 namespace Materials.Activity.Application.Ingest;
 
 /// <summary>
 /// Przyjmuje partię zdarzeń klienta idempotentnie. Zdarzenia są stosowane w kolejności <c>OccurredAt</c> (przy równych
 /// czasach: kolejność żądania), wyniki wracają w kolejności żądania. Każde zastosowane zdarzenie to osobna transakcja
-/// z wierszem <see cref="ProcessedClientEvent"/>; jego indeks unikalny (użytkownik, <c>clientEventId</c>) rozstrzyga
+/// ze znacznikiem <see cref="ProcessedClientEvent"/>; jego indeks unikalny (użytkownik, <c>clientEventId</c>) rozstrzyga
 /// o duplikacie. Pominięte zdarzenia (<c>ignored</c>) nie są zapisywane, więc poprawione można wysłać ponownie.
 /// </summary>
 internal sealed partial class ClientEventProcessor(
-    ActivityDbContext db, TimeProvider time, IEnumerable<IClientEventApplier> appliers, ILogger<ClientEventProcessor> logger)
+    IActivityUnitOfWork unitOfWork, IProcessedClientEventRepository processed, IPersistenceErrors errors, TimeProvider time,
+    IEnumerable<IClientEventApplier> appliers, ILogger<ClientEventProcessor> logger)
 {
     /// <summary>Próby jednego zdarzenia przy przegranej współbieżności (wyścig wstawień, ofiara zakleszczenia).</summary>
     private const int MaxAttempts = 5;
@@ -21,52 +22,37 @@ internal sealed partial class ClientEventProcessor(
     private readonly Dictionary<string, IClientEventApplier> _appliers = appliers.ToDictionary(a => a.Type, StringComparer.Ordinal);
 
     public async Task<IReadOnlyList<ClientEventResult>> ProcessAsync(
-        string userId, string experience, IReadOnlyList<ClientEvent> events, CancellationToken ct)
+        UserId userId, string experience, IReadOnlyList<ClientEvent> events, CancellationToken ct)
     {
         var now = time.GetUtcNow();
         var results = new ClientEventResult[events.Count];
-        var processed = await AlreadyProcessedAsync(userId, events, ct);
+        var alreadyProcessed = await processed.AlreadyProcessedAsync(userId, [.. events.Select(e => e.ClientEventId).Distinct()], ct);
 
         var ordered = events
-            .Select((e, index) => (Event: e, Index: index, At: Clamp(e.OccurredAt, now)))
+            .Select((e, index) => (Event: e, Index: index, At: ClientTime.Clamp(e.OccurredAt, now)))
             .OrderBy(x => x.At).ThenBy(x => x.Index);
         foreach (var (e, index, at) in ordered)
         {
-            results[index] = processed.Contains(e.ClientEventId)
+            results[index] = alreadyProcessed.Contains(e.ClientEventId)
                 ? ClientEventResult.Duplicate(e.ClientEventId)
-                : await ProcessOneAsync(new IncomingEvent(userId, experience, e, at, now), ct);
+                : await ProcessOneAsync(userId, experience, e, at, now, ct);
         }
 
         return results;
     }
 
-    /// <summary>Czas klienta w UTC; czas z przyszłości jest przycinany do czasu serwera.</summary>
-    private static DateTimeOffset Clamp(DateTimeOffset occurredAt, DateTimeOffset now)
+    private async Task<ClientEventResult> ProcessOneAsync(
+        UserId userId, string experience, ClientEvent e, DateTimeOffset occurredAt, DateTimeOffset receivedAt, CancellationToken ct)
     {
-        var utc = occurredAt.ToUniversalTime();
-        return utc > now ? now : utc;
-    }
+        var id = e.ClientEventId;
+        var parsed = DomainClientEvent.Parse(new ClientEventInput(
+            e.ClientEventId, e.Type, e.OccurredAt, e.ContentId, e.VersionId, e.ProgressPercent, e.Position, e.TimeSpentSecDelta,
+            e.BlockId, e.ItemId, e.Done, e.Rating, e.CourseId, e.CourseVersionId, e.LessonId), occurredAt);
+        if (parsed.Event is not { } clientEvent)
+            return ClientEventResult.Ignored(id, parsed.IgnoredReason!);
 
-    /// <summary>Zdarzenia partii zapisane już wcześniej (szybka ścieżka powtórki; o wyścigu rozstrzyga indeks unikalny).</summary>
-    private async Task<HashSet<Guid>> AlreadyProcessedAsync(string userId, IReadOnlyList<ClientEvent> events, CancellationToken ct)
-    {
-        if (events.Count == 0)
-            return [];
-
-        var ids = events.Select(e => e.ClientEventId).Distinct().ToList();
-        var found = await db.ProcessedClientEvents.AsNoTracking()
-            .Where(p => p.UserId == userId && ids.Contains(p.ClientEventId))
-            .Select(p => p.ClientEventId)
-            .ToListAsync(ct);
-        return [.. found];
-    }
-
-    private async Task<ClientEventResult> ProcessOneAsync(IncomingEvent incoming, CancellationToken ct)
-    {
-        var id = incoming.Event.ClientEventId;
-        if (!_appliers.TryGetValue(incoming.Event.Type, out var applier))
-            return ClientEventResult.Ignored(id, IgnoreReason.UnknownType);
-
+        var applier = _appliers[clientEvent.Type];
+        var incoming = new IncomingEvent(userId, experience, clientEvent, receivedAt);
         var preparation = await applier.PrepareAsync(incoming, ct);
         if (preparation.IgnoredReason is { } reason)
             return ClientEventResult.Ignored(id, reason);
@@ -81,30 +67,20 @@ internal sealed partial class ClientEventProcessor(
     {
         for (var attempt = 1; ; attempt++)
         {
-            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
             try
             {
                 // Najpierw znacznik zdarzenia: powtórka kończy się tu, zanim cokolwiek zmieni.
-                db.ProcessedClientEvents.Add(new ProcessedClientEvent
-                {
-                    Id = Guid.CreateVersion7(), UserId = incoming.UserId, ClientEventId = incoming.Event.ClientEventId,
-                    ReceivedAt = incoming.ReceivedAt,
-                });
-                try
-                {
-                    await db.SaveChangesAsync(ct);
-                }
-                catch (DbUpdateException exception) when (SqlErrors.IsUniqueViolation(exception, ProcessedClientEventConfiguration.UniqueIndex))
-                {
+                var marker = ProcessedClientEvent.For(incoming.UserId, incoming.Event.ClientEventId, incoming.ReceivedAt);
+                if (!await processed.TryMarkAsync(marker, ct))
                     return false;
-                }
 
                 await applier.ApplyAsync(incoming, preparation, ct);
-                await db.SaveChangesAsync(ct);
+                await unitOfWork.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
                 return true;
             }
-            catch (Exception exception) when (SqlErrors.IsConcurrencyLoss(exception))
+            catch (Exception exception) when (errors.IsConcurrencyLoss(exception))
             {
                 // Równoległe zdarzenie wstawiło ten sam wiersz albo baza wybrała nas jako ofiarę zakleszczenia:
                 // transakcja jest wycofywana (zwolnienie), zdarzenie ponawiane od początku. Po wyczerpaniu prób
@@ -117,7 +93,7 @@ internal sealed partial class ClientEventProcessor(
             }
             finally
             {
-                db.ChangeTracker.Clear();
+                unitOfWork.DiscardChanges();
             }
         }
     }
@@ -126,9 +102,3 @@ internal sealed partial class ClientEventProcessor(
         Message = "Zdarzenie klienta typu {Type} przegrało współbieżność {Attempts} razy; partia przerwana (klient ponowi).")]
     private static partial void LogRetriesExhausted(ILogger logger, string type, int attempts);
 }
-
-/// <summary>
-/// Zdarzenie przegrało współbieżność przy każdej z ograniczonej liczby prób. Celowo bez wyjątku wewnętrznego
-/// i bez szczegółów: komunikat SQL Servera zawiera wartości klucza (identyfikatory użytkownika i materiału).
-/// </summary>
-public sealed class ClientEventRetriesExhaustedException() : Exception("Zdarzenie klienta nie zostało zapisane z powodu współbieżności.");

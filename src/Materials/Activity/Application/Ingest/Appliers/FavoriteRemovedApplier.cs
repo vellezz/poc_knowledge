@@ -1,24 +1,19 @@
-using Materials.Activity.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
+using Materials.Activity.Domain.ClientEvents;
+using Materials.Activity.Domain.Favorites;
 
 namespace Materials.Activity.Application.Ingest.Appliers;
 
 /// <summary>
 /// <c>favorite_removed</c>: twarde usunięcie wiersza ulubionych użytkownika (dane osobowe); bez zdarzenia. Nie pyta
-/// Katalogu — użytkownik musi móc usunąć własny wiersz także po usunięciu materiału albo zmianie jego experience.
-/// Idempotentne: <c>applied</c> również wtedy, gdy wiersza nie było.
+/// Katalogu (<see cref="RemoveFavorite"/>). Idempotentne: <c>applied</c> również wtedy, gdy wiersza nie było.
 /// </summary>
-internal sealed class FavoriteRemovedApplier(ActivityDbContext db) : IClientEventApplier
+internal sealed class FavoriteRemovedApplier(IFavoriteRepository favorites) : ClientEventApplier<RemoveFavorite>
 {
-    public string Type => ClientEventTypes.FavoriteRemoved;
+    public override string Type => ClientEventTypes.FavoriteRemoved;
 
-    public Task<Preparation> PrepareAsync(IncomingEvent incoming, CancellationToken ct)
-        => Task.FromResult(incoming.Event.ContentId is null ? Preparation.Ignore(IgnoreReason.InvalidValue) : Preparation.Ready);
+    protected override Task<Preparation> PrepareAsync(IncomingEvent incoming, RemoveFavorite e, CancellationToken ct)
+        => Task.FromResult(Preparation.Ready);
 
-    public Task ApplyAsync(IncomingEvent incoming, Preparation preparation, CancellationToken ct)
-    {
-        var userId = incoming.UserId;
-        var contentId = incoming.Event.ContentId!.Value;
-        return db.Favorites.Where(f => f.UserId == userId && f.ContentId == contentId).ExecuteDeleteAsync(ct);
-    }
+    protected override Task ApplyAsync(IncomingEvent incoming, RemoveFavorite e, Preparation preparation, CancellationToken ct)
+        => favorites.RemoveAsync(incoming.UserId, e.ContentId, ct);
 }

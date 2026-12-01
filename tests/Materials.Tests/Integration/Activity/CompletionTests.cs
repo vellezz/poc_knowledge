@@ -1,5 +1,6 @@
 using Materials.Activity.Application.Completion;
-using Materials.Activity.Domain.Model;
+using Materials.Activity.Domain.Progress;
+using Materials.Activity.Infrastructure.Persistence.ReadModel;
 using Materials.Tests.Integration.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

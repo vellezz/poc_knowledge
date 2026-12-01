@@ -1,7 +1,9 @@
+using Materials.Activity.Domain.CatalogView;
+
 namespace Materials.Activity.Application.Ports;
 
 /// <summary>
-/// Fakty z Katalogu, o które pyta Aktywność (moduły nie mają do siebie referencji; implementuje host).
+/// Fakty z Katalogu, o które pyta Aktywność (konteksty nie mają do siebie referencji; implementuje <c>ContextMap</c>).
 /// „Dostępna” wersja to wersja nieusuniętego materiału (kursu), która jest albo była opublikowana — telefon może
 /// wysłać zdarzenia offline do wersji zastąpionej w międzyczasie nowszą.
 /// </summary>
@@ -37,28 +39,3 @@ public interface ICatalogFacts
     /// </summary>
     Task<IReadOnlyDictionary<Guid, CourseFacts>> GetCourseVersionsAsync(IReadOnlyCollection<Guid> courseVersionIds, CancellationToken ct);
 }
-
-/// <param name="Experiences">Kody experience, do których przypisana jest wersja.</param>
-/// <param name="RequiredQuizIds">Quizy wymagane do ukończenia (D19: GUID).</param>
-public sealed record VersionFacts(
-    Guid ContentId,
-    Guid VersionId,
-    string Language,
-    int? CompletionPercent,
-    int? CompletionMinSec,
-    IReadOnlyList<Guid> RequiredQuizIds,
-    IReadOnlyList<string> Experiences);
-
-public sealed record ContentFacts(Guid ContentId, IReadOnlyList<string> Experiences);
-
-public sealed record CourseFacts(
-    Guid CourseId,
-    Guid CourseVersionId,
-    string Language,
-    IReadOnlyList<LessonFact> Lessons,
-    IReadOnlyList<string> Experiences);
-
-public sealed record LessonFact(Guid LessonId, Guid ContentId);
-
-/// <summary>Pozycja listy do odhaczania: id bloku <c>checklist</c> i id pozycji (własny rekord, bez referencji do Markup).</summary>
-public sealed record ChecklistItemRef(string BlockId, string ItemId);

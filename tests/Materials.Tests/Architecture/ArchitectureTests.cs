@@ -65,9 +65,21 @@ public class ArchitectureTests
             Service.Violations(ns => IsIn(ns, Catalog + ".Application"),
                 ns => IsIn(ns, Catalog + ".Infrastructure") || IsIn(ns, Catalog + ".Api") || IsPersistenceFramework(ns)));
 
-    [Fact(Skip = "enabled in R3", SkipUnless = nameof(ReportRequested))]
+    /// <summary>
+    /// Aplikacja Aktywności (R3): bez infrastruktury i API kontekstu, bez EF Core i klienta SQL — zapisy przez repozytoria
+    /// i jednostkę pracy, odczyty przez port <c>IActivityReader</c> z implementacją w <c>Activity.Infrastructure.Queries</c>.
+    /// Jedyny wyjątek: <see cref="ErasureHandler"/> (usunięcie danych użytkownika, RODO) czyta model EF wprost i znika
+    /// w następnym zadaniu razem ze swoim endpointem.
+    /// </summary>
+    [Fact]
     public void Activity_application_does_not_depend_on_infrastructure_or_api()
-        => Check(nameof(Activity_application_does_not_depend_on_infrastructure_or_api), ApplicationViolations(Activity));
+        => Check(nameof(Activity_application_does_not_depend_on_infrastructure_or_api),
+            Service.Violations(ns => IsIn(ns, Activity + ".Application"),
+                    ns => IsIn(ns, Activity + ".Infrastructure") || IsIn(ns, Activity + ".Api") || IsPersistenceFramework(ns))
+                .Where(v => !v.StartsWith(ErasureHandler + " -> ", StringComparison.Ordinal))
+                .ToList());
+
+    private const string ErasureHandler = "Materials.Activity.Application.Privacy.UserDataEraser";
 
     /// <summary>
     /// Strona zapisu katalogu (R2a): handlery komend (<c>*Handler</c>; odczyty zostają w <c>*RequestHandlers</c> do R2b), ich
@@ -122,12 +134,6 @@ public class ArchitectureTests
         => Service.Violations(ns => IsIn(ns, context + ".Domain"),
             ns => !(ns.Length == 0 || IsIn(ns, "System") || IsIn(ns, "Markdig")
                     || IsIn(ns, context + ".Domain") || IsIn(ns, SharedDomain)))
-            .ToList();
-
-    /// <summary>Aplikacja nie zależy od infrastruktury ani API własnego kontekstu.</summary>
-    private static List<string> ApplicationViolations(string context)
-        => Service.Violations(ns => IsIn(ns, context + ".Application"),
-            ns => IsIn(ns, context + ".Infrastructure") || IsIn(ns, context + ".Api"))
             .ToList();
 
     /// <summary>API zależy od aplikacji (<c>ISender</c> i mapowanie HTTP), nie od domeny ani infrastruktury kontekstu.</summary>

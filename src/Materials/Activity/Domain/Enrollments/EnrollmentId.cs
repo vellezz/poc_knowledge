@@ -1,0 +1,12 @@
+using Materials.Shared.Domain;
+
+namespace Materials.Activity.Domain.Enrollments;
+
+public readonly record struct EnrollmentId(Guid Value) : IStronglyTypedId
+{
+    public static EnrollmentId New() => new(Guid.CreateVersion7());
+
+    public static EnrollmentId From(Guid value) => new(value);
+
+    public override string ToString() => Value.ToString();
+}
