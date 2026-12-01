@@ -40,8 +40,10 @@ builder.Services.AddSearch(builder.Configuration);
 // Handlery obu kontekstów i ContextMap są w jednym zestawie serwisu.
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
 
-// /health/ready: SQL Server (tu), Meilisearch (AddSearch), RabbitMQ (AddMessaging przy transporcie rabbitmq).
-builder.Services.AddHealthChecks().AddDbContextCheck<CatalogDbContext>("sqlserver", tags: [HealthTags.Ready]);
+// /health/ready: tylko SQL Server (baza obu kontekstów). Raport /health dodaje Meilisearch (AddSearch) i RabbitMQ (AddMessaging).
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<CatalogDbContext>("sqlserver-catalog", tags: [HealthTags.Ready])
+    .AddDbContextCheck<ActivityDbContext>("sqlserver-activity", tags: [HealthTags.Ready]);
 
 var app = builder.Build();
 

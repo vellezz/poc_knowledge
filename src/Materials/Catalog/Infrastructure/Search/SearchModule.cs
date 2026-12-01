@@ -1,5 +1,4 @@
 using Materials.Catalog.Infrastructure.Search.Indexing;
-using Materials.Shared.Health;
 using Materials.Shared.Outbox;
 
 namespace Materials.Catalog.Infrastructure.Search;
@@ -16,7 +15,8 @@ public static class SearchModule
             .ValidateOnStart();
         services.AddMeilisearchIndex();
         services.AddScoped<IEventSubscriber, SearchIndexingSubscriber>();
-        services.AddHealthChecks().AddCheck<MeilisearchHealthCheck>(MeilisearchHealthCheck.Name, tags: [HealthTags.Ready]);
+        // Tylko raport /health (monitoring): bez silnika nie działa wyszukiwanie, reszta serwisu jest gotowa.
+        services.AddHealthChecks().AddCheck<MeilisearchHealthCheck>(MeilisearchHealthCheck.Name);
         return services;
     }
 }

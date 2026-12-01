@@ -129,7 +129,7 @@ internal static class LibraryApi
     {
         await using (scope)
         {
-            var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new RecordQuizCompletion(userId, quizId, at), Ct);
+            var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new RecordQuizCompletion(userId, quizId, at, Guid.NewGuid()), Ct);
             result.IsSuccess.Should().BeTrue();
             return result;
         }

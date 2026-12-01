@@ -628,11 +628,11 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Unsupported_transport_is_rejected_at_startup_with_a_clear_error()
     {
-        await using var host = fixture.WithServices(_ => { }).WithWebHostBuilder(b => b.UseSetting("Events:Transport", "rabbitmq"));
+        await using var host = fixture.WithServices(_ => { }).WithWebHostBuilder(b => b.UseSetting("Events:Transport", "kafka"));
 
         var act = () => host.Services;
 
-        act.Should().Throw<Exception>().Which.ToString().Should().Contain("Events:Transport").And.Contain("rabbitmq");
+        act.Should().Throw<Exception>().Which.ToString().Should().Contain("Events:Transport").And.Contain("kafka");
     }
 
     [Theory]

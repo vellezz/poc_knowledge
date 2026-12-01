@@ -8,8 +8,8 @@ internal sealed class RecordQuizCompletionHandler(QuizCompletedHandler handler) 
 {
     public async Task<Result<Done>> Handle(RecordQuizCompletion request, CancellationToken ct)
     {
-        if (!UserId.IsWellFormed(request.UserId) || request.QuizId == Guid.Empty)
-            return Failure.BadRequest(RecordQuizCompletion.InvalidMessage, "Zaliczenie quizu wymaga userId (do 64 znaków) i quizId.");
+        if (!UserId.IsWellFormed(request.UserId) || request.QuizId == Guid.Empty || request.EventId == Guid.Empty || request.CompletedAt == default)
+            return Failure.BadRequest(RecordQuizCompletion.InvalidMessage, "Zaliczenie quizu wymaga eventId, userId (do 64 znaków), quizId i completedAt.");
 
         try
         {

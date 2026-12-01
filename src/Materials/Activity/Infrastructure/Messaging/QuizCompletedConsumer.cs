@@ -21,7 +21,7 @@ public sealed class QuizCompletedConsumer(ISender sender) : IConsumer<QuizComple
     public async Task Consume(ConsumeContext<QuizCompleted> context)
     {
         var message = context.Message;
-        var result = await sender.Send(new RecordQuizCompletion(message.UserId, message.QuizId, message.CompletedAt), context.CancellationToken);
+        var result = await sender.Send(new RecordQuizCompletion(message.UserId, message.QuizId, message.CompletedAt, message.EventId), context.CancellationToken);
         if (result.Failure is { } failure)
             throw new MessageRejectedException(nameof(QuizCompleted), failure.Code, retryable: failure.Kind == FailureKind.Unavailable);
     }

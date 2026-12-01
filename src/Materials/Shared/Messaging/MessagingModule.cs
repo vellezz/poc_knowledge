@@ -1,5 +1,4 @@
 using MassTransit;
-using Materials.Shared.Health;
 using Materials.Shared.Outbox;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
@@ -9,7 +8,7 @@ namespace Materials.Shared.Messaging;
 /// <summary>
 /// Transport zdarzeń wg <c>Events:Transport</c>: <c>none</c> — <see cref="NullEventTransport"/>, bez magistrali;
 /// <c>rabbitmq</c> — MassTransit na RabbitMQ: <see cref="MassTransitEventTransport"/> dla dispatchera outboxa (outbox zostaje
-/// własny, D2), konsumenci zgłoszeni przez konteksty, sprawdzenie zdrowia brokera w <c>/health/ready</c>.
+/// własny, D2), konsumenci zgłoszeni przez konteksty, sprawdzenie zdrowia brokera w raporcie <c>/health</c> (nie w <c>/health/ready</c>).
 /// </summary>
 /// <remarks>
 /// Topologia (domyślna MassTransit, nazwy stałe): exchange typu wiadomości <see cref="MessagingTopology.ExchangeFor"/>;
@@ -61,7 +60,8 @@ public static class MessagingModule
             {
                 health.Name = HealthCheckName;
                 health.MinimalFailureStatus = HealthStatus.Unhealthy;
-                health.Tags.Add(HealthTags.Ready);
+                // Tylko raport /health (monitoring): serwis obsługuje HTTP bez brokera, więc broker nie wpływa na /health/ready.
+                health.Tags.Clear();
             });
 
             bus.UsingRabbitMq((context, rabbit) =>

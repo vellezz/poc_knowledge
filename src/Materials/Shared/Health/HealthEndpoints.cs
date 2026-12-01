@@ -6,10 +6,15 @@ namespace Materials.Shared.Health;
 
 /// <summary>
 /// Sprawdzenia zdrowia poza <c>/v1</c>, bez uwierzytelnienia i poza dokumentem OpenAPI:
-/// <c>/health/live</c> — proces odpowiada (bez zależności); <c>/health/ready</c> — zależności ze znacznikiem
-/// <see cref="HealthTags.Ready"/> (SQL Server, RabbitMQ przy <c>Events:Transport = rabbitmq</c>, Meilisearch);
-/// <c>/health</c> — jak dotąd adres zbiorczy, wszystkie sprawdzenia. Stan zdegradowany to także 503: serwis nie jest
-/// gotowy do pełnej obsługi. Odpowiedź: <c>{"status": …, "checks": {nazwa: stan}}</c>, bez szczegółów błędów.
+/// <list type="bullet">
+/// <item><c>/health/live</c> (liveness) — tylko proces, bez zależności: 200, dopóki proces odpowiada;</item>
+/// <item><c>/health/ready</c> (readiness) — wyłącznie SQL Server (sprawdzenia ze znacznikiem <see cref="HealthTags.Ready"/>):
+/// serwis obsługuje HTTP bez brokera (zapisy idą do outboxa), a bez Meilisearch nie działa tylko wyszukiwanie;</item>
+/// <item><c>/health</c> (monitoring) — pełny raport: SQL Server, RabbitMQ (przy <c>Events:Transport = rabbitmq</c>),
+/// Meilisearch.</item>
+/// </list>
+/// Stan zdegradowany albo niezdrowy któregokolwiek sprawdzenia → 503, inaczej 200. Odpowiedź:
+/// <c>{"status": …, "checks": {nazwa: stan}}</c> — bez opisów i wyjątków (żadnych adresów, łańcuchów połączeń, komunikatów).
 /// </summary>
 public static class HealthEndpoints
 {

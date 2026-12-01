@@ -72,7 +72,7 @@ public sealed class MessagingFixture : IAsyncLifetime
             });
         });
 
-        await WaitUntilReadyAsync();
+        await WaitUntilHealthyAsync();
     }
 
     public async ValueTask DisposeAsync()
@@ -93,7 +93,7 @@ public sealed class MessagingFixture : IAsyncLifetime
 
     public Task StopBrokerAsync() => _broker.StopAsync();
 
-    /// <summary>Uruchamia zatrzymany broker i czeka, aż przyjmuje połączenia, a host znów jest gotowy (magistrala połączona).</summary>
+    /// <summary>Uruchamia zatrzymany broker i czeka, aż przyjmuje połączenia, a pełny raport zdrowia hosta jest zdrowy (magistrala połączona).</summary>
     public async Task StartBrokerAsync()
     {
         await _broker.StartAsync();
@@ -109,17 +109,29 @@ public sealed class MessagingFixture : IAsyncLifetime
                 return false;
             }
         }, Patience, "broker przyjmuje połączenia");
-        await WaitUntilReadyAsync();
+        await WaitUntilHealthyAsync();
     }
 
-    public async Task<HttpStatusCode> ReadyStatusAsync(string path = HealthEndpoints.Ready)
+    /// <summary>Wstrzymuje kontener brokera (proces zamrożony, połączenia TCP otwarte, ale bez odpowiedzi — także bez potwierdzeń publikacji).</summary>
+    public Task PauseBrokerAsync() => _broker.PauseAsync();
+
+    /// <summary>Wznawia wstrzymany broker i czeka, aż pełny raport zdrowia hosta znów jest zdrowy.</summary>
+    public async Task UnpauseBrokerAsync()
+    {
+        await _broker.UnpauseAsync();
+        await WaitUntilHealthyAsync();
+    }
+
+    public async Task<HttpStatusCode> HealthStatusAsync(string path)
     {
         using var client = Host.CreateClient();
-        using var response = await client.GetAsync(path);        return response.StatusCode;
+        using var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
+        return response.StatusCode;
     }
 
-    private Task WaitUntilReadyAsync()
-        => Eventually.ThatAsync(async () => await ReadyStatusAsync() == HttpStatusCode.OK, Patience, "host gotowy (/health/ready)");
+    /// <summary>Pełny raport <c>/health</c> (SQL Server, Meilisearch, magistrala połączona z brokerem) jest zdrowy.</summary>
+    private Task WaitUntilHealthyAsync()
+        => Eventually.ThatAsync(async () => await HealthStatusAsync(HealthEndpoints.All) == HttpStatusCode.OK, Patience, "host zdrowy (/health)");
 
     private static int FreePort()
     {

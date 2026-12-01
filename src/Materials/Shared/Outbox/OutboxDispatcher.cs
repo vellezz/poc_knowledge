@@ -11,6 +11,19 @@ namespace Materials.Shared.Outbox;
 /// Naraz jeden dispatcher na źródło (patrz <see cref="EfOutboxSource{TContext}"/>); błąd jednego źródła nie blokuje
 /// pozostałych. W źródle wiadomości wychodzą w kolejności (CreatedAt, Id) wśród zatwierdzonych wierszy.
 /// </summary>
+/// <remarks>
+/// Wiersz ma jeden stan dostarczenia (<see cref="OutboxMessage.SentAt"/>) dla transportu i subskrybentów razem; kolejność
+/// to: transport, potem subskrybenci, potem oznaczenie wysłania. Skutki przy transporcie <c>rabbitmq</c> (znane
+/// ograniczenie, poprawka wymaga osobnych stanów dostarczenia, czyli zmiany schematu — decyzja otwarta, patrz
+/// <c>docs/contracts/events.md</c>):
+/// <list type="bullet">
+/// <item>broker niedostępny → wiadomość nie dociera też do subskrybentów w procesie (np. indeksowania wyszukiwania), więc
+/// indeks katalogu jest nieaktualny przez cały czas awarii brokera, a kolejne wiadomości źródła czekają;</item>
+/// <item>subskrybent zawodzi (np. Meilisearch niedostępny) po udanej publikacji → wiersz zostaje niewysłany i każdy przebieg
+/// ponowienia (z narastającą przerwą, najwyżej co 60 s) publikuje tę samą wiadomość na brokera ponownie, z tym samym
+/// <c>MessageId</c>; odbiorcy muszą eliminować duplikaty po <c>MessageId</c>.</item>
+/// </list>
+/// </remarks>
 public sealed partial class OutboxDispatcher(
     IServiceScopeFactory scopes, IOptions<OutboxOptions> options, ILogger<OutboxDispatcher> logger) : BackgroundService
 {

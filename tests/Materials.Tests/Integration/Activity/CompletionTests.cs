@@ -228,9 +228,9 @@ public class CompletionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await using var scope = fixture.CreateScope();
         var sender = scope.ServiceProvider.GetRequiredService<MediatR.ISender>();
 
-        (await sender.Send(new RecordQuizCompletion("", Quiz1, T0), Ct)).Failure!.Code.Should().Be("invalid_message");
-        (await sender.Send(new RecordQuizCompletion(new string('u', 65), Quiz1, T0), Ct)).Failure!.Code.Should().Be("invalid_message");
-        (await sender.Send(new RecordQuizCompletion("user-1", Guid.Empty, T0), Ct)).Failure!.Code.Should().Be("invalid_message");
+        (await sender.Send(new RecordQuizCompletion("", Quiz1, T0, Guid.NewGuid()), Ct)).Failure!.Code.Should().Be("invalid_message");
+        (await sender.Send(new RecordQuizCompletion(new string('u', 65), Quiz1, T0, Guid.NewGuid()), Ct)).Failure!.Code.Should().Be("invalid_message");
+        (await sender.Send(new RecordQuizCompletion("user-1", Guid.Empty, T0, Guid.NewGuid()), Ct)).Failure!.Code.Should().Be("invalid_message");
         (await fixture.WithActivityAsync(db => db.UserQuizCompletions.CountAsync(Ct))).Should().Be(0);
     }
 

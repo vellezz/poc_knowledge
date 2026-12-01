@@ -11,6 +11,7 @@ using Materials.Shared.Messaging;
 using Materials.Shared.Outbox;
 using Materials.Tests.Integration.Activity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using static Materials.Tests.Integration.Activity.ActivityApi;
@@ -157,23 +158,142 @@ public class MassTransitTransportTests(MessagingFixture fixture) : IAsyncLifetim
     }
 
     [Fact]
-    public async Task Ready_reflects_a_stopped_broker_while_live_stays_healthy()
+    public async Task A_stopped_broker_shows_in_the_monitoring_report_but_not_in_readiness_or_liveness()
     {
-        (await fixture.ReadyStatusAsync()).Should().Be(HttpStatusCode.OK);
+        (await fixture.HealthStatusAsync(HealthEndpoints.All)).Should().Be(HttpStatusCode.OK);
+        (await HealthReportAsync(HealthEndpoints.All)).Should().ContainKey(MessagingModule.HealthCheckName);
 
         await fixture.StopBrokerAsync();
         try
         {
-            await Eventually.ThatAsync(async () => await fixture.ReadyStatusAsync() == HttpStatusCode.ServiceUnavailable,
-                Patience, "/health/ready zgłasza niedostępny broker");
-            (await fixture.ReadyStatusAsync(HealthEndpoints.Live)).Should().Be(HttpStatusCode.OK);
+            await Eventually.ThatAsync(async () => await fixture.HealthStatusAsync(HealthEndpoints.All) == HttpStatusCode.ServiceUnavailable,
+                Patience, "/health zgłasza niedostępny broker");
+            (await HealthReportAsync(HealthEndpoints.All))[MessagingModule.HealthCheckName].Should().NotBe("Healthy");
+            (await fixture.HealthStatusAsync(HealthEndpoints.Ready)).Should().Be(HttpStatusCode.OK, "HTTP działa bez brokera");
+            (await HealthReportAsync(HealthEndpoints.Ready)).Keys.Should().BeEquivalentTo("sqlserver-catalog", "sqlserver-activity");
+            (await fixture.HealthStatusAsync(HealthEndpoints.Live)).Should().Be(HttpStatusCode.OK);
         }
         finally
         {
             await fixture.StartBrokerAsync();
         }
 
-        (await fixture.ReadyStatusAsync()).Should().Be(HttpStatusCode.OK);
+        (await fixture.HealthStatusAsync(HealthEndpoints.All)).Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task A_publish_completes_only_after_the_broker_answers_so_a_frozen_broker_leaves_the_row_unsent()
+    {
+        var content = await SeedContentAsync(fixture.App, "wstrzymany");
+        using var user = fixture.App.User("user-1");
+
+        await fixture.PauseBrokerAsync();
+        try
+        {
+            await user.PostAsync(Opened(content, T0));
+
+            var clock = Stopwatch.StartNew();
+            (await fixture.Dispatcher.DispatchOnceAsync(Ct)).Should().Be(0, "bez potwierdzenia brokera publikacja się nie kończy");
+            clock.Elapsed.Should().BeGreaterThanOrEqualTo(MessagingFixture.PublishTimeout - TimeSpan.FromMilliseconds(200))
+                .And.BeLessThan(TimeSpan.FromSeconds(25));
+            (await OutboxRowAsync(nameof(ContentOpened))).SentAt.Should().BeNull();
+        }
+        finally
+        {
+            await fixture.UnpauseBrokerAsync();
+        }
+
+        await using var probe = await BrokerProbe.BindAsync(fixture.BrokerConnection(), "Materials.Contracts:ContentOpened");
+        var id = (await OutboxRowAsync(nameof(ContentOpened))).Id;
+        await Eventually.ThatAsync(async () => await fixture.Dispatcher.DispatchOnceAsync(Ct) > 0
+                                               || (await OutboxRowAsync(nameof(ContentOpened))).SentAt is not null,
+            Patience, "wiadomość wysłana po wznowieniu brokera");
+        (await probe.NextAsync(Patience)).MessageId.Should().Be(id, "każda kopia (także spóźniona) ma MessageId wiersza");
+    }
+
+    [Fact]
+    public async Task A_publish_completes_only_once_delivered_whether_the_bus_is_not_yet_started_or_already_stopped()
+    {
+        await using var services = new ServiceCollection().AddLogging()
+            .AddMessaging(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Events:Transport"] = "rabbitmq", ["RabbitMq:Host"] = fixture.BrokerHost,
+                ["RabbitMq:Port"] = fixture.BrokerConnection().Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["RabbitMq:Username"] = MessagingFixture.BrokerUser, ["RabbitMq:Password"] = MessagingFixture.BrokerPassword,
+                ["RabbitMq:PublishTimeout"] = MessagingFixture.PublishTimeout.ToString(),
+            }).Build(), [])
+            .BuildServiceProvider();
+        var transport = services.GetRequiredService<IEventTransport>();
+        var bus = services.GetRequiredService<IBusControl>();
+        await using var probe = await BrokerProbe.BindAsync(fixture.BrokerConnection(), "Materials.Contracts:FavoriteAdded");
+        var message = new FavoriteAdded(Guid.NewGuid(), T0, "user-1", Guid.NewGuid());
+
+        // Przed startem magistrali MassTransit otwiera połączenie na żądanie: publikacja kończy się dopiero po potwierdzeniu,
+        // więc wiersz oznaczony jako wysłany naprawdę jest u brokera.
+        var beforeStartId = Guid.NewGuid();
+        await transport.PublishAsync(beforeStartId, message, Ct);
+        (await probe.NextAsync(Patience)).MessageId.Should().Be(beforeStartId);
+
+        await bus.StartAsync(Ct);
+        await bus.StopAsync(Ct);
+        // Po zatrzymaniu magistrali tak samo: publikacja nie udaje sukcesu — kończy się po potwierdzeniu i wiadomość jest u brokera.
+        var afterStopId = Guid.NewGuid();
+        await transport.PublishAsync(afterStopId, message, Ct);
+        (await probe.NextAsync(Patience)).MessageId.Should().Be(afterStopId);
+    }
+
+    [Fact]
+    public async Task Duplicates_handled_in_parallel_still_complete_the_content_once()
+    {
+        var quiz = Guid.NewGuid();
+        var content = await SeedRuleAsync(fixture.App, "rownolegle", percent: null, minSec: null, quizzes: [quiz]);
+        using var user = fixture.App.User("user-4");
+        await user.PostAsync(Opened(content, T0));
+        var gate = fixture.Quizzes.GateFor(quiz, 4);
+
+        var same = QuizMessage(Guid.NewGuid(), "user-4", quiz, T0.AddMinutes(1));
+        await PublishQuizAsync(same);
+        await PublishQuizAsync(same);
+        await PublishQuizAsync(QuizMessage(Guid.NewGuid(), "user-4", quiz, T0.AddMinutes(2)));
+        await PublishQuizAsync(QuizMessage(Guid.NewGuid(), "user-4", quiz, T0.AddMinutes(3)));
+        await fixture.Quizzes.WaitForAsync(quiz, 4, Patience);
+
+        gate.Opened.Should().BeTrue("cztery komendy były w handlerze jednocześnie");
+        (await StateAsync(fixture.App, "user-4", content.ContentId)).Status.Should().Be(UserContentStatus.Completed);
+        (await OutboxOfAsync(fixture.App, nameof(ContentCompleted), "user-4")).Should().ContainSingle();
+        (await QuizzesAsync(fixture.App, "user-4")).Should().ContainSingle().Which.CompletedAt.Should().Be(T0.AddMinutes(1));
+    }
+
+    [Fact]
+    public async Task A_message_without_event_id_or_completion_time_goes_to_the_error_queue_without_retries()
+    {
+        var noEventId = Guid.NewGuid();
+        var noTime = Guid.NewGuid();
+        var before = await ErrorDepthAsync();
+
+        await PublishQuizAsync(new { completedAt = T0, userId = "user-5", quizId = noEventId });
+        await PublishQuizAsync(new { eventId = Guid.NewGuid(), userId = "user-5", quizId = noTime });
+        await Eventually.ThatAsync(async () => await ErrorDepthAsync() >= before + 2, Patience, "dwie wiadomości w kolejce _error");
+
+        (await ErrorDepthAsync()).Should().Be(before + 2);
+        fixture.Quizzes.Finished(noEventId).Should().Be(1);
+        fixture.Quizzes.Finished(noTime).Should().Be(1);
+        (await QuizzesAsync(fixture.App, "user-5")).Should().BeEmpty("czas 0001-01-01 nie może zostać najwcześniejszym zaliczeniem");
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task The_command_rejects_a_default_event_id_or_completion_time(bool withEventId, bool withTime)
+    {
+        await using var scope = fixture.App.CreateScope();
+        var command = new Materials.Activity.Application.Features.Completion.RecordQuizCompletion(
+            "user-6", Guid.NewGuid(), withTime ? T0 : default, withEventId ? Guid.NewGuid() : Guid.Empty);
+
+        var result = await scope.ServiceProvider.GetRequiredService<MediatR.ISender>().Send(command, Ct);
+
+        result.Failure!.Code.Should().Be("invalid_message");
+        (await QuizzesAsync(fixture.App, "user-6")).Should().BeEmpty();
     }
 
     [Fact]
@@ -198,22 +318,28 @@ public class MassTransitTransportTests(MessagingFixture fixture) : IAsyncLifetim
         scope.ServiceProvider.GetService<IBus>().Should().NotBeNull();
     }
 
-    [Theory]
-    [InlineData("kafka", "Events:Transport")]
-    [InlineData("rabbitmq", "RabbitMq:Host")]
-    public async Task An_unknown_transport_or_rabbitmq_without_a_host_stops_the_start_with_a_clear_error(string transport, string expected)
+    [Fact]
+    public async Task Rabbitmq_without_a_host_stops_the_start_with_a_clear_error()
     {
-        await using var host = fixture.App.WithSetting("Events:Transport", transport);
+        await using var host = fixture.App.WithSetting("Events:Transport", "rabbitmq");
 
         var act = () => host.Services;
 
-        act.Should().Throw<Exception>().Which.ToString().Should().Contain(expected).And.Contain(transport);
+        act.Should().Throw<Exception>().Which.ToString().Should().Contain("RabbitMq:Host").And.Contain("rabbitmq");
     }
 
     private static QuizCompleted QuizMessage(Guid eventId, string userId, Guid quizId, DateTimeOffset at) => new(eventId, at, userId, quizId);
 
-    /// <summary>Publikacja jak z serwisu testów: koperta MassTransit na exchange kontraktu po jego nazwie.</summary>
-    private Task PublishQuizAsync(QuizCompleted message)
+    private async Task<Dictionary<string, string>> HealthReportAsync(string path)
+    {
+        using var client = fixture.Host.CreateClient();
+        using var response = await client.GetAsync(path, Ct);
+        var report = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement;
+        return report.GetProperty("checks").EnumerateObject().ToDictionary(c => c.Name, c => c.Value.GetString()!);
+    }
+
+    /// <summary>Publikacja jak z serwisu testów: koperta MassTransit na exchange kontraktu po jego nazwie (treść dowolna, także niepełna).</summary>
+    private Task PublishQuizAsync(object message)
     {
         var envelope = new
         {
