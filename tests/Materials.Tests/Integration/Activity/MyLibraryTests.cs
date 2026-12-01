@@ -37,7 +37,7 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await _events.PostAsync(Favorite(a, T0), Favorite(c, T0.AddMinutes(1)), Favorite(b, T0.AddMinutes(2)),
             Progress(c, T0.AddMinutes(3), percent: 40, position: 300, delta: 25), Rate(c, T0.AddMinutes(4), 5));
 
-        var page = await _me.GetOkAsync("/v1/me/favorites");
+        var page = await _me.GetOkAsync(Routes.Me.Favorites);
 
         page.ContentIds().Should().Equal(b.ContentId, c.ContentId, a.ContentId);
         page.TryGetProperty("nextCursor", out _).Should().BeFalse("jedyna strona");
@@ -67,13 +67,13 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await _events.PostAsync(Opened(a, T0), Progress(b, T0.AddMinutes(1), percent: 95), Opened(c, T0.AddMinutes(2)), Opened(a, T0.AddMinutes(3)));
         await _events.PostAsync(Favorite(c, T0.AddMinutes(4))); // ulubione nie jest aktywnością w historii
 
-        (await _me.GetOkAsync("/v1/me/history")).ContentIds().Should().Equal(a.ContentId, c.ContentId, b.ContentId);
-        (await _me.GetOkAsync("/v1/me/history?status=completed")).ContentIds().Should().Equal(b.ContentId);
-        (await _me.GetOkAsync("/v1/me/history?status=started")).ContentIds().Should().Equal(a.ContentId, c.ContentId);
-        var completed = (await _me.GetOkAsync("/v1/me/history?status=completed")).GetProperty("items")[0].GetProperty("state");
+        (await _me.GetOkAsync(Routes.Me.History)).ContentIds().Should().Equal(a.ContentId, c.ContentId, b.ContentId);
+        (await _me.GetOkAsync($"{Routes.Me.History}?status=completed")).ContentIds().Should().Equal(b.ContentId);
+        (await _me.GetOkAsync($"{Routes.Me.History}?status=started")).ContentIds().Should().Equal(a.ContentId, c.ContentId);
+        var completed = (await _me.GetOkAsync($"{Routes.Me.History}?status=completed")).GetProperty("items")[0].GetProperty("state");
         completed.GetProperty("status").GetString().Should().Be("completed");
         completed.GetProperty("completedAt").GetDateTimeOffset().Should().Be(T0.AddMinutes(1));
-        await (await _me.GetAsync("/v1/me/history?status=opened", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
+        await (await _me.GetAsync($"{Routes.Me.History}?status=opened", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
     }
 
     [Fact]
@@ -86,12 +86,12 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
             Opened(contents[0], T0), Opened(contents[1], T0.AddMinutes(1)), Progress(contents[2], T0.AddMinutes(2), percent: 100),
             Opened(contents[3], T0.AddMinutes(3)));
 
-        var all = await _me.GetOkAsync("/v1/me/continue");
+        var all = await _me.GetOkAsync(Routes.Me.Continue);
         all.ContentIds().Should().Equal(contents[3].ContentId, contents[1].ContentId, contents[0].ContentId);
         all.TryGetProperty("nextCursor", out _).Should().BeFalse("„kontynuuj” nie ma kursora");
-        (await _me.GetOkAsync("/v1/me/continue?limit=2")).ContentIds().Should().Equal(contents[3].ContentId, contents[1].ContentId);
-        await (await _me.GetAsync("/v1/me/continue?limit=51", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
-        await (await _me.GetAsync("/v1/me/continue?limit=0", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
+        (await _me.GetOkAsync($"{Routes.Me.Continue}?limit=2")).ContentIds().Should().Equal(contents[3].ContentId, contents[1].ContentId);
+        await (await _me.GetAsync($"{Routes.Me.Continue}?limit=51", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
+        await (await _me.GetAsync($"{Routes.Me.Continue}?limit=0", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
             Check(content, T0.AddMinutes(3), "l1", "i1", true), Check(content, T0.AddMinutes(4), "l1", "i2", true),
             Check(content, T0.AddMinutes(5), "l1", "i2", false));
 
-        var state = await _me.GetOkAsync($"/v1/me/contents/{content.ContentId}/state");
+        var state = await _me.GetOkAsync($"{Routes.Me.Contents}/{content.ContentId}/state");
 
         state.GetProperty("status").GetString().Should().Be("completed");
         state.GetProperty("progressPercent").GetInt32().Should().Be(60);
@@ -123,7 +123,7 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var untouched = await SeedRuleAsync(fixture, "nowy", percent: 50, minSec: null);
         var fizjo = await SeedRuleAsync(fixture, "fizjo", percent: 50, minSec: null, experience: "fizjo");
 
-        var state = await _me.GetOkAsync($"/v1/me/contents/{untouched.ContentId}/state");
+        var state = await _me.GetOkAsync($"{Routes.Me.Contents}/{untouched.ContentId}/state");
 
         state.GetProperty("status").ValueKind.Should().Be(JsonValueKind.Null);
         state.GetProperty("progressPercent").GetInt32().Should().Be(0);
@@ -131,8 +131,8 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         state.GetProperty("timeSpentSec").GetInt64().Should().Be(0);
         state.GetProperty("isFavorite").GetBoolean().Should().BeFalse();
         state.GetProperty("checklistDone").GetArrayLength().Should().Be(0);
-        await (await _me.GetAsync($"/v1/me/contents/{fizjo.ContentId}/state", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await _me.GetAsync($"/v1/me/contents/{Guid.NewGuid()}/state", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _me.GetAsync($"{Routes.Me.Contents}/{fizjo.ContentId}/state", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _me.GetAsync($"{Routes.Me.Contents}/{Guid.NewGuid()}/state", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }
 
     [Fact]
@@ -142,10 +142,10 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var other = fixture.User("user-2");
         await other.PostAsync(Favorite(content, T0), Opened(content, T0));
 
-        (await _me.GetOkAsync("/v1/me/favorites")).ContentIds().Should().BeEmpty();
-        (await _me.GetOkAsync("/v1/me/history")).ContentIds().Should().BeEmpty();
-        (await _me.GetOkAsync("/v1/me/continue")).ContentIds().Should().BeEmpty();
-        var state = await _me.GetOkAsync($"/v1/me/contents/{content.ContentId}/state");
+        (await _me.GetOkAsync(Routes.Me.Favorites)).ContentIds().Should().BeEmpty();
+        (await _me.GetOkAsync(Routes.Me.History)).ContentIds().Should().BeEmpty();
+        (await _me.GetOkAsync(Routes.Me.Continue)).ContentIds().Should().BeEmpty();
+        var state = await _me.GetOkAsync($"{Routes.Me.Contents}/{content.ContentId}/state");
         state.GetProperty("isFavorite").GetBoolean().Should().BeFalse();
         state.GetProperty("status").ValueKind.Should().Be(JsonValueKind.Null);
     }
@@ -163,7 +163,7 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
             await SetContentStateAsync(fixture, c.VersionId, VersionState.Withdrawn);
         var expected = contents.Except(hidden).Select(c => c.ContentId).Reverse().ToList();
 
-        var pages = await _me.WalkMeAsync("/v1/me/favorites?limit=2");
+        var pages = await _me.WalkMeAsync($"{Routes.Me.Favorites}?limit=2");
 
         pages.SelectMany(p => p).Should().Equal(expected);
         pages.SkipLast(1).Should().OnlyContain(p => p.Count == 2, "strona w środku jest pełna mimo odfiltrowanych wierszy");
@@ -181,7 +181,7 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         foreach (var c in hidden)
             await SetDeletedAsync(fixture, c.ContentId);
 
-        var pages = await _me.WalkMeAsync("/v1/me/history?limit=3");
+        var pages = await _me.WalkMeAsync($"{Routes.Me.History}?limit=3");
 
         var walked = pages.SelectMany(p => p).ToList();
         walked.Should().OnlyHaveUniqueItems().And.BeEquivalentTo(contents.Except(hidden).Select(c => c.ContentId));
@@ -191,10 +191,10 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Bad_cursor_and_limit_are_400()
     {
-        await (await _me.GetAsync("/v1/me/favorites?cursor=xyz", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
-        await (await _me.GetAsync("/v1/me/history?cursor=xyz", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
-        await (await _me.GetAsync("/v1/me/favorites?limit=51", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
-        (await _me.GetOkAsync("/v1/me/favorites?limit=50")).ContentIds().Should().BeEmpty();
+        await (await _me.GetAsync($"{Routes.Me.Favorites}?cursor=xyz", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
+        await (await _me.GetAsync($"{Routes.Me.History}?cursor=xyz", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
+        await (await _me.GetAsync($"{Routes.Me.Favorites}?limit=51", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
+        (await _me.GetOkAsync($"{Routes.Me.Favorites}?limit=50")).ContentIds().Should().BeEmpty();
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var noLanguage = fixture.CreateClient(new TestIdentity([new("sub", "user-1"), new("experience", "mental")]));
         using var unknownLanguage = fixture.Me("user-1", language: "de");
         var content = Guid.NewGuid();
-        string[] urls = ["/v1/me/favorites", "/v1/me/history", "/v1/me/continue", $"/v1/me/contents/{content}/state", "/v1/me/courses", $"/v1/me/courses/{content}"];
+        string[] urls = [Routes.Me.Favorites, Routes.Me.History, Routes.Me.Continue, $"{Routes.Me.Contents}/{content}/state", Routes.Me.Courses, $"{Routes.Me.Courses}/{content}"];
 
         foreach (var url in urls)
         {
@@ -229,10 +229,10 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await using var host = fixture.WithCatalogInterceptor(catalog).WithActivityInterceptor(activity);
         using var client = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), host);
 
-        await client.GetOkAsync("/v1/me/favorites"); // rozgrzewka
+        await client.GetOkAsync(Routes.Me.Favorites); // rozgrzewka
         catalog.Reset();
         activity.Reset();
-        var page = await client.GetOkAsync("/v1/me/favorites?limit=20");
+        var page = await client.GetOkAsync($"{Routes.Me.Favorites}?limit=20");
 
         page.ContentIds().Should().HaveCount(20);
         catalog.Count.Should().BeLessThanOrEqualTo(3, "język, streszczenia i tagi strony");

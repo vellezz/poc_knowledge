@@ -106,12 +106,12 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (hidden, visible) = await ArrangeAsync(scenario);
         using var reader = fixture.Reader(language: ReaderLanguage(scenario));
 
-        foreach (var url in new[] { "/v1/contents", "/v1/contents?sort=title", "/v1/contents?tag=sen", "/v1/contents?type=article&limit=50" })
+        foreach (var url in new[] { Routes.Catalog.Contents, $"{Routes.Catalog.Contents}?sort=title", $"{Routes.Catalog.Contents}?tag=sen", $"{Routes.Catalog.Contents}?type=article&limit=50" })
             (await reader.ReadOkAsync(url)).Items().Ids().Should().Equal([visible], url);
 
-        await (await reader.GetAsync("/v1/contents/ukryty", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await reader.GetAsync("/v1/contents/ukryty/offline", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        (await reader.ReadOkAsync("/v1/contents/widoczny")).GetProperty("summary").GetProperty("id").GetGuid().Should().Be(visible);
+        await (await reader.GetAsync($"{Routes.Catalog.Contents}/ukryty", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await reader.GetAsync($"{Routes.Catalog.Contents}/ukryty/offline", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        (await reader.ReadOkAsync($"{Routes.Catalog.Contents}/widoczny")).GetProperty("summary").GetProperty("id").GetGuid().Should().Be(visible);
 
         var batch = await reader.BatchOkAsync(new { ids = new[] { hidden, visible }, slugs = new[] { "ukryty", "widoczny" } });
         batch.EnumerateArray().Ids().Should().Equal(visible);
@@ -124,8 +124,8 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, visible) = await ArrangeAsync(scenario);
         using var reader = fixture.Reader(language: ReaderLanguage(scenario));
 
-        (await reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}")).Items().Ids().Should().Equal(visible);
-        (await reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}&role=checks")).Items().Ids().Should().Equal(visible);
+        (await reader.ReadOkAsync($"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}")).Items().Ids().Should().Equal(visible);
+        (await reader.ReadOkAsync($"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}&role=checks")).Items().Ids().Should().Equal(visible);
     }
 
     [Theory]
@@ -133,14 +133,14 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task An_invisible_content_does_not_leak_through_sync(string scenario)
     {
         using var reader = fixture.Reader(language: ReaderLanguage(scenario));
-        var since = (await reader.ReadOkAsync("/v1/sync")).GetProperty("next").GetString();
+        var since = (await reader.ReadOkAsync(Routes.Catalog.Sync)).GetProperty("next").GetString();
         var (hidden, visible) = await ArrangeAsync(scenario);
 
-        var full = await reader.ReadOkAsync("/v1/sync");
+        var full = await reader.ReadOkAsync(Routes.Catalog.Sync);
         full.GetProperty("changed").EnumerateArray().Ids().Should().Equal(visible);
         full.GetProperty("removed").GetArrayLength().Should().Be(0);
 
-        var delta = await reader.ReadOkAsync($"/v1/sync?since={since}");
+        var delta = await reader.ReadOkAsync($"{Routes.Catalog.Sync}?since={since}");
         delta.GetProperty("changed").EnumerateArray().Ids().Should().Equal(visible);
         var removed = delta.GetProperty("removed").EnumerateArray().Select(e => e.GetGuid()).ToList();
         if (scenario is "withdrawn" or "deleted")
@@ -164,12 +164,12 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await InsertCourseVersionAsync(fixture, courseId, language, 1, VersionState.Published, hidden, visible);
         using var reader = fixture.Reader(language: language);
 
-        var course = await reader.ReadOkAsync("/v1/courses/kurs");
+        var course = await reader.ReadOkAsync($"{Routes.Catalog.Courses}/kurs");
         var lessons = course.GetProperty("modules").EnumerateArray().SelectMany(m => m.GetProperty("lessons").EnumerateArray()).ToList();
         lessons.Select(l => l.GetProperty("content").GetProperty("id").GetGuid()).Should().Equal(visible);
         course.GetProperty("summary").GetProperty("lessonCount").GetInt32().Should().Be(1);
 
-        var listed = (await reader.ReadOkAsync("/v1/courses")).Items().Single();
+        var listed = (await reader.ReadOkAsync(Routes.Catalog.Courses)).Items().Single();
         listed.GetProperty("lessonCount").GetInt32().Should().Be(1);
     }
 
@@ -177,7 +177,7 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Removed_does_not_report_a_withdrawn_content_of_another_experience_or_language()
     {
         using var reader = fixture.Reader();
-        var since = (await reader.ReadOkAsync("/v1/sync")).GetProperty("next").GetString();
+        var since = (await reader.ReadOkAsync(Routes.Catalog.Sync)).GetProperty("next").GetString();
 
         var (_, fizjo) = await PublishAsync(_operator, "fizjo", Publishable("Fizjo", "Treść.", "fizjo"));
         var english = await CreateContentAsync(_operator, "angielski");
@@ -187,7 +187,7 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (deletedFizjo, _) = await PublishAsync(_operator, "fizjo-usuniety", Publishable("Fizjo", "Treść.", "fizjo"));
         await DeleteContentAsync(_operator, deletedFizjo);
 
-        var delta = await reader.ReadOkAsync($"/v1/sync?since={since}");
+        var delta = await reader.ReadOkAsync($"{Routes.Catalog.Sync}?since={since}");
         delta.GetProperty("changed").GetArrayLength().Should().Be(0);
         delta.GetProperty("removed").GetArrayLength().Should().Be(0);
     }
@@ -198,16 +198,16 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await PublishAsync(_operator, "widoczny", Publishable("Widoczny"));
         using var panel = fixture.CreateClient(new TestIdentity(TestIdentity.Admin("operator").Claims, "pl"));
 
-        foreach (var url in new[] { "/v1/contents", "/v1/contents/widoczny", "/v1/contents/widoczny/offline", "/v1/courses", "/v1/courses/kurs", "/v1/sync", $"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}" })
+        foreach (var url in new[] { Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/widoczny", $"{Routes.Catalog.Contents}/widoczny/offline", Routes.Catalog.Courses, $"{Routes.Catalog.Courses}/kurs", Routes.Catalog.Sync, $"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}" })
             await (await panel.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-        await (await panel.PostAsJsonAsync("/v1/contents/batch", new { slugs = new[] { "widoczny" } }, Ct))
+        await (await panel.PostAsJsonAsync(Routes.Catalog.ContentsBatch, new { slugs = new[] { "widoczny" } }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
 
         using var anonymous = fixture.CreateAnonymousClient();
-        (await anonymous.GetAsync("/v1/contents", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await anonymous.GetAsync(Routes.Catalog.Contents, Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         using var reader = fixture.Reader();
-        await (await reader.GetAsync($"/admin/where-used?kind=quiz&code={SampleIds.SenQuiz1}", Ct))
+        await (await reader.GetAsync($"{Routes.Editorial.WhereUsed}?kind=quiz&code={SampleIds.SenQuiz1}", Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
     }
 }

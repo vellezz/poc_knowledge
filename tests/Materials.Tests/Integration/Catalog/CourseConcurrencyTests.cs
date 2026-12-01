@@ -165,7 +165,7 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
 
         var save = Task.Run(() => service.SaveAsync(versionId, Convert.FromBase64String(rowVersion), CommandFor("a"), "a", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        (await _operator.DeleteAsync($"/admin/courses/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         gate.Release.SetResult();
         var result = await save.WaitAsync(GateTimeout, Ct);
@@ -186,7 +186,7 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
 
         var create = Task.Run(() => service.CreateAsync(courseId, "pl", null, "a", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        (await _operator.DeleteAsync($"/admin/courses/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         gate.Release.SetResult();
         var result = await create.WaitAsync(GateTimeout, Ct);

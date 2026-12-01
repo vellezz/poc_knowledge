@@ -42,7 +42,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         course.IsDeleted.Should().BeFalse();
         course.CreatedAt.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
 
-        var again = await _author.PostAsJsonAsync("/admin/courses", new { slug = "sen-i-odpoczynek" }, Ct);
+        var again = await _author.PostAsJsonAsync(Routes.Editorial.Courses, new { slug = "sen-i-odpoczynek" }, Ct);
         await again.ShouldBeProblemAsync(HttpStatusCode.Conflict, "slug_taken");
     }
 
@@ -51,14 +51,14 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData("")]
     [InlineData("Duże Litery")]
     public async Task A_bad_course_slug_is_422(string? slug)
-        => await (await _author.PostAsJsonAsync("/admin/courses", new { slug }, Ct)).ShouldBeValidationErrorAsync("invalid_value", field: "slug");
+        => await (await _author.PostAsJsonAsync(Routes.Editorial.Courses, new { slug }, Ct)).ShouldBeValidationErrorAsync("invalid_value", field: "slug");
 
     [Fact]
     public async Task A_reviewer_cannot_create_a_course_or_a_version()
     {
-        (await _reviewer.PostAsJsonAsync("/admin/courses", new { slug = "x" }, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await _reviewer.PostAsJsonAsync(Routes.Editorial.Courses, new { slug = "x" }, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         var courseId = await CreateCourseAsync(_author);
-        (await _reviewer.PostAsJsonAsync($"/admin/courses/{courseId}/versions", new { language = "pl" }, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await _reviewer.PostAsJsonAsync($"{Routes.Editorial.Courses}/{courseId}/versions", new { language = "pl" }, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     // --- tworzenie wersji ---
@@ -82,9 +82,9 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var courseId = await CreateCourseAsync(_author);
 
-        await (await _author.PostAsJsonAsync($"/admin/courses/{courseId}/versions", new { language = "xx" }, Ct))
+        await (await _author.PostAsJsonAsync($"{Routes.Editorial.Courses}/{courseId}/versions", new { language = "xx" }, Ct))
             .ShouldBeValidationErrorAsync("unknown_language", field: "language");
-        await (await _author.PostAsJsonAsync($"/admin/courses/{Guid.NewGuid()}/versions", new { language = "pl" }, Ct))
+        await (await _author.PostAsJsonAsync($"{Routes.Editorial.Courses}/{Guid.NewGuid()}/versions", new { language = "pl" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }
 
@@ -93,7 +93,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var (courseId, first, _) = await CreateCourseDraftAsync(_author);
 
-        await (await _author.PostAsJsonAsync($"/admin/courses/{courseId}/versions", new { language = "pl" }, Ct))
+        await (await _author.PostAsJsonAsync($"{Routes.Editorial.Courses}/{courseId}/versions", new { language = "pl" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Conflict, "open_version_exists");
         var (english, _) = await CreateCourseVersionAsync(_author, courseId, "en");
         (await LoadCourseVersionAsync(fixture, english)).VersionNo.Should().Be(1, "numeracja jest osobna dla każdego języka");
@@ -158,7 +158,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, foreign, _) = await CreateCourseDraftAsync(_author, "obcy");
         var courseId = await CreateCourseAsync(_author, "wlasny");
 
-        await (await _author.PostAsJsonAsync($"/admin/courses/{courseId}/versions", new { language = "pl", fromVersionId = foreign }, Ct))
+        await (await _author.PostAsJsonAsync($"{Routes.Editorial.Courses}/{courseId}/versions", new { language = "pl", fromVersionId = foreign }, Ct))
             .ShouldBeValidationErrorAsync("unknown_version", field: "fromVersionId");
     }
 
@@ -168,15 +168,15 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (courseId, v1, _) = await CreateCourseDraftAsync(_author);
         await SetCourseStateAsync(fixture, v1, VersionState.Published);
         var (translation, _) = await CreateCourseVersionAsync(_author, courseId, "en", v1);
-        (await GetJsonAsync(_author, $"/admin/course-versions/{translation}")).GetProperty("isStale").GetBoolean().Should().BeFalse();
+        (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{translation}")).GetProperty("isStale").GetBoolean().Should().BeFalse();
 
         var v2 = await InsertCourseVersionAsync(fixture, courseId, "pl", 2, VersionState.Draft);
         await SetCourseStateAsync(fixture, v2, VersionState.Withdrawn, isMajorChange: false);
-        (await GetJsonAsync(_author, $"/admin/course-versions/{translation}")).GetProperty("isStale").GetBoolean().Should().BeFalse("zmiana nieistotna");
+        (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{translation}")).GetProperty("isStale").GetBoolean().Should().BeFalse("zmiana nieistotna");
 
         await SetCourseStateAsync(fixture, v2, VersionState.Withdrawn, isMajorChange: true);
-        (await GetJsonAsync(_author, $"/admin/course-versions/{translation}")).GetProperty("isStale").GetBoolean().Should().BeTrue();
-        var course = await GetJsonAsync(_author, $"/admin/courses/{courseId}");
+        (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{translation}")).GetProperty("isStale").GetBoolean().Should().BeTrue();
+        var course = await GetJsonAsync(_author, $"{Routes.Editorial.Courses}/{courseId}");
         course.GetProperty("versions").EnumerateArray().Single(v => v.GetProperty("id").GetGuid() == translation)
             .GetProperty("isStale").GetBoolean().Should().BeTrue();
     }
@@ -203,7 +203,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         modules[0].Lessons.OrderBy(l => l.Order).Select(l => l.ContentId).Should().Equal(c, a);
         modules[1].Lessons.OrderBy(l => l.Order).Select(l => l.ContentId).Should().Equal(b);
 
-        var detail = await GetJsonAsync(_author, $"/admin/course-versions/{versionId}");
+        var detail = await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{versionId}");
         detail.GetProperty("modules").EnumerateArray().Select(m => m.GetProperty("title").GetString()).Should().Equal("Wstęp", "Praktyka");
         detail.GetProperty("modules")[0].GetProperty("lessons").EnumerateArray().Select(l => l.GetProperty("contentId").GetGuid())
             .Should().Equal(c, a);
@@ -228,7 +228,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         version.Experiences.Select(e => e.ExperienceCode).Order().Should().Equal("fizjo", "mental");
         version.Tags.Select(t => t.TagCode).Should().Equal("relaks");
 
-        var rowVersion2 = (await GetJsonAsync(_author, $"/admin/course-versions/{versionId}")).GetProperty("rowVersion").GetString()!;
+        var rowVersion2 = (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{versionId}")).GetProperty("rowVersion").GetString()!;
         await SaveCourseOkAsync(_author, versionId, rowVersion2, CourseCommand("Kurs") with { Experiences = ["mental"] });
         var again = await LoadCourseVersionAsync(fixture, versionId);
         again.Experiences.Select(e => e.ExperienceCode).Should().Equal("mental");
@@ -343,7 +343,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await SaveCourseAsync(_author, versionId, $"\"{next}\"", CourseCommand("Trzy"))).StatusCode.Should().Be(HttpStatusCode.OK);
 
         await SetCourseStateAsync(fixture, versionId, VersionState.InReview);
-        var current = (await GetJsonAsync(_author, $"/admin/course-versions/{versionId}")).GetProperty("rowVersion").GetString();
+        var current = (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{versionId}")).GetProperty("rowVersion").GetString();
         await (await SaveCourseAsync(_author, versionId, current, CourseCommand("Cztery"))).ShouldBeProblemAsync(HttpStatusCode.Conflict, "version_not_editable");
         (await LoadCourseVersionAsync(fixture, versionId)).Title.Should().Be("Trzy");
     }
@@ -355,8 +355,8 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await SaveCourseAsync(_reviewer, versionId, rowVersion, CourseCommand())).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         await (await SaveCourseAsync(_author, Guid.NewGuid(), rowVersion, CourseCommand())).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await _author.GetAsync($"/admin/course-versions/{Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        (await _reviewer.GetAsync($"/admin/course-versions/{versionId}", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        await (await _author.GetAsync($"{Routes.Editorial.CourseVersions}/{Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        (await _reviewer.GetAsync($"{Routes.Editorial.CourseVersions}/{versionId}", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     // --- stabilność Lesson.Id ---
@@ -427,42 +427,42 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (courseId, pl, _) = await CreateCourseDraftAsync(_author, "kurs-snu");
         var (en, _) = await CreateCourseVersionAsync(_author, courseId, "en");
 
-        var json = await GetJsonAsync(_reviewer, $"/admin/courses/{courseId}");
+        var json = await GetJsonAsync(_reviewer, $"{Routes.Editorial.Courses}/{courseId}");
 
         json.GetProperty("slug").GetString().Should().Be("kurs-snu");
         var versions = json.GetProperty("versions").EnumerateArray().ToList();
         versions.Select(v => (v.GetProperty("language").GetString(), v.GetProperty("state").GetString())).Should().Equal(("en", "draft"), ("pl", "draft"));
         versions.Select(v => v.GetProperty("id").GetGuid()).Should().Equal(en, pl);
-        await (await _reviewer.GetAsync($"/admin/courses/{Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _reviewer.GetAsync($"{Routes.Editorial.Courses}/{Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }
 
     [Fact]
     public async Task The_course_list_filters_by_state_language_and_text_and_pages_by_cursor()
     {
         var (c1, v1, _) = await CreateCourseDraftAsync(_author, "sen-kurs");
-        await SaveCourseOkAsync(_author, v1, (await GetJsonAsync(_author, $"/admin/course-versions/{v1}")).GetProperty("rowVersion").GetString()!, CourseCommand("Higiena snu"));
+        await SaveCourseOkAsync(_author, v1, (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{v1}")).GetProperty("rowVersion").GetString()!, CourseCommand("Higiena snu"));
         var (c2, v2, _) = await CreateCourseDraftAsync(_author, "ruch", "en");
         await SetCourseStateAsync(fixture, v2, VersionState.Published);
         var (c3, _, _) = await CreateCourseDraftAsync(_author, "inny");
 
         Guid[] Ids(JsonElement json) => [.. json.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetGuid())];
 
-        Ids(await GetJsonAsync(_reviewer, "/admin/courses")).Should().Equal(c3, c2, c1);
-        Ids(await GetJsonAsync(_reviewer, "/admin/courses?state=published")).Should().Equal(c2);
-        Ids(await GetJsonAsync(_reviewer, "/admin/courses?language=en")).Should().Equal(c2);
-        Ids(await GetJsonAsync(_reviewer, "/admin/courses?q=higiena")).Should().Equal(c1);
-        Ids(await GetJsonAsync(_reviewer, "/admin/courses?q=ruch")).Should().Equal(c2);
+        Ids(await GetJsonAsync(_reviewer, Routes.Editorial.Courses)).Should().Equal(c3, c2, c1);
+        Ids(await GetJsonAsync(_reviewer, $"{Routes.Editorial.Courses}?state=published")).Should().Equal(c2);
+        Ids(await GetJsonAsync(_reviewer, $"{Routes.Editorial.Courses}?language=en")).Should().Equal(c2);
+        Ids(await GetJsonAsync(_reviewer, $"{Routes.Editorial.Courses}?q=higiena")).Should().Equal(c1);
+        Ids(await GetJsonAsync(_reviewer, $"{Routes.Editorial.Courses}?q=ruch")).Should().Equal(c2);
 
-        var page1 = await GetJsonAsync(_reviewer, "/admin/courses?limit=2");
+        var page1 = await GetJsonAsync(_reviewer, $"{Routes.Editorial.Courses}?limit=2");
         Ids(page1).Should().Equal(c3, c2);
         var cursor = page1.GetProperty("nextCursor").GetString();
-        var page2 = await GetJsonAsync(_reviewer, $"/admin/courses?limit=2&cursor={Uri.EscapeDataString(cursor!)}");
+        var page2 = await GetJsonAsync(_reviewer, $"{Routes.Editorial.Courses}?limit=2&cursor={Uri.EscapeDataString(cursor!)}");
         Ids(page2).Should().Equal(c1);
         page2.GetProperty("nextCursor").ValueKind.Should().Be(JsonValueKind.Null);
         page1.GetProperty("items")[0].GetProperty("versions").EnumerateArray().Should().HaveCount(1);
 
-        await (await _reviewer.GetAsync("/admin/courses?cursor=%%%", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
-        await (await _reviewer.GetAsync("/admin/courses?state=nope", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
-        await (await _reviewer.GetAsync("/admin/courses?limit=0", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
+        await (await _reviewer.GetAsync($"{Routes.Editorial.Courses}?cursor=%%%", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
+        await (await _reviewer.GetAsync($"{Routes.Editorial.Courses}?state=nope", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
+        await (await _reviewer.GetAsync($"{Routes.Editorial.Courses}?limit=0", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
     }
 }

@@ -1,0 +1,6 @@
+namespace Materials.Catalog.Api.Editorial;
+
+/// <summary>Ciało przejścia obiegu wersji (materiału albo kursu).</summary>
+/// <param name="To">Stan docelowy.</param>
+/// <param name="Comment">Komentarz (wymagany przy niektórych przejściach).</param>
+public sealed record TransitionRequest(string? To, string? Comment);

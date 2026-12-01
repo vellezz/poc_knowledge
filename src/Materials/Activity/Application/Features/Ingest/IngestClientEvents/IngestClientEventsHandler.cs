@@ -9,7 +9,13 @@ internal sealed class IngestClientEventsHandler(ClientEventProcessor processor)
 {
     public async Task<Result<IReadOnlyList<ClientEventResult>>> Handle(IngestClientEvents request, CancellationToken ct)
     {
-        if (request.Events.Count > IngestClientEvents.MaxEvents)
+        if (request.Events is not { } events)
+        {
+            return Failure.BadRequest(IngestClientEvents.InvalidBatch,
+                "Partia musi mieć listę events, a każde zdarzenie: clientEventId, type i occurredAt.");
+        }
+
+        if (events.Count > IngestClientEvents.MaxEvents)
         {
             return Failure.BadRequest(IngestClientEvents.InvalidBatch,
                 $"Partia może zawierać najwyżej {IngestClientEvents.MaxEvents} zdarzeń.");
@@ -18,7 +24,7 @@ internal sealed class IngestClientEventsHandler(ClientEventProcessor processor)
         try
         {
             return Result<IReadOnlyList<ClientEventResult>>.Success(
-                await processor.ProcessAsync(UserId.From(request.UserId), request.Experience, request.Events, ct));
+                await processor.ProcessAsync(UserId.From(request.UserId), request.Experience, events, ct));
         }
         catch (ClientEventRetriesExhaustedException)
         {

@@ -43,7 +43,7 @@ public class MyCoursesTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await _events.PostAsync(Enroll(_course, T0), LessonOpened(_course, _course.LessonIds[1], T0.AddMinutes(1)), Finish(_second, T0.AddMinutes(2)));
 
-        var course = await _me.GetOkAsync($"/v1/me/courses/{_course.CourseId}");
+        var course = await _me.GetOkAsync($"{Routes.Me.Courses}/{_course.CourseId}");
 
         course.GetProperty("courseId").GetGuid().Should().Be(_course.CourseId);
         course.GetProperty("courseVersionId").GetGuid().Should().Be(_course.CourseVersionId);
@@ -59,7 +59,7 @@ public class MyCoursesTests(MaterialsAppFixture fixture) : IAsyncLifetime
                 (_course.LessonIds[1], _second.ContentId, true),
                 (_course.LessonIds[2], _third.ContentId, false));
 
-        var list = await _me.GetOkAsync("/v1/me/courses");
+        var list = await _me.GetOkAsync(Routes.Me.Courses);
         list.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("courseId").GetGuid()).Should().Equal(_course.CourseId);
         list.GetProperty("items")[0].GetProperty("completedLessons").GetInt32().Should().Be(1);
     }
@@ -69,7 +69,7 @@ public class MyCoursesTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await _events.PostAsync(Enroll(_course, T0), Finish(_first, T0.AddMinutes(1)), Finish(_second, T0.AddMinutes(2)), Finish(_third, T0.AddMinutes(3)));
 
-        var course = await _me.GetOkAsync($"/v1/me/courses/{_course.CourseId}");
+        var course = await _me.GetOkAsync($"{Routes.Me.Courses}/{_course.CourseId}");
 
         course.GetProperty("completedAt").GetDateTimeOffset().Should().Be(T0.AddMinutes(3));
         course.GetProperty("completedLessons").GetInt32().Should().Be(3);
@@ -81,7 +81,7 @@ public class MyCoursesTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await _events.PostAsync(Enroll(_course, T0), LessonOpened(_course, _course.LessonIds[2], T0.AddMinutes(1)), Finish(_third, T0.AddMinutes(2)));
 
         await SetContentStateAsync(fixture, _third.VersionId, VersionState.Withdrawn);
-        var course = await _me.GetOkAsync($"/v1/me/courses/{_course.CourseId}");
+        var course = await _me.GetOkAsync($"{Routes.Me.Courses}/{_course.CourseId}");
 
         course.GetProperty("lessons").EnumerateArray().Select(l => l.GetProperty("lessonId").GetGuid())
             .Should().Equal(_course.LessonIds[0], _course.LessonIds[1]);
@@ -98,20 +98,20 @@ public class MyCoursesTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await fizjoUser.PostAsync(Enroll(fizjo, T0));
         await _events.PostAsync(Enroll(_course, T0));
 
-        await (await _me.GetAsync($"/v1/me/courses/{fizjo.CourseId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await _me.GetAsync($"/v1/me/courses/{Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _me.GetAsync($"{Routes.Me.Courses}/{fizjo.CourseId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _me.GetAsync($"{Routes.Me.Courses}/{Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         using var other = fixture.Me("user-2");
-        await (await other.GetAsync($"/v1/me/courses/{_course.CourseId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        (await _me.GetOkAsync("/v1/me/courses")).GetProperty("items").GetArrayLength().Should().Be(1);
+        await (await other.GetAsync($"{Routes.Me.Courses}/{_course.CourseId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        (await _me.GetOkAsync(Routes.Me.Courses)).GetProperty("items").GetArrayLength().Should().Be(1);
 
         await SetCourseVersionStateAsync(fixture, _course.CourseVersionId, VersionState.Withdrawn);
 
-        await (await _me.GetAsync($"/v1/me/courses/{_course.CourseId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        (await _me.GetOkAsync("/v1/me/courses")).GetProperty("items").GetArrayLength().Should().Be(0);
+        await (await _me.GetAsync($"{Routes.Me.Courses}/{_course.CourseId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        (await _me.GetOkAsync(Routes.Me.Courses)).GetProperty("items").GetArrayLength().Should().Be(0);
         (await EnrollmentAsync(fixture, "user-1", _course.CourseId)).Should().NotBeNull("wiersz zapisu zostaje");
 
         await AddCourseVersionAsync(fixture, _course.CourseId, 2, [_first.ContentId]);
-        (await _me.GetOkAsync($"/v1/me/courses/{_course.CourseId}")).GetProperty("totalLessons").GetInt32()
+        (await _me.GetOkAsync($"{Routes.Me.Courses}/{_course.CourseId}")).GetProperty("totalLessons").GetInt32()
             .Should().Be(3, "lekcje pochodzą z wersji zapisu, widoczność kursu z obecnie opublikowanej");
     }
 
@@ -121,7 +121,7 @@ public class MyCoursesTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await _events.PostAsync(Enroll(_course, T0));
         using var en = fixture.Me("user-1", language: "en");
 
-        await (await en.GetAsync($"/v1/me/courses/{_course.CourseId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        (await en.GetOkAsync("/v1/me/courses")).GetProperty("items").GetArrayLength().Should().Be(0);
+        await (await en.GetAsync($"{Routes.Me.Courses}/{_course.CourseId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        (await en.GetOkAsync(Routes.Me.Courses)).GetProperty("items").GetArrayLength().Should().Be(0);
     }
 }

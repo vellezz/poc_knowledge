@@ -10,12 +10,12 @@ public sealed record ActivityUser(string UserId, string Experience)
     private static readonly object ItemKey = new();
 
     /// <summary>
-    /// Filtr grupy <c>/v1/me</c> (po polityce <see cref="Policies.Reader"/>): token bez <c>sub</c> (albo z dłuższym niż
-    /// 64 znaki) nie identyfikuje użytkownika, więc to 401; inna liczba experience niż jedno to 403, jak dla czytelnika.
+    /// Ustala użytkownika żądania <c>/v1/me</c> (po polityce <see cref="Policies.Reader"/>) albo zwraca problem: token bez
+    /// <c>sub</c> (albo z dłuższym niż 64 znaki) nie identyfikuje użytkownika, więc to 401; inna liczba experience niż
+    /// jedno to 403, jak dla czytelnika.
     /// </summary>
-    public static async ValueTask<object?> Filter(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    public static IResult? TryEstablish(HttpContext http)
     {
-        var http = context.HttpContext;
         var experiences = http.User.FindAll(Policies.Claims.Experience).Select(c => c.Value).ToList();
         if (experiences is not [{ Length: > 0 } experience])
         {
@@ -29,11 +29,11 @@ public sealed record ActivityUser(string UserId, string Experience)
         }
 
         http.Items[ItemKey] = new ActivityUser(userId, experience);
-        return await next(context);
+        return null;
     }
 
-    /// <summary>Użytkownik ustalony przez <see cref="Filter"/> dla bieżącego żądania.</summary>
+    /// <summary>Użytkownik ustalony przez <see cref="TryEstablish"/> dla bieżącego żądania.</summary>
     public static ActivityUser Of(HttpContext http)
         => http.Items[ItemKey] as ActivityUser
-           ?? throw new InvalidOperationException("Endpoint aktywności bez filtra ActivityUser.");
+           ?? throw new InvalidOperationException("Akcja aktywności bez filtra ActivityUserRequest.");
 }

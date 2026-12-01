@@ -8,4 +8,8 @@ public static class UserExtensions
     public static string UserId(this ClaimsPrincipal user)
         => user.FindFirstValue(Policies.Claims.Subject)
            ?? throw new InvalidOperationException("Uwierzytelniony token nie ma claimu sub.");
+
+    /// <summary>Rola panelu z claimu <c>role</c> (pusta, gdy jej nie ma); o uprawnieniu do przejścia rozstrzyga obieg.</summary>
+    public static string PanelRole(this ClaimsPrincipal user)
+        => user.FindFirstValue(Policies.Claims.Role) ?? string.Empty;
 }

@@ -15,7 +15,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    public static TheoryData<string> ReaderUrls => ["/v1/contents", "/v1/contents/sen", "/v1/contents/sen/offline", "/v1/courses", "/v1/courses/kurs", "/v1/sync", "/v1/references?kind=content&code=sen"];
+    public static TheoryData<string> ReaderUrls => [Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/sen", $"{Routes.Catalog.Contents}/sen/offline", Routes.Catalog.Courses, $"{Routes.Catalog.Courses}/kurs", Routes.Catalog.Sync, $"{Routes.Catalog.References}?kind=content&code=sen"];
 
     private HttpClient ReaderWithLanguage(string? acceptLanguage)
     {
@@ -44,8 +44,8 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task An_unknown_language_or_a_list_is_400(string acceptLanguage)
     {
         using var client = ReaderWithLanguage(acceptLanguage);
-        await (await client.GetAsync("/v1/contents", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
-        await (await client.PostAsJsonAsync("/v1/contents/batch", new { slugs = new[] { "sen" } }, Ct))
+        await (await client.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
+        await (await client.PostAsJsonAsync(Routes.Catalog.ContentsBatch, new { slugs = new[] { "sen" } }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
     }
 
@@ -53,11 +53,11 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_new_language_in_the_dictionary_is_accepted_without_deployment()
     {
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor"));
-        (await editor.PutAsJsonAsync("/admin/languages/de", new { name = "Deutsch", collation = "German_PhoneBook_100_CI_AI" }, Ct))
+        (await editor.PutAsJsonAsync($"{Routes.Editorial.Languages}/de", new { name = "Deutsch", collation = "German_PhoneBook_100_CI_AI" }, Ct))
             .IsSuccessStatusCode.Should().BeTrue();
 
         using var client = ReaderWithLanguage("de");
-        (await client.ReadOkAsync("/v1/contents?sort=title")).Items().Should().BeEmpty();
+        (await client.ReadOkAsync($"{Routes.Catalog.Contents}?sort=title")).Items().Should().BeEmpty();
     }
 
     // --- obsługa błędów bazy ---
@@ -73,10 +73,10 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         foreach (var response in new[]
                  {
-                     await reader.GetAsync("/v1/contents", Ct),
-                     await admin.GetAsync("/admin/contents", Ct),
+                     await reader.GetAsync(Routes.Catalog.Contents, Ct),
+                     await admin.GetAsync(Routes.Editorial.Contents, Ct),
                      // SaveChanges opakowuje SqlException w DbUpdateException.
-                     await admin.PostAsJsonAsync("/admin/contents", new { slug = "sen", type = "article" }, Ct),
+                     await admin.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "sen", type = "article" }, Ct),
                  })
         {
             var problem = await response.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "retry_later");
@@ -85,7 +85,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
         }
 
         failing.Disarm();
-        (await reader.GetAsync("/v1/contents", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await reader.GetAsync(Routes.Catalog.Contents, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var reader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), factory);
         failing.Arm();
 
-        var response = await reader.GetAsync("/v1/contents", Ct);
+        var response = await reader.GetAsync(Routes.Catalog.Contents, Ct);
         var problem = await response.ShouldBeProblemAsync(HttpStatusCode.InternalServerError, "internal_error");
         problem.ToString().Should().NotContain("tajny-szczegol-bazy").And.NotContain("InvalidOperationException");
         response.Headers.RetryAfter.Should().BeNull();
@@ -105,7 +105,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await using var factory2 = fixture.WithCatalogInterceptor(otherSql);
         using var reader2 = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), factory2);
         otherSql.Arm();
-        await (await reader2.GetAsync("/v1/contents", Ct)).ShouldBeProblemAsync(HttpStatusCode.InternalServerError, "internal_error");
+        await (await reader2.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.InternalServerError, "internal_error");
     }
 
     // --- liczba poleceń (bez N+1) ---
@@ -120,7 +120,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
         for (var i = 0; i < 25; i++)
             ids.Add(await InsertPublishedAsync(fixture, $"m-{i:00}", $"M {i:00}", DateTimeOffset.UtcNow.AddMinutes(-i), tags: ["sen", "stres"]));
 
-        foreach (var url in new[] { "/v1/contents?limit=20", "/v1/contents?limit=20&sort=title" })
+        foreach (var url in new[] { $"{Routes.Catalog.Contents}?limit=20", $"{Routes.Catalog.Contents}?limit=20&sort=title" })
         {
             var (list, commands) = await CommandCounter.CountAsync(fixture, client => client.ReadOkAsync(url));
             list.Items().Should().HaveCount(20);

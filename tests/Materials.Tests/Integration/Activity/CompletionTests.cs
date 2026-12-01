@@ -289,15 +289,15 @@ public class CompletionTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         await _user.PostAsync(Progress(pl, T0, percent: 100, position: 900));
 
-        var enState = await enClient.GetOkAsync($"/v1/me/contents/{pl.ContentId}/state");
+        var enState = await enClient.GetOkAsync($"{Routes.Me.Contents}/{pl.ContentId}/state");
         enState.GetProperty("status").GetString().Should().Be("completed");
         enState.GetProperty("position").GetInt32().Should().Be(0, "brak pozycji w języku en");
         enState.GetProperty("progressPercent").GetInt32().Should().Be(100);
 
         await _user.PostAsync(Progress(en, T0.AddMinutes(1), position: 120));
 
-        (await enClient.GetOkAsync($"/v1/me/contents/{pl.ContentId}/state")).GetProperty("position").GetInt32().Should().Be(120);
-        (await plClient.GetOkAsync($"/v1/me/contents/{pl.ContentId}/state")).GetProperty("position").GetInt32().Should().Be(900);
+        (await enClient.GetOkAsync($"{Routes.Me.Contents}/{pl.ContentId}/state")).GetProperty("position").GetInt32().Should().Be(120);
+        (await plClient.GetOkAsync($"{Routes.Me.Contents}/{pl.ContentId}/state")).GetProperty("position").GetInt32().Should().Be(900);
         (await OutboxAsync(fixture, "ContentCompleted")).Should().ContainSingle("postęp w drugim języku nie kończy ponownie");
     }
 }

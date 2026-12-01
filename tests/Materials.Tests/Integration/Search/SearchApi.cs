@@ -12,7 +12,7 @@ internal static class SearchApi
 {
     public static async Task<JsonElement> SearchOkAsync(this HttpClient reader, string q, string? extra = null)
     {
-        var url = $"/v1/search?q={Uri.EscapeDataString(q)}" + (extra is null ? string.Empty : "&" + extra);
+        var url = $"{Routes.Catalog.Search}?q={Uri.EscapeDataString(q)}" + (extra is null ? string.Empty : "&" + extra);
         var response = await reader.GetAsync(url, Ct);
         var text = await response.Content.ReadAsStringAsync(Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK, text);
@@ -26,7 +26,7 @@ internal static class SearchApi
 
     public static async Task<List<JsonElement>> SuggestOkAsync(this HttpClient reader, string q)
     {
-        var response = await reader.GetAsync($"/v1/search/suggest?q={Uri.EscapeDataString(q)}", Ct);
+        var response = await reader.GetAsync($"{Routes.Catalog.Suggest}?q={Uri.EscapeDataString(q)}", Ct);
         var text = await response.Content.ReadAsStringAsync(Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK, text);
         return [.. JsonDocument.Parse(text).RootElement.EnumerateArray()];

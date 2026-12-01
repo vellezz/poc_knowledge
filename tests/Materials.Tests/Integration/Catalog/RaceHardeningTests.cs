@@ -34,7 +34,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, versionId, rowVersion) = await CreateDraftAsync(_author, slug);
         await SaveOkAsync(_author, versionId, rowVersion, Command("Treść.") with { Experiences = ["mental"], CompletionPercent = 100 });
         foreach (var to in new[] { "in_review", "approved" })
-            (await _operator.PostAsJsonAsync($"/admin/versions/{versionId}/transitions", new { to }, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+            (await _operator.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/transitions", new { to }, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         return versionId;
     }
 
@@ -64,7 +64,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var versionId = await ApprovedContentVersionAsync();
 
-        var response = await _operator.PostAsJsonAsync($"/admin/versions/{versionId}/transitions", new { to = "published" }, Ct);
+        var response = await _operator.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/transitions", new { to = "published" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await OutboxAsync<ContentPublished>(fixture)).Should().ContainSingle();
@@ -81,7 +81,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var save = Task.Run(() => service.SaveAsync(versionId, Convert.FromBase64String(rowVersion), Command("Nowa treść.", "Nowy"), "a", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        (await _operator.DeleteAsync($"/admin/contents/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         gate.Release.SetResult();
         var result = await save.WaitAsync(GateTimeout, Ct);
@@ -102,7 +102,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var create = Task.Run(() => service.CreateAsync(contentId, "pl", null, "a", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        (await _operator.DeleteAsync($"/admin/contents/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         gate.Release.SetResult();
         var result = await create.WaitAsync(GateTimeout, Ct);
@@ -132,7 +132,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
             }
         });
 
-        foreach (var url in new[] { $"/admin/versions/{contentVersion}/workflow-log", $"/admin/course-versions/{courseVersion}/workflow-log" })
+        foreach (var url in new[] { $"{Routes.Editorial.Versions}/{contentVersion}/workflow-log", $"{Routes.Editorial.CourseVersions}/{courseVersion}/workflow-log" })
         {
             var items = (await GetJsonAsync(_author, url)).GetProperty("items").EnumerateArray().ToList();
             items.Skip(1).Select(i => i.GetProperty("comment").GetString()).Should().Equal(comments, url);
@@ -160,7 +160,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .SaveAsync(versionId, Convert.FromBase64String(rowVersion), Command("Nowa treść.", "Nowy"), "a", Ct));
         await using var _ = db;
 
-        var delete = _operator.DeleteAsync($"/admin/contents/{contentId}", Ct);
+        var delete = _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct);
         await Task.Delay(500, Ct);
         delete.IsCompleted.Should().BeFalse("zapis trzyma wiersz materiału");
         gate.Release.SetResult();
@@ -180,7 +180,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .SaveAsync(versionId, Convert.FromBase64String(rowVersion), Command("Nowa treść.", "Nowy"), "a", Ct));
         await using var _ = db;
 
-        var transition = _operator.PostAsJsonAsync($"/admin/versions/{versionId}/transitions", new { to = "in_review" }, Ct);
+        var transition = _operator.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/transitions", new { to = "in_review" }, Ct);
         await Task.Delay(500, Ct);
         transition.IsCompleted.Should().BeFalse("zapis trzyma wiersz materiału");
         gate.Release.SetResult();
@@ -199,7 +199,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .SaveAsync(versionId, Convert.FromBase64String(rowVersion), CourseCommand("Nowy"), "a", Ct));
         await using var _ = db;
 
-        var delete = _operator.DeleteAsync($"/admin/courses/{courseId}", Ct);
+        var delete = _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct);
         await Task.Delay(500, Ct);
         delete.IsCompleted.Should().BeFalse("zapis trzyma wiersz kursu");
         gate.Release.SetResult();

@@ -60,7 +60,7 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private async Task<HttpResponseMessage> ReindexAsync(HttpClient? client = null)
-        => await (client ?? _operator).PostAsync("/admin/search/reindex?language=pl", null, Ct);
+        => await (client ?? _operator).PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct);
 
     private static async Task<int> IndexedAsync(HttpResponseMessage response)
     {
@@ -148,7 +148,7 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
                 """{"message":"coś nie tak","code":"some_engine_error","type":"invalid_request","link":""}"""))));
         using var reader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), failing);
 
-        foreach (var url in new[] { "/v1/search?q=sen", "/v1/search/suggest?q=sen" })
+        foreach (var url in new[] { $"{Routes.Catalog.Search}?q=sen", $"{Routes.Catalog.Suggest}?q=sen" })
             await (await reader.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "search_unavailable");
     }
 
@@ -250,7 +250,7 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         => fixture.WithCatalogAsync(db => Task.FromResult(db.Contents.Where(c => c.Slug == slug).Select(c => c.Id).Single()));
 
     private async Task<int> CountAsync(string q)
-        => (await _reader.WalkAsync($"/v1/search?q={q}&limit=50")).Sum(p => p.Count);
+        => (await _reader.WalkAsync($"{Routes.Catalog.Search}?q={q}&limit=50")).Sum(p => p.Count);
 
     /// <summary>Host, w którym zapisy dokumentów do silnika przechodzą przez bramkę (wstrzymanie przebudowy między partiami).</summary>
     private WebApplicationFactory<Program> GatedHost(DocumentWriteGate gate)

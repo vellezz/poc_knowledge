@@ -9,7 +9,7 @@ public static class Policies
     public const string Editor = "materials.editor";
     public const string Operator = "materials.operator";
 
-    /// <summary>Odczyt panelu (<c>GET /admin/…</c>): każda rola panelu, także recenzent.</summary>
+    /// <summary>Odczyt panelu (<c>GET /v1/editorial/…</c>): każda rola panelu, także recenzent.</summary>
     public const string AdminRead = "materials.admin.read";
 
     public static class Claims

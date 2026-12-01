@@ -39,12 +39,12 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, _) = await PublishAsync(_operator, "z-quizem", Publishable("Z quizem", EmbeddedQuiz));
         await PublishAsync(_operator, "bez-quizu", Publishable("Bez quizu"));
 
-        var checks = await _reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}&role=checks");
+        var checks = await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}&role=checks");
         checks.Items().Ids().Should().Equal(contentId);
         checks.Items().Single().GetProperty("slug").GetString().Should().Be("z-quizem");
 
-        (await _reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}&role=suggests")).Items().Should().BeEmpty();
-        (await _reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}")).Items().Ids().Should().Equal(contentId);
+        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}&role=suggests")).Items().Should().BeEmpty();
+        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}")).Items().Ids().Should().Equal(contentId);
     }
 
     [Fact]
@@ -55,9 +55,9 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
             FollowUps = [new FollowUpItem("exercise", SampleIds.Id1, "Ćwicz", null, false)],
         });
 
-        (await _reader.ReadOkAsync($"/v1/references?kind=exercise&code={SampleIds.Id1}&role=suggests")).Items().Ids().Should().Equal(contentId);
-        (await _reader.ReadOkAsync($"/v1/references?kind=exercise&code={SampleIds.Id1}&role=checks")).Items().Should().BeEmpty();
-        (await _reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.Id1}")).Items().Should().BeEmpty("rodzaj musi się zgadzać");
+        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=exercise&code={SampleIds.Id1}&role=suggests")).Items().Ids().Should().Equal(contentId);
+        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=exercise&code={SampleIds.Id1}&role=checks")).Items().Should().BeEmpty();
+        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=quiz&code={SampleIds.Id1}")).Items().Should().BeEmpty("rodzaj musi się zgadzać");
     }
 
     [Fact]
@@ -67,9 +67,9 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (target, _) = await PublishAsync(_operator, "rytm", Publishable("Rytm"));
         var (linking, _) = await PublishAsync(_operator, "linkujacy", Publishable("Linkujący", "Zobacz [rytm](content:rytm) i [melatonina](term:melatonina)."));
 
-        (await _reader.ReadOkAsync("/v1/references?kind=content&code=rytm")).Items().Ids().Should().Equal(linking);
-        (await _reader.ReadOkAsync("/v1/references?kind=term&code=melatonina")).Items().Ids().Should().Equal(linking);
-        (await _reader.ReadOkAsync("/v1/references?kind=content&code=linkujacy")).Items().Should().BeEmpty();
+        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=content&code=rytm")).Items().Ids().Should().Equal(linking);
+        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=term&code=melatonina")).Items().Ids().Should().Equal(linking);
+        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=content&code=linkujacy")).Items().Should().BeEmpty();
         target.Should().NotBe(linking);
     }
 
@@ -79,11 +79,11 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, _) = await PublishAsync(_operator, "z-quizem", Publishable("Z quizem", EmbeddedQuiz));
         // Szkic nowej wersji bez quizu nie zmienia odpowiedzi; dopiero jej publikacja.
         var draft = await DraftVersionAsync(_operator, contentId, Publishable("Bez quizu"));
-        (await _reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}")).Items().Ids().Should().Equal(contentId);
+        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}")).Items().Ids().Should().Equal(contentId);
 
         foreach (var to in new[] { "in_review", "approved", "published" })
             await TransitionOkAsync(_operator, draft, to);
-        (await _reader.ReadOkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}")).Items().Should().BeEmpty();
+        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}")).Items().Should().BeEmpty();
     }
 
     [Fact]
@@ -93,18 +93,18 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         for (var i = 0; i < 3; i++)
             ids.Add((await PublishAsync(_operator, $"q-{i}", Publishable($"Q {i}", EmbeddedQuiz))).ContentId);
 
-        var pages = await _reader.WalkAsync($"/v1/references?kind=quiz&code={SampleIds.SenQuiz1}&limit=2");
+        var pages = await _reader.WalkAsync($"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}&limit=2");
         pages.Select(p => p.Count).Should().Equal(2, 1);
         pages.SelectMany(p => p).Ids().Should().Equal(Enumerable.Reverse(ids));
     }
 
     [Theory]
-    [InlineData("/v1/references?kind=podcast&code=x", "invalid_parameter")]
-    [InlineData("/v1/references?code=x", "invalid_parameter")]
-    [InlineData("/v1/references?kind=quiz", "invalid_parameter")]
-    [InlineData("/v1/references?kind=quiz&code=sen-quiz-1", "invalid_code")]
-    [InlineData("/v1/references?kind=quiz&code=3id2LcOoG1ViorLJ4Yiby0&role=maybe", "invalid_parameter")]
-    [InlineData("/v1/references?kind=quiz&code=3id2LcOoG1ViorLJ4Yiby0&limit=51", "invalid_parameter")]
+    [InlineData($"{Routes.Catalog.References}?kind=podcast&code=x", "invalid_parameter")]
+    [InlineData($"{Routes.Catalog.References}?code=x", "invalid_parameter")]
+    [InlineData($"{Routes.Catalog.References}?kind=quiz", "invalid_parameter")]
+    [InlineData($"{Routes.Catalog.References}?kind=quiz&code=sen-quiz-1", "invalid_code")]
+    [InlineData($"{Routes.Catalog.References}?kind=quiz&code=3id2LcOoG1ViorLJ4Yiby0&role=maybe", "invalid_parameter")]
+    [InlineData($"{Routes.Catalog.References}?kind=quiz&code=3id2LcOoG1ViorLJ4Yiby0&limit=51", "invalid_parameter")]
     public async Task Bad_reference_parameters_are_400(string url, string code)
         => await (await _reader.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
 
@@ -124,7 +124,7 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var draftVersion = await DraftVersionAsync(_operator, draftContent, Publishable("Szkic", body), "en");
         await PublishAsync(_operator, "inne-medium", Publishable("Inne", "![x](media:0000000000000000000009)"));
 
-        var usages = Usages(await _reviewer.ReadOkAsync($"/admin/where-used?kind=media&code={SampleIds.FazySnu}"));
+        var usages = Usages(await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?kind=media&code={SampleIds.FazySnu}"));
 
         usages.Should().BeEquivalentTo([
             (published, "opublikowany", publishedVersion, "pl", "published", "body"),
@@ -142,7 +142,7 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         });
         await PublishAsync(_operator, "inny", Publishable("Inny"));
 
-        var usages = Usages(await _reviewer.ReadOkAsync($"/admin/where-used?kind=quiz&code={SampleIds.SenQuiz1}"));
+        var usages = Usages(await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?kind=quiz&code={SampleIds.SenQuiz1}"));
 
         usages.Should().BeEquivalentTo([
             (contentId, "sen", v1, "pl", "published", "body"),
@@ -158,15 +158,15 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var linking = await CreateContentAsync(_operator, "linkujacy");
         var version = await DraftVersionAsync(_operator, linking, Publishable("Linkujący", "Zobacz [rytm](content:rytm) i [melatonina](term:melatonina)."));
 
-        Usages(await _reviewer.ReadOkAsync("/admin/where-used?kind=content&code=rytm")).Should().BeEquivalentTo([(linking, "linkujacy", version, "pl", "draft", "body")]);
-        Usages(await _reviewer.ReadOkAsync("/admin/where-used?kind=term&code=melatonina")).Should().BeEquivalentTo([(linking, "linkujacy", version, "pl", "draft", "body")]);
+        Usages(await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?kind=content&code=rytm")).Should().BeEquivalentTo([(linking, "linkujacy", version, "pl", "draft", "body")]);
+        Usages(await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?kind=term&code=melatonina")).Should().BeEquivalentTo([(linking, "linkujacy", version, "pl", "draft", "body")]);
     }
 
     [Theory]
-    [InlineData("/admin/where-used?kind=podcast&code=x", "invalid_parameter")]
-    [InlineData("/admin/where-used?kind=media", "invalid_parameter")]
-    [InlineData("/admin/where-used?kind=media&code=fazy-snu", "invalid_code")]
-    [InlineData("/admin/where-used?kind=tool&code=0000", "invalid_code")]
+    [InlineData($"{Routes.Editorial.WhereUsed}?kind=podcast&code=x", "invalid_parameter")]
+    [InlineData($"{Routes.Editorial.WhereUsed}?kind=media", "invalid_parameter")]
+    [InlineData($"{Routes.Editorial.WhereUsed}?kind=media&code=fazy-snu", "invalid_code")]
+    [InlineData($"{Routes.Editorial.WhereUsed}?kind=tool&code=0000", "invalid_code")]
     public async Task Bad_where_used_parameters_are_400(string url, string code)
         => await (await _reviewer.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
 }

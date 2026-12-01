@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Materials.Catalog.Infrastructure.Queries.Reading;
 
 /// <summary>
-/// Synchronizacja różnicowa materiałów (<c>GET /v1/sync?since</c>) ze znakiem wodnym <c>rowversion</c>.
+/// Synchronizacja różnicowa materiałów (<c>GET /v1/catalog/sync?since</c>) ze znakiem wodnym <c>rowversion</c>.
 /// <para>
 /// Na początku żądania <c>upper = MIN_ACTIVE_ROWVERSION()</c>: najniższa wartość <c>rowversion</c> trzymana jeszcze
 /// przez otwartą transakcję, więc każdy wiersz wersji poniżej niej jest zatwierdzony, a każda transakcja otwarta w tej

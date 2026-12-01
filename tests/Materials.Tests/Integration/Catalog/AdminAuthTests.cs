@@ -34,15 +34,15 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, versionId, rowVersion) = await ArrangeDraftAsync();
         using var client = fixture.CreateClient(TestIdentity.Admin(role));
 
-        (await client.PostAsJsonAsync("/admin/contents", new { slug = "nowy", type = "article" }, Ct)).StatusCode.Should().Be(createContent);
+        (await client.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct)).StatusCode.Should().Be(createContent);
         (await SaveAsync(client, versionId, rowVersion, Command("Akapit."))).StatusCode.Should().Be(saveDraft);
-        (await client.PutAsJsonAsync("/admin/tags/sen/pl", new { name = "Sen" }, Ct)).StatusCode.Should().Be(putTag);
+        (await client.PutAsJsonAsync($"{Routes.Editorial.Tags}/sen/pl", new { name = "Sen" }, Ct)).StatusCode.Should().Be(putTag);
 
         // Odczyt panelu jest dla każdej roli, także recenzenta.
-        (await client.GetAsync("/admin/contents", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await client.GetAsync($"/admin/contents/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await client.GetAsync($"/admin/versions/{versionId}", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await client.GetAsync("/admin/languages", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync(Routes.Editorial.Contents, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync($"{Routes.Editorial.Versions}/{versionId}", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync(Routes.Editorial.Languages, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -52,14 +52,14 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await SetStateAsync(fixture, versionId, Materials.Catalog.Domain.Common.VersionState.Published);
         using var reviewer = fixture.CreateClient(TestIdentity.Admin("reviewer"));
 
-        await (await reviewer.PostAsJsonAsync($"/admin/contents/{contentId}/versions", new { language = "pl" }, Ct))
+        await (await reviewer.PostAsJsonAsync($"{Routes.Editorial.Contents}/{contentId}/versions", new { language = "pl" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
     }
 
     [Theory]
-    [InlineData("/admin/contents")]
-    [InlineData("/admin/tags")]
-    [InlineData("/admin/experiences")]
+    [InlineData(Routes.Editorial.Contents)]
+    [InlineData(Routes.Editorial.Tags)]
+    [InlineData(Routes.Editorial.Experiences)]
     public async Task A_reader_token_gets_403_on_admin_endpoints(string url)
     {
         using var reader = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"));
@@ -72,7 +72,7 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         using var client = fixture.CreateClient(TestIdentity.Internal());
 
-        await (await client.GetAsync("/admin/contents", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await client.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
     }
 
     [Theory]
@@ -85,11 +85,11 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, versionId, rowVersion) = await ArrangeDraftAsync();
         using var client = fixture.CreateClient(new TestIdentity([new Claim("role", role)]));
 
-        await (await client.GetAsync("/admin/contents", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-        await (await client.PostAsJsonAsync($"/admin/contents/{contentId}/versions", new { language = "en" }, Ct))
+        await (await client.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await client.PostAsJsonAsync($"{Routes.Editorial.Contents}/{contentId}/versions", new { language = "en" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
         await (await SaveAsync(client, versionId, rowVersion, Command("Akapit."))).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-        await (await client.PutAsJsonAsync("/admin/tags/sen/pl", new { name = "Sen" }, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await client.PutAsJsonAsync($"{Routes.Editorial.Tags}/sen/pl", new { name = "Sen" }, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         using var client = fixture.CreateAnonymousClient();
 
-        await (await client.GetAsync("/admin/contents", Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
+        await (await client.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
     }
 
     [Fact]
@@ -106,9 +106,9 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var anonymous = fixture.CreateAnonymousClient();
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor"));
 
-        await (await anonymous.GetAsync("/admin/nie-ma-takiego", Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
-        await (await editor.GetAsync("/admin/nie-ma-takiego", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await editor.GetAsync("/admin/versions/nie-guid", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await anonymous.GetAsync($"{Routes.Editorial.Root}/nie-ma-takiego", Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
+        await (await editor.GetAsync($"{Routes.Editorial.Root}/nie-ma-takiego", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await editor.GetAsync($"{Routes.Editorial.Versions}/nie-guid", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }
 
     [Fact]
@@ -122,6 +122,6 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var client = fixture.CreateAnonymousClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", new JwtSecurityTokenHandler().WriteToken(token));
 
-        await (await client.GetAsync("/admin/contents", Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
+        await (await client.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
     }
 }

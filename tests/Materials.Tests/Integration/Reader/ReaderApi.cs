@@ -49,7 +49,7 @@ internal static class ReaderApi
 
     public static async Task TransitionOkAsync(HttpClient op, Guid versionId, string to)
     {
-        var response = await op.PostAsJsonAsync($"/admin/versions/{versionId}/transitions", new { to }, Ct);
+        var response = await op.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/transitions", new { to }, Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
     }
 
@@ -57,25 +57,25 @@ internal static class ReaderApi
 
     public static async Task DeleteContentAsync(HttpClient op, Guid contentId)
     {
-        var response = await op.DeleteAsync($"/admin/contents/{contentId}", Ct);
+        var response = await op.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct);
         response.StatusCode.Should().Be(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync(Ct));
     }
 
     public static async Task PutTagAsync(HttpClient op, string code, string language, string name)
     {
-        var response = await op.PutAsJsonAsync($"/admin/tags/{code}/{language}", new { name }, Ct);
+        var response = await op.PutAsJsonAsync($"{Routes.Editorial.Tags}/{code}/{language}", new { name }, Ct);
         response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync(Ct));
     }
 
     public static async Task PutTermAsync(HttpClient op, string code, string language, string name, string definition)
     {
-        var response = await op.PutAsJsonAsync($"/admin/terms/{code}/{language}", new { name, definition }, Ct);
+        var response = await op.PutAsJsonAsync($"{Routes.Editorial.Terms}/{code}/{language}", new { name, definition }, Ct);
         response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync(Ct));
     }
 
     public static async Task PutPersonAsync(HttpClient op, string code, string language, string name, string? title = null, string? bio = null, string? photoMediaCode = null)
     {
-        var response = await op.PutAsJsonAsync($"/admin/persons/{code}/{language}", new { name, title, bio, photoMediaCode }, Ct);
+        var response = await op.PutAsJsonAsync($"{Routes.Editorial.Persons}/{code}/{language}", new { name, title, bio, photoMediaCode }, Ct);
         response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync(Ct));
     }
 
@@ -90,7 +90,7 @@ internal static class ReaderApi
 
     public static async Task<JsonElement> BatchOkAsync(this HttpClient client, object body)
     {
-        var response = await client.PostAsJsonAsync("/v1/contents/batch", body, Ct);
+        var response = await client.PostAsJsonAsync(Routes.Catalog.ContentsBatch, body, Ct);
         var text = await response.Content.ReadAsStringAsync(Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK, text);
         return JsonDocument.Parse(text).RootElement;

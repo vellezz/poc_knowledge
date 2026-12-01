@@ -51,7 +51,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     };
 
     private static Task<HttpResponseMessage> TransitionAsync(HttpClient client, Guid versionId, string to, string? comment = null)
-        => client.PostAsJsonAsync($"/admin/versions/{versionId}/transitions", new { to, comment }, Ct);
+        => client.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/transitions", new { to, comment }, Ct);
 
     private static async Task<JsonElement> TransitionOkAsync(HttpClient client, Guid versionId, string to, string? comment = null)
     {
@@ -168,7 +168,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, versionId) = await DraftAsync();
         await TransitionOkAsync(_author, versionId, "in_review", "do oceny");
 
-        var json = await GetJsonAsync(_reviewer, $"/admin/versions/{versionId}/workflow-log");
+        var json = await GetJsonAsync(_reviewer, $"{Routes.Editorial.Versions}/{versionId}/workflow-log");
 
         var items = json.GetProperty("items").EnumerateArray().ToList();
         items.Select(i => (i.GetProperty("fromState").ValueKind, i.GetProperty("toState").GetString()))
@@ -185,7 +185,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, versionId) = await DraftAsync();
         await TransitionOkAsync(_author, versionId, "in_review", "do oceny");
 
-        var json = await GetJsonAsync(_reviewer, $"/admin/versions/{versionId}/workflow-log");
+        var json = await GetJsonAsync(_reviewer, $"{Routes.Editorial.Versions}/{versionId}/workflow-log");
 
         json.GetProperty("items").EnumerateArray()
             .Select(i => i.GetProperty("at").GetString())
@@ -194,7 +194,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     [Fact]
     public async Task The_workflow_log_of_an_unknown_version_is_404()
-        => await (await _author.GetAsync($"/admin/versions/{Guid.NewGuid()}/workflow-log", Ct))
+        => await (await _author.GetAsync($"{Routes.Editorial.Versions}/{Guid.NewGuid()}/workflow-log", Ct))
             .ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
 
     // --- role i dozwolone przejścia ---
@@ -330,7 +330,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         version.ReviewComment.Should().Be("Dodaj źródła.");
         var logs = await TransitionLogsAsync(versionId);
         logs.Last().Comment.Should().Be("Dodaj źródła.");
-        (await GetJsonAsync(_author, $"/admin/versions/{versionId}")).GetProperty("reviewComment").GetString().Should().Be("Dodaj źródła.");
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{versionId}")).GetProperty("reviewComment").GetString().Should().Be("Dodaj źródła.");
     }
 
     [Fact]
@@ -722,10 +722,10 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var (contentId, v1) = await PublishedAsync("sen", "pl");
         var translation = await NewVersionAsync(contentId, "en", v1);
-        (await GetJsonAsync(_author, $"/admin/versions/{translation}")).GetProperty("isStale").GetBoolean().Should().BeFalse();
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{translation}")).GetProperty("isStale").GetBoolean().Should().BeFalse();
 
         var (v2, rowVersion) = await CreateVersionAsync(_author, contentId, "pl", v1);
-        (await GetJsonAsync(_author, $"/admin/versions/{v2}")).GetProperty("sourceVersionId").ValueKind.Should().Be(JsonValueKind.Null);
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{v2}")).GetProperty("sourceVersionId").ValueKind.Should().Be(JsonValueKind.Null);
         await SaveOkAsync(_author, v2, rowVersion, Publishable("Nowa treść.") with { IsMajorChange = major });
         await TransitionOkAsync(_author, v2, "in_review");
         await TransitionOkAsync(_reviewer, v2, "approved");
@@ -735,9 +735,9 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await TransitionLogsAsync(v1)).Last().Comment.Should().Be("superseded");
         (await StateAsync(v2)).Should().Be(VersionState.Published);
         (await TransitionLogsAsync(v2)).Select(l => l.ToState).Should().Equal(VersionState.InReview, VersionState.Approved, VersionState.Published);
-        var detail = await GetJsonAsync(_author, $"/admin/versions/{translation}");
+        var detail = await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{translation}");
         detail.GetProperty("isStale").GetBoolean().Should().Be(major);
-        (await GetJsonAsync(_author, $"/admin/contents/{contentId}")).GetProperty("versions").EnumerateArray()
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Contents}/{contentId}")).GetProperty("versions").EnumerateArray()
             .Single(v => v.GetProperty("id").GetGuid() == translation).GetProperty("isStale").GetBoolean().Should().Be(major);
         (await OutboxAsync<ContentPublished>()).Last().IsMajorChange.Should().Be(major);
     }
@@ -746,7 +746,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_published_version_stays_immutable()
     {
         var (_, versionId) = await PublishedAsync();
-        var rowVersion = (await GetJsonAsync(_author, $"/admin/versions/{versionId}")).GetProperty("rowVersion").GetString();
+        var rowVersion = (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{versionId}")).GetProperty("rowVersion").GetString();
 
         var response = await SaveAsync(_author, versionId, rowVersion, Publishable("Zmiana."));
 
@@ -777,7 +777,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var noDate = await AddContentAsync(fixture, "c-nodate");
         await InsertVersionAsync(noDate, "pl", 1, VersionState.Published);
 
-        var json = await GetJsonAsync(_reviewer, "/admin/review-due?before=2026-03-10");
+        var json = await GetJsonAsync(_reviewer, $"{Routes.Editorial.ReviewDue}?before=2026-03-10");
 
         var items = json.GetProperty("items").EnumerateArray().ToList();
         items.Select(i => i.GetProperty("slug").GetString()).Should().Equal("c-early", "c-mid", "c-late");
@@ -799,9 +799,9 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
             await InsertVersionAsync(contentId, "pl", 1, VersionState.Published, reviewDueAt: today.AddDays(days));
         }
 
-        var page1 = await GetJsonAsync(_author, "/admin/review-due?limit=2");
+        var page1 = await GetJsonAsync(_author, $"{Routes.Editorial.ReviewDue}?limit=2");
         var cursor = page1.GetProperty("nextCursor").GetString();
-        var page2 = await GetJsonAsync(_author, $"/admin/review-due?limit=2&cursor={Uri.EscapeDataString(cursor!)}");
+        var page2 = await GetJsonAsync(_author, $"{Routes.Editorial.ReviewDue}?limit=2&cursor={Uri.EscapeDataString(cursor!)}");
 
         page1.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()).Should().Equal("a", "b");
         page2.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()).Should().Equal("c");
@@ -822,7 +822,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         string? cursor = null;
         do
         {
-            var url = "/admin/review-due?before=2026-05-05&limit=2" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}");
+            var url = $"{Routes.Editorial.ReviewDue}?before=2026-05-05&limit=2" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}");
             var page = await GetJsonAsync(_author, url);
             seen.AddRange(page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()));
             cursor = page.GetProperty("nextCursor").GetString();
@@ -833,10 +833,10 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("/admin/review-due?before=jutro", "invalid_parameter")]
-    [InlineData("/admin/review-due?before=2026-13-45", "invalid_parameter")]
-    [InlineData("/admin/review-due?cursor=%25%25", "invalid_cursor")]
-    [InlineData("/admin/review-due?limit=0", "invalid_parameter")]
+    [InlineData($"{Routes.Editorial.ReviewDue}?before=jutro", "invalid_parameter")]
+    [InlineData($"{Routes.Editorial.ReviewDue}?before=2026-13-45", "invalid_parameter")]
+    [InlineData($"{Routes.Editorial.ReviewDue}?cursor=%25%25", "invalid_cursor")]
+    [InlineData($"{Routes.Editorial.ReviewDue}?limit=0", "invalid_parameter")]
     public async Task Review_due_rejects_malformed_parameters_with_400(string url, string code)
         => await (await _author.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
 
@@ -848,10 +848,10 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, v1) = await PublishedAsync("sen", "pl", Publishable("Pierwsza treść."));
         var v2 = await NewVersionAsync(contentId, "pl", v1, Publishable("Druga treść."));
 
-        var json = await GetJsonAsync(_reviewer, $"/admin/versions/compare?left={v1}&right={v2}");
+        var json = await GetJsonAsync(_reviewer, $"{Routes.Editorial.Versions}/compare?left={v1}&right={v2}");
 
-        var left = await GetJsonAsync(_reviewer, $"/admin/versions/{v1}");
-        var right = await GetJsonAsync(_reviewer, $"/admin/versions/{v2}");
+        var left = await GetJsonAsync(_reviewer, $"{Routes.Editorial.Versions}/{v1}");
+        var right = await GetJsonAsync(_reviewer, $"{Routes.Editorial.Versions}/{v2}");
         json.GetProperty("left").GetRawText().Should().Be(left.GetRawText());
         json.GetProperty("right").GetRawText().Should().Be(right.GetRawText());
         json.GetProperty("left").GetProperty("bodyMarkdown").GetString().Should().Be("Pierwsza treść.");
@@ -864,7 +864,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, a) = await DraftAsync("a");
         var (_, b) = await DraftAsync("b");
 
-        await (await _author.GetAsync($"/admin/versions/compare?left={a}&right={b}", Ct))
+        await (await _author.GetAsync($"{Routes.Editorial.Versions}/compare?left={a}&right={b}", Ct))
             .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "different_content");
     }
 
@@ -873,11 +873,11 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var (_, a) = await DraftAsync("a");
         var (deletedContent, b) = await DraftAsync("b");
-        (await _operator.DeleteAsync($"/admin/contents/{deletedContent}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{deletedContent}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        await (await _author.GetAsync($"/admin/versions/compare?left={a}&right={Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await _author.GetAsync($"/admin/versions/compare?left={a}&right={b}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await _author.GetAsync($"/admin/versions/compare?left={a}", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
+        await (await _author.GetAsync($"{Routes.Editorial.Versions}/compare?left={a}&right={Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _author.GetAsync($"{Routes.Editorial.Versions}/compare?left={a}&right={b}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _author.GetAsync($"{Routes.Editorial.Versions}/compare?left={a}", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
     }
 
     // --- miękkie usuwanie ---
@@ -888,7 +888,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var command = Publishable() with { FollowUps = [new FollowUpItem("quiz", SampleIds.SenQuiz1, "Quiz", null, false)] };
         var (contentId, _) = await DraftAsync("sen", "pl", command);
 
-        var response = await _operator.DeleteAsync($"/admin/contents/{contentId}", Ct);
+        var response = await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct);
 
         var json = await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "quiz_reference_exists");
         json.GetProperty("codes").EnumerateArray().Select(c => c.GetString()).Should().Equal(SampleIds.SenQuiz1);
@@ -903,10 +903,10 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, suggestOnly) = await DraftAsync("inny", "pl", Publishable() with { FollowUps = [new FollowUpItem("quiz", SampleIds.SenQuiz1, "Quiz", "suggests", false)] });
         var otherContent = await fixture.WithCatalogAsync(db => db.ContentVersions.Where(v => v.Id == suggestOnly).Select(v => v.ContentId).SingleAsync(Ct));
 
-        await (await _operator.DeleteAsync($"/admin/contents/{contentId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "quiz_reference_exists");
-        (await _operator.DeleteAsync($"/admin/contents/{otherContent}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "quiz_reference_exists");
+        (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{otherContent}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await TransitionOkAsync(_editor, versionId, "withdrawn");
-        (await _operator.DeleteAsync($"/admin/contents/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     [Fact]
@@ -918,7 +918,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var draftPl = await NewVersionAsync(contentId, "pl", pl);
         var other = await DraftAsync("inny");
 
-        var response = await _operator.DeleteAsync($"/admin/contents/{contentId}", Ct);
+        var response = await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var content = await fixture.WithCatalogAsync(db => db.Contents.IgnoreQueryFilters().SingleAsync(c => c.Id == contentId, Ct));
@@ -937,9 +937,9 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         events.Select(e => e.EventId).Should().OnlyHaveUniqueItems();
         (await OutboxAsync<ContentWithdrawn>()).Should().HaveCount(2);
 
-        var list = await GetJsonAsync(_author, "/admin/contents");
+        var list = await GetJsonAsync(_author, Routes.Editorial.Contents);
         list.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()).Should().Equal("inny");
-        (await _author.GetAsync($"/admin/contents/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _author.GetAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         other.ContentId.Should().NotBe(contentId);
     }
 
@@ -947,14 +947,14 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task After_deletion_the_versions_can_no_longer_be_read_edited_or_transitioned()
     {
         var (contentId, versionId) = await DraftAsync();
-        var rowVersion = (await GetJsonAsync(_author, $"/admin/versions/{versionId}")).GetProperty("rowVersion").GetString();
-        (await _operator.DeleteAsync($"/admin/contents/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var rowVersion = (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{versionId}")).GetProperty("rowVersion").GetString();
+        (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        (await _author.GetAsync($"/admin/versions/{versionId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _author.GetAsync($"{Routes.Editorial.Versions}/{versionId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await SaveAsync(_author, versionId, rowVersion, Publishable("Zmiana."))).StatusCode.Should().Be(HttpStatusCode.NotFound);
         await (await TransitionAsync(_operator, versionId, "in_review")).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        (await _author.GetAsync($"/admin/versions/{versionId}/workflow-log", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await _author.PostAsJsonAsync($"/admin/contents/{contentId}/versions", new { language = "en" }, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _author.GetAsync($"{Routes.Editorial.Versions}/{versionId}/workflow-log", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _author.PostAsJsonAsync($"{Routes.Editorial.Contents}/{contentId}/versions", new { language = "en" }, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await StateAsync(versionId)).Should().Be(VersionState.Draft);
     }
 
@@ -962,10 +962,10 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Deleting_an_unknown_or_already_deleted_content_is_404()
     {
         var (contentId, _) = await DraftAsync();
-        (await _operator.DeleteAsync($"/admin/contents/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        await (await _operator.DeleteAsync($"/admin/contents/{contentId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await _operator.DeleteAsync($"/admin/contents/{Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         (await OutboxCountAsync()).Should().Be(0);
     }
 
@@ -977,7 +977,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var (contentId, _) = await DraftAsync();
 
-        await (await ClientFor(role).DeleteAsync($"/admin/contents/{contentId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await ClientFor(role).DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
 
         (await fixture.WithCatalogAsync(db => db.Contents.CountAsync(c => c.Id == contentId, Ct))).Should().Be(1);
     }
@@ -1003,7 +1003,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
             await db.SaveChangesAsync(Ct);
         });
 
-        var response = await _operator.DeleteAsync($"/admin/contents/{contentId}", Ct);
+        var response = await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct);
 
         if (blocks)
         {
@@ -1024,7 +1024,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, versionId) = await PublishedAsync("sen", "pl", command);
         var outbox = await OutboxCountAsync();
 
-        await (await _operator.DeleteAsync($"/admin/contents/{contentId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "quiz_reference_exists");
+        await (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "quiz_reference_exists");
 
         (await StateAsync(versionId)).Should().Be(VersionState.Published);
         (await OutboxCountAsync()).Should().Be(outbox);

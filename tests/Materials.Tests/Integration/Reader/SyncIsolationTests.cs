@@ -79,7 +79,7 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var versionId = await DraftVersionAsync(op, contentId, Publishable("Otwarta"));
         await TransitionOkAsync(op, versionId, "in_review");
         await TransitionOkAsync(op, versionId, "approved");
-        var before = await reader.ReadOkAsync("/v1/sync");
+        var before = await reader.ReadOkAsync(Routes.Catalog.Sync);
 
         // Publikacja zatrzymana po zajęciu wiersza wersji (UPDATE wykonany), przed zapisem dziennika — transakcja otwarta.
         var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT", StringComparison.Ordinal));
@@ -93,7 +93,7 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
             var watermark = new SignalAfterCommand(sql => sql.Contains("MIN_ACTIVE_ROWVERSION", StringComparison.Ordinal));
             await using var syncHost = host is null ? fixture.WithCatalogInterceptor(watermark) : host.WithCatalogInterceptor(watermark);
             using var syncReader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), syncHost);
-            var during = Task.Run(() => syncReader.ReadOkAsync($"/v1/sync?since={Since(before)}"), Ct);
+            var during = Task.Run(() => syncReader.ReadOkAsync($"{Routes.Catalog.Sync}?since={Since(before)}"), Ct);
             await watermark.Reached.Task.WaitAsync(GateTimeout, Ct);
 
             gate.Release.TrySetResult();
@@ -103,9 +103,9 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
             Changed(duringSync).Should().NotContain(contentId, "transakcja publikacji była otwarta, gdy synchronizacja ustaliła swój zakres");
             Removed(duringSync).Should().NotContain(contentId);
 
-            var next = await reader.ReadOkAsync($"/v1/sync?since={Since(duringSync)}");
+            var next = await reader.ReadOkAsync($"{Routes.Catalog.Sync}?since={Since(duringSync)}");
             Changed(next).Should().Contain(contentId, "następna synchronizacja od zwróconego tokenu musi dostać zatwierdzoną publikację");
-            Changed(await reader.ReadOkAsync($"/v1/sync?since={Since(next)}")).Should().NotContain(contentId);
+            Changed(await reader.ReadOkAsync($"{Routes.Catalog.Sync}?since={Since(next)}")).Should().NotContain(contentId);
         }
         finally
         {

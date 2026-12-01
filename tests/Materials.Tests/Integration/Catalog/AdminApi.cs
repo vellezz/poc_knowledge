@@ -28,7 +28,7 @@ internal static class AdminApi
 
     public static async Task<Guid> CreateContentAsync(HttpClient client, string slug, string type = "article")
     {
-        var response = await client.PostAsJsonAsync("/admin/contents", new { slug, type }, Ct);
+        var response = await client.PostAsJsonAsync(Routes.Editorial.Contents, new { slug, type }, Ct);
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
         return (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
     }
@@ -36,7 +36,7 @@ internal static class AdminApi
     public static async Task<(Guid Id, string RowVersion)> CreateVersionAsync(
         HttpClient client, Guid contentId, string language = "pl", Guid? fromVersionId = null)
     {
-        var response = await client.PostAsJsonAsync($"/admin/contents/{contentId}/versions", new { language, fromVersionId }, Ct);
+        var response = await client.PostAsJsonAsync($"{Routes.Editorial.Contents}/{contentId}/versions", new { language, fromVersionId }, Ct);
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
         var json = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
         return (json.GetProperty("id").GetGuid(), json.GetProperty("rowVersion").GetString()!);
@@ -53,7 +53,7 @@ internal static class AdminApi
 
     public static Task<HttpResponseMessage> SaveAsync(HttpClient client, Guid versionId, string? rowVersion, SaveVersionCommand command)
     {
-        var request = new HttpRequestMessage(HttpMethod.Put, $"/admin/versions/{versionId}")
+        var request = new HttpRequestMessage(HttpMethod.Put, $"{Routes.Editorial.Versions}/{versionId}")
         {
             Content = JsonContent.Create(command, options: JsonSerializerOptions.Web),
         };

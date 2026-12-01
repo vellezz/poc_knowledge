@@ -56,7 +56,7 @@ internal static class ActivityApi
         => new(id ?? Guid.NewGuid(), added ? "favorite_added" : "favorite_removed", at, c.ContentId);
 
     public static Task<HttpResponseMessage> SendAsync(HttpClient client, object body)
-        => client.PostAsync("/v1/me/events", JsonContent.Create(body, options: Json), Ct);
+        => client.PostAsync(Routes.Me.Events, JsonContent.Create(body, options: Json), Ct);
 
     /// <summary>Partia, która musi zostać przyjęta (200); zwraca listę wyników w kolejności żądania.</summary>
     public static async Task<List<EventResult>> PostAsync(this HttpClient client, params Ev[] events)

@@ -43,7 +43,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, versionId) = await PublishAsync(_operator, "o-snie", command, type: "audio");
         await PublishAsync(_operator, "bez-pol", Publishable("Bez pól"));
 
-        var response = await _reader.GetAsync("/v1/contents", Ct);
+        var response = await _reader.GetAsync(Routes.Catalog.Contents, Ct);
         var text = await response.Content.ReadAsStringAsync(Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK, text);
         var items = JsonDocument.Parse(text).RootElement.Items();
@@ -82,8 +82,8 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await InsertPublishedAsync(fixture, "nowy", "Nowy", now.AddDays(-1));
         await InsertPublishedAsync(fixture, "sredni", "Średni", now.AddDays(-1.5));
 
-        (await _reader.ReadOkAsync("/v1/contents")).Items().Slugs().Should().Equal("nowy", "sredni", "stary");
-        (await _reader.ReadOkAsync("/v1/contents?sort=newest")).Items().Slugs().Should().Equal("nowy", "sredni", "stary");
+        (await _reader.ReadOkAsync(Routes.Catalog.Contents)).Items().Slugs().Should().Equal("nowy", "sredni", "stary");
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?sort=newest")).Items().Slugs().Should().Equal("nowy", "sredni", "stary");
     }
 
     [Fact]
@@ -98,27 +98,27 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await InsertPublishedAsync(fixture, "inny-poziom", "D", at.AddMinutes(-3), type: ContentType.Audio, level: "advanced", ageBand: "adult", tags: ["sen"]);
         await InsertPublishedAsync(fixture, "inny-wiek", "E", at.AddMinutes(-4), type: ContentType.Audio, level: "basic", ageBand: "teen", tags: ["sen"]);
 
-        (await _reader.ReadOkAsync("/v1/contents?type=audio")).Items().Slugs().Should().BeEquivalentTo("pasuje", "inny-tag", "inny-poziom", "inny-wiek");
-        (await _reader.ReadOkAsync("/v1/contents?tag=sen")).Items().Slugs().Should().BeEquivalentTo("pasuje", "inny-typ", "inny-poziom", "inny-wiek");
-        (await _reader.ReadOkAsync("/v1/contents?level=basic")).Items().Slugs().Should().BeEquivalentTo("pasuje", "inny-typ", "inny-tag", "inny-wiek");
-        (await _reader.ReadOkAsync("/v1/contents?ageBand=adult")).Items().Slugs().Should().BeEquivalentTo("pasuje", "inny-typ", "inny-tag", "inny-poziom");
-        (await _reader.ReadOkAsync("/v1/contents?type=audio&tag=sen&level=basic&ageBand=adult")).Items().Slugs().Should().Equal("pasuje");
-        (await _reader.ReadOkAsync("/v1/contents?type=article")).Items().Should().BeEmpty();
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?type=audio")).Items().Slugs().Should().BeEquivalentTo("pasuje", "inny-tag", "inny-poziom", "inny-wiek");
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?tag=sen")).Items().Slugs().Should().BeEquivalentTo("pasuje", "inny-typ", "inny-poziom", "inny-wiek");
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?level=basic")).Items().Slugs().Should().BeEquivalentTo("pasuje", "inny-typ", "inny-tag", "inny-wiek");
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?ageBand=adult")).Items().Slugs().Should().BeEquivalentTo("pasuje", "inny-typ", "inny-tag", "inny-poziom");
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?type=audio&tag=sen&level=basic&ageBand=adult")).Items().Slugs().Should().Equal("pasuje");
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?type=article")).Items().Should().BeEmpty();
     }
 
     [Theory]
-    [InlineData("/v1/contents?type=podcast", "invalid_parameter")]
-    [InlineData("/v1/contents?sort=popular", "invalid_parameter")]
-    [InlineData("/v1/contents?limit=0", "invalid_parameter")]
-    [InlineData("/v1/contents?limit=51", "invalid_parameter")]
-    [InlineData("/v1/contents?cursor=nie-kursor", "invalid_cursor")]
-    [InlineData("/v1/contents?cursor=e30", "invalid_cursor")]
+    [InlineData($"{Routes.Catalog.Contents}?type=podcast", "invalid_parameter")]
+    [InlineData($"{Routes.Catalog.Contents}?sort=popular", "invalid_parameter")]
+    [InlineData($"{Routes.Catalog.Contents}?limit=0", "invalid_parameter")]
+    [InlineData($"{Routes.Catalog.Contents}?limit=51", "invalid_parameter")]
+    [InlineData($"{Routes.Catalog.Contents}?cursor=nie-kursor", "invalid_cursor")]
+    [InlineData($"{Routes.Catalog.Contents}?cursor=e30", "invalid_cursor")]
     public async Task Bad_list_parameters_are_400(string url, string code)
         => await (await _reader.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
 
     [Fact]
     public async Task A_limit_of_50_is_allowed()
-        => await _reader.ReadOkAsync("/v1/contents?limit=50");
+        => await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?limit=50");
 
     [Theory]
     [InlineData("newest", "title")]
@@ -126,11 +126,11 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_cursor_from_one_sort_is_rejected_by_the_other(string producedBy, string usedWith)
     {
         await InsertManyPublishedAsync(fixture, "m", 3);
-        var cursor = (await _reader.ReadOkAsync($"/v1/contents?sort={producedBy}&limit=1")).NextCursor();
+        var cursor = (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?sort={producedBy}&limit=1")).NextCursor();
         cursor.Should().NotBeNull();
 
-        (await _reader.ReadOkAsync($"/v1/contents?sort={producedBy}&limit=1&cursor={cursor}")).Items().Should().HaveCount(1);
-        await (await _reader.GetAsync($"/v1/contents?sort={usedWith}&limit=1&cursor={cursor}", Ct))
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?sort={producedBy}&limit=1&cursor={cursor}")).Items().Should().HaveCount(1);
+        await (await _reader.GetAsync($"{Routes.Catalog.Contents}?sort={usedWith}&limit=1&cursor={cursor}", Ct))
             .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
     }
 
@@ -141,7 +141,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var ids = await InsertManyPublishedAsync(fixture, "m", 45);
 
-        var pages = await _reader.WalkAsync($"/v1/contents?sort={sort}&limit=20", async page =>
+        var pages = await _reader.WalkAsync($"{Routes.Catalog.Contents}?sort={sort}&limit=20", async page =>
         {
             if (page == 1)
             {
@@ -169,7 +169,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
             ids.Add(await InsertPublishedAsync(fixture, $"c-{i}", "Łąka", at));
         }
 
-        var pages = await _reader.WalkAsync("/v1/contents?sort=title&limit=7");
+        var pages = await _reader.WalkAsync($"{Routes.Catalog.Contents}?sort=title&limit=7");
         var seen = pages.SelectMany(p => p).ToList();
         seen.Ids().Should().OnlyHaveUniqueItems().And.BeEquivalentTo(ids);
         // Po polsku Ł jest po L, a przed S.
@@ -186,11 +186,11 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
             await InsertPublishedAsync(fixture, $"t-{i}", titles[i], at.AddSeconds(i));
 
         var expected = new[] { "Kot", "Łabędź", "Mysz", "Sowa", "Ściana", "Tygrys" };
-        (await _reader.ReadOkAsync("/v1/contents?sort=title")).Items().Select(i => i.GetProperty("title").GetString())
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?sort=title")).Items().Select(i => i.GetProperty("title").GetString())
             .Should().Equal(expected);
 
         // Keyset na granicach stron z polskimi literami daje ten sam porządek.
-        var pages = await _reader.WalkAsync("/v1/contents?sort=title&limit=2");
+        var pages = await _reader.WalkAsync($"{Routes.Catalog.Contents}?sort=title&limit=2");
         pages.SelectMany(p => p).Select(i => i.GetProperty("title").GetString()).Should().Equal(expected);
     }
 
@@ -236,7 +236,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var (contentId, versionId) = await PublishDetailedAsync();
 
-        var response = await _reader.GetAsync("/v1/contents/sen", Ct);
+        var response = await _reader.GetAsync($"{Routes.Catalog.Contents}/sen", Ct);
         var text = await response.Content.ReadAsStringAsync(Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK, text);
         var detail = JsonDocument.Parse(text).RootElement;
@@ -256,7 +256,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await PublishDetailedAsync();
 
-        var detail = await _reader.ReadOkAsync("/v1/contents/sen");
+        var detail = await _reader.ReadOkAsync($"{Routes.Catalog.Contents}/sen");
 
         var persons = detail.GetProperty("persons").EnumerateArray().ToList();
         persons.Select(p => p.GetProperty("code").GetString()).Should().Equal("jan", "anna");
@@ -300,7 +300,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await PublishDetailedAsync();
         await fixture.WithCatalogAsync(db => db.People.Where(p => p.Code == "jan").ExecuteDeleteAsync(Ct));
 
-        var detail = await _reader.ReadOkAsync("/v1/contents/sen");
+        var detail = await _reader.ReadOkAsync($"{Routes.Catalog.Contents}/sen");
         detail.GetProperty("persons").EnumerateArray().Select(p => p.GetProperty("code").GetString()).Should().Equal("anna");
     }
 
@@ -315,7 +315,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         }, "en");
 
         using var english = fixture.Reader(language: "en");
-        var detail = await english.ReadOkAsync("/v1/contents/sen");
+        var detail = await english.ReadOkAsync($"{Routes.Catalog.Contents}/sen");
         detail.GetProperty("summary").GetProperty("language").GetString().Should().Be("en");
         detail.GetProperty("summary").GetProperty("tags").EnumerateArray().Single().GetProperty("name").GetString().Should().Be("Sleep");
         detail.GetProperty("persons").EnumerateArray().Single().GetProperty("name").GetString().Should().Be("Anna Nowak (EN)");
@@ -324,7 +324,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     [Fact]
     public async Task An_unknown_slug_is_404()
-        => await (await _reader.GetAsync("/v1/contents/nie-ma", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        => await (await _reader.GetAsync($"{Routes.Catalog.Contents}/nie-ma", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
 
     // --- ETag ---
 
@@ -341,7 +341,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await PublishDetailedAsync();
 
-        var first = await GetWithEtagAsync("/v1/contents/sen", null);
+        var first = await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", null);
         first.StatusCode.Should().Be(HttpStatusCode.OK);
         var etag = first.Headers.ETag;
         etag.Should().NotBeNull();
@@ -351,29 +351,29 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         first.Headers.CacheControl.NoCache.Should().BeTrue();
         first.Headers.Vary.Should().Contain("Accept-Language").And.Contain("Authorization");
 
-        var again = await GetWithEtagAsync("/v1/contents/sen", null);
+        var again = await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", null);
         again.Headers.ETag!.Tag.Should().Be(etag.Tag, "ta sama odpowiedź ma ten sam ETag");
 
-        var notModified = await GetWithEtagAsync("/v1/contents/sen", etag.Tag);
+        var notModified = await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", etag.Tag);
         notModified.StatusCode.Should().Be(HttpStatusCode.NotModified);
         (await notModified.Content.ReadAsByteArrayAsync(Ct)).Should().BeEmpty();
         notModified.Headers.ETag!.Tag.Should().Be(etag.Tag);
         notModified.Headers.CacheControl!.NoCache.Should().BeTrue();
 
-        (await GetWithEtagAsync("/v1/contents/sen", "*")).StatusCode.Should().Be(HttpStatusCode.NotModified);
-        (await GetWithEtagAsync("/v1/contents/sen", $"\"inny\", {etag.Tag}")).StatusCode.Should().Be(HttpStatusCode.NotModified);
-        (await GetWithEtagAsync("/v1/contents/sen", "\"inny\"")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", "*")).StatusCode.Should().Be(HttpStatusCode.NotModified);
+        (await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", $"\"inny\", {etag.Tag}")).StatusCode.Should().Be(HttpStatusCode.NotModified);
+        (await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", "\"inny\"")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
     public async Task Publishing_a_new_version_changes_the_etag()
     {
         var (contentId, _) = await PublishDetailedAsync();
-        var etag = (await GetWithEtagAsync("/v1/contents/sen", null)).Headers.ETag!.Tag;
+        var etag = (await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", null)).Headers.ETag!.Tag;
 
         await PublishVersionAsync(_operator, contentId, Publishable("Sen, wydanie 2"));
 
-        var response = await GetWithEtagAsync("/v1/contents/sen", etag);
+        var response = await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", etag);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Headers.ETag!.Tag.Should().NotBe(etag);
         (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("summary").GetProperty("title").GetString().Should().Be("Sen, wydanie 2");
@@ -383,13 +383,13 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Changing_the_definition_of_a_used_term_changes_the_etag()
     {
         await PublishDetailedAsync();
-        var etag = (await GetWithEtagAsync("/v1/contents/sen", null)).Headers.ETag!.Tag;
+        var etag = (await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", null)).Headers.ETag!.Tag;
 
         await PutTermAsync(_operator, "kofeina", "pl", "Kofeina", "Nieużyte pojęcie nie zmienia odpowiedzi.");
-        (await GetWithEtagAsync("/v1/contents/sen", etag)).StatusCode.Should().Be(HttpStatusCode.NotModified);
+        (await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", etag)).StatusCode.Should().Be(HttpStatusCode.NotModified);
 
         await PutTermAsync(_operator, "melatonina", "pl", "Melatonina", "Nowa definicja.");
-        var response = await GetWithEtagAsync("/v1/contents/sen", etag);
+        var response = await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", etag);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Headers.ETag!.Tag.Should().NotBe(etag);
     }
@@ -432,7 +432,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var ids = Enumerable.Range(0, 60).Select(_ => Guid.NewGuid()).ToArray();
         var slugs = Enumerable.Range(0, 41).Select(i => $"s-{i}").ToArray();
 
-        await (await _reader.PostAsJsonAsync("/v1/contents/batch", new { ids, slugs }, Ct))
+        await (await _reader.PostAsJsonAsync(Routes.Catalog.ContentsBatch, new { ids, slugs }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
         (await _reader.BatchOkAsync(new { ids, slugs = slugs.Take(40) })).GetArrayLength().Should().Be(0);
     }
@@ -448,7 +448,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
             AllowOffline = true, OfflineSizeBytes = 4096, Persons = [new PersonRef("anna", "author")],
         });
 
-        var package = await _reader.ReadOkAsync("/v1/contents/na-droge/offline");
+        var package = await _reader.ReadOkAsync($"{Routes.Catalog.Contents}/na-droge/offline");
 
         package.GetProperty("content").GetProperty("summary").GetProperty("slug").GetString().Should().Be("na-droge");
         package.GetProperty("content").GetProperty("body").GetProperty("blocks").GetArrayLength().Should().BeGreaterThan(0);
@@ -468,7 +468,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await PublishAsync(_operator, "na-droge", Publishable("Offline") with { AllowOffline = true });
 
-        (await _reader.ReadOkAsync("/v1/contents/na-droge/offline")).GetProperty("sizeBytes").GetInt64().Should().Be(0);
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}/na-droge/offline")).GetProperty("sizeBytes").GetInt64().Should().Be(0);
     }
 
     [Fact]
@@ -477,8 +477,8 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await PublishAsync(_operator, "online", Publishable("Online"));
         await PublishAsync(_operator, "fizjo", Publishable("Fizjo", "Treść.", "fizjo") with { AllowOffline = true });
 
-        await (await _reader.GetAsync("/v1/contents/online/offline", Ct)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "offline_not_allowed");
-        await (await _reader.GetAsync("/v1/contents/fizjo/offline", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await _reader.GetAsync("/v1/contents/nie-ma/offline", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _reader.GetAsync($"{Routes.Catalog.Contents}/online/offline", Ct)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "offline_not_allowed");
+        await (await _reader.GetAsync($"{Routes.Catalog.Contents}/fizjo/offline", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _reader.GetAsync($"{Routes.Catalog.Contents}/nie-ma/offline", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }
 }

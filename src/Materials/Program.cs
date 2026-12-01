@@ -1,4 +1,3 @@
-using Materials.Activity.Api;
 using Materials.Activity.Application.Ports;
 using Materials.Activity.Infrastructure;
 using Materials.Activity.Infrastructure.Persistence;
@@ -19,9 +18,8 @@ builder.Services.AddApiProblems();
 builder.Services.AddExceptionHandler<DatabaseBusyExceptionHandler>(); // ofiara zakleszczenia z dowolnego endpointu: 503 retry_later
 builder.Services.AddExceptionHandler<SearchUnavailableExceptionHandler>(); // niedostępny silnik wyszukiwania: 503 search_unavailable
 
-// Błąd wiązania żądania (np. nieczytelny JSON) to 400 bez wyjątku także w środowisku deweloperskim;
-// treść problemu dopisuje middleware stron statusu.
-builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+// Kontrolery MVC z jednym kontraktem błędu: błąd wiązania żądania (np. nieczytelny JSON) to 400 bad_request.
+builder.Services.AddApiControllers();
 
 builder.Services.AddDbContext<CatalogDbContext>((sp, options) =>
     CatalogDbContext.Configure(options, ConnectionString(sp)));
@@ -43,23 +41,14 @@ builder.Services.AddHealthChecks();
 var app = builder.Build();
 
 app.UseExceptionHandler();
-app.UseStatusCodePages(); // pusta odpowiedź 4xx/5xx (401/403 z autoryzacji, 404 z routingu, 400 z wiązania) dostaje problem+json
+app.UseStatusCodePages(); // pusta odpowiedź 4xx/5xx (401/403 z autoryzacji, 404 z routingu, 415 z wiązania) dostaje problem+json
 
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseBodySizeLimits();
 
 app.MapHealthChecks("/health").AllowAnonymous();
-app.MapAdminContentEndpoints();
-app.MapAdminWorkflowEndpoints();
-app.MapAdminCourseEndpoints();
-app.MapAdminDictionaryEndpoints();
-app.MapReaderContentEndpoints();
-app.MapReaderCourseEndpoints();
-app.MapReferenceEndpoints();
-app.MapSearchEndpoints();
-app.MapActivityEndpoints();
-app.MapMyActivityEndpoints();
+app.MapControllers();
 
 app.Run();
 

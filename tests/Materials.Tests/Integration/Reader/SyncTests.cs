@@ -24,7 +24,7 @@ public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private async Task<JsonElement> SyncAsync(string? since = null)
-        => await _reader.ReadOkAsync(since is null ? "/v1/sync" : $"/v1/sync?since={Uri.EscapeDataString(since)}");
+        => await _reader.ReadOkAsync(since is null ? Routes.Catalog.Sync : $"{Routes.Catalog.Sync}?since={Uri.EscapeDataString(since)}");
 
     private static List<Guid> Changed(JsonElement sync) => sync.GetProperty("changed").EnumerateArray().Ids();
 
@@ -89,7 +89,7 @@ public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
         Removed(sync).Should().Equal(contentId);
 
         using var fizjo = fixture.Reader("fizjo");
-        Changed(await fizjo.ReadOkAsync($"/v1/sync?since={Uri.EscapeDataString(since)}")).Should().Equal(contentId);
+        Changed(await fizjo.ReadOkAsync($"{Routes.Catalog.Sync}?since={Uri.EscapeDataString(since)}")).Should().Equal(contentId);
     }
 
     [Fact]
@@ -124,16 +124,16 @@ public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData("nie-token")]
     [InlineData("e30")]
     public async Task A_malformed_token_is_400(string token)
-        => await (await _reader.GetAsync($"/v1/sync?since={token}", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
+        => await (await _reader.GetAsync($"{Routes.Catalog.Sync}?since={token}", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
 
     [Fact]
     public async Task A_list_cursor_is_not_a_sync_token()
     {
         await InsertManyPublishedAsync(fixture, "m", 2);
-        var cursor = (await _reader.ReadOkAsync("/v1/contents?limit=1")).NextCursor()!;
+        var cursor = (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?limit=1")).NextCursor()!;
 
-        await (await _reader.GetAsync($"/v1/sync?since={cursor}", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
-        await (await _reader.GetAsync($"/v1/sync?since={Cursor.Encode("sync", Guid.Empty)}", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
+        await (await _reader.GetAsync($"{Routes.Catalog.Sync}?since={cursor}", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
+        await (await _reader.GetAsync($"{Routes.Catalog.Sync}?since={Cursor.Encode("sync", Guid.Empty)}", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
     }
 
     [Fact]

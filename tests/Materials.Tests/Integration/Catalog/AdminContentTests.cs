@@ -29,11 +29,11 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Creating_a_content_returns_201_with_id_and_location()
     {
-        var response = await _author.PostAsJsonAsync("/admin/contents", new { slug = "sen-dobry", type = "audio" }, Ct);
+        var response = await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "sen-dobry", type = "audio" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
-        response.Headers.Location!.ToString().Should().Be($"/admin/contents/{id}");
+        response.Headers.Location!.ToString().Should().Be($"{Routes.Editorial.Contents}/{id}");
         var content = await fixture.WithCatalogAsync(db => db.Contents.SingleAsync(c => c.Id == id, Ct));
         (content.Slug, content.Type).Should().Be(("sen-dobry", ContentType.Audio));
     }
@@ -45,7 +45,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData("sen", "podcast", "type")]
     public async Task Invalid_slug_or_type_is_422(string slug, string type, string field)
     {
-        var response = await _author.PostAsJsonAsync("/admin/contents", new { slug, type }, Ct);
+        var response = await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { slug, type }, Ct);
 
         await response.ShouldBeValidationErrorAsync("invalid_value", field: field);
         (await fixture.WithCatalogAsync(db => db.Contents.IgnoreQueryFilters().CountAsync(Ct))).Should().Be(0);
@@ -57,9 +57,9 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await CreateContentAsync(_author, "sen");
         await AddContentAsync(fixture, "usuniety", deleted: true);
 
-        await (await _author.PostAsJsonAsync("/admin/contents", new { slug = "sen", type = "article" }, Ct))
+        await (await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "sen", type = "article" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Conflict, "slug_taken");
-        await (await _author.PostAsJsonAsync("/admin/contents", new { slug = "usuniety", type = "article" }, Ct))
+        await (await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "usuniety", type = "article" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Conflict, "slug_taken");
     }
 
@@ -70,13 +70,13 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var contentId = await CreateContentAsync(_author, "sen");
 
-        var response = await _author.PostAsJsonAsync($"/admin/contents/{contentId}/versions", new { language = "pl" }, Ct);
+        var response = await _author.PostAsJsonAsync($"{Routes.Editorial.Contents}/{contentId}/versions", new { language = "pl" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var json = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
         var versionId = json.GetProperty("id").GetGuid();
         json.GetProperty("versionNo").GetInt32().Should().Be(1);
-        response.Headers.Location!.ToString().Should().Be($"/admin/versions/{versionId}");
+        response.Headers.Location!.ToString().Should().Be($"{Routes.Editorial.Versions}/{versionId}");
         var version = await LoadVersionAsync(fixture, versionId);
         version.State.Should().Be(VersionState.Draft);
         version.Language.Should().Be("pl");
@@ -102,7 +102,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, versionId, _) = await CreateDraftAsync(_author);
         await SetStateAsync(fixture, versionId, openState);
 
-        var response = await _author.PostAsJsonAsync($"/admin/contents/{contentId}/versions", new { language = "pl" }, Ct);
+        var response = await _author.PostAsJsonAsync($"{Routes.Editorial.Contents}/{contentId}/versions", new { language = "pl" }, Ct);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "open_version_exists");
     }
@@ -123,9 +123,9 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var contentId = await CreateContentAsync(_author, "sen");
 
-        await (await _author.PostAsJsonAsync($"/admin/contents/{contentId}/versions", new { language = "de" }, Ct))
+        await (await _author.PostAsJsonAsync($"{Routes.Editorial.Contents}/{contentId}/versions", new { language = "de" }, Ct))
             .ShouldBeValidationErrorAsync("unknown_language", field: "language");
-        await (await _author.PostAsJsonAsync($"/admin/contents/{Guid.NewGuid()}/versions", new { language = "pl" }, Ct))
+        await (await _author.PostAsJsonAsync($"{Routes.Editorial.Contents}/{Guid.NewGuid()}/versions", new { language = "pl" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }
 
@@ -135,9 +135,9 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, otherVersion, _) = await CreateDraftAsync(_author, "inny");
         var contentId = await CreateContentAsync(_author, "sen");
 
-        await (await _author.PostAsJsonAsync($"/admin/contents/{contentId}/versions", new { language = "pl", fromVersionId = otherVersion }, Ct))
+        await (await _author.PostAsJsonAsync($"{Routes.Editorial.Contents}/{contentId}/versions", new { language = "pl", fromVersionId = otherVersion }, Ct))
             .ShouldBeValidationErrorAsync("unknown_version", field: "fromVersionId");
-        await (await _author.PostAsJsonAsync($"/admin/contents/{contentId}/versions", new { language = "pl", fromVersionId = Guid.NewGuid() }, Ct))
+        await (await _author.PostAsJsonAsync($"{Routes.Editorial.Contents}/{contentId}/versions", new { language = "pl", fromVersionId = Guid.NewGuid() }, Ct))
             .ShouldBeValidationErrorAsync("unknown_version", field: "fromVersionId");
     }
 
@@ -244,7 +244,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await SaveOkAsync(_author, plId, rowVersion, Command("Akapit.", "Sen dobry"));
         var (enId, _) = await CreateVersionAsync(_author, contentId, "en", plId);
 
-        var json = await GetJsonAsync(_author, $"/admin/contents/{contentId}");
+        var json = await GetJsonAsync(_author, $"{Routes.Editorial.Contents}/{contentId}");
 
         json.GetProperty("id").GetGuid().Should().Be(contentId);
         json.GetProperty("slug").GetString().Should().Be("sen");
@@ -256,7 +256,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         versions.Should().BeEquivalentTo([(plId, "pl", 1, "draft", "Sen dobry", false), (enId, "en", 1, "draft", "Sen dobry", false)]);
         json.GetProperty("versions")[0].GetProperty("sourceVersionId").ValueKind.Should().BeOneOf(JsonValueKind.Null, JsonValueKind.String);
 
-        await (await _author.GetAsync($"/admin/contents/{Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _author.GetAsync($"{Routes.Editorial.Contents}/{Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }
 
     [Fact]
@@ -275,7 +275,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var pages = 0;
         do
         {
-            var url = "/admin/contents?limit=2" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}");
+            var url = $"{Routes.Editorial.Contents}?limit=2" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}");
             var page = await GetJsonAsync(_author, url);
             seen.AddRange(page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()!));
             cursor = page.GetProperty("nextCursor").ValueKind == JsonValueKind.Null ? null : page.GetProperty("nextCursor").GetString();
@@ -297,7 +297,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, ruchEn, _) = await CreateDraftAsync(_author, "ruch", "en");
         await CreateContentAsync(_author, "zdrowy-sen");
 
-        async Task<string[]> Slugs(string query) => (await GetJsonAsync(_author, "/admin/contents?" + query))
+        async Task<string[]> Slugs(string query) => (await GetJsonAsync(_author, $"{Routes.Editorial.Contents}?" + query))
             .GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()!).ToArray();
 
         (await Slugs("q=sen")).Should().BeEquivalentTo(["sen", "zdrowy-sen"]); // "sen" w slugu
@@ -316,14 +316,14 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData("limit=0", "invalid_parameter")]
     public async Task Bad_list_parameters_are_400(string query, string code)
     {
-        await (await _author.GetAsync("/admin/contents?" + query, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
+        await (await _author.GetAsync($"{Routes.Editorial.Contents}?" + query, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
     }
 
     [Fact]
     public async Task A_query_longer_than_200_characters_is_400()
     {
-        await (await _author.GetAsync("/admin/contents?q=" + new string('a', 201), Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
-        (await _author.GetAsync("/admin/contents?q=" + new string('a', 200), Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        await (await _author.GetAsync($"{Routes.Editorial.Contents}?q=" + new string('a', 201), Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
+        (await _author.GetAsync($"{Routes.Editorial.Contents}?q=" + new string('a', 200), Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -336,9 +336,9 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
             await db.SaveChangesAsync(Ct);
         });
 
-        var page = await GetJsonAsync(_author, "/admin/contents?limit=500");
+        var page = await GetJsonAsync(_author, $"{Routes.Editorial.Contents}?limit=500");
         page.GetProperty("items").GetArrayLength().Should().Be(50);
-        (await GetJsonAsync(_author, "/admin/contents")).GetProperty("items").GetArrayLength().Should().Be(20);
+        (await GetJsonAsync(_author, Routes.Editorial.Contents)).GetProperty("items").GetArrayLength().Should().Be(20);
     }
 
     [Fact]
@@ -347,7 +347,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await CreateContentAsync(_author, "sen");
         await AddContentAsync(fixture, "usuniety", deleted: true);
 
-        var page = await GetJsonAsync(_author, "/admin/contents");
+        var page = await GetJsonAsync(_author, Routes.Editorial.Contents);
 
         page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()).Should().Equal("sen");
     }

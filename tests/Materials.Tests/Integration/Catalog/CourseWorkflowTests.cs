@@ -125,14 +125,14 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, versionId) = await DraftAsync("kurs", "pl");
         await CourseTransitionOkAsync(_author, versionId, "in_review", "do oceny");
 
-        var json = await GetJsonAsync(_reviewer, $"/admin/course-versions/{versionId}/workflow-log");
+        var json = await GetJsonAsync(_reviewer, $"{Routes.Editorial.CourseVersions}/{versionId}/workflow-log");
 
         var items = json.GetProperty("items").EnumerateArray().ToList();
         items.Select(i => (i.GetProperty("fromState").ValueKind, i.GetProperty("toState").GetString()))
             .Should().Equal((JsonValueKind.Null, "draft"), (JsonValueKind.String, "in_review"));
         items[1].GetProperty("userId").GetString().Should().Be("autor-1");
         items[1].GetProperty("comment").GetString().Should().Be("do oceny");
-        await (await _reviewer.GetAsync($"/admin/course-versions/{Guid.NewGuid()}/workflow-log", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _reviewer.GetAsync($"{Routes.Editorial.CourseVersions}/{Guid.NewGuid()}/workflow-log", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, contentVersion, _) = await CreateDraftAsync(_author);
 
         (await CourseTransitionAsync(_operator, contentVersion, "in_review")).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await _operator.GetAsync($"/admin/course-versions/{contentVersion}/workflow-log", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _operator.GetAsync($"{Routes.Editorial.CourseVersions}/{contentVersion}/workflow-log", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     // --- role i dozwolone przejścia ---
@@ -193,7 +193,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await LoadCourseVersionAsync(fixture, versionId)).ReviewComment.Should().Be("Dopisz opis.");
         (await CourseLogsAsync(fixture, versionId)).Last().Comment.Should().Be("Dopisz opis.");
-        (await GetJsonAsync(_author, $"/admin/course-versions/{versionId}")).GetProperty("reviewComment").GetString().Should().Be("Dopisz opis.");
+        (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{versionId}")).GetProperty("reviewComment").GetString().Should().Be("Dopisz opis.");
 
         await CourseTransitionOkAsync(_author, versionId, "in_review");
         (await LoadCourseVersionAsync(fixture, versionId)).ReviewComment.Should().BeNull();
@@ -262,7 +262,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await CreateVersionAsync(_author, draftOnly, "pl");
         var withdrawn = await LessonContentAsync("wycofana");
         var withdrawnVersion = await fixture.WithCatalogAsync(db => db.ContentVersions.Where(v => v.ContentId == withdrawn).Select(v => v.Id).SingleAsync(Ct));
-        await (await _operator.PostAsJsonAsync($"/admin/versions/{withdrawnVersion}/transitions", new { to = "withdrawn" }, Ct)).ShouldBeOkAsync();
+        await (await _operator.PostAsJsonAsync($"{Routes.Editorial.Versions}/{withdrawnVersion}/transitions", new { to = "withdrawn" }, Ct)).ShouldBeOkAsync();
         var (_, versionId) = await ApprovedAsync("kurs", "pl", published, draftOnly, withdrawn);
         // Materiał usunięty po zapisaniu kursu (wprost w bazie, bo API blokuje usunięcie lekcji z żywego kursu).
         var deleted = await AddContentAsync(fixture, "usuniety");
@@ -344,7 +344,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await SaveCourseOkAsync(_author, nextId, nextRow, Publishable(Module("M", pl)));
         var events = (await OutboxAsync<CourseWithdrawn>(fixture)).Count;
 
-        var response = await _operator.DeleteAsync($"/admin/courses/{courseId}", Ct);
+        var response = await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var course = await fixture.WithCatalogAsync(db => db.Courses.IgnoreQueryFilters().AsNoTracking().SingleAsync(c => c.Id == courseId, Ct));
@@ -366,20 +366,20 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var content = await LessonContentAsync("lekcja");
         var (courseId, versionId) = await PublishedAsync("kurs", "pl", content);
 
-        (await _editor.DeleteAsync($"/admin/courses/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await _editor.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await CourseStateAsync(fixture, versionId)).Should().Be(VersionState.Published);
-        (await _operator.DeleteAsync($"/admin/courses/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        await (await _operator.DeleteAsync($"/admin/courses/{courseId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await _operator.DeleteAsync($"/admin/courses/{Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await _operator.GetAsync($"/admin/courses/{courseId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await _operator.GetAsync($"/admin/course-versions/{versionId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await _operator.GetAsync($"/admin/course-versions/{versionId}/workflow-log", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{Guid.NewGuid()}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _operator.GetAsync($"{Routes.Editorial.Courses}/{courseId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _operator.GetAsync($"{Routes.Editorial.CourseVersions}/{versionId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _operator.GetAsync($"{Routes.Editorial.CourseVersions}/{versionId}/workflow-log", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         await (await SaveCourseAsync(_author, versionId, "AAAA", CourseCommand())).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         await (await CourseTransitionAsync(_operator, versionId, "withdrawn")).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await _author.PostAsJsonAsync($"/admin/courses/{courseId}/versions", new { language = "en" }, Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        (await _operator.PostAsJsonAsync("/admin/courses", new { slug = "kurs" }, Ct)).StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var list = await GetJsonAsync(_operator, "/admin/courses");
+        await (await _author.PostAsJsonAsync($"{Routes.Editorial.Courses}/{courseId}/versions", new { language = "en" }, Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        (await _operator.PostAsJsonAsync(Routes.Editorial.Courses, new { slug = "kurs" }, Ct)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var list = await GetJsonAsync(_operator, Routes.Editorial.Courses);
         list.GetProperty("items").EnumerateArray().Should().BeEmpty();
     }
 
@@ -391,13 +391,13 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var content = await LessonContentAsync("lekcja");
         var (courseId, _) = await PublishedAsync("kurs", "pl", content);
 
-        var blocked = await _operator.DeleteAsync($"/admin/contents/{content}", Ct);
+        var blocked = await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{content}", Ct);
         var json = await blocked.ShouldBeProblemAsync(HttpStatusCode.Conflict, "used_in_course");
         json.GetProperty("courseIds").EnumerateArray().Select(c => c.GetGuid()).Should().Equal(courseId);
 
-        (await _operator.DeleteAsync($"/admin/courses/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        (await _operator.DeleteAsync($"/admin/contents/{content}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{content}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     [Fact]
@@ -405,11 +405,11 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var content = await LessonContentAsync("lekcja");
         var (_, versionId) = await PublishedAsync("kurs", "pl", content);
-        await ((await _operator.DeleteAsync($"/admin/contents/{content}", Ct))).ShouldBeProblemAsync(HttpStatusCode.Conflict, "used_in_course");
+        await ((await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{content}", Ct))).ShouldBeProblemAsync(HttpStatusCode.Conflict, "used_in_course");
 
         await CourseTransitionOkAsync(_editor, versionId, "withdrawn");
 
-        (await _operator.DeleteAsync($"/admin/contents/{content}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{content}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     [Fact]
@@ -419,7 +419,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, versionId) = await PublishedAsync("kurs", "pl", content);
         var contentVersion = await fixture.WithCatalogAsync(db => db.ContentVersions.Where(v => v.ContentId == content).Select(v => v.Id).SingleAsync(Ct));
 
-        var response = await _editor.PostAsJsonAsync($"/admin/versions/{contentVersion}/transitions", new { to = "withdrawn" }, Ct);
+        var response = await _editor.PostAsJsonAsync($"{Routes.Editorial.Versions}/{contentVersion}/transitions", new { to = "withdrawn" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await CourseStateAsync(fixture, versionId)).Should().Be(VersionState.Published);

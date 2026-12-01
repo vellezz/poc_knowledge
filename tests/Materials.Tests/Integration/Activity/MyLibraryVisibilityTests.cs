@@ -38,21 +38,21 @@ public class MyLibraryVisibilityTests(MaterialsAppFixture fixture) : IAsyncLifet
 
     private async Task ShouldBeHiddenAsync(HttpClient me)
     {
-        (await me.GetOkAsync("/v1/me/favorites")).ContentIds().Should().NotContain(_hidden.ContentId);
-        (await me.GetOkAsync("/v1/me/history")).ContentIds().Should().NotContain(_hidden.ContentId);
-        (await me.GetOkAsync("/v1/me/history?status=started")).ContentIds().Should().NotContain(_hidden.ContentId);
-        (await me.GetOkAsync("/v1/me/continue")).ContentIds().Should().NotContain(_hidden.ContentId);
-        await (await me.GetAsync($"/v1/me/contents/{_hidden.ContentId}/state", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        (await me.GetOkAsync(Routes.Me.Favorites)).ContentIds().Should().NotContain(_hidden.ContentId);
+        (await me.GetOkAsync(Routes.Me.History)).ContentIds().Should().NotContain(_hidden.ContentId);
+        (await me.GetOkAsync($"{Routes.Me.History}?status=started")).ContentIds().Should().NotContain(_hidden.ContentId);
+        (await me.GetOkAsync(Routes.Me.Continue)).ContentIds().Should().NotContain(_hidden.ContentId);
+        await (await me.GetAsync($"{Routes.Me.Contents}/{_hidden.ContentId}/state", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         (await fixture.WithActivityAsync(db => db.Favorites.CountAsync(f => f.ContentId == _hidden.ContentId, Ct))).Should().Be(1, "wiersz zostaje");
         (await fixture.WithActivityAsync(db => db.UserContentStates.CountAsync(s => s.ContentId == _hidden.ContentId, Ct))).Should().Be(1, "wiersz zostaje");
     }
 
     private async Task ShouldBeListedAsync(HttpClient me)
     {
-        (await me.GetOkAsync("/v1/me/favorites")).ContentIds().Should().Equal(_hidden.ContentId, _visible.ContentId);
-        (await me.GetOkAsync("/v1/me/history")).ContentIds().Should().Equal(_hidden.ContentId, _visible.ContentId);
-        (await me.GetOkAsync("/v1/me/continue")).ContentIds().Should().Equal(_hidden.ContentId, _visible.ContentId);
-        (await me.GetOkAsync($"/v1/me/contents/{_hidden.ContentId}/state")).GetProperty("progressPercent").GetInt32().Should().Be(30);
+        (await me.GetOkAsync(Routes.Me.Favorites)).ContentIds().Should().Equal(_hidden.ContentId, _visible.ContentId);
+        (await me.GetOkAsync(Routes.Me.History)).ContentIds().Should().Equal(_hidden.ContentId, _visible.ContentId);
+        (await me.GetOkAsync(Routes.Me.Continue)).ContentIds().Should().Equal(_hidden.ContentId, _visible.ContentId);
+        (await me.GetOkAsync($"{Routes.Me.Contents}/{_hidden.ContentId}/state")).GetProperty("progressPercent").GetInt32().Should().Be(30);
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public class MyLibraryVisibilityTests(MaterialsAppFixture fixture) : IAsyncLifet
 
         await SetContentStateAsync(fixture, _hidden.VersionId, VersionState.Withdrawn);
         await ShouldBeHiddenAsync(me);
-        (await me.GetOkAsync("/v1/me/favorites")).ContentIds().Should().Equal(_visible.ContentId);
+        (await me.GetOkAsync(Routes.Me.Favorites)).ContentIds().Should().Equal(_visible.ContentId);
 
         await AddLanguageAsync(fixture, _hidden.ContentId, "pl", versionNo: 2);
         await ShouldBeListedAsync(me);
@@ -78,7 +78,7 @@ public class MyLibraryVisibilityTests(MaterialsAppFixture fixture) : IAsyncLifet
 
         await ShouldBeHiddenAsync(me);
         using var fizjoReader = fixture.Me("user-1", experience: "fizjo");
-        (await fizjoReader.GetOkAsync("/v1/me/favorites")).ContentIds().Should().ContainSingle().Which.Should().Be(_hidden.ContentId, "w fizjo jest widoczny");
+        (await fizjoReader.GetOkAsync(Routes.Me.Favorites)).ContentIds().Should().ContainSingle().Which.Should().Be(_hidden.ContentId, "w fizjo jest widoczny");
 
         await SetContentStateAsync(fixture, fizjo.VersionId, VersionState.Withdrawn);
         await AddLanguageAsync(fixture, _hidden.ContentId, "pl", experience: "mental", versionNo: 3);
@@ -91,12 +91,12 @@ public class MyLibraryVisibilityTests(MaterialsAppFixture fixture) : IAsyncLifet
         using var en = fixture.Me("user-1", language: "en");
         await AddLanguageAsync(fixture, _visible.ContentId, "en");
 
-        (await en.GetOkAsync("/v1/me/favorites")).ContentIds().Should().Equal(_visible.ContentId);
+        (await en.GetOkAsync(Routes.Me.Favorites)).ContentIds().Should().Equal(_visible.ContentId);
         await ShouldBeHiddenAsync(en);
 
         await AddLanguageAsync(fixture, _hidden.ContentId, "en");
         await ShouldBeListedAsync(en);
-        (await en.GetOkAsync("/v1/me/favorites")).GetProperty("items")[0].GetProperty("content").GetProperty("language").GetString().Should().Be("en");
+        (await en.GetOkAsync(Routes.Me.Favorites)).GetProperty("items")[0].GetProperty("content").GetProperty("language").GetString().Should().Be("en");
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class MyLibraryVisibilityTests(MaterialsAppFixture fixture) : IAsyncLifet
         await SetDeletedAsync(fixture, _hidden.ContentId);
 
         await ShouldBeHiddenAsync(me);
-        (await me.GetOkAsync("/v1/me/history")).ContentIds().Should().Equal(_visible.ContentId);
+        (await me.GetOkAsync(Routes.Me.History)).ContentIds().Should().Equal(_visible.ContentId);
     }
 
     [Fact]
@@ -123,6 +123,6 @@ public class MyLibraryVisibilityTests(MaterialsAppFixture fixture) : IAsyncLifet
         });
         using var me = fixture.Me("user-1");
 
-        await (await me.GetAsync($"/v1/me/contents/{draft}/state", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await me.GetAsync($"{Routes.Me.Contents}/{draft}/state", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }
 }

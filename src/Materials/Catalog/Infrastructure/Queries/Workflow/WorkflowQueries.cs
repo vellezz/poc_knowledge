@@ -75,7 +75,7 @@ public sealed class WorkflowQueries(CatalogDbContext db, ContentVersionQueries v
             [.. page.Select(r => new ReviewDueItem(r.ContentId, r.Slug, r.Id, r.Language, r.Title, r.ReviewDueAt))], next);
     }
 
-    /// <summary>Dwie wersje tego samego materiału w pełnym kształcie <c>GET /admin/versions/{id}</c>.</summary>
+    /// <summary>Dwie wersje tego samego materiału w pełnym kształcie <c>GET /v1/editorial/versions/{id}</c>.</summary>
     public async Task<Result<VersionComparison>> CompareAsync(Guid leftId, Guid rightId, CancellationToken ct)
     {
         var left = await versions.GetAsync(leftId, ct);

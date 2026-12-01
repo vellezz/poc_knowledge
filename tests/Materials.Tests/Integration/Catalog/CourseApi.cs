@@ -26,7 +26,7 @@ internal static class CourseApi
 
     public static async Task<Guid> CreateCourseAsync(HttpClient client, string slug = "kurs")
     {
-        var response = await client.PostAsJsonAsync("/admin/courses", new { slug }, Ct);
+        var response = await client.PostAsJsonAsync(Routes.Editorial.Courses, new { slug }, Ct);
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
         return (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
     }
@@ -34,7 +34,7 @@ internal static class CourseApi
     public static async Task<(Guid Id, string RowVersion)> CreateCourseVersionAsync(
         HttpClient client, Guid courseId, string language = "pl", Guid? fromVersionId = null)
     {
-        var response = await client.PostAsJsonAsync($"/admin/courses/{courseId}/versions", new { language, fromVersionId }, Ct);
+        var response = await client.PostAsJsonAsync($"{Routes.Editorial.Courses}/{courseId}/versions", new { language, fromVersionId }, Ct);
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
         var json = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
         return (json.GetProperty("id").GetGuid(), json.GetProperty("rowVersion").GetString()!);
@@ -50,7 +50,7 @@ internal static class CourseApi
 
     public static Task<HttpResponseMessage> SaveCourseAsync(HttpClient client, Guid versionId, string? rowVersion, SaveCourseVersionCommand command)
     {
-        var request = new HttpRequestMessage(HttpMethod.Put, $"/admin/course-versions/{versionId}")
+        var request = new HttpRequestMessage(HttpMethod.Put, $"{Routes.Editorial.CourseVersions}/{versionId}")
         {
             Content = JsonContent.Create(command, options: JsonSerializerOptions.Web),
         };
@@ -67,7 +67,7 @@ internal static class CourseApi
     }
 
     public static Task<HttpResponseMessage> CourseTransitionAsync(HttpClient client, Guid versionId, string to, string? comment = null)
-        => client.PostAsJsonAsync($"/admin/course-versions/{versionId}/transitions", new { to, comment }, Ct);
+        => client.PostAsJsonAsync($"{Routes.Editorial.CourseVersions}/{versionId}/transitions", new { to, comment }, Ct);
 
     public static async Task<JsonElement> CourseTransitionOkAsync(HttpClient client, Guid versionId, string to, string? comment = null)
     {
@@ -103,7 +103,7 @@ internal static class CourseApi
         await SaveOkAsync(operatorClient, versionId, rowVersion, Command("Treść.", "Materiał") with { Experiences = ["mental"], CompletionPercent = 100 });
         foreach (var to in new[] { "in_review", "approved", "published" })
         {
-            var response = await operatorClient.PostAsJsonAsync($"/admin/versions/{versionId}/transitions", new { to }, Ct);
+            var response = await operatorClient.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/transitions", new { to }, Ct);
             response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         }
 

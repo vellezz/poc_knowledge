@@ -253,7 +253,7 @@ public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLif
     [MemberData(nameof(MalformedBatches))]
     public async Task A_malformed_batch_is_400(string body)
     {
-        var response = await _user.PostAsync("/v1/me/events", new StringContent(body, Encoding.UTF8, "application/json"), Ct);
+        var response = await _user.PostAsync(Routes.Me.Events, new StringContent(body, Encoding.UTF8, "application/json"), Ct);
 
         var text = await response.Content.ReadAsStringAsync(Ct);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest, text);
@@ -273,7 +273,7 @@ public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLif
         var padding = new string(' ', 1024 * 1024);
         var body = $$"""{"events":[]{{padding}}}""";
 
-        var response = await _user.PostAsync("/v1/me/events", new StringContent(body, Encoding.UTF8, "application/json"), Ct);
+        var response = await _user.PostAsync(Routes.Me.Events, new StringContent(body, Encoding.UTF8, "application/json"), Ct);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.RequestEntityTooLarge, "payload_too_large");
     }

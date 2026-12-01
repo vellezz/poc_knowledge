@@ -324,7 +324,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData("   ")]
     public async Task Suggest_rejects_an_empty_query(string q)
     {
-        var response = await _reader.GetAsync($"/v1/search/suggest?q={Uri.EscapeDataString(q)}", Ct);
+        var response = await _reader.GetAsync($"{Routes.Catalog.Suggest}?q={Uri.EscapeDataString(q)}", Ct);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_query");
     }
@@ -503,7 +503,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await DispatchAllAsync();
 
         // Forma odmieniona: każdy materiał trafia kilka zapytań federacji (tekst, lemat); silnik zwraca go raz.
-        var pages = await _reader.WalkAsync("/v1/search?q=melatoniny&limit=10");
+        var pages = await _reader.WalkAsync($"{Routes.Catalog.Search}?q=melatoniny&limit=10");
 
         pages.Select(p => p.Count).Should().Equal(10, 10, 5);
         pages.SelectMany(p => p).Select(i => i.GetProperty("content").GetProperty("slug").GetString())
@@ -535,7 +535,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData("q=sen&cursor=eyJrIjoibmV3ZXN0fDEyMyIsImlkIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAwIn0", "invalid_cursor")]
     public async Task Bad_parameters_are_400(string query, string code)
     {
-        var response = await _reader.GetAsync($"/v1/search?{query}", Ct);
+        var response = await _reader.GetAsync($"{Routes.Catalog.Search}?{query}", Ct);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
     }
@@ -543,10 +543,10 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Query_longer_than_200_characters_is_400()
     {
-        var response = await _reader.GetAsync($"/v1/search?q={new string('a', 201)}", Ct);
+        var response = await _reader.GetAsync($"{Routes.Catalog.Search}?q={new string('a', 201)}", Ct);
         await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_query");
 
-        var padded = await _reader.GetAsync($"/v1/search?q={Uri.EscapeDataString("  " + new string('a', 200) + "  ")}", Ct);
+        var padded = await _reader.GetAsync($"{Routes.Catalog.Search}?q={Uri.EscapeDataString("  " + new string('a', 200) + "  ")}", Ct);
         padded.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
@@ -564,7 +564,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await PublishIndexedAsync("sen", Body("Melatonina", "Treść o śnie."));
         await PublishIndexedAsync("fizjo", Body("Melatonina", "Treść o śnie.", ["fizjo"]));
 
-        foreach (var url in new[] { "/v1/search?q=", "/v1/search/suggest?q=" })
+        foreach (var url in new[] { $"{Routes.Catalog.Search}?q=", $"{Routes.Catalog.Suggest}?q=" })
         {
             var response = await _reader.GetAsync(url + Uri.EscapeDataString(q), Ct);
             var text = await response.Content.ReadAsStringAsync(Ct);
@@ -583,7 +583,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         using var client = fixture.CreateClient(new TestIdentity([new("sub", "u"), new("experience", "mental")], language));
 
-        var response = await client.GetAsync("/v1/search?q=sen", Ct);
+        var response = await client.GetAsync($"{Routes.Catalog.Search}?q=sen", Ct);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
     }
@@ -592,10 +592,10 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Panel_token_without_experience_is_403_and_anonymous_is_401()
     {
         using var panel = fixture.CreateClient(TestIdentity.Admin("operator") with { Language = "pl" });
-        (await panel.GetAsync("/v1/search?q=sen", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await panel.GetAsync("/v1/search/suggest?q=sen", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await panel.GetAsync($"{Routes.Catalog.Search}?q=sen", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await panel.GetAsync($"{Routes.Catalog.Suggest}?q=sen", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         using var anonymous = fixture.CreateAnonymousClient();
-        (await anonymous.GetAsync("/v1/search?q=sen", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await anonymous.GetAsync($"{Routes.Catalog.Search}?q=sen", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     // ---- Niedostępny silnik (Review Focus 5) ----
@@ -622,7 +622,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var down = Host(fixture.WithSetting("Meilisearch:Url", "http://127.0.0.1:9"));
         using var reader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), down);
 
-        foreach (var url in new[] { "/v1/search?q=sen", "/v1/search/suggest?q=sen" })
+        foreach (var url in new[] { $"{Routes.Catalog.Search}?q=sen", $"{Routes.Catalog.Suggest}?q=sen" })
         {
             var response = await reader.GetAsync(url, Ct);
             await response.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "search_unavailable");
@@ -641,7 +641,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
             })))));
         using var reader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), failing);
 
-        var response = await reader.GetAsync("/v1/search?q=melatonina", Ct);
+        var response = await reader.GetAsync($"{Routes.Catalog.Search}?q=melatonina", Ct);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "search_unavailable");
     }
@@ -659,7 +659,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var reader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), slow);
 
         var started = DateTime.UtcNow;
-        var response = await reader.GetAsync("/v1/search?q=melatonina", Ct);
+        var response = await reader.GetAsync($"{Routes.Catalog.Search}?q=melatonina", Ct);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "search_unavailable");
         (DateTime.UtcNow - started).Should().BeLessThan(TimeSpan.FromSeconds(10));
@@ -684,7 +684,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await fixture.ClearSearchAsync();
         (await _reader.SearchSlugsAsync("melatonina")).Should().BeEmpty();
 
-        var response = await _operator.PostAsync("/admin/search/reindex?language=pl", null, Ct);
+        var response = await _operator.PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("indexed").GetInt32().Should().Be(2);
@@ -703,7 +703,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await PutTagAsync(_operator, "sen", "pl", "Wypoczynek nocny");
         (await _reader.SearchSlugsAsync("wypoczynek")).Should().BeEmpty();
 
-        var response = await _operator.PostAsync("/admin/search/reindex?language=pl", null, Ct);
+        var response = await _operator.PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await _reader.SearchSlugsAsync("wypoczynek")).Should().Equal("sen");
@@ -715,7 +715,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await InsertManyPublishedAsync(fixture, "masowy", 230);
 
-        var response = await _operator.PostAsync("/admin/search/reindex?language=pl", null, Ct);
+        var response = await _operator.PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct);
 
         (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("indexed").GetInt32().Should().Be(230);
         (await _reader.SearchOkAsync("masowy", "limit=50")).Items().Should().HaveCount(50);
@@ -728,8 +728,8 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Reindex_is_for_operators_only(string role)
     {
         using var client = fixture.CreateClient(TestIdentity.Admin(role));
-        (await client.PostAsync("/admin/search/reindex?language=pl", null, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await _reader.PostAsync("/admin/search/reindex?language=pl", null, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await client.PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await _reader.PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Theory]
@@ -740,7 +740,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData("?language=PL")]
     public async Task Reindex_rejects_an_unknown_language(string query)
     {
-        var response = await _operator.PostAsync($"/admin/search/reindex{query}", null, Ct);
+        var response = await _operator.PostAsync($"{Routes.Editorial.Root}/search/reindex{query}", null, Ct);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
     }

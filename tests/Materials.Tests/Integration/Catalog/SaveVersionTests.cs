@@ -85,7 +85,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
             FollowUps = [new FollowUpItem("exercise", SampleIds.Id1, "Zrób ćwiczenie", null, false)],
         });
 
-        var json = await GetJsonAsync(_author, $"/admin/versions/{versionId}");
+        var json = await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{versionId}");
 
         json.GetProperty("id").GetGuid().Should().Be(versionId);
         json.GetProperty("contentId").GetGuid().Should().Be(contentId);
@@ -212,7 +212,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         version.References.Select(r => (r.ExternalId, r.RequiredForCompletion)).Should().BeEquivalentTo([
             ((Guid?)SampleIds.SenQuiz1Guid, true), ((Guid?)Guid.Parse("00000000-0000-0000-0000-000000000002"), false),
         ]);
-        var json = await GetJsonAsync(_author, $"/admin/versions/{versionId}");
+        var json = await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{versionId}");
         json.GetProperty("requiredQuizCodes").EnumerateArray().Select(e => e.GetString()).Should().Equal(SampleIds.SenQuiz1);
     }
 
@@ -614,7 +614,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Getting_an_unknown_version_is_404()
     {
-        var response = await _author.GetAsync($"/admin/versions/{Guid.NewGuid()}", Ct);
+        var response = await _author.GetAsync($"{Routes.Editorial.Versions}/{Guid.NewGuid()}", Ct);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }
@@ -623,7 +623,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_malformed_body_is_400_problem()
     {
         var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
-        var request = new HttpRequestMessage(HttpMethod.Put, $"/admin/versions/{versionId}")
+        var request = new HttpRequestMessage(HttpMethod.Put, $"{Routes.Editorial.Versions}/{versionId}")
         {
             Content = new StringContent("{ nie json", System.Text.Encoding.UTF8, "application/json"),
         };
@@ -643,7 +643,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         await (await SaveAsync(reviewer, versionId, rowVersion, Command("Akapit."))).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
         await (await SaveAsync(reader, versionId, rowVersion, Command("Akapit."))).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-        await (await reader.GetAsync($"/admin/versions/{versionId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await reader.GetAsync($"{Routes.Editorial.Versions}/{versionId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
     }
 
     // --- isStale (D7) ---
@@ -673,7 +673,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await AddNextPlVersionAsync(contentId, VersionState.Published, major: false);
         await AddNextPlVersionAsync(contentId, VersionState.Draft, major: true); // szkic, nieopublikowany
 
-        (await GetJsonAsync(_author, $"/admin/versions/{en1}")).GetProperty("isStale").GetBoolean().Should().BeFalse();
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{en1}")).GetProperty("isStale").GetBoolean().Should().BeFalse();
     }
 
     [Theory]
@@ -685,8 +685,8 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await SetStateAsync(fixture, pl1, VersionState.Withdrawn);
         await AddNextPlVersionAsync(contentId, laterState, major: true);
 
-        (await GetJsonAsync(_author, $"/admin/versions/{en1}")).GetProperty("isStale").GetBoolean().Should().BeTrue();
-        var rowVersion = (await GetJsonAsync(_author, $"/admin/versions/{en1}")).GetProperty("rowVersion").GetString()!;
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{en1}")).GetProperty("isStale").GetBoolean().Should().BeTrue();
+        var rowVersion = (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{en1}")).GetProperty("rowVersion").GetString()!;
         var response = await SaveAsync(_author, en1, rowVersion, Command("Paragraph."));
         (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("isStale").GetBoolean().Should().BeTrue();
     }

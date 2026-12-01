@@ -3,5 +3,5 @@ using MediatR;
 
 namespace Materials.Catalog.Application.Features.Search;
 
-/// <summary>Przebudowa indeksu języka (<c>POST /admin/search/reindex</c>).</summary>
+/// <summary>Przebudowa indeksu języka (<c>POST /v1/editorial/search/reindex</c>).</summary>
 public sealed record ReindexSearch(string? Language) : IRequest<Result<ReindexResult>>;
