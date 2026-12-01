@@ -4,7 +4,7 @@ namespace Materials.Activity.Ingest;
 
 /// <summary>
 /// Wspólne sprawdzenia zdarzeń wobec faktów z Katalogu. Fakty są zapamiętywane na czas żądania (zakres DI): partia
-/// wielu zdarzeń tej samej wersji pyta Katalog raz.
+/// wielu zdarzeń tej samej wersji pyta Katalog raz. Z tej samej pamięci korzystają ukończenia i kursy.
 /// </summary>
 internal sealed class EventChecks(ICatalogFacts catalog)
 {
@@ -13,6 +13,41 @@ internal sealed class EventChecks(ICatalogFacts catalog)
     private readonly Dictionary<Guid, VersionFacts?> _versions = [];
     private readonly Dictionary<Guid, ContentFacts?> _contents = [];
     private readonly Dictionary<Guid, IReadOnlyList<ChecklistItemRef>> _checklists = [];
+    private readonly Dictionary<Guid, CourseFacts?> _courses = [];
+    private readonly Dictionary<Guid, IReadOnlyList<Guid>> _coursesContaining = [];
+
+    /// <summary>Fakty wersji kursu (dostępnej: opublikowanej teraz albo kiedyś, z nieusuniętego kursu) albo <c>null</c>.</summary>
+    public async Task<CourseFacts?> CourseVersionAsync(Guid courseVersionId, CancellationToken ct)
+    {
+        if (!_courses.TryGetValue(courseVersionId, out var course))
+            _courses[courseVersionId] = course = await catalog.GetCourseVersionAsync(courseVersionId, ct);
+        return course;
+    }
+
+    /// <summary>Kursy, których obecnie opublikowana wersja ma lekcję z materiałem.</summary>
+    public async Task<IReadOnlyList<Guid>> CoursesContainingAsync(Guid contentId, CancellationToken ct)
+    {
+        if (!_coursesContaining.TryGetValue(contentId, out var courses))
+            _coursesContaining[contentId] = courses = await catalog.GetPublishedCourseIdsContainingAsync(contentId, ct);
+        return courses;
+    }
+
+    /// <summary>
+    /// Zapis na kurs: wymagane <c>CourseId</c> i <c>CourseVersionId</c> (<c>invalid_value</c>); wersja dostępna i należąca
+    /// do tego kursu (<c>unknown_course</c>) oraz przypisana do experience z tokenu (<c>not_in_experience</c>).
+    /// </summary>
+    public async Task<Preparation> CourseAsync(IncomingEvent incoming, CancellationToken ct)
+    {
+        if (incoming.Event is not { CourseId: { } courseId, CourseVersionId: { } courseVersionId })
+            return Preparation.Ignore(IgnoreReason.InvalidValue);
+
+        var course = await CourseVersionAsync(courseVersionId, ct);
+        if (course is null || course.CourseId != courseId)
+            return Preparation.Ignore(IgnoreReason.UnknownCourse);
+        return course.Experiences.Contains(incoming.Experience, StringComparer.Ordinal)
+            ? Preparation.For(course)
+            : Preparation.Ignore(IgnoreReason.NotInExperience);
+    }
 
     /// <summary>Pozycje list do odhaczania wersji (czytane tylko dla zdarzeń <c>checklist_item</c>, raz na wersję).</summary>
     public async Task<IReadOnlyList<ChecklistItemRef>> ChecklistItemsAsync(Guid versionId, CancellationToken ct)

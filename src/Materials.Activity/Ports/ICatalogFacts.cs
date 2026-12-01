@@ -11,6 +11,12 @@ public interface ICatalogFacts
     Task<VersionFacts?> GetVersionAsync(Guid versionId, CancellationToken ct);
 
     /// <summary>
+    /// Fakty wielu wersji naraz (ta sama reguła dostępności co <see cref="GetVersionAsync"/>); niedostępnych wersji nie ma
+    /// w wyniku. Jedno zapytanie — np. dla wszystkich rozpoczętych materiałów użytkownika po zaliczeniu quizu.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, VersionFacts>> GetVersionsAsync(IReadOnlyCollection<Guid> versionIds, CancellationToken ct);
+
+    /// <summary>
     /// Pozycje bloków <c>checklist</c> z treści wersji dostępnej jak w <see cref="GetVersionAsync"/> (osobno, bo wymagają odczytu całej treści); pusta lista,
     /// gdy wersja niedostępna albo treść nieczytelna.
     /// </summary>

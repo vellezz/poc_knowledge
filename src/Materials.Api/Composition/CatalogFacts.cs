@@ -15,9 +15,15 @@ internal sealed class CatalogFacts(CatalogDbContext db) : ICatalogFacts
 {
     /// <summary>Jedno zapytanie (bez treści wersji); kolekcje quizów i experience są małe, więc bez dzielenia zapytania.</summary>
     public async Task<VersionFacts?> GetVersionAsync(Guid versionId, CancellationToken ct)
+        => (await VersionsAsync([versionId], ct)).GetValueOrDefault(versionId);
+
+    public async Task<IReadOnlyDictionary<Guid, VersionFacts>> GetVersionsAsync(IReadOnlyCollection<Guid> versionIds, CancellationToken ct)
+        => versionIds.Count == 0 ? new Dictionary<Guid, VersionFacts>() : await VersionsAsync([.. versionIds.Distinct()], ct);
+
+    private async Task<Dictionary<Guid, VersionFacts>> VersionsAsync(List<Guid> versionIds, CancellationToken ct)
     {
-        var row = await AvailableVersions()
-            .Where(v => v.Id == versionId)
+        var rows = await AvailableVersions()
+            .Where(v => versionIds.Contains(v.Id))
             .Select(v => new
             {
                 v.ContentId, v.Id, v.Language, v.CompletionPercent, v.CompletionMinSec,
@@ -27,12 +33,10 @@ internal sealed class CatalogFacts(CatalogDbContext db) : ICatalogFacts
                 Experiences = v.Experiences.Select(e => e.ExperienceCode).ToList(),
             })
             .AsSingleQuery()
-            .SingleOrDefaultAsync(ct);
+            .ToListAsync(ct);
 
-        return row is null
-            ? null
-            : new VersionFacts(row.ContentId, row.Id, row.Language, row.CompletionPercent, row.CompletionMinSec,
-                [.. row.Quizzes.Distinct()], row.Experiences);
+        return rows.ToDictionary(row => row.Id, row => new VersionFacts(row.ContentId, row.Id, row.Language, row.CompletionPercent,
+            row.CompletionMinSec, [.. row.Quizzes.Distinct()], row.Experiences));
     }
 
     public async Task<IReadOnlyList<ChecklistItemRef>> GetChecklistItemsAsync(Guid versionId, CancellationToken ct)

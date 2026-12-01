@@ -47,6 +47,9 @@ public sealed record CourseDetail(CourseSummary Summary, IReadOnlyList<CourseMod
 
 public sealed record CourseModuleDto(Guid Id, string Title, IReadOnlyList<CourseLessonDto> Lessons);
 
+/// <summary>Lekcja wersji kursu: identyfikator <c>Lesson.Id</c> i materiał (bez streszczenia).</summary>
+public sealed record LessonRef(Guid LessonId, Guid ContentId);
+
 /// <summary>Lekcja: stały identyfikator <c>Lesson.Id</c> i materiał.</summary>
 public sealed record CourseLessonDto(Guid LessonId, ContentSummary Content);
 

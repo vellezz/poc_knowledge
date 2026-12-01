@@ -81,6 +81,10 @@ public sealed class ContentReadService(CatalogDbContext db)
         return new Page<ContentSummary>(summaries, next);
     }
 
+    /// <summary>Czy kod języka istnieje w słowniku (dla odczytów składanych poza modułem, które same nie sprawdzają języka).</summary>
+    public async Task<bool> LanguageExistsAsync(string code, CancellationToken ct)
+        => (await ReaderLanguages.FindAsync(db, code, ct)).IsSuccess;
+
     /// <summary>
     /// Streszczenia widocznych materiałów o podanych identyfikatorach (dla innych modułów, np. wyszukiwania i aktywności).
     /// Niewidoczne i nieznane identyfikatory są pomijane; nieznany język daje pusty wynik.

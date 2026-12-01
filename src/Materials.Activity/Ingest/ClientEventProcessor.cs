@@ -18,8 +18,6 @@ internal sealed partial class ClientEventProcessor(
     /// <summary>Próby jednego zdarzenia przy przegranej współbieżności (wyścig wstawień, ofiara zakleszczenia).</summary>
     private const int MaxAttempts = 5;
 
-    private static readonly HashSet<string> Unsupported = [ClientEventTypes.CourseEnrolled, ClientEventTypes.LessonOpened];
-
     private readonly Dictionary<string, IClientEventApplier> _appliers = appliers.ToDictionary(a => a.Type, StringComparer.Ordinal);
 
     public async Task<IReadOnlyList<ClientEventResult>> ProcessAsync(
@@ -67,11 +65,7 @@ internal sealed partial class ClientEventProcessor(
     {
         var id = incoming.Event.ClientEventId;
         if (!_appliers.TryGetValue(incoming.Event.Type, out var applier))
-        {
-            return ClientEventResult.Ignored(id, Unsupported.Contains(incoming.Event.Type)
-                ? IgnoreReason.UnsupportedType
-                : IgnoreReason.UnknownType);
-        }
+            return ClientEventResult.Ignored(id, IgnoreReason.UnknownType);
 
         var preparation = await applier.PrepareAsync(incoming, ct);
         if (preparation.IgnoredReason is { } reason)

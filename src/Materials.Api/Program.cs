@@ -57,6 +57,8 @@ app.MapReaderCourseEndpoints();
 app.MapReferenceEndpoints();
 app.MapSearchEndpoints();
 app.MapActivityEndpoints();
+app.MapMyActivityEndpoints();
+app.MapInternalEndpoints();
 
 app.Run();
 

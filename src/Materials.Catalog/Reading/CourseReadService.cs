@@ -89,6 +89,47 @@ public sealed class CourseReadService(CatalogDbContext db, ContentReadService co
         return new CourseDetail(row.ToSummary(tags.GetValueOrDefault(row.VersionId) ?? [], visibleLessons.Count), modules);
     }
 
+    /// <summary>
+    /// Streszczenia widocznych kursów o podanych identyfikatorach (odpowiednik
+    /// <see cref="ContentReadService.GetSummariesByIdsAsync"/> dla innych modułów, np. aktywności). Niewidoczne i nieznane
+    /// są pomijane; nieznany język daje pusty wynik.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, CourseSummary>> GetSummariesByIdsAsync(
+        IReadOnlyCollection<Guid> courseIds, string experience, string language, CancellationToken ct)
+    {
+        if (courseIds.Count == 0)
+        {
+            return new Dictionary<Guid, CourseSummary>();
+        }
+
+        var reader = new ReaderContext(experience, language, null);
+        var wanted = courseIds.Distinct().ToList();
+        var rows = await db.VisibleCourseVersions(reader).Where(v => wanted.Contains(v.CourseId)).Select(CourseRow.Projection).ToListAsync(ct);
+        return (await SummariesAsync(reader, rows, ct)).ToDictionary(s => s.Id);
+    }
+
+    /// <summary>
+    /// Lekcje podanych wersji kursów (w dowolnym stanie) w kolejności modułów i lekcji, bez sprawdzania widoczności —
+    /// wywołujący filtruje materiały przez <see cref="ContentReadService.GetSummariesByIdsAsync"/>. Jedno zapytanie.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<LessonRef>>> GetLessonsByVersionIdsAsync(
+        IReadOnlyCollection<Guid> courseVersionIds, CancellationToken ct)
+    {
+        if (courseVersionIds.Count == 0)
+        {
+            return new Dictionary<Guid, IReadOnlyList<LessonRef>>();
+        }
+
+        var wanted = courseVersionIds.Distinct().ToList();
+        var lessons = await db.Lessons.AsNoTracking()
+            .Where(l => wanted.Contains(l.CourseModule.CourseVersionId))
+            .Select(l => new { l.CourseModule.CourseVersionId, ModuleOrder = l.CourseModule.Order, l.Order, l.Id, l.ContentId })
+            .ToListAsync(ct);
+        return lessons
+            .GroupBy(l => l.CourseVersionId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<LessonRef>)[.. g.OrderBy(l => l.ModuleOrder).ThenBy(l => l.Order).Select(l => new LessonRef(l.Id, l.ContentId))]);
+    }
+
     /// <summary>Streszczenia kursów strony: tagi i liczba widocznych lekcji — po jednym zapytaniu dla całej strony.</summary>
     private async Task<IReadOnlyList<CourseSummary>> SummariesAsync(ReaderContext reader, IReadOnlyList<CourseRow> rows, CancellationToken ct)
     {

@@ -23,12 +23,20 @@ internal interface IClientEventApplier
 /// <param name="ReceivedAt">Czas serwera przyjęcia partii.</param>
 internal sealed record IncomingEvent(string UserId, string Experience, ClientEvent Event, DateTimeOffset OccurredAt, DateTimeOffset ReceivedAt);
 
-/// <summary>Wynik sprawdzenia: powód pominięcia albo gotowość (z faktami wersji, gdy typ ich potrzebuje).</summary>
-internal sealed record Preparation(string? IgnoredReason, VersionFacts? Version = null)
+/// <summary>
+/// Wynik sprawdzenia: powód pominięcia albo gotowość — z faktami wersji materiału albo kursu, gdy typ ich potrzebuje,
+/// oraz kursami, których otwarte zapisy użytkownika zdarzenie blokuje na początku transakcji (<see cref="LockCourses"/>).
+/// </summary>
+internal sealed record Preparation(string? IgnoredReason, VersionFacts? Version = null, CourseFacts? Course = null)
 {
     public static readonly Preparation Ready = new((string?)null);
+
+    /// <summary>Kursy zawierające materiał zdarzenia, gdy użytkownik ma otwarte zapisy (inaczej pusto).</summary>
+    public IReadOnlyList<Guid> LockCourses { get; init; } = [];
 
     public static Preparation Ignore(string reason) => new(reason);
 
     public static Preparation For(VersionFacts version) => new(null, version);
+
+    public static Preparation For(CourseFacts course) => new(null, Course: course);
 }
