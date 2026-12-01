@@ -5,14 +5,18 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Materials.Shared.Outbox;
 
 /// <summary>
-/// Źródło outboxa dla dowolnego kontekstu z mapowanym <see cref="OutboxMessage"/>. Partia to jedna transakcja.
+/// Źródło outboxa dla dowolnego kontekstu z mapowanym <see cref="OutboxMessage"/>. Partia to jedna transakcja jednego kanału.
 /// </summary>
 /// <remarks>
-/// Gwarancje: (1) naraz działa jeden dispatcher na źródło: partia zaczyna się od <c>sp_getapplock</c> (Exclusive,
-/// właściciel: transakcja, bez czekania), a gdy blokada jest zajęta, źródło zwraca pusty wynik. (2) Wiersze są
-/// wybierane w kolejności (<c>CreatedAt</c>, <c>Id</c>) z <c>UPDLOCK, ROWLOCK</c>, bez <c>READPAST</c>: zapytanie czeka na
-/// niezatwierdzoną transakcję zapisu, która wstawiła wcześniejszy wiersz, zamiast go pominąć. (3) Pierwszy błąd
-/// dostarczenia kończy partię; ta wiadomość i późniejsze zostają niewysłane, wcześniejsze zachowują <c>SentAt</c>.
+/// Gwarancje: (1) naraz działa jeden dispatcher na źródło: partia (każdego kanału) zaczyna się od <c>sp_getapplock</c>
+/// (Exclusive, właściciel: transakcja, bez czekania) na zasobie nazwanym tabelą outboxa — jednym dla obu kanałów —
+/// a gdy blokada jest zajęta, źródło zwraca pusty wynik. Wspólna blokada sprawia, że partie obu kanałów jednego źródła nigdy
+/// nie biegną równolegle, więc nie blokują sobie nawzajem wierszy, a znacznik drugiego kanału odczytany w partii jest
+/// aktualny przy zapisie (skończenie wiersza, <see cref="OutboxMessage.SentAt"/>, ustala ta partia, która dostarcza go
+/// jako druga). (2) Wiersze czekające w kanale są wybierane w kolejności (<c>CreatedAt</c>, <c>Id</c>) z
+/// <c>UPDLOCK, ROWLOCK</c>, bez <c>READPAST</c>: zapytanie czeka na niezatwierdzoną transakcję zapisu, która wstawiła
+/// wcześniejszy wiersz, zamiast go pominąć. (3) Pierwszy błąd dostarczenia kończy partię kanału; ta wiadomość i późniejsze
+/// czekają w tym kanale, wcześniejsze zachowują znacznik; drugiego kanału błąd nie dotyczy.
 /// Kolejność dotyczy wierszy zatwierdzonych: wiersz zatwierdzony po wysłaniu wiersza z późniejszym znacznikiem czasu
 /// (czas nadaje aplikacja) może wyjść później, więc odbiorcy nie mogą zakładać ścisłej kolejności globalnej.
 /// Nazwy tabeli i kolumn pochodzą z modelu EF.
@@ -22,7 +26,8 @@ public sealed class EfOutboxSource<TContext>(TContext db, TimeProvider time, str
 {
     public string Name => name;
 
-    public async Task<OutboxBatchResult> DispatchBatchAsync(int batchSize, Func<OutboxMessage, CancellationToken, Task> deliver, CancellationToken ct)
+    public async Task<OutboxBatchResult> DispatchBatchAsync(
+        OutboxChannel channel, int batchSize, Func<OutboxMessage, CancellationToken, Task> deliver, CancellationToken ct)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(batchSize, 1);
 
@@ -34,10 +39,11 @@ public sealed class EfOutboxSource<TContext>(TContext db, TimeProvider time, str
             return new OutboxBatchResult(0);
 
 #pragma warning disable EF1002 // SQL składany wyłącznie z nazw z modelu EF (cytowanych); rozmiar partii jest parametrem.
-        var batch = await db.Set<OutboxMessage>().FromSqlRaw(ClaimSql(entity), batchSize).ToListAsync(ct);
+        var batch = await db.Set<OutboxMessage>().FromSqlRaw(ClaimSql(entity, channel), batchSize).ToListAsync(ct);
 #pragma warning restore EF1002
 
         var delivered = 0;
+        var completed = 0;
         OutboxFailure? failure = null;
         OperationCanceledException? cancelled = null;
         foreach (var message in batch)
@@ -57,7 +63,25 @@ public sealed class EfOutboxSource<TContext>(TContext db, TimeProvider time, str
                 break;
             }
 
-            message.SentAt = time.GetUtcNow();
+            var now = time.GetUtcNow();
+            bool otherDone;
+            if (channel == OutboxChannel.Transport)
+            {
+                message.PublishedAt = now;
+                otherDone = message.HandledAt is not null;
+            }
+            else
+            {
+                message.HandledAt = now;
+                otherDone = message.PublishedAt is not null;
+            }
+
+            if (otherDone)
+            {
+                message.SentAt = now;
+                completed++;
+            }
+
             delivered++;
         }
 
@@ -69,7 +93,7 @@ public sealed class EfOutboxSource<TContext>(TContext db, TimeProvider time, str
 
         if (cancelled is not null)
             throw cancelled;
-        return new OutboxBatchResult(delivered, failure);
+        return new OutboxBatchResult(delivered, completed, failure);
     }
 
     /// <summary>Blokada aplikacyjna na czas transakcji, nazwana tabelą outboxa; false, gdy inny dispatcher już pracuje.</summary>
@@ -84,16 +108,23 @@ public sealed class EfOutboxSource<TContext>(TContext db, TimeProvider time, str
         return result.Single() >= 0; // 0 i 1: przyznana; ujemne: zajęta, timeout, anulowana, błąd
     }
 
-    private static string ClaimSql(IEntityType entity)
+    private static string ClaimSql(IEntityType entity, OutboxChannel channel)
     {
         var table = entity.GetTableName() ?? throw new InvalidOperationException($"{nameof(OutboxMessage)} nie ma tabeli.");
         var store = StoreObjectIdentifier.Table(table, entity.GetSchema());
         string Column(string property) => Quote(entity.FindProperty(property)!.GetColumnName(store)!);
 
+        var pending = channel switch
+        {
+            OutboxChannel.Transport => Column(nameof(OutboxMessage.PublishedAt)),
+            OutboxChannel.Subscribers => Column(nameof(OutboxMessage.HandledAt)),
+            _ => throw new ArgumentOutOfRangeException(nameof(channel), channel, null),
+        };
         var qualified = entity.GetSchema() is { } schema ? $"{Quote(schema)}.{Quote(table)}" : Quote(table);
         var columns = string.Join(", ", entity.GetProperties().Select(p => Quote(p.GetColumnName(store)!)));
+        // Predykat odpowiada filtrowi indeksu kanału (na CreatedAt, z kluczem klastrowym Id), więc zapytanie czyta tylko zaległości.
         return $"SELECT TOP ({{0}}) {columns} FROM {qualified} WITH (UPDLOCK, ROWLOCK) "
-               + $"WHERE {Column(nameof(OutboxMessage.SentAt))} IS NULL ORDER BY {Column(nameof(OutboxMessage.CreatedAt))}, {Column(nameof(OutboxMessage.Id))}";
+               + $"WHERE {pending} IS NULL ORDER BY {Column(nameof(OutboxMessage.CreatedAt))}, {Column(nameof(OutboxMessage.Id))}";
     }
 
     private static string Quote(string identifier) => "[" + identifier.Replace("]", "]]") + "]";

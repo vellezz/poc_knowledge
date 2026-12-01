@@ -375,10 +375,18 @@ namespace Materials.Activity.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("aoutb_created_at");
 
+                    b.Property<DateTime?>("HandledAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("aoutb_handled_at");
+
                     b.Property<string>("Payload")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("aoutb_payload");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("aoutb_published_at");
 
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("datetime2")
@@ -396,6 +404,14 @@ namespace Materials.Activity.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("IX_aoutb_aoutb_created_at")
                         .HasFilter("[aoutb_sent_at] IS NULL");
+
+                    b.HasIndex(new[] { "CreatedAt" }, "IX_aoutb_aoutb_created_at_unhandled")
+                        .HasDatabaseName("IX_aoutb_aoutb_created_at_unhandled")
+                        .HasFilter("[aoutb_handled_at] IS NULL");
+
+                    b.HasIndex(new[] { "CreatedAt" }, "IX_aoutb_aoutb_created_at_unpublished")
+                        .HasDatabaseName("IX_aoutb_aoutb_created_at_unpublished")
+                        .HasFilter("[aoutb_published_at] IS NULL");
 
                     b.ToTable("aoutb_outbox_message", "activity");
                 });

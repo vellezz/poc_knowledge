@@ -61,6 +61,8 @@ namespace Materials.Catalog.Infrastructure.Persistence.Migrations
                     coutb_type = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     coutb_payload = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     coutb_created_at = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    coutb_published_at = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    coutb_handled_at = table.Column<DateTime>(type: "datetime2", nullable: true),
                     coutb_sent_at = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
@@ -573,6 +575,20 @@ namespace Materials.Catalog.Infrastructure.Persistence.Migrations
                 table: "coutb_outbox_message",
                 column: "coutb_created_at",
                 filter: "[coutb_sent_at] IS NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_coutb_coutb_created_at_unhandled",
+                schema: "catalog",
+                table: "coutb_outbox_message",
+                column: "coutb_created_at",
+                filter: "[coutb_handled_at] IS NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_coutb_coutb_created_at_unpublished",
+                schema: "catalog",
+                table: "coutb_outbox_message",
+                column: "coutb_created_at",
+                filter: "[coutb_published_at] IS NULL");
 
             migrationBuilder.CreateIndex(
                 name: "IX_covex_contx_id",

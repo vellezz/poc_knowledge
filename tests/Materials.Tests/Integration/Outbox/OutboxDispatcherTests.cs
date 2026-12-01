@@ -32,7 +32,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
             $"CREATE SCHEMA [{SecondOutboxContext.Schema}]",
             $"CREATE TABLE [{SecondOutboxContext.Schema}].[{SecondOutboxContext.Table}] ("
             + "[tsm_id] uniqueidentifier NOT NULL PRIMARY KEY, [tsm_type] nvarchar(200) NOT NULL, [tsm_payload] nvarchar(max) NOT NULL, "
-            + "[tsm_created_at] datetime2 NOT NULL, [tsm_sent_at] datetime2 NULL)");
+            + "[tsm_created_at] datetime2 NOT NULL, [tsm_published_at] datetime2 NULL, [tsm_handled_at] datetime2 NULL, [tsm_sent_at] datetime2 NULL)");
     }
 
     public async ValueTask DisposeAsync()
@@ -219,8 +219,9 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Failing_subscriber_keeps_sent_at_null_and_the_message_is_republished_on_retry()
+    public async Task Failing_subscriber_keeps_sent_at_null_and_retrying_it_does_not_republish_to_the_transport()
     {
+        // R5b: zastępuje test „…_the_message_is_republished_on_retry”, który utrwalał sprzężenie kanałów (ponowna publikacja).
         var transport = new RecordingTransport();
         var subscriber = new RecordingSubscriber { Fail = true };
         var dispatcher = Host(transport, [subscriber]);
@@ -229,13 +230,135 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await dispatcher.DispatchOnceAsync(Ct)).Should().Be(0);
 
         (await CatalogSentAsync()).Values.Should().OnlyContain(v => v == null);
-        transport.Published.Should().Equal(rows[0].Id); // transport przyjął pierwszą, drugiej nie ruszono
+        transport.Published.Should().Equal(rows[0].Id, rows[1].Id); // kanał transportu nie czeka na subskrybentów
+
+        (await dispatcher.DispatchOnceAsync(Ct)).Should().Be(0);
+        transport.Published.Should().HaveCount(2, "ponowienie subskrybentów nie publikuje ponownie");
 
         subscriber.Fail = false;
         (await dispatcher.DispatchOnceAsync(Ct)).Should().Be(2);
-        transport.Published.Should().Equal(rows[0].Id, rows[0].Id, rows[1].Id); // co najmniej raz
+        transport.Published.Should().Equal(rows[0].Id, rows[1].Id);
         subscriber.Handled.Should().HaveCount(2);
         (await CatalogSentAsync()).Values.Should().OnlyContain(v => v != null);
+    }
+
+    [Fact]
+    public async Task Failing_transport_does_not_stop_subscribers_and_after_recovery_publishes_the_backlog_once_in_order()
+    {
+        var transport = new RecordingTransport { OnPublish = (_, _, _) => throw new InvalidOperationException("broker down") };
+        var subscriber = new RecordingSubscriber(typeof(ContentWithdrawn));
+        var dispatcher = Host(transport, [subscriber]);
+        var events = Enumerable.Range(0, 3).Select(_ => Event()).ToArray();
+        var rows = await SeedCatalogAsync([.. events.Select((e, i) => Row(e, T0.AddMinutes(i))).Reverse()]);
+
+        (await dispatcher.DispatchOnceAsync(Ct)).Should().Be(0, "żaden wiersz nie przeszedł obu kanałów");
+
+        subscriber.Handled.Should().Equal(events, "subskrybenci dostają wszystko w kolejności mimo niedziałającego transportu");
+        var states = await CatalogStatesAsync();
+        states.Values.Should().OnlyContain(s => s.HandledAt != null && s.PublishedAt == null && s.SentAt == null);
+
+        (await dispatcher.DispatchOnceAsync(Ct)).Should().Be(0);
+        subscriber.Handled.Should().HaveCount(3, "kanał subskrybentów nie powtarza dostarczonych wiadomości");
+
+        transport.OnPublish = null;
+        (await dispatcher.DispatchOnceAsync(Ct)).Should().Be(3);
+        transport.Published.Should().Equal(rows.OrderBy(r => r.CreatedAt).Select(r => r.Id));
+        subscriber.Handled.Should().HaveCount(3);
+        states = await CatalogStatesAsync();
+        states.Values.Should().OnlyContain(s => s.PublishedAt != null && s.HandledAt != null && s.SentAt != null);
+        states.Values.Should().OnlyContain(s => s.SentAt == s.PublishedAt, "wiersz kończy kanał, który dostarczył go jako drugi");
+    }
+
+    [Fact]
+    public async Task Each_channel_stops_at_its_own_failing_row_and_resumes_from_it_in_order()
+    {
+        var events = Enumerable.Range(0, 4).Select(_ => Event()).ToArray();
+        var rows = await SeedCatalogAsync([.. events.Select((e, i) => Row(e, T0.AddMinutes(i)))]);
+        var transport = new RecordingTransport
+        {
+            OnPublish = (id, _, _) => id == rows[1].Id ? throw new InvalidOperationException("broker down") : Task.CompletedTask,
+        };
+        var subscriber = new RecordingSubscriber { FailWhen = m => Equals(m, events[2]) };
+        var dispatcher = Host(transport, [subscriber]);
+
+        (await dispatcher.DispatchOnceAsync(Ct)).Should().Be(1, "tylko pierwszy wiersz przeszedł oba kanały");
+
+        transport.Published.Should().Equal(rows[0].Id);
+        subscriber.Handled.Should().Equal(events[0], events[1]);
+        var states = await CatalogStatesAsync();
+        states[rows[0].Id].SentAt.Should().NotBeNull();
+        states[rows[1].Id].Should().Match<ChannelStates>(s => s.HandledAt != null && s.PublishedAt == null && s.SentAt == null);
+        states[rows[2].Id].Should().Match<ChannelStates>(s => s.HandledAt == null && s.PublishedAt == null);
+        states[rows[3].Id].Should().Match<ChannelStates>(s => s.HandledAt == null && s.PublishedAt == null);
+
+        transport.OnPublish = null;
+        subscriber.FailWhen = null;
+        (await dispatcher.DispatchOnceAsync(Ct)).Should().Be(3);
+
+        transport.Published.Should().Equal(rows.Select(r => r.Id), "transport: każdy wiersz raz, w kolejności");
+        subscriber.Handled.Should().Equal(events, "subskrybenci: każdy wiersz raz, w kolejności");
+        (await CatalogSentAsync()).Values.Should().OnlyContain(v => v != null);
+    }
+
+    [Fact]
+    public async Task Background_loop_keeps_feeding_subscribers_while_the_transport_keeps_failing_and_backs_off_only_the_transport()
+    {
+        var attempts = new System.Collections.Concurrent.ConcurrentQueue<Guid>();
+        var transport = new RecordingTransport
+        {
+            OnPublish = (id, _, _) =>
+            {
+                attempts.Enqueue(id);
+                throw new InvalidOperationException("broker down");
+            },
+        };
+        var handled = new System.Collections.Concurrent.ConcurrentDictionary<Guid, TaskCompletionSource>();
+        TaskCompletionSource Signal(ContentWithdrawn e) => handled.GetOrAdd(e.EventId, _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+        var subscriber = new SignallingSubscriber(m => Signal((ContentWithdrawn)m).TrySetResult());
+        var first = Event();
+        var row = (await SeedCatalogAsync(Row(first, T0)))[0];
+
+        var host = fixture.WithServices(s =>
+            {
+                s.AddSingleton<IEventTransport>(transport);
+                s.AddSingleton<IEventSubscriber>(subscriber);
+            })
+            .WithWebHostBuilder(b => b.UseSetting("Outbox:Enabled", "true").UseSetting("Outbox:PollInterval", "00:00:00.050"));
+        _hosts.Add(host);
+        _ = host.Services;
+
+        await Signal(first).Task.WaitAsync(TimeSpan.FromSeconds(60), Ct);
+        // Transport zawiódł kilka razy z rzędu, więc jego kanał czeka z narastającą przerwą (≥ 400 ms po trzecim błędzie).
+        await Materials.Tests.Integration.Messaging.Eventually.ThatAsync(
+            () => Task.FromResult(attempts.Count >= 3), TimeSpan.FromSeconds(60), "trzy nieudane publikacje");
+
+        var second = Event();
+        await SeedCatalogAsync(Row(second, T0.AddSeconds(1)));
+        await Signal(second).Task.WaitAsync(TimeSpan.FromSeconds(60), Ct);
+
+        attempts.Should().OnlyContain(id => id == row.Id, "transport stoi na najstarszym niewysłanym wierszu");
+        // Z podwajaną przerwą (od 100 ms) w 60 s mieści się najwyżej ~11 prób; bez niej — jedna co 50 ms.
+        attempts.Count.Should().BeLessThan(15, "kanał transportu ponawia z narastającą przerwą");
+        var states = await CatalogStatesAsync();
+        states.Values.Should().OnlyContain(s => s.HandledAt != null && s.PublishedAt == null);
+    }
+
+    private sealed record ChannelStates(DateTimeOffset? PublishedAt, DateTimeOffset? HandledAt, DateTimeOffset? SentAt);
+
+    private Task<Dictionary<Guid, ChannelStates>> CatalogStatesAsync()
+        => fixture.WithCatalogAsync(async db => await db.Set<OutboxMessage>().AsNoTracking()
+            .ToDictionaryAsync(m => m.Id, m => new ChannelStates(m.PublishedAt, m.HandledAt, m.SentAt), Ct));
+
+    /// <summary>Subskrybent wołający zadaną akcję po każdej obsłużonej wiadomości.</summary>
+    private sealed class SignallingSubscriber(Action<object> onHandled) : IEventSubscriber
+    {
+        public bool Handles(Type messageType) => true;
+
+        public Task HandleAsync(object message, CancellationToken ct)
+        {
+            onHandled(message);
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]

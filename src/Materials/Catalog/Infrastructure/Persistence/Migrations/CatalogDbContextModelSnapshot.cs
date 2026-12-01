@@ -1052,10 +1052,18 @@ namespace Materials.Catalog.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("coutb_created_at");
 
+                    b.Property<DateTime?>("HandledAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("coutb_handled_at");
+
                     b.Property<string>("Payload")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("coutb_payload");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("coutb_published_at");
 
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("datetime2")
@@ -1073,6 +1081,14 @@ namespace Materials.Catalog.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("IX_coutb_coutb_created_at")
                         .HasFilter("[coutb_sent_at] IS NULL");
+
+                    b.HasIndex(new[] { "CreatedAt" }, "IX_coutb_coutb_created_at_unhandled")
+                        .HasDatabaseName("IX_coutb_coutb_created_at_unhandled")
+                        .HasFilter("[coutb_handled_at] IS NULL");
+
+                    b.HasIndex(new[] { "CreatedAt" }, "IX_coutb_coutb_created_at_unpublished")
+                        .HasDatabaseName("IX_coutb_coutb_created_at_unpublished")
+                        .HasFilter("[coutb_published_at] IS NULL");
 
                     b.ToTable("coutb_outbox_message", "catalog");
                 });

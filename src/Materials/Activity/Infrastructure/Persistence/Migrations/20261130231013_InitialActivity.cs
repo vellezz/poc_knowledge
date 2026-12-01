@@ -23,6 +23,8 @@ namespace Materials.Activity.Infrastructure.Persistence.Migrations
                     aoutb_type = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     aoutb_payload = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     aoutb_created_at = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    aoutb_published_at = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    aoutb_handled_at = table.Column<DateTime>(type: "datetime2", nullable: true),
                     aoutb_sent_at = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
@@ -179,6 +181,20 @@ namespace Materials.Activity.Infrastructure.Persistence.Migrations
                 table: "aoutb_outbox_message",
                 column: "aoutb_created_at",
                 filter: "[aoutb_sent_at] IS NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_aoutb_aoutb_created_at_unhandled",
+                schema: "activity",
+                table: "aoutb_outbox_message",
+                column: "aoutb_created_at",
+                filter: "[aoutb_handled_at] IS NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_aoutb_aoutb_created_at_unpublished",
+                schema: "activity",
+                table: "aoutb_outbox_message",
+                column: "aoutb_created_at",
+                filter: "[aoutb_published_at] IS NULL");
 
             migrationBuilder.CreateIndex(
                 name: "UQ_blkst_blkst_user_id_blkst_content_id_blkst_block_id_blkst_item_id",

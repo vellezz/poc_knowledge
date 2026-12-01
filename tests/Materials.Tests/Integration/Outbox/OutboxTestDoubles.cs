@@ -34,13 +34,16 @@ internal sealed class RecordingSubscriber(Type? handled = null) : IEventSubscrib
 
     public bool Fail { get; set; }
 
+    /// <summary>Zawodzi tylko dla wiadomości spełniających warunek (obok <see cref="Fail"/>).</summary>
+    public Func<object, bool>? FailWhen { get; set; }
+
     public object[] Handled => [.. _handled];
 
     public bool Handles(Type messageType) => handled is null || handled == messageType;
 
     public Task HandleAsync(object message, CancellationToken ct)
     {
-        if (Fail)
+        if (Fail || FailWhen?.Invoke(message) == true)
             throw new InvalidOperationException("subscriber failed");
         _handled.Enqueue(message);
         return Task.CompletedTask;
@@ -90,6 +93,8 @@ internal sealed class SecondOutboxContext(DbContextOptions<SecondOutboxContext> 
             e.Property(m => m.Type).HasColumnName("tsm_type").HasMaxLength(200);
             e.Property(m => m.Payload).HasColumnName("tsm_payload");
             e.Property(m => m.CreatedAt).HasColumnName("tsm_created_at");
+            e.Property(m => m.PublishedAt).HasColumnName("tsm_published_at");
+            e.Property(m => m.HandledAt).HasColumnName("tsm_handled_at");
             e.Property(m => m.SentAt).HasColumnName("tsm_sent_at");
         });
 }
