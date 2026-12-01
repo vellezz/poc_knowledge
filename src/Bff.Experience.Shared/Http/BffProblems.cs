@@ -16,6 +16,7 @@ public static class BffProblems
 
     public const string DownstreamUnavailable = "downstream.unavailable";
     public const string DownstreamTimeout = "downstream.timeout";
+    public const string DownstreamResponseTooLarge = "downstream.response_too_large";
     public const string BadRequest = "bad_request";
     public const string Unauthorized = "unauthorized";
     public const string Forbidden = "forbidden";

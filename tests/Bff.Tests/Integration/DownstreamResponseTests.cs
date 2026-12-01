@@ -111,18 +111,19 @@ public class DownstreamResponseTests(BffAppFixture fixture)
                 Headers = { { "Retry-After", "5" } },
             }
             : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"items":[]}""", Encoding.UTF8, "application/json") }));
-        await using var host = fixture.MentalWith(() => stub);
+        // Wyłącznik od 10 wywołań (domyślnie 100) — ta sama proporcja awarii, krótszy test; regresja nie trwa minut.
+        await using var host = fixture.MentalWith(() => stub, ("Downstream:Materials:Resilience:CircuitBreaker:MinimumThroughput", "10"));
         using var client = BffAppFixture.CreateClient(host, BffTokens.For(Reader));
 
-        // Domyślny wyłącznik: ≥ 100 wywołań i ≥ 10% awarii w 30 s. 150 odpowiedzi search_unavailable to 100% "błędów" serwisu.
-        for (var i = 0; i < 150; i++)
+        // 30 odpowiedzi search_unavailable to 100% "błędów" serwisu.
+        for (var i = 0; i < 30; i++)
         {
             var search = await client.GetAsync($"{BffRoutes.Search}?q=sen", Ct);
             await search.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "search_unavailable");
             search.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromSeconds(5));
         }
 
-        stub.Calls.Should().Be(150, "503 z Retry-After to odpowiedź serwisu dla klienta — BFF jej nie ponawia");
+        stub.Calls.Should().Be(30, "503 z Retry-After to odpowiedź serwisu dla klienta — BFF jej nie ponawia");
         (await client.GetAsync(BffRoutes.Contents, Ct)).StatusCode.Should().Be(HttpStatusCode.OK, "wyłącznik pozostał zamknięty");
     }
 

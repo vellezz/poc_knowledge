@@ -56,9 +56,9 @@ public static class MaterialsClient
                     section.Bind(options);
                 }
 
-                options.Retry.ShouldHandle = args => ValueTask.FromResult(IsTransientFailure(args.Outcome));
+                options.Retry.ShouldHandle = args => ValueTask.FromResult(IsTransientFailure(args.Outcome, args.Context.CancellationToken));
                 options.Retry.DisableFor(NotRetried); // owija ShouldHandle ustawione wyżej, więc po nim
-                options.CircuitBreaker.ShouldHandle = args => ValueTask.FromResult(IsTransientFailure(args.Outcome));
+                options.CircuitBreaker.ShouldHandle = args => ValueTask.FromResult(IsTransientFailure(args.Outcome, args.Context.CancellationToken));
             });
 
         // Wewnątrz potoku odporności: ciało odpowiedzi wczytywane w czasie próby.
@@ -71,15 +71,64 @@ public static class MaterialsClient
         return services;
     }
 
+    /// <summary>Kody 503 serwisu, które są odpowiedzią dla klienta (z <c>Retry-After</c>), a nie awarią.</summary>
+    private static readonly HashSet<string> ServiceUnavailableAnswers = ["retry_later", "search_unavailable"];
+
     /// <summary>
-    /// Awaria przejściowa dla ponowień i wyłącznika: błąd połączenia, przekroczony czas, 5xx/408/429 — ale <b>nie</b> 503
-    /// serwisu z <c>Retry-After</c> (<c>retry_later</c>, <c>search_unavailable</c>). To prawidłowa odpowiedź serwisu dla
-    /// klienta (który dostaje ją z <c>Retry-After</c>), nie awaria transportu: nie jest ponawiana przez BFF i nie liczy
-    /// się do wyłącznika — seria <c>search_unavailable</c> nie może wyłączyć wszystkich endpointów.
+    /// Awaria przejściowa dla ponowień i wyłącznika: błąd połączenia, przekroczony czas, 5xx/408/429. Wyjątki:
+    /// <list type="bullet">
+    /// <item>awaria spowodowana <b>żądaniem klienta</b> — w łańcuchu wyjątków jest <see cref="Microsoft.AspNetCore.Http.BadHttpRequestException"/>
+    /// (np. ciało ponad limit, nieczytelne ciało) albo klient przerwał żądanie — to nie usterka serwisu: jeden klient
+    /// wysyłający za duże ciała nie może otworzyć wyłącznika dla wszystkich;</item>
+    /// <item><b>odpowiedź serwisu</b> 503 w <c>application/problem+json</c> z <c>Retry-After</c> i kodem <c>retry_later</c>
+    /// albo <c>search_unavailable</c> — prawidłowa odpowiedź dla klienta (dostaje ją z <c>Retry-After</c>): nie jest
+    /// ponawiana i nie liczy się do wyłącznika. 503 z <c>Retry-After</c> bez takiego problemu (np. z proxy albo load
+    /// balancera) pozostaje awarią.</item>
+    /// </list>
     /// </summary>
-    public static bool IsTransientFailure(Outcome<HttpResponseMessage> outcome)
-        => HttpClientResiliencePredicates.IsTransient(outcome) && !IsServiceAnswer(outcome.Result);
+    public static bool IsTransientFailure(Outcome<HttpResponseMessage> outcome, CancellationToken cancellationToken = default)
+        => !cancellationToken.IsCancellationRequested
+           && !IsCausedByClientRequest(outcome.Exception)
+           && HttpClientResiliencePredicates.IsTransient(outcome)
+           && !IsServiceAnswer(outcome.Result);
+
+    private static bool IsCausedByClientRequest(Exception? exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is Microsoft.AspNetCore.Http.BadHttpRequestException)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static bool IsServiceAnswer(HttpResponseMessage? response)
-        => response is { StatusCode: HttpStatusCode.ServiceUnavailable } && response.Headers.RetryAfter is not null;
+    {
+        if (response is not { StatusCode: HttpStatusCode.ServiceUnavailable } || response.Headers.RetryAfter is null
+            || response.Content.Headers.ContentType?.MediaType != "application/problem+json")
+        {
+            return false;
+        }
+
+        if (response.Content is not BufferedResponseContent buffered)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var problem = System.Text.Json.JsonDocument.Parse(buffered.Body);
+            return problem.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                   && problem.RootElement.TryGetProperty("code", out var code)
+                   && code.ValueKind == System.Text.Json.JsonValueKind.String
+                   && ServiceUnavailableAnswers.Contains(code.GetString()!);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
+    }
 }

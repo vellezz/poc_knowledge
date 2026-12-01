@@ -35,16 +35,12 @@ public class RequestForwardingTests(BffAppFixture fixture)
         await client.GetAsync($"{BffRoutes.Contents}/{encoded}/offline", Ct);
 
         stub.Requests.Should().HaveCount(2);
-        foreach (var forwarded in stub.Requests)
-        {
-            var path = forwarded.Uri.AbsolutePath;
-            path.Should().StartWith("/v1/catalog/contents/").And.NotContain("/editorial");
-            var segment = path["/v1/catalog/contents/".Length..].Split('/')[0];
-            // Routing ASP.NET nie dekoduje %2F w wartości trasy, więc slug to dosłownie "..%2F…"; klient Refit koduje go
-            // ponownie (%252F) — serwis dostaje tę samą wartość sluga, co przy wywołaniu wprost, w jednym segmencie.
-            path["/v1/catalog/contents/".Length..].Split('/').Length.Should().Be(forwarded.Uri.AbsolutePath.EndsWith("/offline", StringComparison.Ordinal) ? 2 : 1);
-            Uri.UnescapeDataString(segment).Should().Be(encoded);
-        }
+        // Routing ASP.NET nie dekoduje %2F w wartości trasy, więc slug to dosłownie "..%2F…"; klient Refit koduje go
+        // ponownie (%252F) — serwis dostaje tę samą wartość sluga, co przy wywołaniu wprost, w jednym segmencie.
+        var slugSegment = Uri.EscapeDataString(encoded);
+        stub.Requests.Select(r => r.Uri.AbsolutePath).Should().Equal(
+            $"/v1/catalog/contents/{slugSegment}",
+            $"/v1/catalog/contents/{slugSegment}/offline");
     }
 
     [Fact]

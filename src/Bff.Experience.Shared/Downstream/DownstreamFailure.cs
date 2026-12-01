@@ -11,4 +11,7 @@ public enum DownstreamFailure
 
     /// <summary>Brak połączenia albo otwarty wyłącznik → 503 <c>downstream.unavailable</c>.</summary>
     Unavailable,
+
+    /// <summary>Ciało odpowiedzi ponad limit buforowania → 502 <c>downstream.response_too_large</c>.</summary>
+    ResponseTooLarge,
 }

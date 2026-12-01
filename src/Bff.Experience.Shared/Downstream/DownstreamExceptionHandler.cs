@@ -14,6 +14,8 @@ namespace Bff.Experience.Shared.Downstream;
 /// (<see cref="HttpRequestException"/>, <see cref="BrokenCircuitException"/>) albo zerwane ciało odpowiedzi
 /// (<see cref="IOException"/>) → 503 <c>downstream.unavailable</c>. Nieczytelne żądanie klienta
 /// (<see cref="BadHttpRequestException"/>, np. ciało ponad limit) → jego status (413 <c>payload_too_large</c>).
+/// Odpowiedź serwisu ponad limit buforowania (<see cref="DownstreamResponseTooLargeException"/>) → 502
+/// <c>downstream.response_too_large</c>. Awarie serwisu są logowane.
 /// Żądanie przerwane przez klienta i inne wyjątki zostają dla domyślnej obsługi (500 <c>internal_error</c>).
 /// </summary>
 public sealed partial class DownstreamExceptionHandler(IProblemDetailsService problems, ILogger<DownstreamExceptionHandler> logger)
@@ -47,6 +49,9 @@ public sealed partial class DownstreamExceptionHandler(IProblemDetailsService pr
             case DownstreamFailure.Unavailable:
                 (status, code, detail) = (StatusCodes.Status503ServiceUnavailable, BffProblems.DownstreamUnavailable, "Serwis materiałów jest niedostępny.");
                 break;
+            case DownstreamFailure.ResponseTooLarge:
+                (status, code, detail) = (StatusCodes.Status502BadGateway, BffProblems.DownstreamResponseTooLarge, "Odpowiedź serwisu materiałów jest za duża.");
+                break;
             default:
                 return false;
         }
@@ -79,6 +84,8 @@ public sealed partial class DownstreamExceptionHandler(IProblemDetailsService pr
         {
             switch (current)
             {
+                case DownstreamResponseTooLargeException:
+                    return DownstreamFailure.ResponseTooLarge;
                 case TimeoutRejectedException:
                     return DownstreamFailure.Timeout;
                 // IOException: m.in. HttpIOException przy zerwanym ciele odpowiedzi serwisu (ResponseBufferingHandler).
