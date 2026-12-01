@@ -114,6 +114,10 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     public WebApplicationFactory<Program> WithSetting(string key, string value)
         => Factory.WithWebHostBuilder(builder => builder.UseSetting(key, value));
 
+    /// <summary>Osobny host aplikacji (ta sama baza) z dowolną dodatkową konfiguracją hosta. Wywołujący go zwalnia.</summary>
+    public WebApplicationFactory<Program> Derive(Action<Microsoft.AspNetCore.Hosting.IWebHostBuilder> configure)
+        => Factory.WithWebHostBuilder(configure);
+
     /// <summary>Osobny host aplikacji w innym środowisku (np. Production). Wywołujący go zwalnia.</summary>
     public WebApplicationFactory<Program> WithEnvironment(string environment)
         => Factory.WithWebHostBuilder(builder => Microsoft.AspNetCore.Hosting.HostingAbstractionsWebHostBuilderExtensions.UseEnvironment(builder, environment));
