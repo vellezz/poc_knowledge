@@ -39,6 +39,13 @@ namespace Materials.Catalog.Infrastructure.Persistence.Migrations
                         .HasColumnName("contx_is_deleted")
                         .HasDefaultValue(false, "DF_contx_contx_is_deleted");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("contx_row_version");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -203,9 +210,9 @@ namespace Materials.Catalog.Infrastructure.Persistence.Migrations
                     b.HasIndex("SourceVersionId")
                         .HasDatabaseName("IX_covex_covex_id_source");
 
-                    b.HasIndex("ContentId", "Language")
+                    b.HasIndex("ContentId", "Language", "State")
                         .IsUnique()
-                        .HasDatabaseName("UQ_covex_contx_id_covex_language_published")
+                        .HasDatabaseName("UQ_covex_contx_id_covex_language_covex_state_published")
                         .HasFilter("[covex_state] = 'published'");
 
                     b.HasIndex("ContentId", "Language", "VersionNo")

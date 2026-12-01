@@ -23,6 +23,7 @@ public sealed class ContentConfiguration : IEntityTypeConfiguration<Entities.Con
         builder.Property(x => x.CreatedAt).HasColumnName("contx_created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("contx_updated_at");
         builder.Property(x => x.IsDeleted).HasColumnName("contx_is_deleted").HasDefaultValue(false, "DF_contx_contx_is_deleted");
+        builder.Property(x => x.RowVersion).HasColumnName("contx_row_version").IsRowVersion();
 
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName("UQ_contx_contx_slug");
 

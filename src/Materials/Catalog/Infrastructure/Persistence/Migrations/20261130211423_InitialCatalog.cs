@@ -27,7 +27,8 @@ namespace Materials.Catalog.Infrastructure.Persistence.Migrations
                     contx_created_at = table.Column<DateTime>(type: "datetime2", nullable: false),
                     contx_updated_at = table.Column<DateTime>(type: "datetime2", nullable: false),
                     contx_is_deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false)
-                        .Annotation("Relational:DefaultConstraintName", "DF_contx_contx_is_deleted")
+                        .Annotation("Relational:DefaultConstraintName", "DF_contx_contx_is_deleted"),
+                    contx_row_version = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -610,10 +611,10 @@ namespace Materials.Catalog.Infrastructure.Persistence.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "UQ_covex_contx_id_covex_language_published",
+                name: "UQ_covex_contx_id_covex_language_covex_state_published",
                 schema: "catalog",
                 table: "covex_content_version",
-                columns: new[] { "contx_id", "covex_language" },
+                columns: new[] { "contx_id", "covex_language", "covex_state" },
                 unique: true,
                 filter: "[covex_state] = 'published'");
 

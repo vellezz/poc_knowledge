@@ -9,7 +9,7 @@ namespace Materials.Catalog.Infrastructure.Persistence.WriteModel;
 
 internal sealed class ContentVersionWriteConfiguration : IEntityTypeConfiguration<ContentVersion>
 {
-    public const string PublishedIndex = "UQ_covex_contx_id_covex_language_published";
+    public const string PublishedIndex = "UQ_covex_contx_id_covex_language_covex_state_published";
 
     public const string VersionNoIndex = "UQ_covex_contx_id_covex_language_covex_version_no";
 
@@ -66,8 +66,10 @@ internal sealed class ContentVersionWriteConfiguration : IEntityTypeConfiguratio
 
         builder.HasIndex(x => new { x.ContentId, x.Language, x.VersionNo }).IsUnique().HasDatabaseName(VersionNoIndex);
 
-        // Ostateczny arbiter wyścigu publikacji: najwyżej jedna opublikowana wersja w linii języka.
-        builder.HasIndex(x => new { x.ContentId, x.Language }).IsUnique().HasDatabaseName(PublishedIndex).HasFilter("[covex_state] = 'published'");
+        // Ostateczny arbiter wyścigu publikacji: najwyżej jedna opublikowana wersja w linii języka. Stan jest w kluczu indeksu
+        // (nie tylko w filtrze), żeby zapis, który zdejmuje poprzednią wersję i publikuje nową, wykonał zmiany w tej kolejności:
+        // unikalność jest sprawdzana po każdej instrukcji.
+        builder.HasIndex(x => new { x.ContentId, x.Language, x.State }).IsUnique().HasDatabaseName(PublishedIndex).HasFilter("[covex_state] = 'published'");
 
         builder.Ignore(x => x.DomainEvents);
     }

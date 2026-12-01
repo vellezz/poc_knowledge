@@ -11,6 +11,9 @@ internal sealed class ContentWriteConfiguration : IEntityTypeConfiguration<Conte
 {
     public const string SlugIndex = "UQ_contx_contx_slug";
 
+    /// <summary>Znacznik współbieżności wiersza materiału: właściwość cieniowa, domena jej nie widzi.</summary>
+    public const string RowVersion = "RowVersion";
+
     public void Configure(EntityTypeBuilder<Content> builder)
     {
         builder.ToTable("contx_content", "catalog");
@@ -23,6 +26,7 @@ internal sealed class ContentWriteConfiguration : IEntityTypeConfiguration<Conte
         builder.Property(x => x.CreatedAt).HasColumnName("contx_created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("contx_updated_at");
         builder.Property(x => x.IsDeleted).HasColumnName("contx_is_deleted").HasDefaultValue(false, "DF_contx_contx_is_deleted");
+        builder.Property<byte[]>(RowVersion).HasColumnName("contx_row_version").IsRowVersion().IsRequired();
 
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);
 

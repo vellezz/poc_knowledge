@@ -10,6 +10,7 @@ public class Content : IListedParent
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public bool IsDeleted { get; set; }
+    public byte[] RowVersion { get; set; } = [];
 
     public List<ContentVersion> Versions { get; set; } = [];
 }

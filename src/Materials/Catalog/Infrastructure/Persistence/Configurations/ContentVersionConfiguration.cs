@@ -50,6 +50,9 @@ public sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Entit
         builder.HasIndex(x => x.ContentId).HasDatabaseName("IX_covex_contx_id");
         builder.HasIndex(x => x.SourceVersionId).HasDatabaseName("IX_covex_covex_id_source");
         builder.HasIndex(x => new { x.ContentId, x.Language, x.VersionNo }).IsUnique().HasDatabaseName("UQ_covex_contx_id_covex_language_covex_version_no");
-        builder.HasIndex(x => new { x.ContentId, x.Language }).IsUnique().HasDatabaseName("UQ_covex_contx_id_covex_language_published").HasFilter("[covex_state] = 'published'");
+
+        // Najwyżej jedna opublikowana wersja w linii języka. Stan jest w kluczu indeksu (nie tylko w filtrze), żeby zapis, który
+        // zdejmuje jedną wersję i publikuje drugą, wykonał zmiany w tej kolejności: unikalność jest sprawdzana po każdej instrukcji.
+        builder.HasIndex(x => new { x.ContentId, x.Language, x.State }).IsUnique().HasDatabaseName("UQ_covex_contx_id_covex_language_covex_state_published").HasFilter("[covex_state] = 'published'");
     }
 }
