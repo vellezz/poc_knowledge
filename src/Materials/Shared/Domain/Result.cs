@@ -81,11 +81,11 @@ public sealed record Done
 public sealed record Upserted<T>(T Value, bool Created);
 
 /// <summary>Wynik przypadku użycia: wartość albo oczekiwana porażka (bez wyjątków dla przewidzianych sytuacji).</summary>
-public sealed class Result<T>
+public sealed class Result<T> : IOutcome<Result<T>>
 {
-    private readonly T? _value;
+    private readonly Lazy<T>? _value;
 
-    private Result(T? value, Failure? failure)
+    private Result(Lazy<T>? value, Failure? failure)
     {
         _value = value;
         Failure = failure;
@@ -95,11 +95,30 @@ public sealed class Result<T>
 
     public bool IsSuccess => Failure is null;
 
-    public T Value => IsSuccess ? _value! : throw new InvalidOperationException($"Wynik jest porażką: {Failure!.Code}.");
+    public T Value => IsSuccess ? _value!.Value : throw new InvalidOperationException($"Wynik jest porażką: {Failure!.Code}.");
 
-    public static Result<T> Success(T value) => new(value, null);
+    public static Result<T> Success(T value) => new(new Lazy<T>(value), null);
 
-    public static Result<T> Fail(Failure failure) => new(default, failure);
+    public static Result<T> Fail(Failure failure) => new(null, failure);
+
+    /// <summary>Wartość sukcesu przekształcona przez <paramref name="map"/>; porażka przechodzi bez zmian.</summary>
+    public Result<TOut> Map<TOut>(Func<T, TOut> map) => IsSuccess ? map(Value) : Result<TOut>.Fail(Failure!);
+
+    /// <summary>
+    /// Jak <see cref="Map"/>, ale wartość powstaje dopiero przy pierwszym odczycie <see cref="Value"/> (raz). Dla wyniku
+    /// komendy, który opisuje agregat po zapisie: handler kończy pracę przed zapisem, a np. znacznik współbieżności wiersza
+    /// nadaje dopiero baza.
+    /// </summary>
+    public Result<TOut> MapOnRead<TOut>(Func<T, TOut> map)
+    {
+        if (!IsSuccess)
+        {
+            return Result<TOut>.Fail(Failure!);
+        }
+
+        var value = Value;
+        return new Result<TOut>(new Lazy<TOut>(() => map(value)), null);
+    }
 
     public static implicit operator Result<T>(T value) => Success(value);
 

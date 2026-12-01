@@ -13,6 +13,8 @@ public sealed class SqlPersistenceErrors(IEnumerable<UniqueRuleIndex> indexes) :
 
     public bool IsStaleWrite(Exception exception) => exception is DbUpdateConcurrencyException;
 
+    public bool IsUniqueViolation(Exception exception) => exception is DbUpdateException update && SqlErrors.IsUniqueViolation(update);
+
     public bool IsUniqueViolation(Exception exception, UniqueRule rule)
         => exception is DbUpdateException update
            && SqlErrors.IsUniqueViolation(update, _indexes.TryGetValue(rule, out var index)

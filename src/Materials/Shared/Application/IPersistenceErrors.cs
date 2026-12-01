@@ -14,6 +14,9 @@ public interface IPersistenceErrors
     /// <summary>Zapis wiersza, którego znacznik współbieżności zmienił się od odczytu.</summary>
     bool IsStaleWrite(Exception exception);
 
+    /// <summary>Naruszenie dowolnego indeksu unikalnego: wyścig, który rozstrzygnęła baza.</summary>
+    bool IsUniqueViolation(Exception exception);
+
     /// <summary>Naruszenie indeksu, który pilnuje reguły <paramref name="rule"/>.</summary>
     bool IsUniqueViolation(Exception exception, UniqueRule rule);
 }
