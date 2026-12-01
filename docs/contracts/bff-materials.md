@@ -136,7 +136,17 @@ cały kod jest we wspólnej bibliotece `src/Bff.Experience.Shared`.
   i zatwierdzić wynik; test `GeneratedClientTests` nie przechodzi, gdy zatwierdzony klient różni się od wygenerowanego.
 - **Ścieżki:** `/v1/materials/…` odwzorowuje `/v1/catalog/…` (np. `/v1/materials/contents/{slug}`), a `/v1/materials/me/…`
   odwzorowuje `/v1/me/…`. Treści nie są przekształcane: ciało odpowiedzi i problemu serwisu przechodzi bajt w bajt
-  (z `Content-Type` i `Retry-After`), ciało żądania klienta (batch, zdarzenia) też — nieznane pola i `null` zostają.
+  (z `Content-Type`, `Retry-After` i `WWW-Authenticate`), ciało żądania klienta (batch, zdarzenia) też, strumieniowo —
+  nieznane pola i `null` zostają.
+- **Token — wymaganie wobec CIAM:** BFF przekazuje token klienta **bez zmian**, więc ten sam token musi mieć w `aud`
+  **oba** odbiorców: BFF-a (`mental-bff` albo `fizjo-bff`) i serwisu (wartość z `Auth:Audiences` serwisu). Token tylko
+  dla BFF-a dostaje 401 od serwisu (przekazane klientowi z `WWW-Authenticate`), token tylko dla serwisu — 401 od BFF-a.
+- **Konfiguracja sprawdzana przy starcie:** `Auth:Authority`, `Auth:Audiences` oraz `Downstream:Materials:BaseAddress`
+  (bezwzględny adres http/https) — host z brakującą albo złą wartością nie wstaje. `Auth:SigningKey` (klucz testowy)
+  tylko w `Development`/`Testing`. Sekcja `Downstream:Materials:Resilience` jest opcjonalna.
+- **Limity ciała żądania** jak w serwisie: `POST …/me/events` 1 MiB (`MeEventsController.MaxBodyBytes`), `POST
+  …/contents/batch` 30 000 000 bajtów (serwis nie ma własnego limitu, obowiązuje domyślny Kestrela). Przekroczenie (także
+  ciała bez `Content-Length`) → 413 `payload_too_large` od BFF-a, bez wołania serwisu albo z przerwaniem przekazywania.
 - **Experience:** parametry `experience`/`experiences` od klienta są **ignorowane** (BFF przekazuje tylko parametry, które
   zna, i zawsze dokłada swój kod).
 - **Język:** wyłącznie z `Accept-Language`: dokładnie jeden nagłówek z jednym kodem `^[a-z0-9-]{1,10}$` (bez listy, wag,
@@ -154,7 +164,11 @@ cały kod jest we wspólnej bibliotece `src/Bff.Experience.Shared`.
   503 `downstream.unavailable`, 504 `downstream.timeout`. Zakresy sprawdza wyłącznie serwis (jego 403 przechodzi).
 - **Odporność:** `Microsoft.Extensions.Http.Resilience`, potok standardowy (limit czasu próby 10 s, całości 30 s, wyłącznik,
   do 3 ponowień z wykładniczym odstępem); ponowienia wyłącznie dla GET i HEAD — `POST …/contents/batch` i
-  `POST …/me/events` trafiają do serwisu najwyżej raz.
+  `POST …/me/events` trafiają do serwisu najwyżej raz. Limity czasu obejmują też **ciało** odpowiedzi (BFF wczytuje je
+  w obrębie próby): serwis, który wyśle nagłówki i zamilknie → 504 `downstream.timeout`, zerwane ciało → 503
+  `downstream.unavailable`. **503 serwisu z `Retry-After`** (`retry_later`, `search_unavailable`) to odpowiedź dla
+  klienta, nie awaria transportu: BFF jej nie ponawia i nie liczy jej do wyłącznika (seria `search_unavailable` nie odetnie
+  pozostałych endpointów); wyłącznik liczy błędy połączenia, przekroczenia czasu i pozostałe 5xx/408/429.
 
 ### Miejsce rozszerzenia: składanie ekranów
 
