@@ -97,13 +97,15 @@ internal static class ActivityApi
             return new SeededContent(contentId, version.Id, language);
         });
 
-    private static ContentVersion NewVersion(
-        string language, VersionState state, bool everPublished, string? body, string experience, Guid[] requiredQuizzes)
+    /// <summary>Wersja materiału do wstawienia wprost w bazie; domyślny warunek ukończenia: 90% i 60 s.</summary>
+    internal static ContentVersion NewVersion(
+        string language, VersionState state, bool everPublished, string? body, string experience, Guid[] requiredQuizzes,
+        int? completionPercent = 90, int? completionMinSec = 60)
     {
         var version = new ContentVersion
         {
             Id = Guid.CreateVersion7(), Language = language, VersionNo = 1, State = state, Title = "Materiał",
-            PublishedAt = everPublished ? T0 : null, CompletionPercent = 90, CompletionMinSec = 60,
+            PublishedAt = everPublished ? T0 : null, CompletionPercent = completionPercent, CompletionMinSec = completionMinSec,
             BodyMarkdown = string.Empty, BodyJson = body ?? ChecklistBody, BodyText = string.Empty,
             BodyFormatVersion = 1, BodySchemaVersion = 1,
         };

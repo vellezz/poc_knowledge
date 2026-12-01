@@ -98,6 +98,26 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Facts_of_many_versions_come_in_one_query_and_unavailable_versions_are_left_out()
+    {
+        var published = await SeedContentAsync(fixture, "a");
+        var superseded = await SeedContentAsync(fixture, "b", state: VersionState.Withdrawn);
+        var draft = await SeedContentAsync(fixture, "c", state: VersionState.Draft, everPublished: false);
+        var deleted = await SeedContentAsync(fixture, "d", deleted: true);
+        var log = new CommandLog();
+        await using var host = fixture.WithCatalogInterceptor(log);
+        await using var scope = host.Services.CreateAsyncScope();
+
+        var facts = await scope.ServiceProvider.GetRequiredService<ICatalogFacts>().GetVersionsAsync(
+            [published.VersionId, superseded.VersionId, draft.VersionId, deleted.VersionId, Guid.NewGuid()], Ct);
+
+        facts.Keys.Should().BeEquivalentTo([published.VersionId, superseded.VersionId]);
+        facts[published.VersionId].ContentId.Should().Be(published.ContentId);
+        log.Commands.Should().ContainSingle();
+        (await Facts(f => f.GetVersionsAsync([], Ct))).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Content_facts_list_experiences_of_versions_that_are_or_were_published()
     {
         var content = await SeedContentAsync(fixture, "a", experience: "mental");

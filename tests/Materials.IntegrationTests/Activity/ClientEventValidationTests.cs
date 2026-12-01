@@ -141,8 +141,9 @@ public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLif
     }
 
     [Fact]
-    public async Task Course_types_are_unsupported_and_unknown_types_are_ignored_and_neither_is_recorded()
+    public async Task Course_events_for_unknown_courses_and_unknown_types_are_ignored_and_neither_is_recorded()
     {
+        // Task 12: typy kursów są obsługiwane (wcześniej unsupported_type); nieznany kurs i brak zapisu to ignored.
         var enrolled = new Ev(Guid.NewGuid(), "course_enrolled", T0, CourseId: Guid.NewGuid(), CourseVersionId: Guid.NewGuid());
         var lesson = new Ev(Guid.NewGuid(), "lesson_opened", T0, CourseId: Guid.NewGuid(), LessonId: Guid.NewGuid());
         var unknown = new Ev(Guid.NewGuid(), "teleported", T0, _content.ContentId);
@@ -150,8 +151,8 @@ public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLif
         var results = await _user.PostAsync(enrolled, lesson, unknown);
 
         results.Should().Equal(
-            EventResult.Ignored(enrolled.ClientEventId!.Value, "unsupported_type"),
-            EventResult.Ignored(lesson.ClientEventId!.Value, "unsupported_type"),
+            EventResult.Ignored(enrolled.ClientEventId!.Value, "unknown_course"),
+            EventResult.Ignored(lesson.ClientEventId!.Value, "not_enrolled"),
             EventResult.Ignored(unknown.ClientEventId!.Value, "unknown_type"));
         (await fixture.WithActivityAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(0);
         (await _user.PostAsync(enrolled)).Single().Status.Should().Be("ignored", "nie zapisane, więc nie duplicate");
