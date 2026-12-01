@@ -158,3 +158,36 @@ Decyzja użytkownika z 2026-12-01: magazyn dołączyć, w ramach infrastruktury,
 3. **Domena naprawdę czysta:** żadnych typów EF/ASP.NET w `*.Domain`; agregaty nie mają publicznych setterów obchodzących niezmienniki; reguła nie jest zdublowana w handlerze i w agregacie.
 4. **Migracje nietknięte:** brak oczekujących zmian modelu w obu kontekstach po każdym zadaniu; nazwy obiektów bazy bez zmian (test konwencji nazw zielony).
 5. **Brak zmiany zachowania:** liczba testów nie maleje bez wyjaśnienia; każda zmieniona asercja opisana w raporcie zadania.
+
+---
+
+## Etap D: model domenowy od domeny, nie od starych procedur (po R6/R7)
+
+Uwaga użytkownika z 2026-12-01: „nie widzę tu DDD”. Diagnoza: R2/R3 dołożyły agregaty, obiekty wartości i zdarzenia, ale pod warunkiem „zero zmian zachowania i ta sama ścieżka SQL”. W efekcie handlery nadal są procedurami (otwierają transakcje, zajmują wiersze, łapią konflikty), obieg jest jednym ogólnym „przejdź do stanu X”, część reguł żyje w warstwie aplikacji albo w SQL, a agregat postępu nie ma stanu w pamięci. Etap D odwraca priorytet: **najpierw model, potem mechanika**.
+
+Zasady etapu D (zastępują w `ddd-conventions.md` regułę „współbieżność ma pierwszeństwo przed czystością wzorca” oraz „testy ścieżki SQL są specyfikacją”):
+
+- **Handler komendy = wczytaj agregat → wywołaj metodę w języku domeny → koniec.** Transakcja, zapis, outbox i zamiana konfliktu współbieżności na błąd są w zachowaniach potoku MediatR (`TransactionBehavior`), nie w handlerach. Żadnych `BeginTransaction`, „claimów”, `try/catch` w handlerach.
+- **Komendy i metody nazwane intencją:** `SubmitForReview`, `Approve`, `Reject`, `Publish`, `Withdraw`, `SendBackToDraft`, `Revise`, `Delete` — zamiast jednego `Transition(to)`. Endpointy redakcyjne odpowiadają tym intencjom (`POST …/versions/{id}/publish` itd.); OpenAPI i klient BFF-ów są regenerowane.
+- **Współbieżność: optymistyczna.** `rowversion` na korzeniu agregatu + unikalne indeksy jako ostateczny arbiter (np. „jedna opublikowana wersja na język” już jest indeksem). Przegrany wyścig = konflikt (409) albo ponowienie komendy w zachowaniu potoku. Jawna blokada zostaje tylko tam, gdzie niezmiennik obejmuje kilka agregatów i nie da się go wyrazić ograniczeniem — każdy taki przypadek opisany i uzasadniony w kodzie. Domyślny poziom izolacji READ COMMITTED bez zmian.
+- **Reguły w domenie:** sprawdzenie odwołań przy publikacji, zastąpienie poprzedniej opublikowanej wersji, „jedna otwarta wersja na materiał i język” — jako metody agregatów albo usługi domenowe z portami w domenie; warstwa aplikacji nie zawiera reguł (znika m.in. odtwarzanie komendy zapisu z zapisanej wersji).
+- **Aktywność:** `ContentProgress`, zapis na kurs, ocena, lista kontrolna wczytują stan, zmieniają go w pamięci (`Merge`, polityka ukończenia) i zapisują z kontrolą `rowversion`; koniec z regułami wykonywanymi wyłącznie w SQL. Idempotencja zdarzeń klienta (znacznik przetworzonego zdarzenia) zostaje.
+- **Żądania HTTP oddzielone od komend:** kontroler mapuje DTO żądania na komendę; znacznik pól wymaganych wraca do warstwy API.
+- **Strona odczytu bez zmian** (zapytania na modelach odczytu) — to jest zgodne ze wzorcem organizacji.
+- **Testy:** testy zachowania przez HTTP zostają. Testy przywiązane do mechaniki (liczenie poleceń SQL, bramki na konkretnej instrukcji) są zastępowane testami niezmienników pod współbieżnością: N równoległych komend → dokładnie jeden zwycięzca, poprawny stan końcowy, dokładnie jedno zdarzenie.
+
+### Task D1: Pilot — publikacja materiału od końca do końca
+
+Zachowania potoku (`TransactionBehavior` z outboxem i ponowieniem przy konflikcie), a na nich jedna pełna ścieżka: `ContentVersion` z metodami intencji i komendami `SubmitForReview`/`Approve`/`Reject`/`Publish`/`Withdraw`/`SendBackToDraft`, usługa domenowa publikacji (zastąpienie poprzedniej wersji, sprawdzenie odwołań), współbieżność optymistyczna, endpointy intencji, testy niezmienników pod współbieżnością. **Po D1 pokazać użytkownikowi kod jednej komendy przed rozlaniem wzorca na resztę.**
+
+### Task D2: Reszta Katalogu
+
+Zapis i tworzenie wersji, usuwanie, kursy i wersje kursów, słowniki — tym samym wzorcem; usunięcie ogólnego `EditorialTransitionHandler` i pozostałych „claimów”.
+
+### Task D3: Aktywność
+
+Agregaty ze stanem w pamięci i współbieżnością optymistyczną; konsument `QuizCompleted` i przyjmowanie zdarzeń klienta na tym samym potoku.
+
+### Task D4: Porządki
+
+DTO żądań w API, regeneracja OpenAPI i klientów BFF-ów, aktualizacja `ddd-conventions.md`, dokumentów kontraktów i README.
