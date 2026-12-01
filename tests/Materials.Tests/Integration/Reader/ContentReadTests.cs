@@ -12,7 +12,7 @@ using static Materials.Tests.Integration.Reader.ReaderApi;
 
 namespace Materials.Tests.Integration.Reader;
 
-/// <summary>Materiały dla czytelnika: lista z filtrami i kursorem, sortowanie po tytule, szczegóły, ETag, batch, offline.</summary>
+/// <summary>Materiały dla czytelnika: lista z filtrami i kursorem, sortowanie po tytule, szczegóły, batch, offline.</summary>
 [Collection("app")]
 public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -326,74 +326,25 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task An_unknown_slug_is_404()
         => await (await _reader.GetAsync($"{Routes.Catalog.Contents}/nie-ma", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
 
-    // --- ETag ---
-
-    private async Task<HttpResponseMessage> GetWithEtagAsync(string url, string? etag)
-    {
-        var request = new HttpRequestMessage(HttpMethod.Get, url);
-        if (etag is not null)
-            request.Headers.TryAddWithoutValidation("If-None-Match", etag);
-        return await _reader.SendAsync(request, Ct);
-    }
+    // --- bez ETagu (liczy go BFF) ---
 
     [Fact]
-    public async Task The_detail_has_a_strong_etag_and_cache_headers_and_a_matching_if_none_match_is_304_without_body()
+    public async Task The_detail_has_no_etag_or_cache_headers_and_ignores_if_none_match()
     {
         await PublishDetailedAsync();
 
-        var first = await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", null);
+        var first = await _reader.GetAsync($"{Routes.Catalog.Contents}/sen", Ct);
         first.StatusCode.Should().Be(HttpStatusCode.OK);
-        var etag = first.Headers.ETag;
-        etag.Should().NotBeNull();
-        etag!.IsWeak.Should().BeFalse();
-        etag.Tag.Should().MatchRegex("^\"[0-9a-f]{32}\"$");
-        first.Headers.CacheControl!.Private.Should().BeTrue();
-        first.Headers.CacheControl.NoCache.Should().BeTrue();
-        first.Headers.Vary.Should().Contain("Accept-Language").And.Contain("Authorization");
+        first.Headers.ETag.Should().BeNull();
+        first.Headers.CacheControl.Should().BeNull();
+        first.Headers.Vary.Should().BeEmpty();
 
-        var again = await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", null);
-        again.Headers.ETag!.Tag.Should().Be(etag.Tag, "ta sama odpowiedź ma ten sam ETag");
-
-        var notModified = await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", etag.Tag);
-        notModified.StatusCode.Should().Be(HttpStatusCode.NotModified);
-        (await notModified.Content.ReadAsByteArrayAsync(Ct)).Should().BeEmpty();
-        notModified.Headers.ETag!.Tag.Should().Be(etag.Tag);
-        notModified.Headers.CacheControl!.NoCache.Should().BeTrue();
-
-        (await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", "*")).StatusCode.Should().Be(HttpStatusCode.NotModified);
-        (await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", $"\"inny\", {etag.Tag}")).StatusCode.Should().Be(HttpStatusCode.NotModified);
-        (await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", "\"inny\"")).StatusCode.Should().Be(HttpStatusCode.OK);
-    }
-
-    [Fact]
-    public async Task Publishing_a_new_version_changes_the_etag()
-    {
-        var (contentId, _) = await PublishDetailedAsync();
-        var etag = (await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", null)).Headers.ETag!.Tag;
-
-        await PublishVersionAsync(_operator, contentId, Publishable("Sen, wydanie 2"));
-
-        var response = await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", etag);
+        var conditional = new HttpRequestMessage(HttpMethod.Get, $"{Routes.Catalog.Contents}/sen");
+        conditional.Headers.TryAddWithoutValidation("If-None-Match", "*");
+        var response = await _reader.SendAsync(conditional, Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Headers.ETag!.Tag.Should().NotBe(etag);
-        (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("summary").GetProperty("title").GetString().Should().Be("Sen, wydanie 2");
+        (await response.Content.ReadAsByteArrayAsync(Ct)).Should().NotBeEmpty();
     }
-
-    [Fact]
-    public async Task Changing_the_definition_of_a_used_term_changes_the_etag()
-    {
-        await PublishDetailedAsync();
-        var etag = (await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", null)).Headers.ETag!.Tag;
-
-        await PutTermAsync(_operator, "kofeina", "pl", "Kofeina", "Nieużyte pojęcie nie zmienia odpowiedzi.");
-        (await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", etag)).StatusCode.Should().Be(HttpStatusCode.NotModified);
-
-        await PutTermAsync(_operator, "melatonina", "pl", "Melatonina", "Nowa definicja.");
-        var response = await GetWithEtagAsync($"{Routes.Catalog.Contents}/sen", etag);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Headers.ETag!.Tag.Should().NotBe(etag);
-    }
-
     // --- batch ---
 
     [Fact]

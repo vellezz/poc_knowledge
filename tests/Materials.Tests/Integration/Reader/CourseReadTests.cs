@@ -9,7 +9,7 @@ using static Materials.Tests.Integration.Reader.ReaderApi;
 
 namespace Materials.Tests.Integration.Reader;
 
-/// <summary>Kursy dla czytelnika: lista, szczegóły z modułami i widocznymi lekcjami, ETag, widoczność kursu.</summary>
+/// <summary>Kursy dla czytelnika: lista, szczegóły z modułami i widocznymi lekcjami, widoczność kursu.</summary>
 [Collection("app")]
 public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -165,29 +165,17 @@ public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_course_detail_has_an_etag_and_answers_304_until_a_lesson_changes()
+    public async Task The_course_detail_has_no_etag_or_cache_headers()
     {
         var (a, _) = await PublishAsync(_operator, "a", Publishable("A"));
         await PublishCourseAsync("kurs", Publishable(Module("M", a)));
 
-        var first = await _reader.GetAsync($"{Routes.Catalog.Courses}/kurs", Ct);
-        first.StatusCode.Should().Be(HttpStatusCode.OK);
-        var etag = first.Headers.ETag!.Tag;
-        first.Headers.CacheControl!.Private.Should().BeTrue();
-        first.Headers.Vary.Should().Contain("Accept-Language");
+        var response = await _reader.GetAsync($"{Routes.Catalog.Courses}/kurs", Ct);
 
-        var conditional = new HttpRequestMessage(HttpMethod.Get, $"{Routes.Catalog.Courses}/kurs");
-        conditional.Headers.TryAddWithoutValidation("If-None-Match", etag);
-        var notModified = await _reader.SendAsync(conditional, Ct);
-        notModified.StatusCode.Should().Be(HttpStatusCode.NotModified);
-        (await notModified.Content.ReadAsByteArrayAsync(Ct)).Should().BeEmpty();
-
-        await PublishVersionAsync(_operator, a, Publishable("A, wydanie 2"));
-        var changed = new HttpRequestMessage(HttpMethod.Get, $"{Routes.Catalog.Courses}/kurs");
-        changed.Headers.TryAddWithoutValidation("If-None-Match", etag);
-        var response = await _reader.SendAsync(changed, Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Headers.ETag!.Tag.Should().NotBe(etag);
+        response.Headers.ETag.Should().BeNull();
+        response.Headers.CacheControl.Should().BeNull();
+        response.Headers.Vary.Should().BeEmpty();
     }
 
     [Fact]

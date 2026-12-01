@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Materials.Catalog.Api.Reader;
 
 /// <summary>
-/// Opublikowane materiały dla czytelnika (przez BFF): lista, szczegóły z ETagiem, wiele naraz i paczka offline.
+/// Opublikowane materiały dla czytelnika (przez BFF): lista, szczegóły, wiele naraz i paczka offline.
 /// Experience i język z wymaganych parametrów żądania (<see cref="ReaderParameters"/>).
 /// </summary>
 [ApiController]
@@ -30,12 +30,12 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
         => Send(new ListPublishedContents(reader.ToContext(User), new ContentListQuery(type, tag, level, ageBand, sort, cursor, limit)),
             ReaderResponses.Ok);
 
-    /// <summary>Szczegóły materiału z blokami treści; silny <c>ETag</c>, 304 na pasujące <c>If-None-Match</c>.</summary>
+    /// <summary>Szczegóły materiału z blokami treści.</summary>
     /// <param name="slug">Slug materiału.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("{slug}")]
     public Task<IResult> Get([FromQuery] ReaderParameters reader, string slug)
-        => Send(new GetPublishedContent(reader.ToContext(User), slug), detail => ReaderResponses.WithETag(HttpContext, detail));
+        => Send(new GetPublishedContent(reader.ToContext(User), slug), ReaderResponses.Ok);
 
     /// <summary>Wiele materiałów naraz, po identyfikatorach albo slugach; niewidoczne są pomijane.</summary>
     /// <param name="body">Identyfikatory albo slugi.</param>
