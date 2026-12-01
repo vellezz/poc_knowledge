@@ -23,7 +23,7 @@ Klient BFF-a (Refit/Refitter) generuje się z tego pliku. Tu nie powielamy listy
 
 - Token: JWT użytkownika z CIAM. Serwis sprawdza podpis (klucze z metadanych OIDC `Auth:Authority`), wystawcę, odbiorcę
   (jeden z `Auth:Audiences`) i ważność. `Auth:SigningKey` (klucz symetryczny, tylko HS256) istnieje wyłącznie dla testów
-  i pracy lokalnej.
+  i pracy lokalnej: poza środowiskami `Development` i `Testing` serwis z nim nie wystartuje.
 - Każdy endpoint wymaga uwierzytelnienia (polityka domyślna); bez tokenu albo ze złym tokenem → 401 `unauthorized`.
 - Użytkownik to claim `sub`. Endpointy `/v1/me/…` bez `sub` (albo z `sub` dłuższym niż 64 znaki) → 401 `unauthorized`.
   Zakresy redakcji wymagają `sub` (działający użytkownik trafia do dziennika obiegu); bez niego → 403 `forbidden`.
@@ -33,7 +33,8 @@ Klient BFF-a (Refit/Refitter) generuje się z tego pliku. Tu nie powielamy listy
 
 Claim `scope`, wartości rozdzielone spacją (może być kilka claimów `scope`); porównanie dokładne, z rozróżnianiem wielkości
 liter. Brak wymaganego zakresu → 403 `forbidden`. Wymagany zakres każdej operacji jest w OpenAPI (`x-required-scopes`
-operacji i opis operacji).
+operacji i opis operacji). Obsługiwany jest wyłącznie claim `scope` — zakresy w `scp` (lista JSON, np. Entra ID) nie są
+czytane, więc taki token dostaje 403 (serwis zamyka się bezpiecznie); CIAM musi wydawać `scope`.
 
 | Zakres | Do czego |
 |---|---|
@@ -43,14 +44,18 @@ operacji i opis operacji).
 | `materials.content.write` | tworzenie materiałów i kursów, nowe wersje, zapis szkicu; w obiegu: wysłanie do recenzji |
 | `materials.content.review` | w obiegu: zatwierdzenie i odrzucenie |
 | `materials.content.publish` | w obiegu: publikacja, cofnięcie zatwierdzonej do szkicu, wycofanie opublikowanej |
-| `materials.content.delete` | usunięcie materiału albo kursu; przebudowa indeksu wyszukiwania |
+| `materials.content.delete` | usunięcie materiału albo kursu |
 | `materials.dictionaries.write` | zmiany słowników (tagi, osoby, pojęcia, experience, języki) |
+| `materials.search.reindex` | przebudowa indeksu wyszukiwania (**decyzja R4b, do potwierdzenia w CIAM** — plan nie przewidywał tego zakresu) |
 
-O przejściu obiegu rozstrzyga domena: endpoint przejścia wymaga `materials.content.read`, a tabela przejść — uprawnienia
-wynikającego z zakresu (`write` / `review` / `publish`); brak → 403 `forbidden`.
+Reguły obiegu w domenie operują na uprawnieniach wynikających z zakresów: zapis szkicu i wysłanie do recenzji — `write`,
+zatwierdzenie i odrzucenie — `review`, publikacja, cofnięcie do szkicu i wycofanie — `publish`, usunięcie materiału albo
+kursu — `delete`; brak → 403 `forbidden`. Polityka zakresu na endpoincie jest pierwszą linią (przejście wymaga na
+endpoincie tylko `materials.content.read`, bo potrzebne uprawnienie zależy od przejścia). Zmiany słowników sprawdza
+wyłącznie polityka endpointu (nie są częścią obiegu).
 
-Przebudowa indeksu wyszukiwania nie ma osobnego zakresu w planie; wymaga `materials.content.delete`, bo tylko dawny
-operator miał do niej dostęp, a z zakresów planu tylko operator dostaje `content.delete`.
+Przebudowa indeksu wyszukiwania ma własny zakres `materials.search.reindex` (decyzja R4b, oczekuje potwierdzenia w CIAM);
+z dawnych ról dostaje go tylko operator.
 
 ### Mapowanie dawnych ról (D5) na zakresy — do konfiguracji CIAM
 
@@ -60,7 +65,7 @@ operator miał do niej dostęp, a z zakresów planu tylko operator dostaje `cont
 | autor | `materials.content.read`, `materials.content.write` |
 | recenzent | `materials.content.read`, `materials.content.review` |
 | redaktor | autor + `materials.content.publish`, `materials.dictionaries.write` |
-| operator | redaktor + `materials.content.review`, `materials.content.delete` |
+| operator | redaktor + `materials.content.review`, `materials.content.delete`, `materials.search.reindex` |
 
 Zakresy są niezależne, więc da się nadać zestawy, których role nie wyrażały (np. publikacja bez zapisu).
 
@@ -121,7 +126,16 @@ Kolejność pilnują testy `tests/Materials.Tests/Integration/Http/ErrorPreceden
   `Microsoft.AspNetCore.OpenApi` z `Microsoft.Extensions.ApiDescription.Server` przy każdym `dotnet build` projektu
   `src/Materials` (dokumentacja XML kontrolerów i typów wchodzi do opisów).
 - `operationId` = `{Kontroler}_{Akcja}` (bez sufiksu `Controller`), stabilne i unikalne — z nich powstają nazwy metod klienta.
-- Schemat bezpieczeństwa `Bearer` (JWT) na każdej operacji, wymagane zakresy w `x-required-scopes`.
-- Test `OpenApiDocumentTests` nie przechodzi, gdy zatwierdzony plik różni się od wygenerowanego. Po zmianie API:
-  `dotnet build src/Materials` i zatwierdzić zmieniony `src/Materials/openapi/Materials.json` (różnica pliku jest częścią
-  przeglądu zmiany kontraktu).
+- Schemat bezpieczeństwa `Bearer` (JWT) na każdej operacji, wymagane zakresy w `x-required-scopes`; zapis wersji ma
+  wymagany nagłówek `If-Match`, odczyt, utworzenie i zapis wersji zwracają nagłówek `ETag`.
+- `required` w schematach mówi prawdę: pole nullowalne nie jest wymagane (serwis pomija `null` w odpowiedziach
+  czytelnika i w błędach), a pola żądań, których brak serwis odrzuca, są wymagane i nienullowalne.
+- Plik jest taki sam na każdym systemie (LF, opisy bez końców linii systemu).
+- Każdy build zapisuje dokument do `src/Materials/obj/openapi/Materials.json`; test `OpenApiDocumentTests` nie przechodzi,
+  gdy zatwierdzony plik różni się od niego bajt w bajt. Po zmianie API odświeżyć zatwierdzoną kopię:
+
+  ```
+  dotnet build src/Materials --no-incremental -p:UpdateOpenApiDocument=true
+  ```
+
+  i zatwierdzić zmieniony `src/Materials/openapi/Materials.json` (różnica pliku jest częścią przeglądu zmiany kontraktu).
