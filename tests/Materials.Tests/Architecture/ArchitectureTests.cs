@@ -68,18 +68,12 @@ public class ArchitectureTests
     /// <summary>
     /// Aplikacja Aktywności (R3): bez infrastruktury i API kontekstu, bez EF Core i klienta SQL — zapisy przez repozytoria
     /// i jednostkę pracy, odczyty przez port <c>IActivityReader</c> z implementacją w <c>Activity.Infrastructure.Queries</c>.
-    /// Jedyny wyjątek: <see cref="ErasureHandler"/> (usunięcie danych użytkownika, RODO) czyta model EF wprost i znika
-    /// w następnym zadaniu razem ze swoim endpointem.
     /// </summary>
     [Fact]
     public void Activity_application_does_not_depend_on_infrastructure_or_api()
         => Check(nameof(Activity_application_does_not_depend_on_infrastructure_or_api),
             Service.Violations(ns => IsIn(ns, Activity + ".Application"),
-                    ns => IsIn(ns, Activity + ".Infrastructure") || IsIn(ns, Activity + ".Api") || IsPersistenceFramework(ns))
-                .Where(v => !v.StartsWith(ErasureHandler + " -> ", StringComparison.Ordinal))
-                .ToList());
-
-    private const string ErasureHandler = "Materials.Activity.Application.Privacy.UserDataEraser";
+                ns => IsIn(ns, Activity + ".Infrastructure") || IsIn(ns, Activity + ".Api") || IsPersistenceFramework(ns)));
 
     /// <summary>
     /// <c>ContextMap</c> składa konteksty wyłącznie przez ich powierzchnię aplikacji (porty, zapytania, DTO): bez infrastruktury

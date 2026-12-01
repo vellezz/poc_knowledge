@@ -8,7 +8,6 @@ public static class Policies
     public const string Reviewer = "materials.reviewer";
     public const string Editor = "materials.editor";
     public const string Operator = "materials.operator";
-    public const string Internal = "materials.internal";
 
     /// <summary>Odczyt panelu (<c>GET /admin/…</c>): każda rola panelu, także recenzent.</summary>
     public const string AdminRead = "materials.admin.read";
@@ -28,6 +27,4 @@ public static class Policies
         public const string Editor = "editor";
         public const string Operator = "operator";
     }
-
-    public const string InternalScope = "materials.internal";
 }

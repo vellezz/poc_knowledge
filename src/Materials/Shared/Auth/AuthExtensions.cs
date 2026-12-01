@@ -44,11 +44,7 @@ public static class AuthExtensions
             .AddPolicy(Policies.Editor, p => Panel(p, Policies.Roles.Editor, Policies.Roles.Operator))
             .AddPolicy(Policies.Operator, p => Panel(p, Policies.Roles.Operator))
             .AddPolicy(Policies.AdminRead, p => Panel(p,
-                Policies.Roles.Author, Policies.Roles.Reviewer, Policies.Roles.Editor, Policies.Roles.Operator))
-            .AddPolicy(Policies.Internal, p => p.RequireAuthenticatedUser().RequireAssertion(ctx =>
-                ctx.User.FindAll(Policies.Claims.Scope)
-                    .SelectMany(c => c.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-                    .Contains(Policies.InternalScope)));
+                Policies.Roles.Author, Policies.Roles.Reviewer, Policies.Roles.Editor, Policies.Roles.Operator));
 
         return services;
     }
