@@ -13,12 +13,13 @@ internal sealed class CreateCourseHandler(
 {
     public async Task<Result<Guid>> Handle(CreateCourse request, CancellationToken ct)
     {
-        var errors = new List<ValidationError>();
-        if (!Slug.TryCreate(request.Slug, out var slug))
+        var created = Slug.Create(request.Slug);
+        if (!created.IsSuccess)
         {
-            FieldRules.Code(errors, "slug", request.Slug, Slug.MaxLength);
-            return Failure.Validation(errors);
+            return created.Failure!;
         }
+
+        var slug = created.Value;
 
         // Slug jest unikalny także wśród kursów usuniętych (indeks unikalny obejmuje wszystkie wiersze).
         if (await courses.SlugExistsAsync(slug, ct))

@@ -16,8 +16,7 @@ internal static class FieldRules
     {
         if (!CodeFormat.IsWellFormed(value, maxLength))
         {
-            errors.Add(ValidationError.ForField(field, CatalogErrors.InvalidValue,
-                $"Kod musi pasować do ^[a-z0-9-]+$ i mieć najwyżej {maxLength} znaków."));
+            errors.Add(CodeFormat.Violation(field, maxLength));
             return false;
         }
 

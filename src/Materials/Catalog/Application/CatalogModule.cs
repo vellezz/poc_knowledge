@@ -1,6 +1,5 @@
 using Materials.Catalog.Application.Contents;
 using Materials.Catalog.Application.Courses;
-using Materials.Catalog.Application.Dictionaries;
 using Materials.Catalog.Application.Reading;
 using Materials.Catalog.Application.Versions;
 using Materials.Catalog.Application.Workflow;
@@ -22,10 +21,6 @@ public static class CatalogModule
         services.AddScoped<WorkflowQueries>();
         services.AddScoped<CourseService>();
         services.AddScoped<CourseVersionService>();
-        services.AddScoped<TagService>();
-        services.AddScoped<PersonService>();
-        services.AddScoped<TermService>();
-        services.AddScoped<DictionaryService>();
         services.AddScoped<ContentReadService>();
         services.AddScoped<CourseReadService>();
         services.AddScoped<SyncService>();

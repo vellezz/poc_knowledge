@@ -4,8 +4,6 @@ using Materials.Catalog.Domain.Contents;
 using Materials.Shared.Application;
 using Materials.Shared.Domain;
 using MediatR;
-using ContentType = Materials.Catalog.Domain.Common.ContentType;
-using EnumText = Materials.Catalog.Domain.Common.EnumText;
 
 namespace Materials.Catalog.Application.Contents;
 
@@ -16,9 +14,10 @@ internal sealed class CreateContentHandler(
     public async Task<Result<Guid>> Handle(CreateContent request, CancellationToken ct)
     {
         var errors = new List<ValidationError>();
-        if (!Slug.TryCreate(request.Slug, out var slug))
+        var slugResult = Slug.Create(request.Slug);
+        if (!slugResult.IsSuccess)
         {
-            FieldRules.Code(errors, "slug", request.Slug, Slug.MaxLength);
+            errors.AddRange(slugResult.Failure!.Errors);
         }
 
         if (!EnumText.TryParse<ContentType>(request.Type, out var type))
@@ -30,6 +29,8 @@ internal sealed class CreateContentHandler(
         {
             return Failure.Validation(errors);
         }
+
+        var slug = slugResult.Value;
 
         // Slug jest unikalny także wśród materiałów usuniętych (indeks unikalny obejmuje wszystkie wiersze).
         if (await contents.SlugExistsAsync(slug, ct))

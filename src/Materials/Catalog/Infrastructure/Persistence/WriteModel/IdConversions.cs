@@ -1,6 +1,11 @@
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Contents;
 using Materials.Catalog.Domain.Courses;
+using Materials.Catalog.Domain.Experiences;
+using Materials.Catalog.Domain.Languages;
+using Materials.Catalog.Domain.Persons;
+using Materials.Catalog.Domain.Tags;
+using Materials.Catalog.Domain.Terms;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Materials.Catalog.Infrastructure.Persistence.WriteModel;
@@ -25,4 +30,18 @@ internal static class IdConversions
     public static readonly ValueConverter<LanguageCode, string> Language = new(code => code.Value, value => LanguageCode.FromTrusted(value));
 
     public static readonly ValueConverter<VersionNo, int> VersionNo = new(no => no.Value, value => Domain.Common.VersionNo.FromTrusted(value));
+
+    public static readonly ValueConverter<TagId, Guid> TagId = new(id => id.Value, value => Domain.Tags.TagId.From(value));
+
+    public static readonly ValueConverter<PersonId, Guid> PersonId = new(id => id.Value, value => Domain.Persons.PersonId.From(value));
+
+    public static readonly ValueConverter<TermId, Guid> TermId = new(id => id.Value, value => Domain.Terms.TermId.From(value));
+
+    public static readonly ValueConverter<ExperienceId, Guid> ExperienceId = new(id => id.Value, value => Domain.Experiences.ExperienceId.From(value));
+
+    public static readonly ValueConverter<LanguageId, Guid> LanguageId = new(id => id.Value, value => Domain.Languages.LanguageId.From(value));
+
+    public static readonly ValueConverter<DictionaryCode, string> DictionaryCode = new(code => code.Value, value => Domain.Common.DictionaryCode.FromTrusted(value));
+
+    public static readonly ValueConverter<Collation, string> Collation = new(collation => collation.Value, value => Domain.Languages.Collation.FromTrusted(value));
 }

@@ -20,4 +20,5 @@ public static class CatalogErrorCodes
     public const string UsedInCourse = "used_in_course";
     public const string LessonsRequired = "lessons_required";
     public const string LessonNotPublished = "lesson_not_published";
+    public const string InUse = "in_use";
 }

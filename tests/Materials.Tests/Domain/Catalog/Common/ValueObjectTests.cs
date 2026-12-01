@@ -14,18 +14,23 @@ public class ValueObjectTests
     [InlineData(null, false)]
     public void A_slug_is_a_lowercase_code(string? value, bool valid)
     {
-        Slug.TryCreate(value, out var slug).Should().Be(valid);
+        var slug = Slug.Create(value);
+        slug.IsSuccess.Should().Be(valid);
         if (valid)
         {
-            slug.Value.Should().Be(value);
+            slug.Value.Value.Should().Be(value);
+        }
+        else
+        {
+            slug.Failure!.Errors.Should().ContainSingle(e => e.Field == "slug" && e.Code == CatalogErrorCodes.InvalidValue);
         }
     }
 
     [Fact]
     public void A_slug_has_at_most_200_characters()
     {
-        Slug.TryCreate(new string('a', 200), out _).Should().BeTrue();
-        Slug.TryCreate(new string('a', 201), out _).Should().BeFalse();
+        Slug.Create(new string('a', 200)).IsSuccess.Should().BeTrue();
+        Slug.Create(new string('a', 201)).IsSuccess.Should().BeFalse();
     }
 
     [Fact]

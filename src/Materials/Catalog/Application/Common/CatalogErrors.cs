@@ -33,7 +33,7 @@ public static class CatalogErrors
     public const string VersionNotEditable = CatalogErrorCodes.VersionNotEditable;
     public const string OpenVersionExists = CatalogErrorCodes.OpenVersionExists;
     public const string ConcurrencyConflict = CatalogErrorCodes.ConcurrencyConflict;
-    public const string InUse = "in_use";
+    public const string InUse = CatalogErrorCodes.InUse;
     public const string InvalidTransition = CatalogErrorCodes.InvalidTransition;
     public const string ExperienceRequired = CatalogErrorCodes.ExperienceRequired;
     public const string CompletionConditionRequired = CatalogErrorCodes.CompletionConditionRequired;

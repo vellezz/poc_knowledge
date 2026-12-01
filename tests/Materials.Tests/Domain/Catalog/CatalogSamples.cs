@@ -24,7 +24,7 @@ internal static class CatalogSamples
     /// <summary>Ścieżka obiegu od szkicu do danego stanu.</summary>
     private static readonly VersionState[] Path = [VersionState.InReview, VersionState.Approved, VersionState.Published, VersionState.Withdrawn];
 
-    public static Slug SlugOf(string value) => Slug.TryCreate(value, out var slug) ? slug : throw new ArgumentException(value);
+    public static Slug SlugOf(string value) => Slug.Create(value).Value;
 
     public static Content NewContent(string slug = "sen") => Content.Create(SlugOf(slug), ContentType.Article, T0);
 

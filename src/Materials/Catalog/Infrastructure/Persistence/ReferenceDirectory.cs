@@ -8,21 +8,39 @@ internal sealed class ReferenceDirectory(CatalogWriteDbContext db) : IReferenceD
 {
     public async Task<LanguageCode?> FindLanguageAsync(string code, CancellationToken ct)
     {
-        var found = await db.Languages.Where(l => l.Code == code).Select(l => l.Code).SingleOrDefaultAsync(ct);
-        return found is null ? null : LanguageCode.FromTrusted(found);
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return null;
+        }
+
+        var key = LanguageCode.FromTrusted(code);
+        var found = await db.Languages.Where(l => l.Code == key).Select(l => l.Code).SingleOrDefaultAsync(ct);
+        return found.Value is null ? null : found;
     }
 
     public Task<IReadOnlySet<string>> ExistingExperiencesAsync(IReadOnlyCollection<string> codes, CancellationToken ct)
-        => Existing(db.Experiences.Where(e => codes.Contains(e.Code)).Select(e => e.Code), ct);
+    {
+        var keys = Keys(codes);
+        return Existing(db.Experiences.Where(e => keys.Contains(e.Code)).Select(e => e.Code), ct);
+    }
 
     public Task<IReadOnlySet<string>> ExistingTagsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct)
-        => Existing(db.Tags.Where(t => t.Language == language.Value && codes.Contains(t.Code)).Select(t => t.Code), ct);
+    {
+        var keys = Keys(codes);
+        return Existing(db.Tags.Where(t => t.Language == language && keys.Contains(t.Code)).Select(t => t.Code), ct);
+    }
 
     public Task<IReadOnlySet<string>> ExistingPersonsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct)
-        => Existing(db.People.Where(p => p.Language == language.Value && codes.Contains(p.Code)).Select(p => p.Code), ct);
+    {
+        var keys = Keys(codes);
+        return Existing(db.People.Where(p => p.Language == language && keys.Contains(p.Code)).Select(p => p.Code), ct);
+    }
 
     public Task<IReadOnlySet<string>> ExistingTermsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct)
-        => Existing(db.Terms.Where(t => t.Language == language.Value && codes.Contains(t.Code)).Select(t => t.Code), ct);
+    {
+        var keys = Keys(codes);
+        return Existing(db.Terms.Where(t => !t.IsDeleted && t.Language == language && keys.Contains(t.Code)).Select(t => t.Code), ct);
+    }
 
     public async Task<IReadOnlySet<string>> ExistingContentSlugsAsync(IReadOnlyCollection<string> slugs, CancellationToken ct)
     {
@@ -38,6 +56,10 @@ internal sealed class ReferenceDirectory(CatalogWriteDbContext db) : IReferenceD
         return found.Select(id => id.Value).ToHashSet();
     }
 
-    private static async Task<IReadOnlySet<string>> Existing(IQueryable<string> query, CancellationToken ct)
-        => new HashSet<string>(await query.ToListAsync(ct), StringComparer.OrdinalIgnoreCase);
+    /// <summary>Kody do porównania w bazie; pusty kod nie może istnieć w słowniku.</summary>
+    private static List<DictionaryCode> Keys(IReadOnlyCollection<string> codes)
+        => [.. codes.Where(c => !string.IsNullOrEmpty(c)).Select(DictionaryCode.FromTrusted)];
+
+    private static async Task<IReadOnlySet<string>> Existing(IQueryable<DictionaryCode> query, CancellationToken ct)
+        => new HashSet<string>((await query.ToListAsync(ct)).Select(c => c.Value), StringComparer.OrdinalIgnoreCase);
 }

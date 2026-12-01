@@ -9,4 +9,7 @@ public interface IUnitOfWork
     Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken ct);
 
     Task SaveChangesAsync(CancellationToken ct);
+
+    /// <summary>Porzuca niezapisane zmiany (np. przed ponowieniem próby po przegranej współbieżności).</summary>
+    void DiscardChanges();
 }

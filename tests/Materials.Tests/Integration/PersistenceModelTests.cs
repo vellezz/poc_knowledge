@@ -27,7 +27,7 @@ public class PersistenceModelTests
             "Contents.Content", "Contents.ContentVersion", "Contents.VersionExperience", "Contents.VersionTag", "Contents.VersionPerson",
             "Contents.VersionSource", "Contents.VersionFollowUp", "Contents.VersionReference", "Contents.VersionMedia",
             "Courses.Course", "Courses.CourseVersion", "Courses.CourseExperience", "Courses.CourseTag", "Courses.CourseModule", "Courses.Lesson",
-            "Tag", "Person", "Term", "Experience", "Language", "WorkflowLog", "OutboxMessage");
+            "Tags.Tag", "Persons.Person", "Terms.Term", "Experiences.Experience", "Languages.Language", "WorkflowLog", "OutboxMessage");
 
         EntityNames(Model<ActivityDbContext>(ActivityDbContext.Configure)).Should().BeEquivalentTo(
             "Favorite", "UserContentState", "UserContentPosition", "Enrollment", "BlockState", "ContentRating", "ProcessedClientEvent",

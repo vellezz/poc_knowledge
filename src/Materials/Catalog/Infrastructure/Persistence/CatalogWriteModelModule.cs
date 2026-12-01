@@ -3,6 +3,11 @@ using Materials.Catalog.Application.IntegrationEvents;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Contents;
 using Materials.Catalog.Domain.Courses;
+using Materials.Catalog.Domain.Experiences;
+using Materials.Catalog.Domain.Languages;
+using Materials.Catalog.Domain.Persons;
+using Materials.Catalog.Domain.Tags;
+using Materials.Catalog.Domain.Terms;
 using Materials.Catalog.Infrastructure.Persistence.Repositories;
 using Materials.Catalog.Infrastructure.Persistence.WriteModel;
 using Materials.Shared.Application;
@@ -16,21 +21,25 @@ public static class CatalogWriteModelModule
 {
     /// <summary>
     /// Strona zapisu katalogu: kontekst modelu zapisu, repozytoria agregatów, katalog odwołań, jednostka pracy
-    /// z tłumaczami zdarzeń na kontrakty i rozpoznawanie przegranych współbieżności. Kontekst zapisu dostaje konfigurację
-    /// dostawcy zarejestrowanego <see cref="CatalogDbContext"/> (to ta sama baza katalogu: połączenie, interceptory, ostrzeżenia),
-    /// więc wymaga jego wcześniejszej rejestracji.
+    /// z tłumaczami zdarzeń na kontrakty i rozpoznawanie przegranych współbieżności. Kontekst zapisu dostaje połączenie
+    /// i interceptory zarejestrowanego <see cref="CatalogDbContext"/> (to ta sama baza katalogu,
+    /// <see cref="CatalogWriteDbContext.ConfigureFrom"/>), więc wymaga jego wcześniejszej rejestracji.
     /// </summary>
     public static IServiceCollection AddCatalogWriteModel(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddScoped(sp => new DbContextOptions<CatalogWriteDbContext>(
-            sp.GetRequiredService<DbContextOptions<CatalogDbContext>>().Extensions.ToDictionary(e => e.GetType())));
-        services.AddScoped<CatalogWriteDbContext>();
+        services.AddDbContext<CatalogWriteDbContext>((sp, options) =>
+            CatalogWriteDbContext.ConfigureFrom(options, sp.GetRequiredService<DbContextOptions<CatalogDbContext>>()));
 
         services.AddScoped<IContentRepository, ContentRepository>();
         services.AddScoped<IContentVersionRepository, ContentVersionRepository>();
         services.AddScoped<ICourseRepository, CourseRepository>();
         services.AddScoped<ICourseVersionRepository, CourseVersionRepository>();
+        services.AddScoped<ITagRepository, TagRepository>();
+        services.AddScoped<IPersonRepository, PersonRepository>();
+        services.AddScoped<ITermRepository, TermRepository>();
+        services.AddScoped<IExperienceRepository, ExperienceRepository>();
+        services.AddScoped<ILanguageRepository, LanguageRepository>();
         services.AddScoped<IReferenceDirectory, ReferenceDirectory>();
         services.AddScoped<ICatalogUnitOfWork, CatalogUnitOfWork>();
 

@@ -47,6 +47,8 @@ internal sealed class CatalogUnitOfWork(CatalogWriteDbContext db, IEnumerable<II
         }
     }
 
+    public void DiscardChanges() => db.DiscardChanges();
+
     private sealed class Transaction(IDbContextTransaction transaction) : IUnitOfWorkTransaction
     {
         public Task CommitAsync(CancellationToken ct) => transaction.CommitAsync(ct);
