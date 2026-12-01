@@ -22,6 +22,9 @@
     <PackageVersion Include="MeiliSearch" Version="0.20.0" />
     <PackageVersion Include="Morfologik.Stemming" Version="2.1.7" />
     <PackageVersion Include="Morfologik.Polish" Version="2.1.7" />
+    <!-- BFF-y: klient Refit generowany Refitterem (narzędzie w dotnet-tools.json); Refit 17 przeniósł refleksję do osobnych pakietów — zostajemy na 16.x. -->
+    <PackageVersion Include="Refit" Version="16.4.0" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
     <!-- Testy -->
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />

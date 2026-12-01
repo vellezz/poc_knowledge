@@ -8,6 +8,13 @@
         "dotnet-ef"
       ],
       "rollForward": false
+    },
+    "refitter": {
+      "version": "2.4.4",
+      "commands": [
+        "refitter"
+      ],
+      "rollForward": false
     }
   }
 }
