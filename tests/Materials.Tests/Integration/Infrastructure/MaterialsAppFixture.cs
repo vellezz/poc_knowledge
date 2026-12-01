@@ -97,6 +97,12 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     public HttpClient CreateAnonymousClient() => Factory.CreateClient();
 
     /// <summary>
+    /// Obsługa HTTP prowadząca wprost do wspólnego hosta serwisu w pamięci, bez dodatków klienta testowego (token i parametry
+    /// podaje wywołujący). Dla BFF-ów w <c>tests/Bff.Tests</c>: ich klient serwisu dostaje ją jako główną obsługę.
+    /// </summary>
+    public HttpMessageHandler CreateServerHandler() => Factory.Server.CreateHandler();
+
+    /// <summary>
     /// Osobny host aplikacji (ta sama baza) z podmienionymi usługami, np. interceptorem EF. Wywołujący go zwalnia;
     /// klienta tworzy się przez <see cref="CreateClient(TestIdentity, WebApplicationFactory{Program}?)"/>.
     /// </summary>

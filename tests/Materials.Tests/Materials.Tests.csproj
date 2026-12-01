@@ -19,6 +19,10 @@
     <ProjectReference Include="..\..\src\Materials\Materials.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- tests/Bff.Tests używa tej samej infrastruktury (fixture serwisu na Testcontainers, tożsamość, pomocnicy danych). -->
+    <InternalsVisibleTo Include="Bff.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Próbka ze specyfikacji: w katalogu testów Markup, w wyjściu jak dotąd pod Samples/. -->
     <None Remove="Domain\Markup\Samples\**" />
     <None Include="Domain\Markup\Samples\**" Link="Samples\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Bff.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers" />
+    <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="Microsoft.IdentityModel.Tokens" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+    <PackageReference Include="Mono.Cecil" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Serwis w tym samym procesie: fixture, tożsamość testowa i pomocnicy danych z tests/Materials.Tests (bez kopiowania). -->
+    <ProjectReference Include="..\Materials.Tests\Materials.Tests.csproj" />
+    <ProjectReference Include="..\..\src\Bff.Experience.Shared\Bff.Experience.Shared.csproj" />
+    <!-- Oba hosty mają klasę Program (jak serwis) — aliasy rozróżniają punkty wejścia dla WebApplicationFactory. -->
+    <ProjectReference Include="..\..\src\Bff.Mental\Bff.Mental.csproj" Aliases="mental" />
+    <ProjectReference Include="..\..\src\Bff.Fizjo\Bff.Fizjo.csproj" Aliases="fizjo" />
+  </ItemGroup>
+</Project>
