@@ -37,6 +37,16 @@ public static class Routes
         public const string Languages = Root + "/languages";
     }
 
+    /// <summary>
+    /// Wymagane parametry zapytania czytelnika. Klient testowy dopisuje je z tożsamości (<see cref="ReaderParametersHandler"/>);
+    /// test, który sprawdza ich brak albo złą wartość, buduje tożsamość bez nich albo podaje je w adresie sam.
+    /// </summary>
+    public static class Parameters
+    {
+        public const string Experience = "experience";
+        public const string Language = "language";
+    }
+
     /// <summary>Dane użytkownika (<c>/v1/me</c>).</summary>
     public static class Me
     {

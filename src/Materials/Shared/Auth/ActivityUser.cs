@@ -3,32 +3,25 @@ using Materials.Shared.Http;
 
 namespace Materials.Shared.Auth;
 
-/// <summary>Użytkownik zapisujący aktywność: <c>sub</c> (D4, do 64 znaków) i jedyne experience z tokenu BFF.</summary>
-public sealed record ActivityUser(string UserId, string Experience)
+/// <summary>Użytkownik żądania <c>/v1/me</c>: wyłącznie <c>sub</c> tokenu (do 64 znaków), nigdy wartość z treści, ścieżki ani nagłówków.</summary>
+public sealed record ActivityUser(string UserId)
 {
     private const int MaxUserIdLength = 64;
     private static readonly object ItemKey = new();
 
     /// <summary>
-    /// Ustala użytkownika żądania <c>/v1/me</c> (po polityce <see cref="Policies.Reader"/>) albo zwraca problem: token bez
-    /// <c>sub</c> (albo z dłuższym niż 64 znaki) nie identyfikuje użytkownika, więc to 401; inna liczba experience niż
-    /// jedno to 403, jak dla czytelnika.
+    /// Ustala użytkownika żądania <c>/v1/me</c> (po polityce zakresu <c>materials.activity</c>) albo zwraca problem: token
+    /// bez <c>sub</c> (albo z dłuższym niż 64 znaki) nie identyfikuje użytkownika, więc to 401.
     /// </summary>
     public static IResult? TryEstablish(HttpContext http)
     {
-        var experiences = http.User.FindAll(Policies.Claims.Experience).Select(c => c.Value).ToList();
-        if (experiences is not [{ Length: > 0 } experience])
-        {
-            return ApiProblems.Problem(StatusCodes.Status403Forbidden, ApiProblems.Forbidden, "Token musi nieść dokładnie jedno experience.");
-        }
-
-        if (http.User.FindFirstValue(Policies.Claims.Subject) is not { Length: > 0 and <= MaxUserIdLength } userId)
+        if (http.User.FindFirstValue(JwtClaims.Subject) is not { Length: > 0 and <= MaxUserIdLength } userId)
         {
             return ApiProblems.Problem(StatusCodes.Status401Unauthorized, ApiProblems.Unauthorized,
-                "Zapis aktywności wymaga tokenu z identyfikatorem użytkownika (sub, do 64 znaków).");
+                "Dane użytkownika wymagają tokenu z identyfikatorem użytkownika (sub, do 64 znaków).");
         }
 
-        http.Items[ItemKey] = new ActivityUser(userId, experience);
+        http.Items[ItemKey] = new ActivityUser(userId);
         return null;
     }
 

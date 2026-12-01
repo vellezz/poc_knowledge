@@ -13,7 +13,7 @@ namespace Materials.Catalog.Api.Editorial;
 /// </summary>
 [ApiController]
 [Route("v1/editorial/course-versions")]
-[Authorize(Policy = Policies.AdminRead)]
+[Authorize(Policy = Scopes.ContentRead)]
 public sealed class EditorialCourseVersionsController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Limit ciała zapisu wersji kursu: do 50 modułów i 200 identyfikatorów lekcji to kilkanaście KB.</summary>
@@ -29,7 +29,7 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     /// <param name="id">Identyfikator wersji kursu.</param>
     /// <param name="command">Pełna treść wersji kursu.</param>
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = Policies.Author)]
+    [Authorize(Policy = Scopes.ContentWrite)]
     [BodySizeLimit(SaveBodyLimit)]
     [RequiresIfMatch]
     public Task<IResult> Save(Guid id, SaveCourseVersionCommand command)
@@ -41,7 +41,7 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     /// <param name="body">Stan docelowy i komentarz.</param>
     [HttpPost("{id:guid}/transitions")]
     public Task<IResult> Transition(Guid id, TransitionRequest body)
-        => Send(new TransitionCourseVersion(id, body.To, body.Comment, User.UserId(), User.PanelRole()), TypedResults.Ok);
+        => Send(new TransitionCourseVersion(id, body.To, body.Comment, User.UserId(), User.EditorialGrants()), TypedResults.Ok);
 
     /// <summary>Dziennik obiegu wersji kursu w kopercie <c>{ items }</c>.</summary>
     /// <param name="id">Identyfikator wersji kursu.</param>

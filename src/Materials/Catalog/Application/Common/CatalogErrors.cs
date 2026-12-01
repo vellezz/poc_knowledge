@@ -50,4 +50,5 @@ public static class CatalogErrors
     public const string InvalidParameter = "invalid_parameter";
     public const string DifferentContent = "different_content";
     public const string InvalidLanguage = "invalid_language";
+    public const string InvalidExperience = "invalid_experience";
 }

@@ -9,11 +9,12 @@ namespace Materials.Activity.Api;
 
 /// <summary>
 /// Aktywność użytkownika (przez BFF experience): przyjmuje partię zdarzeń z kolejki telefonu i zwraca wynik każdego
-/// zdarzenia. Token czytelnika z <c>sub</c> (<see cref="ActivityUser"/>).
+/// zdarzenia. Użytkownik wyłącznie z <c>sub</c> tokenu (<see cref="ActivityUser"/>), experience z wymaganego parametru
+/// żądania (<see cref="ExperienceParameter"/>; język nie jest potrzebny).
 /// </summary>
 [ApiController]
 [Route("v1/me/events")]
-[Authorize(Policy = Policies.Reader)]
+[Authorize(Policy = Scopes.Activity)]
 [ActivityUserRequest]
 public sealed class MeEventsController(ISender sender) : ApiControllerBase(sender)
 {
@@ -21,9 +22,10 @@ public sealed class MeEventsController(ISender sender) : ApiControllerBase(sende
     public const long MaxBodyBytes = 1024 * 1024;
 
     /// <summary>Zapisuje partię zdarzeń; zdarzenie powtórzone albo odrzucone ma swój wynik, partia nie przerywa się.</summary>
+    /// <param name="parameters">Experience żądania (wymagane; bez języka).</param>
     /// <param name="body">Partia zdarzeń.</param>
     [HttpPost]
     [BodySizeLimit(MaxBodyBytes)]
-    public Task<IResult> Ingest([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] EventsRequest? body)
-        => Send(EventsRequest.ToCommand(body, ActivityUser.Of(HttpContext)), results => ReaderResponses.Ok(new EventsResponse(results)));
+    public Task<IResult> Ingest([FromQuery] ExperienceParameter parameters, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] EventsRequest? body)
+        => Send(EventsRequest.ToCommand(body, ActivityUser.Of(HttpContext), parameters.CheckedExperience()), results => ReaderResponses.Ok(new EventsResponse(results)));
 }

@@ -13,7 +13,7 @@ public static class EditorialWorkflow
 
     public static IReadOnlyList<WorkflowTransition> All { get; } =
     [
-        new(VersionState.Draft, VersionState.InReview, EditorialPermission.Submit),
+        new(VersionState.Draft, VersionState.InReview, EditorialPermission.Write),
         new(VersionState.InReview, VersionState.Approved, EditorialPermission.Review),
         new(VersionState.InReview, VersionState.Draft, EditorialPermission.Review, RequiresComment: true),
         new(VersionState.Approved, VersionState.Published, EditorialPermission.Publish),
@@ -50,7 +50,7 @@ public static class EditorialWorkflow
 
         if (!actor.Has(transition.Permission))
         {
-            return Failure.Forbidden($"Rola '{actor.Role}' nie może przenieść wersji ze stanu {EnumText.ToText(from)} do {EnumText.ToText(to)}.");
+            return Failure.Forbidden($"Przeniesienie wersji ze stanu {EnumText.ToText(from)} do {EnumText.ToText(to)} wymaga uprawnienia {PermissionText(transition.Permission)}.");
         }
 
         var text = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
@@ -66,6 +66,15 @@ public static class EditorialWorkflow
 
         return new WorkflowStep(transition, actor, text);
     }
+
+    /// <summary>Nazwa uprawnienia w komunikatach (małymi literami, jak w kontrakcie).</summary>
+    public static string PermissionText(EditorialPermission permission) => permission switch
+    {
+        EditorialPermission.Write => "write",
+        EditorialPermission.Review => "review",
+        EditorialPermission.Publish => "publish",
+        _ => throw new ArgumentOutOfRangeException(nameof(permission), permission, null),
+    };
 
     public static Failure InvalidTransition(VersionState from, VersionState to)
         => Failure.Conflict(CatalogErrorCodes.InvalidTransition,

@@ -28,6 +28,7 @@ public static class CatalogModule
         services.AddScoped<WorkflowQueries>();
         services.AddScoped<CourseQueries>();
         services.AddScoped<CourseVersionQueries>();
+        services.AddScoped<ReaderDictionary>();
         services.AddScoped<ContentReadService>();
         services.AddScoped<CourseReadService>();
         services.AddScoped<IReaderCatalog, ReaderCatalog>();

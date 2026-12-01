@@ -17,7 +17,7 @@ internal static class CatalogSamples
     public static readonly DateTimeOffset T0 = new(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
     public static readonly LanguageCode Pl = LanguageCode.FromTrusted("pl");
     public static readonly LanguageCode En = LanguageCode.FromTrusted("en");
-    public static readonly EditorialActor Operator = new("operator-1", EditorialRoles.Operator);
+    public static readonly EditorialActor Operator = new("operator-1", [EditorialPermission.Write, EditorialPermission.Review, EditorialPermission.Publish]);
 
     public static readonly Guid Quiz = Guid.Parse("7a38d5f0-c6b1-4e92-93a4-2d5f80e7b19c");
     public static readonly Guid OtherQuiz = Guid.Parse("a81d5e07-2c94-4f3b-8e16-5d0b7a93c4f2");

@@ -201,8 +201,8 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Reads_require_a_reader_token_with_sub_and_a_known_language()
     {
         using var panel = fixture.CreateClient(TestIdentity.Admin("operator"));
-        using var noSub = fixture.CreateClient(new TestIdentity([new("experience", "mental")], "pl"));
-        using var noLanguage = fixture.CreateClient(new TestIdentity([new("sub", "user-1"), new("experience", "mental")]));
+        using var noSub = fixture.CreateClient(new TestIdentity([TestIdentity.ScopeClaim(TestIdentity.ReaderScopes)], "pl", "mental"));
+        using var noLanguage = fixture.CreateClient(TestIdentity.ReaderWith("mental", null, "user-1"));
         using var unknownLanguage = fixture.Me("user-1", language: "de");
         var content = Guid.NewGuid();
         string[] urls = [Routes.Me.Favorites, Routes.Me.History, Routes.Me.Continue, $"{Routes.Me.Contents}/{content}/state", Routes.Me.Courses, $"{Routes.Me.Courses}/{content}"];

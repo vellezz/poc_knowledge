@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Security.Claims;
 using System.Text;
 using Materials.Tests.Integration.Infrastructure;
 using static Materials.Tests.Integration.Catalog.AdminApi;
@@ -9,8 +8,8 @@ namespace Materials.Tests.Integration.Http;
 
 /// <summary>
 /// Wiązanie żądania tak jak w pierwotnym API (minimal API): parametry zapytania jako tekst z połączonymi przecinkiem
-/// powtórzeniami, pusta wartość liczby lub identyfikatora to 400, błędy tożsamości i języka wygrywają z błędem parametru
-/// zapytania, a błąd ciała jest pierwszy; ciało JSON tylko z typem JSON, głębokość do 64.
+/// powtórzeniami, pusta wartość liczby lub identyfikatora to 400, błędy tożsamości, experience i języka wygrywają z błędem
+/// parametru zapytania, a błąd ciała jest pierwszy (pełna kolejność: <see cref="ErrorPrecedenceTests"/>); ciało JSON tylko z typem JSON, głębokość do 64.
 /// </summary>
 [Collection("app")]
 public class BindingParityTests(MaterialsAppFixture fixture) : IAsyncLifetime
@@ -22,8 +21,6 @@ public class BindingParityTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private HttpClient Editor() => fixture.CreateClient(TestIdentity.Admin("operator"));
 
     private HttpClient Reader() => fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"));
-
-    private HttpClient Token(string? language, params Claim[] claims) => fixture.CreateClient(new TestIdentity(claims, language));
 
     // --- wartości parametrów zapytania ---
 
@@ -64,58 +61,6 @@ public class BindingParityTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         using var client = Reader();
         await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
-    }
-
-    // --- pierwszeństwo błędów ---
-
-    [Theory]
-    [InlineData(Routes.Catalog.Contents + "?limit=abc")]
-    [InlineData(Routes.Me.Favorites + "?limit=x")]
-    public async Task A_missing_language_wins_over_a_bad_query_value(string url)
-    {
-        using var client = Token(null, new Claim("sub", "czytelnik-1"), new Claim("experience", "mental"));
-        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
-    }
-
-    [Fact]
-    public async Task A_missing_sub_wins_over_a_bad_query_value()
-    {
-        using var client = Token("pl", new Claim("experience", "mental"));
-        await (await client.GetAsync(Routes.Me.Favorites + "?limit=x", Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
-    }
-
-    [Theory]
-    [InlineData(Routes.Catalog.Contents + "?limit=abc")]
-    [InlineData(Routes.Me.Favorites + "?limit=x")]
-    public async Task Two_experiences_win_over_a_bad_query_value(string url)
-    {
-        using var client = Token("pl", new Claim("sub", "czytelnik-1"), new Claim("experience", "mental"), new Claim("experience", "fizjo"));
-        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-    }
-
-    [Theory]
-    [InlineData(Routes.Catalog.Contents + "?limit=abc")]
-    [InlineData(Routes.Me.Favorites + "?limit=x")]
-    public async Task A_missing_experience_wins_over_a_bad_query_value(string url)
-    {
-        using var client = Token("pl", new Claim("sub", "czytelnik-1"));
-        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-    }
-
-    [Fact]
-    public async Task A_malformed_body_wins_over_a_missing_sub()
-    {
-        using var client = Token("pl", new Claim("experience", "mental"));
-        var response = await client.PostAsync(Routes.Me.Events, new StringContent("{\"events\":[", Encoding.UTF8, "application/json"), Ct);
-        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
-    }
-
-    [Fact]
-    public async Task A_malformed_body_wins_over_a_missing_language()
-    {
-        using var client = Token(null, new Claim("sub", "czytelnik-1"), new Claim("experience", "mental"));
-        var response = await client.PostAsync(Routes.Catalog.ContentsBatch, new StringContent("{\"slugs\":", Encoding.UTF8, "application/json"), Ct);
-        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
     }
 
     // --- ciało JSON ---

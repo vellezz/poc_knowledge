@@ -1,13 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Security.Claims;
 using Materials.Tests.Integration.Infrastructure;
 using static Materials.Tests.Integration.Catalog.AdminApi;
 using static Materials.Tests.Integration.Reader.ReaderApi;
 
 namespace Materials.Tests.Integration.Reader;
 
-/// <summary>Kontekst żądania czytelnika (język, experience), obsługa błędów bazy i liczba poleceń SQL na listę.</summary>
+/// <summary>Parametry żądania czytelnika (experience, język), obsługa błędów bazy i liczba poleceń SQL na listę.</summary>
 [Collection("app")]
 public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -15,38 +14,58 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    public static TheoryData<string> ReaderUrls => [Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/sen", $"{Routes.Catalog.Contents}/sen/offline", Routes.Catalog.Courses, $"{Routes.Catalog.Courses}/kurs", Routes.Catalog.Sync, $"{Routes.Catalog.References}?kind=content&code=sen"];
+    public static TheoryData<string> ReaderUrls => [Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/sen", $"{Routes.Catalog.Contents}/sen/offline", Routes.Catalog.Courses, $"{Routes.Catalog.Courses}/kurs", Routes.Catalog.Sync, $"{Routes.Catalog.References}?kind=content&code=sen", $"{Routes.Catalog.Search}?q=sen", $"{Routes.Catalog.Suggest}?q=sen", Routes.Me.Favorites, Routes.Me.History, Routes.Me.Continue, $"{Routes.Me.Contents}/{Guid.Empty}/state", Routes.Me.Courses, $"{Routes.Me.Courses}/{Guid.Empty}"];
 
-    private HttpClient ReaderWithLanguage(string? acceptLanguage)
-    {
-        var client = fixture.CreateClient(new TestIdentity([new Claim("sub", "czytelnik-1"), new Claim("experience", "mental")]));
-        if (acceptLanguage is not null)
-            client.DefaultRequestHeaders.TryAddWithoutValidation("Accept-Language", acceptLanguage);
-        return client;
-    }
+    private HttpClient ReaderWith(string? experience, string? language) => fixture.CreateClient(TestIdentity.ReaderWith(experience, language));
 
     [Theory]
     [MemberData(nameof(ReaderUrls))]
-    public async Task A_missing_accept_language_is_400(string url)
+    public async Task A_missing_language_parameter_is_400(string url)
     {
-        using var client = ReaderWithLanguage(null);
+        using var client = ReaderWith("mental", null);
         await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
     }
 
     [Theory]
+    [MemberData(nameof(ReaderUrls))]
+    public async Task A_missing_experience_parameter_is_400(string url)
+    {
+        using var client = ReaderWith(null, "pl");
+        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
+    }
+
+    [Theory]
     [InlineData("de")]
-    [InlineData("pl, en")]
+    [InlineData("pl,en")]
     [InlineData("pl;q=0.9")]
     [InlineData("pl-PL")]
     [InlineData("PL")]
     [InlineData("*")]
     [InlineData("")]
-    public async Task An_unknown_language_or_a_list_is_400(string acceptLanguage)
+    public async Task An_unknown_or_malformed_language_is_400(string language)
     {
-        using var client = ReaderWithLanguage(acceptLanguage);
+        using var client = ReaderWith("mental", language);
         await (await client.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
         await (await client.PostAsJsonAsync(Routes.Catalog.ContentsBatch, new { slugs = new[] { "sen" } }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
+        await (await client.GetAsync(Routes.Me.Favorites, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
+    }
+
+    [Theory]
+    [InlineData("dieta")]
+    [InlineData("mental,fizjo")]
+    [InlineData("MENTAL")]
+    [InlineData("mental ")]
+    [InlineData("")]
+    public async Task An_unknown_or_malformed_experience_is_400(string experience)
+    {
+        using var client = ReaderWith(experience, "pl");
+        await (await client.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
+        await (await client.PostAsJsonAsync(Routes.Catalog.ContentsBatch, new { slugs = new[] { "sen" } }, Ct))
+            .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
+        await (await client.GetAsync(Routes.Me.Favorites, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
+        await (await client.PostAsJsonAsync(Routes.Me.Events, new { events = Array.Empty<object>() }, Ct))
+            .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
     }
 
     [Fact]
@@ -56,10 +75,28 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await editor.PutAsJsonAsync($"{Routes.Editorial.Languages}/de", new { name = "Deutsch", collation = "German_PhoneBook_100_CI_AI" }, Ct))
             .IsSuccessStatusCode.Should().BeTrue();
 
-        using var client = ReaderWithLanguage("de");
+        using var client = ReaderWith("mental", "de");
         (await client.ReadOkAsync($"{Routes.Catalog.Contents}?sort=title")).Items().Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task A_new_experience_in_the_dictionary_is_accepted_without_deployment()
+    {
+        using var editor = fixture.CreateClient(TestIdentity.Admin("editor"));
+        (await editor.PutAsJsonAsync($"{Routes.Editorial.Experiences}/dieta", new { name = "Dieta" }, Ct)).IsSuccessStatusCode.Should().BeTrue();
+
+        using var client = ReaderWith("dieta", "pl");
+        (await client.ReadOkAsync(Routes.Catalog.Contents)).Items().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_service_ignores_accept_language()
+    {
+        using var client = ReaderWith("mental", null);
+        client.DefaultRequestHeaders.TryAddWithoutValidation("Accept-Language", "pl");
+
+        await (await client.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
+    }
     // --- obsługa błędów bazy ---
 
     [Fact]

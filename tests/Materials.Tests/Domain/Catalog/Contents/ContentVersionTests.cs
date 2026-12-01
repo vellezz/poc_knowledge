@@ -132,7 +132,7 @@ public class ContentVersionTests
     {
         var content = NewContent();
         var version = Draft(content);
-        var reviewer = new EditorialActor("recenzent-1", EditorialRoles.Reviewer);
+        var reviewer = new EditorialActor("recenzent-1", [EditorialPermission.Review]);
 
         version.MoveTo(content, VersionState.InReview);
         version.ApplyTransition(Step(version.PlanTransition(VersionState.Draft, reviewer, " popraw ")), content, [], T0);

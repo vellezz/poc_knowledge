@@ -197,7 +197,7 @@ public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLif
     [Fact]
     public async Task A_token_without_sub_is_401()
     {
-        using var client = fixture.CreateClient(new TestIdentity([new("experience", "mental")]));
+        using var client = fixture.CreateClient(new TestIdentity([TestIdentity.ScopeClaim(TestIdentity.ReaderScopes)], Experience: "mental"));
 
         var response = await SendAsync(client, new { events = new[] { Progress(_content, T0, delta: 1) } });
 
@@ -205,14 +205,14 @@ public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLif
     }
 
     [Fact]
-    public async Task A_sub_longer_than_64_characters_is_401_and_two_experiences_are_403()
+    public async Task A_sub_longer_than_64_characters_is_401_and_two_experiences_are_400_invalid_experience()
     {
         using var longSub = fixture.CreateClient(TestIdentity.Reader(new string('u', 65), "mental", "pl"));
-        using var twoExperiences = fixture.CreateClient(new TestIdentity([new("sub", "user-1"), new("experience", "mental"), new("experience", "fizjo")]));
+        using var twoExperiences = fixture.CreateClient(TestIdentity.ReaderWith("mental,fizjo", null, "user-1"));
         var body = new { events = new[] { Progress(_content, T0, delta: 1) } };
 
         await (await SendAsync(longSub, body)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
-        await (await SendAsync(twoExperiences, body)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await SendAsync(twoExperiences, body)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
         (await fixture.WithActivityAsync(db => db.UserContentStates.CountAsync(Ct))).Should().Be(0);
     }
 

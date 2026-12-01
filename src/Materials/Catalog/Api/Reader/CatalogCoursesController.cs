@@ -10,8 +10,7 @@ namespace Materials.Catalog.Api.Reader;
 /// <summary>Opublikowane kursy dla czytelnika (przez BFF): lista i szczegóły z modułami i widocznymi lekcjami (z ETagiem).</summary>
 [ApiController]
 [Route("v1/catalog/courses")]
-[Authorize(Policy = Policies.Reader)]
-[ReaderRequest]
+[Authorize(Policy = Scopes.CatalogRead)]
 public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Lista opublikowanych kursów widocznych dla experience i języka żądania (stronicowanie kursorem).</summary>
@@ -21,14 +20,16 @@ public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase
     /// <param name="sort">Kolejność listy.</param>
     /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
     /// <param name="limit">Rozmiar strony.</param>
+    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet]
-    public Task<IResult> List(string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit)
-        => Send(new ListPublishedCourses(RequestContext.Of(HttpContext), new CourseListQuery(tag, level, ageBand, sort, cursor, limit)),
+    public Task<IResult> List([FromQuery] ReaderParameters reader, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit)
+        => Send(new ListPublishedCourses(reader.ToContext(User), new CourseListQuery(tag, level, ageBand, sort, cursor, limit)),
             ReaderResponses.Ok);
 
     /// <summary>Szczegóły kursu: moduły i widoczne lekcje; silny <c>ETag</c>, 304 na pasujące <c>If-None-Match</c>.</summary>
     /// <param name="slug">Slug kursu.</param>
+    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("{slug}")]
-    public Task<IResult> Get(string slug)
-        => Send(new GetPublishedCourse(RequestContext.Of(HttpContext), slug), detail => ReaderResponses.WithETag(HttpContext, detail));
+    public Task<IResult> Get([FromQuery] ReaderParameters reader, string slug)
+        => Send(new GetPublishedCourse(reader.ToContext(User), slug), detail => ReaderResponses.WithETag(HttpContext, detail));
 }

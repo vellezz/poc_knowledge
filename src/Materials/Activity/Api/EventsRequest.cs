@@ -8,8 +8,8 @@ namespace Materials.Activity.Api;
 public sealed record EventsRequest(IReadOnlyList<EventRequest?>? Events)
 {
     /// <summary>Komenda zapisu partii użytkownika; brak ciała albo źle zbudowana partia to komenda bez zdarzeń (400).</summary>
-    public static IngestClientEvents ToCommand(EventsRequest? body, ActivityUser user)
-        => new(user.UserId, user.Experience, body?.ToClientEvents());
+    public static IngestClientEvents ToCommand(EventsRequest? body, ActivityUser user, string experience)
+        => new(user.UserId, experience, body?.ToClientEvents());
 
     /// <summary>Zdarzenia partii albo <c>null</c>, gdy partia jest źle zbudowana (brak listy albo pól wymaganych).</summary>
     public IReadOnlyList<ClientEvent>? ToClientEvents()

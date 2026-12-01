@@ -10,7 +10,7 @@ namespace Materials.Catalog.Api.Editorial;
 /// <summary>Redakcja: słownik experience. Zmienia redaktor i operator (D5), czyta każda rola panelu.</summary>
 [ApiController]
 [Route("v1/editorial/experiences")]
-[Authorize(Policy = Policies.AdminRead)]
+[Authorize(Policy = Scopes.ContentRead)]
 public sealed class EditorialExperiencesController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Wszystkie wpisy słownika w kopercie <c>{ items }</c>.</summary>
@@ -22,14 +22,14 @@ public sealed class EditorialExperiencesController(ISender sender) : ApiControll
     /// <param name="code">Kod wpisu.</param>
     /// <param name="input">Treść wpisu.</param>
     [HttpPut("{code}")]
-    [Authorize(Policy = Policies.Editor)]
+    [Authorize(Policy = Scopes.DictionariesWrite)]
     public Task<IResult> Upsert(string code, ExperienceInput input)
         => Send(new UpsertExperience(code, input), result => EditorialResults.Upserted(Request, result));
 
     /// <summary>Usuwa wpis; 204.</summary>
     /// <param name="code">Kod wpisu.</param>
     [HttpDelete("{code}")]
-    [Authorize(Policy = Policies.Editor)]
+    [Authorize(Policy = Scopes.DictionariesWrite)]
     public Task<IResult> Delete(string code)
         => Send(new DeleteExperience(code), EditorialResults.NoContent);
 }

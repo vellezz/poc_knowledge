@@ -30,6 +30,7 @@ public static class ApiControllers
                 options.ModelValidatorProviders.Clear();
                 options.ModelBinderProviders.Insert(0, new QueryValueModelBinderProvider());
                 options.Filters.Add(new JsonBodyFilter());
+                options.Filters.Add(new ReaderParametersFilter());
                 options.Filters.Add(new QueryBindingFailureFilter());
             })
             .ConfigureApiBehaviorOptions(options =>

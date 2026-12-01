@@ -10,7 +10,7 @@ namespace Materials.Catalog.Api.Editorial;
 /// <summary>Redakcja (wycofywanie quizu, medium): wszystkie wersje używające kodu, w dowolnym stanie, języku i experience.</summary>
 [ApiController]
 [Route("v1/editorial/where-used")]
-[Authorize(Policy = Policies.AdminRead)]
+[Authorize(Policy = Scopes.ContentRead)]
 public sealed class EditorialWhereUsedController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Wersje używające kodu w kopercie <c>{ items }</c>.</summary>

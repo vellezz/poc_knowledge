@@ -11,51 +11,56 @@ namespace Materials.ContextMap.Api;
 
 /// <summary>
 /// Odczyty aktywności użytkownika (przez BFF experience): ulubione, historia, „kontynuuj”, stan materiału i kursy.
-/// Token czytelnika z <c>sub</c> (<see cref="ActivityUser"/>: 403 bez jednego experience, 401 bez <c>sub</c>) i język
-/// z <c>Accept-Language</c> (<see cref="RequestContext"/>); każda pozycja przechodzi przez widoczność Katalogu.
+/// Użytkownik wyłącznie z <c>sub</c> tokenu (<see cref="ActivityUser"/>: 401 bez <c>sub</c>), experience i język z wymaganych
+/// parametrów żądania (<see cref="ReaderParameters"/>); każda pozycja przechodzi przez widoczność Katalogu.
 /// </summary>
 [ApiController]
 [Route("v1/me")]
-[Authorize(Policy = Policies.Reader)]
+[Authorize(Policy = Scopes.Activity)]
 [ActivityUserRequest]
-[ReaderRequest]
 public sealed class MeLibraryController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Ulubione, od najnowszego dodania (stronicowanie kursorem).</summary>
     /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
     /// <param name="limit">Rozmiar strony.</param>
+    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("favorites")]
-    public Task<IResult> Favorites(string? cursor, int? limit)
-        => Send(new GetMyFavorites(RequestContext.Of(HttpContext), ActivityUser.Of(HttpContext).UserId, cursor, limit), ReaderResponses.Ok);
+    public Task<IResult> Favorites([FromQuery] ReaderParameters reader, string? cursor, int? limit)
+        => Send(new GetMyFavorites(reader.ToContext(User), ActivityUser.Of(HttpContext).UserId, cursor, limit), ReaderResponses.Ok);
 
     /// <summary>Historia, od najnowszej aktywności (stronicowanie kursorem).</summary>
     /// <param name="status">Filtr: <c>started</c> albo <c>completed</c>; brak to oba.</param>
     /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
     /// <param name="limit">Rozmiar strony.</param>
+    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("history")]
-    public Task<IResult> History(string? status, string? cursor, int? limit)
-        => Send(new GetMyHistory(RequestContext.Of(HttpContext), ActivityUser.Of(HttpContext).UserId, status, cursor, limit), ReaderResponses.Ok);
+    public Task<IResult> History([FromQuery] ReaderParameters reader, string? status, string? cursor, int? limit)
+        => Send(new GetMyHistory(reader.ToContext(User), ActivityUser.Of(HttpContext).UserId, status, cursor, limit), ReaderResponses.Ok);
 
     /// <summary>„Kontynuuj”: rozpoczęte, nieukończone materiały, od najnowszej aktywności; bez kursora.</summary>
     /// <param name="limit">Liczba pozycji.</param>
+    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("continue")]
-    public Task<IResult> Continue(int? limit)
-        => Send(new GetMyContinue(RequestContext.Of(HttpContext), ActivityUser.Of(HttpContext).UserId, limit), ReaderResponses.Ok);
+    public Task<IResult> Continue([FromQuery] ReaderParameters reader, int? limit)
+        => Send(new GetMyContinue(reader.ToContext(User), ActivityUser.Of(HttpContext).UserId, limit), ReaderResponses.Ok);
 
     /// <summary>Stan materiału użytkownika.</summary>
     /// <param name="contentId">Identyfikator materiału.</param>
+    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("contents/{contentId:guid}/state")]
-    public Task<IResult> ContentState(Guid contentId)
-        => Send(new GetMyContentState(RequestContext.Of(HttpContext), ActivityUser.Of(HttpContext).UserId, contentId), ReaderResponses.Ok);
+    public Task<IResult> ContentState([FromQuery] ReaderParameters reader, Guid contentId)
+        => Send(new GetMyContentState(reader.ToContext(User), ActivityUser.Of(HttpContext).UserId, contentId), ReaderResponses.Ok);
 
     /// <summary>Kursy użytkownika z postępem, od najnowszego zapisu.</summary>
+    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("courses")]
-    public Task<IResult> Courses()
-        => Send(new GetMyCourses(RequestContext.Of(HttpContext), ActivityUser.Of(HttpContext).UserId), ReaderResponses.Ok);
+    public Task<IResult> Courses([FromQuery] ReaderParameters reader)
+        => Send(new GetMyCourses(reader.ToContext(User), ActivityUser.Of(HttpContext).UserId), ReaderResponses.Ok);
 
     /// <summary>Kurs użytkownika z postępem; brak zapisu albo kurs niewidoczny to 404.</summary>
     /// <param name="courseId">Identyfikator kursu.</param>
+    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("courses/{courseId:guid}")]
-    public Task<IResult> Course(Guid courseId)
-        => Send(new GetMyCourse(RequestContext.Of(HttpContext), ActivityUser.Of(HttpContext).UserId, courseId), ReaderResponses.Ok);
+    public Task<IResult> Course([FromQuery] ReaderParameters reader, Guid courseId)
+        => Send(new GetMyCourse(reader.ToContext(User), ActivityUser.Of(HttpContext).UserId, courseId), ReaderResponses.Ok);
 }

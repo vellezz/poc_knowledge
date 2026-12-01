@@ -8,7 +8,7 @@ public class HealthTests(MaterialsAppFixture fixture)
 {
     [Fact]
     public async Task Health_returns_200()
-        => (await fixture.CreateClient(TestIdentity.Internal()).GetAsync("/health", TestContext.Current.CancellationToken))
+        => (await fixture.CreateClient(TestIdentity.Scoped("u-1")).GetAsync("/health", TestContext.Current.CancellationToken))
             .StatusCode.Should().Be(HttpStatusCode.OK);
 
     [Fact]

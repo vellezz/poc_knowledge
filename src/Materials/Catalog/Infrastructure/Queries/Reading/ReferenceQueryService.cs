@@ -17,7 +17,7 @@ namespace Materials.Catalog.Infrastructure.Queries.Reading;
 /// kod wskazują — ze spisu odwołań albo, dla mediów, ze spisu mediów. Kod quizu, ćwiczenia, testu, narzędzia i medium
 /// to base62 (D19); kod materiału i pojęcia — tekst.
 /// </summary>
-public sealed class ReferenceQueryService(CatalogDbContext db, ContentReadService contents)
+public sealed class ReferenceQueryService(CatalogDbContext db, ContentReadService contents, ReaderDictionary dictionary)
 {
     public const string MediaKind = "media";
     private const int MaxTextCodeLength = 200;
@@ -50,7 +50,7 @@ public sealed class ReferenceQueryService(CatalogDbContext db, ContentReadServic
             return page.Failure!;
         }
 
-        var language = await ReaderLanguages.FindAsync(db, reader.Language, ct);
+        var language = await dictionary.FindLanguageAsync(reader.Language, ct);
         if (!language.IsSuccess)
         {
             return language.Failure!;

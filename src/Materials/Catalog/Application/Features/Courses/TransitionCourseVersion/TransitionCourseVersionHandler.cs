@@ -19,7 +19,7 @@ internal sealed class TransitionCourseVersionHandler(
       IRequestHandler<TransitionCourseVersion, Result<TransitionResult>>
 {
     public Task<Result<TransitionResult>> Handle(TransitionCourseVersion request, CancellationToken ct)
-        => TransitionAsync(CourseVersionId.From(request.VersionId), request.To, request.Comment, new EditorialActor(request.UserId, request.Role), ct);
+        => TransitionAsync(CourseVersionId.From(request.VersionId), request.To, request.Comment, request.Grants.ToActor(request.UserId), ct);
 
     protected override CourseId ParentOf(CourseVersion version) => version.CourseId;
 

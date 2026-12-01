@@ -14,7 +14,7 @@ namespace Materials.Catalog.Api.Editorial;
 /// </summary>
 [ApiController]
 [Route("v1/editorial/versions")]
-[Authorize(Policy = Policies.AdminRead)]
+[Authorize(Policy = Scopes.ContentRead)]
 public sealed class EditorialVersionsController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Limit ciała zapisu wersji: treść ma najwyżej 1 000 000 znaków, reszta komendy jest mała.</summary>
@@ -30,7 +30,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <param name="id">Identyfikator wersji.</param>
     /// <param name="command">Pełna treść wersji.</param>
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = Policies.Author)]
+    [Authorize(Policy = Scopes.ContentWrite)]
     [BodySizeLimit(SaveBodyLimit)]
     [RequiresIfMatch]
     public Task<IResult> Save(Guid id, SaveVersionCommand command)
@@ -41,7 +41,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <param name="body">Stan docelowy i komentarz.</param>
     [HttpPost("{id:guid}/transitions")]
     public Task<IResult> Transition(Guid id, TransitionRequest body)
-        => Send(new TransitionVersion(id, body.To, body.Comment, User.UserId(), User.PanelRole()), TypedResults.Ok);
+        => Send(new TransitionVersion(id, body.To, body.Comment, User.UserId(), User.EditorialGrants()), TypedResults.Ok);
 
     /// <summary>Dziennik obiegu wersji w kopercie <c>{ items }</c>.</summary>
     /// <param name="id">Identyfikator wersji.</param>

@@ -10,13 +10,13 @@ namespace Materials.Catalog.Api.Reader;
 /// <summary>Synchronizacja różnicowa materiałów czytelnika (przez BFF).</summary>
 [ApiController]
 [Route("v1/catalog/sync")]
-[Authorize(Policy = Policies.Reader)]
-[ReaderRequest]
+[Authorize(Policy = Scopes.CatalogRead)]
 public sealed class CatalogSyncController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Materiały zmienione od tokenu, identyfikatory tych, które przestały być widoczne, i token następnego wywołania.</summary>
     /// <param name="since">Token z poprzedniej synchronizacji; brak to pełna synchronizacja.</param>
+    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet]
-    public Task<IResult> Sync(string? since)
-        => Send(new SyncContents(RequestContext.Of(HttpContext), since), ReaderResponses.Ok);
+    public Task<IResult> Sync([FromQuery] ReaderParameters reader, string? since)
+        => Send(new SyncContents(reader.ToContext(User), since), ReaderResponses.Ok);
 }

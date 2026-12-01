@@ -7,6 +7,7 @@ using Materials.Shared.Outbox;
 using Meilisearch;
 using Meilisearch.QueryParameters;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -64,8 +65,8 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
             builder.UseSetting("Meilisearch:Url", meilisearchUrl);
             builder.UseSetting("Meilisearch:ApiKey", MeilisearchKey);
             builder.UseSetting("Meilisearch:IndexPrefix", IndexPrefix);
-            builder.UseSetting("Auth:Issuer", TestIdentity.Issuer);
-            builder.UseSetting("Auth:Audience", TestIdentity.Audience);
+            builder.UseSetting("Auth:Authority", TestIdentity.Issuer);
+            builder.UseSetting("Auth:Audiences:0", TestIdentity.Audience);
             builder.UseSetting("Auth:SigningKey", TestIdentity.SigningKey);
             builder.UseSetting("Outbox:Enabled", "false"); // timer nie chodzi w testach; testy wołają DispatchOnceAsync
         });
@@ -85,10 +86,11 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     public HttpClient CreateClient(TestIdentity identity, WebApplicationFactory<Program>? factory = null)
     {
-        var client = (factory ?? Factory).CreateClient();
+        // Jak BFF: token użytkownika bez zmian, experience i język jako jawne parametry żądań czytelnika.
+        // Te same obsługi co CreateClient() (przekierowania buforują treść i ustawiają Content-Length), na końcu parametry czytelnika.
+        var client = (factory ?? Factory).CreateDefaultClient(
+            new RedirectHandler(), new CookieContainerHandler(), new ReaderParametersHandler(identity.Experience, identity.Language));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", identity.CreateToken());
-        if (identity.Language is not null)
-            client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(identity.Language);
         return client;
     }
 

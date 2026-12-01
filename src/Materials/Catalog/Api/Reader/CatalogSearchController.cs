@@ -7,11 +7,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Catalog.Api.Reader;
 
-/// <summary>Wyszukiwanie materiałów dla czytelnika: experience z tokenu, język z <c>Accept-Language</c>, nigdy z parametrów.</summary>
+/// <summary>Wyszukiwanie materiałów dla czytelnika (przez BFF): experience i język z wymaganych parametrów żądania.</summary>
 [ApiController]
 [Route("v1/catalog/search")]
-[Authorize(Policy = Policies.Reader)]
-[ReaderRequest]
+[Authorize(Policy = Scopes.CatalogRead)]
 public sealed class CatalogSearchController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Wyszukiwanie pełnotekstowe z filtrami (stronicowanie kursorem).</summary>
@@ -22,13 +21,15 @@ public sealed class CatalogSearchController(ISender sender) : ApiControllerBase(
     /// <param name="ageBand">Przedział wieku.</param>
     /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
     /// <param name="limit">Rozmiar strony.</param>
+    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet]
-    public Task<IResult> Search(string? q, string? type, string? tag, string? level, string? ageBand, string? cursor, int? limit)
-        => Send(new SearchContents(RequestContext.Of(HttpContext), q, type, tag, level, ageBand, cursor, limit), ReaderResponses.Ok);
+    public Task<IResult> Search([FromQuery] ReaderParameters reader, string? q, string? type, string? tag, string? level, string? ageBand, string? cursor, int? limit)
+        => Send(new SearchContents(reader.ToContext(User), q, type, tag, level, ageBand, cursor, limit), ReaderResponses.Ok);
 
     /// <summary>Podpowiedzi tytułów dla wpisywanego tekstu.</summary>
     /// <param name="q">Wpisywany tekst.</param>
+    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("suggest")]
-    public Task<IResult> Suggest(string? q)
-        => Send(new SuggestContents(RequestContext.Of(HttpContext), q), ReaderResponses.Ok);
+    public Task<IResult> Suggest([FromQuery] ReaderParameters reader, string? q)
+        => Send(new SuggestContents(reader.ToContext(User), q), ReaderResponses.Ok);
 }

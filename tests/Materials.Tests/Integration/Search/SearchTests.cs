@@ -343,11 +343,14 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Experience_cannot_be_taken_from_the_query_string()
+    public async Task Experience_comes_only_from_the_experience_parameter()
     {
         await PublishIndexedAsync("fizjo", Body("Melatonina", "Treść.", ["fizjo"]));
 
-        (await _reader.SearchSlugsAsync("melatonina", "experience=fizjo&experiences=fizjo")).Should().BeEmpty();
+        // Czytelnik mental: inne parametry (np. filtr indeksu "experiences") nie poszerzają widoczności.
+        (await _reader.SearchSlugsAsync("melatonina", "experiences=fizjo")).Should().BeEmpty();
+        using var fizjo = fixture.Reader(experience: "fizjo");
+        (await fizjo.SearchSlugsAsync("melatonina")).Should().Equal("fizjo");
     }
 
     [Fact]
@@ -581,7 +584,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData("pl, en")]
     public async Task Language_must_be_one_dictionary_code(string? language)
     {
-        using var client = fixture.CreateClient(new TestIdentity([new("sub", "u"), new("experience", "mental")], language));
+        using var client = fixture.CreateClient(TestIdentity.ReaderWith("mental", language, "u"));
 
         var response = await client.GetAsync($"{Routes.Catalog.Search}?q=sen", Ct);
 
@@ -665,6 +668,30 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (DateTime.UtcNow - started).Should().BeLessThan(TimeSpan.FromSeconds(10));
     }
 
+    /// <summary>Powtórzony parametr tekstowy to wartości połączone przecinkiem (jak w minimal API), także w podpowiedziach.</summary>
+    [Fact]
+    public async Task Repeated_suggest_text_values_are_joined_with_a_comma()
+    {
+        var sent = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var capturing = Host(fixture.WithServices(services => services.AddHttpClient(MeilisearchIndex.HttpClientName)
+            .AddHttpMessageHandler(() => new CapturingHandler(sent))));
+        using var reader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), capturing);
+
+        // Gdyby brana była tylko pierwsza wartość, do silnika nie trafiłoby drugie słowo.
+        (await reader.GetAsync($"{Routes.Catalog.Suggest}?q=melatonina&q=kofeina", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        sent.Should().ContainSingle(r => r.Contains("/multi-search"), string.Join(" | ", sent)).Which.Should().Contain("\"q\":\"melatonina,kofeina\"");
+    }
+
+    /// <summary>Zapisuje metodę, adres i treść żądań do silnika, przepuszczając je dalej.</summary>
+    private sealed class CapturingHandler(System.Collections.Concurrent.ConcurrentQueue<string> sent) : DelegatingHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            sent.Enqueue($"{request.Method} {request.RequestUri} " + (request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken)));
+            return await base.SendAsync(request, cancellationToken);
+        }
+    }
     private Task<int> UnsentAsync()
         => fixture.WithCatalogAsync(db => db.OutboxMessages.CountAsync(m => m.SentAt == null, Ct));
 

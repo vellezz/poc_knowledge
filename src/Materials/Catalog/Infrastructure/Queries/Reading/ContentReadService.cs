@@ -17,13 +17,13 @@ namespace Materials.Catalog.Infrastructure.Queries.Reading;
 /// od <see cref="Visibility.VisibleContentVersions"/>; niewidoczny materiał to 404 w szczegółach i pominięcie gdzie indziej.
 /// Strona listy to stała liczba zapytań: strona wersji i jedno zapytanie o tagi wszystkich jej pozycji.
 /// </summary>
-public sealed class ContentReadService(CatalogDbContext db)
+public sealed class ContentReadService(CatalogDbContext db, ReaderDictionary dictionary)
 {
     public const int MaxBatchSize = 100;
 
     public async Task<Result<Page<ContentSummary>>> ListAsync(ReaderContext reader, ContentListQuery query, CancellationToken ct)
     {
-        var language = await ReaderLanguages.FindAsync(db, reader.Language, ct);
+        var language = await dictionary.FindLanguageAsync(reader.Language, ct);
         if (!language.IsSuccess)
         {
             return language.Failure!;
@@ -85,7 +85,7 @@ public sealed class ContentReadService(CatalogDbContext db)
 
     /// <summary>Czy kod języka istnieje w słowniku (dla odczytów składanych poza modułem, które same nie sprawdzają języka).</summary>
     public async Task<bool> LanguageExistsAsync(string code, CancellationToken ct)
-        => (await ReaderLanguages.FindAsync(db, code, ct)).IsSuccess;
+        => (await dictionary.FindLanguageAsync(code, ct)).IsSuccess;
 
     /// <summary>
     /// Streszczenia widocznych materiałów o podanych identyfikatorach (dla innych modułów, np. wyszukiwania i aktywności).
@@ -122,7 +122,7 @@ public sealed class ContentReadService(CatalogDbContext db)
             return Failure.BadRequest(CatalogErrors.InvalidParameter, $"Można pobrać najwyżej {MaxBatchSize} materiałów naraz (ids i slugs łącznie).");
         }
 
-        var language = await ReaderLanguages.FindAsync(db, reader.Language, ct);
+        var language = await dictionary.FindLanguageAsync(reader.Language, ct);
         if (!language.IsSuccess)
         {
             return language.Failure!;
@@ -158,7 +158,7 @@ public sealed class ContentReadService(CatalogDbContext db)
 
     public async Task<Result<ContentDetail>> GetAsync(ReaderContext reader, string slug, CancellationToken ct)
     {
-        var language = await ReaderLanguages.FindAsync(db, reader.Language, ct);
+        var language = await dictionary.FindLanguageAsync(reader.Language, ct);
         if (!language.IsSuccess)
         {
             return language.Failure!;
@@ -176,7 +176,7 @@ public sealed class ContentReadService(CatalogDbContext db)
     /// <summary>Paczka offline. Niewidoczny materiał to 404 (przed sprawdzeniem zgody); bez <c>AllowOffline</c> — 409.</summary>
     public async Task<Result<OfflinePackage>> GetOfflineAsync(ReaderContext reader, string slug, CancellationToken ct)
     {
-        var language = await ReaderLanguages.FindAsync(db, reader.Language, ct);
+        var language = await dictionary.FindLanguageAsync(reader.Language, ct);
         if (!language.IsSuccess)
         {
             return language.Failure!;

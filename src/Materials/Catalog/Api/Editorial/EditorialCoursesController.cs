@@ -10,13 +10,13 @@ namespace Materials.Catalog.Api.Editorial;
 /// <summary>Redakcja: kursy (D5 — tworzy i dodaje wersje autor, usuwa operator, czyta każda rola panelu).</summary>
 [ApiController]
 [Route("v1/editorial/courses")]
-[Authorize(Policy = Policies.AdminRead)]
+[Authorize(Policy = Scopes.ContentRead)]
 public sealed class EditorialCoursesController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Tworzy kurs; 201 z adresem i identyfikatorem.</summary>
     /// <param name="body">Slug kursu.</param>
     [HttpPost]
-    [Authorize(Policy = Policies.Author)]
+    [Authorize(Policy = Scopes.ContentWrite)]
     public Task<IResult> Create(CreateCourseRequest body)
         => Send(new CreateCourse(body.Slug), EditorialResults.CreatedCourse);
 
@@ -39,7 +39,7 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     /// <summary>Miękkie usunięcie kursu (operator); 204.</summary>
     /// <param name="id">Identyfikator kursu.</param>
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = Policies.Operator)]
+    [Authorize(Policy = Scopes.ContentDelete)]
     public Task<IResult> Delete(Guid id)
         => Send(new DeleteCourse(id, User.UserId()), EditorialResults.NoContent);
 
@@ -47,7 +47,7 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     /// <param name="id">Identyfikator kursu.</param>
     /// <param name="body">Język i opcjonalna wersja źródłowa.</param>
     [HttpPost("{id:guid}/versions")]
-    [Authorize(Policy = Policies.Author)]
+    [Authorize(Policy = Scopes.ContentWrite)]
     public Task<IResult> AddVersion(Guid id, CreateCourseVersionRequest body)
         => Send(new CreateCourseVersion(id, body.Language, body.FromVersionId, User.UserId()),
             created => EditorialResults.CreatedCourseVersion(Response, created));

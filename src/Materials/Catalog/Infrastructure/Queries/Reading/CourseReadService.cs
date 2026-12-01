@@ -13,11 +13,11 @@ namespace Materials.Catalog.Infrastructure.Queries.Reading;
 /// Kursy dla czytelnika. Kurs jest widoczny wg <see cref="Visibility.Course"/>; jego lekcje — wg widoczności materiału
 /// (niewidoczna lekcja jest pomijana, kurs zostaje; moduł bez widocznych lekcji też jest pomijany).
 /// </summary>
-public sealed class CourseReadService(CatalogDbContext db, ContentReadService contents)
+public sealed class CourseReadService(CatalogDbContext db, ContentReadService contents, ReaderDictionary dictionary)
 {
     public async Task<Result<Page<CourseSummary>>> ListAsync(ReaderContext reader, CourseListQuery query, CancellationToken ct)
     {
-        var language = await ReaderLanguages.FindAsync(db, reader.Language, ct);
+        var language = await dictionary.FindLanguageAsync(reader.Language, ct);
         if (!language.IsSuccess)
         {
             return language.Failure!;
@@ -60,7 +60,7 @@ public sealed class CourseReadService(CatalogDbContext db, ContentReadService co
 
     public async Task<Result<CourseDetail>> GetAsync(ReaderContext reader, string slug, CancellationToken ct)
     {
-        var language = await ReaderLanguages.FindAsync(db, reader.Language, ct);
+        var language = await dictionary.FindLanguageAsync(reader.Language, ct);
         if (!language.IsSuccess)
         {
             return language.Failure!;

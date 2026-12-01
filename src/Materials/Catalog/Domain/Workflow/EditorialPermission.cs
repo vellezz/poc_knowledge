@@ -1,10 +1,13 @@
 namespace Materials.Catalog.Domain.Workflow;
 
-/// <summary>Uprawnienie wymagane przez przejście obiegu.</summary>
+/// <summary>
+/// Uprawnienie redakcyjne wymagane przez operację obiegu. Domena nie wie, skąd pochodzi (zakresy tokenu mapuje API);
+/// wie tylko, które przejście wymaga którego uprawnienia (<see cref="EditorialWorkflow"/>).
+/// </summary>
 public enum EditorialPermission
 {
-    /// <summary>Wysłanie szkicu do recenzji.</summary>
-    Submit,
+    /// <summary>Zapis szkicu i wysłanie go do recenzji.</summary>
+    Write,
 
     /// <summary>Recenzja: zatwierdzenie albo odrzucenie.</summary>
     Review,

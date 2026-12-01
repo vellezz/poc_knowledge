@@ -1,13 +1,20 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Materials.Shared.Auth;
 
+/// <summary>
+/// Uwierzytelnienie tokenem użytkownika (JWT z CIAM, przekazanym przez BFF bez zmian) i autoryzacja po zakresach.
+/// </summary>
 public static class AuthExtensions
 {
+    /// <summary>
+    /// Konfiguracja <c>Auth</c>: <c>Authority</c> (wystawca; klucze z jego metadanych OIDC) i <c>Audiences</c> (lista
+    /// akceptowanych odbiorców). <c>Auth:SigningKey</c> — wyłącznie testy i praca lokalna — zastępuje metadane kluczem
+    /// symetrycznym (tylko HS256), a wystawcą jest wtedy wartość <c>Authority</c>.
+    /// </summary>
     public static IServiceCollection AddMaterialsAuth(this IServiceCollection services)
     {
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -16,41 +23,56 @@ public static class AuthExtensions
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IConfiguration>((options, config) =>
             {
-                options.MapInboundClaims = false; // claimy zachowują krótkie nazwy (sub, role, scope)
-                options.TokenValidationParameters = new TokenValidationParameters
+                var authority = Required(config, "Auth:Authority");
+                var audiences = config.GetSection("Auth:Audiences").Get<string[]>() is { Length: > 0 } list
+                    ? list
+                    : throw new InvalidOperationException("Brak wymaganej konfiguracji 'Auth:Audiences'.");
+
+                options.MapInboundClaims = false; // claimy zachowują krótkie nazwy (sub, scope)
+                var parameters = new TokenValidationParameters
                 {
-                    ValidIssuer = Required(config, "Auth:Issuer"),
-                    ValidAudience = Required(config, "Auth:Audience"),
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Required(config, "Auth:SigningKey"))),
-                    NameClaimType = Policies.Claims.Subject,
-                    RoleClaimType = Policies.Claims.Role,
+                    ValidAudiences = audiences,
+                    NameClaimType = JwtClaims.Subject,
                     ValidateIssuer = true,
                     ValidateAudience = true,
                     ValidateIssuerSigningKey = true,
                     ValidateLifetime = true,
-                    // Tylko algorytm, którym BFF podpisuje tokeny; inne (także "none") są odrzucane.
-                    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
                 };
+
+                if (config["Auth:SigningKey"] is { Length: > 0 } signingKey)
+                {
+                    parameters.ValidIssuer = authority;
+                    parameters.IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
+                    // Tylko algorytm klucza testowego; inne (także "none") są odrzucane.
+                    parameters.ValidAlgorithms = [SecurityAlgorithms.HmacSha256];
+                }
+                else
+                {
+                    options.Authority = authority; // wystawca i klucze podpisu z metadanych OIDC
+                }
+
+                options.TokenValidationParameters = parameters;
             });
 
-        services.AddAuthorizationBuilder()
+        var authorization = services.AddAuthorizationBuilder()
             // Endpoint bez jawnej polityki jest zamknięty: wymaga uwierzytelnienia. Wyjątki (np. /health) są oznaczone AllowAnonymous.
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
-            .AddPolicy(Policies.Reader, p => p.RequireAuthenticatedUser().RequireClaim(Policies.Claims.Experience))
-            // Role kumulatywne (D5): operator może wszystko, editor to co autor, plus własne uprawnienia.
-            // Każda polityka panelu wymaga też claimu sub: to identyfikator działającego użytkownika (dziennik obiegu).
-            .AddPolicy(Policies.Author, p => Panel(p, Policies.Roles.Author, Policies.Roles.Editor, Policies.Roles.Operator))
-            .AddPolicy(Policies.Reviewer, p => Panel(p, Policies.Roles.Reviewer, Policies.Roles.Operator))
-            .AddPolicy(Policies.Editor, p => Panel(p, Policies.Roles.Editor, Policies.Roles.Operator))
-            .AddPolicy(Policies.Operator, p => Panel(p, Policies.Roles.Operator))
-            .AddPolicy(Policies.AdminRead, p => Panel(p,
-                Policies.Roles.Author, Policies.Roles.Reviewer, Policies.Roles.Editor, Policies.Roles.Operator));
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+        // Jedna polityka na zakres, o nazwie zakresu. Zakresy redakcji wymagają też sub: działający użytkownik trafia do dziennika.
+        foreach (var scope in Scopes.All)
+        {
+            authorization.AddPolicy(scope, policy =>
+            {
+                policy.RequireAuthenticatedUser().RequireAssertion(context => context.User.HasScope(scope));
+                if (Scopes.Editorial.Contains(scope))
+                {
+                    policy.RequireClaim(JwtClaims.Subject);
+                }
+            });
+        }
 
         return services;
     }
-
-    private static void Panel(AuthorizationPolicyBuilder policy, params string[] roles)
-        => policy.RequireClaim(Policies.Claims.Subject).RequireRole(roles);
 
     private static string Required(IConfiguration config, string key)
         => config[key] is { Length: > 0 } value

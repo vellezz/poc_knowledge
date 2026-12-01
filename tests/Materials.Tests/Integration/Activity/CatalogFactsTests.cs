@@ -171,7 +171,9 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await user.PostAsync(events)).Should().HaveCount(50).And.OnlyContain(r => r.Status == "applied");
 
-        log.Commands.Should().ContainSingle("jedno zapytanie o fakty wersji na partię");
+        // Poza sprawdzeniem parametru experience ze słownikiem (R4b: jedno zapytanie przed handlerem, nie odczyt faktów).
+        log.Commands.Where(sql => !sql.Contains("[exper_experience]", StringComparison.Ordinal))
+            .Should().ContainSingle("jedno zapytanie o fakty wersji na partię");
         log.Commands.Should().NotContain(sql => sql.Contains("covex_body_json", StringComparison.Ordinal));
     }
 

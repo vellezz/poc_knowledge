@@ -10,7 +10,7 @@ using static Materials.Tests.Integration.Catalog.AdminApi;
 
 namespace Materials.Tests.Integration.Catalog;
 
-/// <summary>Macierz ról panelu (D5) dla endpointów tego zadania oraz utwardzenie uwierzytelnienia.</summary>
+/// <summary>Macierz dawnych ról panelu (D5) przełożonych na zestawy zakresów oraz utwardzenie uwierzytelnienia.</summary>
 [Collection("app")]
 public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -68,9 +68,9 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task An_internal_token_gets_403_on_admin_endpoints()
+    public async Task A_token_without_the_required_scope_gets_403_on_admin_endpoints()
     {
-        using var client = fixture.CreateClient(TestIdentity.Internal());
+        using var client = fixture.CreateClient(TestIdentity.Scoped("internal-1", "materials.internal"));
 
         await (await client.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
     }
@@ -80,10 +80,10 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData("editor")]
     [InlineData("operator")]
     [InlineData("reviewer")]
-    public async Task A_role_token_without_sub_is_403(string role)
+    public async Task A_role_scope_token_without_sub_is_403(string role)
     {
         var (contentId, versionId, rowVersion) = await ArrangeDraftAsync();
-        using var client = fixture.CreateClient(new TestIdentity([new Claim("role", role)]));
+        using var client = fixture.CreateClient(new TestIdentity([TestIdentity.ScopeClaim(TestIdentity.RoleScopes(role))]));
 
         await (await client.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
         await (await client.PostAsJsonAsync($"{Routes.Editorial.Contents}/{contentId}/versions", new { language = "en" }, Ct))
@@ -116,7 +116,7 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         // Ten sam klucz i poprawne claimy, ale HS512 — dozwolony jest wyłącznie HS256.
         var token = new JwtSecurityToken(TestIdentity.Issuer, TestIdentity.Audience,
-            [new Claim("sub", "panel-1"), new Claim("role", "operator")],
+            [new Claim("sub", "panel-1"), TestIdentity.ScopeClaim(TestIdentity.RoleScopes("operator"))],
             expires: DateTime.UtcNow.AddHours(1),
             signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestIdentity.SigningKey)), SecurityAlgorithms.HmacSha512));
         using var client = fixture.CreateAnonymousClient();

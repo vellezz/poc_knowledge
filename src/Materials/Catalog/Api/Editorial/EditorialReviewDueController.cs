@@ -10,7 +10,7 @@ namespace Materials.Catalog.Api.Editorial;
 /// <summary>Redakcja: opublikowane wersje, którym mija termin przeglądu merytorycznego.</summary>
 [ApiController]
 [Route("v1/editorial/review-due")]
-[Authorize(Policy = Policies.AdminRead)]
+[Authorize(Policy = Scopes.ContentRead)]
 public sealed class EditorialReviewDueController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Wersje z terminem przeglądu przed datą (stronicowanie kursorem).</summary>

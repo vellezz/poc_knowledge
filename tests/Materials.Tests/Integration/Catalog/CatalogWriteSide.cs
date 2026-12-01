@@ -1,3 +1,4 @@
+using Materials.Catalog.Api.Editorial;
 using Materials.Catalog.Application.Features.Courses;
 using Materials.Catalog.Application.Features.Versions;
 using Materials.Catalog.Application.Features.Workflow;
@@ -78,9 +79,14 @@ internal sealed class CatalogWriteSide : IAsyncDisposable
     internal sealed class WorkflowCommands(IServiceProvider services)
     {
         public Task<Result<TransitionResult>> TransitionAsync(Guid versionId, VersionState to, string? comment, string userId, string role, CancellationToken ct)
-            => Handler<TransitionVersionHandler>(services).Handle(new TransitionVersion(versionId, EnumText.ToText(to), comment, userId, role), ct);
+            => Handler<TransitionVersionHandler>(services).Handle(new TransitionVersion(versionId, EnumText.ToText(to), comment, userId, GrantsOf(role)), ct);
 
         public Task<Result<TransitionResult>> TransitionCourseAsync(Guid versionId, VersionState to, string? comment, string userId, string role, CancellationToken ct)
-            => Handler<TransitionCourseVersionHandler>(services).Handle(new TransitionCourseVersion(versionId, EnumText.ToText(to), comment, userId, role), ct);
+            => Handler<TransitionCourseVersionHandler>(services).Handle(new TransitionCourseVersion(versionId, EnumText.ToText(to), comment, userId, GrantsOf(role)), ct);
+
+        /// <summary>Dawna rola → jej zestaw zakresów → uprawnienia redakcyjne (tak, jak mapuje je API).</summary>
+        private static EditorialGrants GrantsOf(string role)
+            => new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+                [TestIdentity.ScopeClaim(TestIdentity.RoleScopes(role))], "test")).EditorialGrants();
     }
 }

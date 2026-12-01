@@ -10,7 +10,7 @@ namespace Materials.Catalog.Api.Editorial;
 /// <summary>Redakcja: słownik tagów (kod + język). Zmienia redaktor i operator (D5), czyta każda rola panelu.</summary>
 [ApiController]
 [Route("v1/editorial/tags")]
-[Authorize(Policy = Policies.AdminRead)]
+[Authorize(Policy = Scopes.ContentRead)]
 public sealed class EditorialTagsController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Lista wpisów słownika (stronicowanie kursorem).</summary>
@@ -33,7 +33,7 @@ public sealed class EditorialTagsController(ISender sender) : ApiControllerBase(
     /// <param name="language">Kod języka.</param>
     /// <param name="input">Treść wpisu.</param>
     [HttpPut("{code}/{language}")]
-    [Authorize(Policy = Policies.Editor)]
+    [Authorize(Policy = Scopes.DictionariesWrite)]
     public Task<IResult> Upsert(string code, string language, TagInput input)
         => Send(new UpsertTag(code, language, input), result => EditorialResults.Upserted(Request, result));
 
@@ -41,7 +41,7 @@ public sealed class EditorialTagsController(ISender sender) : ApiControllerBase(
     /// <param name="code">Kod wpisu.</param>
     /// <param name="language">Kod języka.</param>
     [HttpDelete("{code}/{language}")]
-    [Authorize(Policy = Policies.Editor)]
+    [Authorize(Policy = Scopes.DictionariesWrite)]
     public Task<IResult> Delete(string code, string language)
         => Send(new DeleteTag(code, language), EditorialResults.NoContent);
 }

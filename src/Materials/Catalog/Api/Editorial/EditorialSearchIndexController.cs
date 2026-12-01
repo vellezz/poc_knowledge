@@ -10,13 +10,13 @@ namespace Materials.Catalog.Api.Editorial;
 /// <summary>Redakcja: przebudowa indeksu wyszukiwania języka (operator).</summary>
 [ApiController]
 [Route("v1/editorial/search")]
-[Authorize(Policy = Policies.AdminRead)]
+[Authorize(Policy = Scopes.ContentRead)]
 public sealed class EditorialSearchIndexController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Przebudowuje indeks języka z opublikowanych wersji; zwraca liczbę zaindeksowanych dokumentów.</summary>
     /// <param name="language">Kod języka indeksu.</param>
     [HttpPost("reindex")]
-    [Authorize(Policy = Policies.Operator)]
+    [Authorize(Policy = Scopes.ContentDelete)]
     public Task<IResult> Reindex(string? language)
         => Send(new ReindexSearch(language), TypedResults.Ok);
 }

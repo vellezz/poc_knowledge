@@ -14,13 +14,13 @@ namespace Materials.Catalog.Api.Editorial;
 /// </summary>
 [ApiController]
 [Route("v1/editorial/contents")]
-[Authorize(Policy = Policies.AdminRead)]
+[Authorize(Policy = Scopes.ContentRead)]
 public sealed class EditorialContentsController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Tworzy materiał; 201 z adresem i identyfikatorem.</summary>
     /// <param name="body">Slug i typ materiału.</param>
     [HttpPost]
-    [Authorize(Policy = Policies.Author)]
+    [Authorize(Policy = Scopes.ContentWrite)]
     public Task<IResult> Create(CreateContentRequest body)
         => Send(new CreateContent(body.Slug, body.Type), EditorialResults.CreatedContent);
 
@@ -43,7 +43,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     /// <summary>Miękkie usunięcie materiału (operator); 204.</summary>
     /// <param name="id">Identyfikator materiału.</param>
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = Policies.Operator)]
+    [Authorize(Policy = Scopes.ContentDelete)]
     public Task<IResult> Delete(Guid id)
         => Send(new DeleteContent(id, User.UserId()), EditorialResults.NoContent);
 
@@ -51,7 +51,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     /// <param name="id">Identyfikator materiału.</param>
     /// <param name="body">Język i opcjonalna wersja źródłowa.</param>
     [HttpPost("{id:guid}/versions")]
-    [Authorize(Policy = Policies.Author)]
+    [Authorize(Policy = Scopes.ContentWrite)]
     public Task<IResult> AddVersion(Guid id, CreateVersionRequest body)
         => Send(new CreateVersion(id, body.Language, body.FromVersionId, User.UserId()), created => EditorialResults.CreatedVersion(Response, created));
 }

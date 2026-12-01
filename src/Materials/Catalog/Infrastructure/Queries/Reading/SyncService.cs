@@ -34,7 +34,7 @@ namespace Materials.Catalog.Infrastructure.Queries.Reading;
 /// <c>upper</c> jako <c>next</c> pada dopiero po wyczerpaniu okna.
 /// </para>
 /// </summary>
-public sealed class SyncService(CatalogDbContext db, ContentReadService contents)
+public sealed class SyncService(CatalogDbContext db, ContentReadService contents, ReaderDictionary dictionary)
 {
     public const int MaxChanged = 500;
 
@@ -62,7 +62,7 @@ public sealed class SyncService(CatalogDbContext db, ContentReadService contents
             return Failure.BadRequest(CatalogErrors.InvalidCursor, "Token synchronizacji jest nieczytelny.");
         }
 
-        var language = await ReaderLanguages.FindAsync(db, reader.Language, ct);
+        var language = await dictionary.FindLanguageAsync(reader.Language, ct);
         if (!language.IsSuccess)
         {
             return language.Failure!;

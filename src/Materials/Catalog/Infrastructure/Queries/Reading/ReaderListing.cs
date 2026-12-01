@@ -165,15 +165,3 @@ internal enum TitleSource
     ContentVersions,
     CourseVersions,
 }
-
-/// <summary>Język żądania: musi istnieć w słowniku (bez języka zastępczego); daje kolację do sortowania.</summary>
-internal static class ReaderLanguages
-{
-    public static async Task<Result<Language>> FindAsync(CatalogDbContext db, string code, CancellationToken ct)
-    {
-        var language = await db.Languages.AsNoTracking().SingleOrDefaultAsync(l => l.Code == code, ct);
-        return language is null
-            ? Failure.BadRequest(CatalogErrors.InvalidLanguage, $"Język '{code}' nie istnieje w słowniku języków.")
-            : language;
-    }
-}

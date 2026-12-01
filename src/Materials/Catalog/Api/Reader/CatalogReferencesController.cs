@@ -10,8 +10,7 @@ namespace Materials.Catalog.Api.Reader;
 /// <summary>Zapytanie w drugą stronę dla czytelnika (sekcja „Tu zdobędziesz tę wiedzę”): opublikowane materiały wskazujące kod.</summary>
 [ApiController]
 [Route("v1/catalog/references")]
-[Authorize(Policy = Policies.Reader)]
-[ReaderRequest]
+[Authorize(Policy = Scopes.CatalogRead)]
 public sealed class CatalogReferencesController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Opublikowane, widoczne materiały, które odwołują się do kodu.</summary>
@@ -20,7 +19,8 @@ public sealed class CatalogReferencesController(ISender sender) : ApiControllerB
     /// <param name="role">Rola odwołania (np. <c>checks</c>, <c>suggests</c>).</param>
     /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
     /// <param name="limit">Rozmiar strony.</param>
+    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet]
-    public Task<IResult> Find(string? kind, string? code, string? role, string? cursor, int? limit)
-        => Send(new FindReferencingContents(RequestContext.Of(HttpContext), kind, code, role, cursor, limit), ReaderResponses.Ok);
+    public Task<IResult> Find([FromQuery] ReaderParameters reader, string? kind, string? code, string? role, string? cursor, int? limit)
+        => Send(new FindReferencingContents(reader.ToContext(User), kind, code, role, cursor, limit), ReaderResponses.Ok);
 }
