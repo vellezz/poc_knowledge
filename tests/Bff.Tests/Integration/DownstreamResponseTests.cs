@@ -72,6 +72,23 @@ public class DownstreamResponseTests(BffAppFixture fixture)
         await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "downstream.unavailable");
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.NoContent, BffRoutes.Favorites)]
+    [InlineData(HttpStatusCode.NotModified, BffRoutes.Favorites)]
+    [InlineData(HttpStatusCode.NoContent, BffRoutes.Contents + "/sen")]
+    public async Task A_bodiless_service_response_passes_through_without_content_length(HttpStatusCode status, string url)
+    {
+        var stub = new StubDownstream((_, _) => Task.FromResult(new HttpResponseMessage(status)));
+        await using var host = fixture.MentalWith(() => stub);
+        using var client = BffAppFixture.CreateClient(host, BffTokens.For(Reader));
+
+        var response = await client.GetAsync(url, Ct);
+
+        response.StatusCode.Should().Be(status);
+        response.Content.Headers.Contains("Content-Length").Should().BeFalse();
+        (await response.Content.ReadAsByteArrayAsync(Ct)).Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Www_authenticate_of_a_service_401_passes_through()
     {

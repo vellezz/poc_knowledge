@@ -39,13 +39,13 @@ public sealed class ResponseBufferingHandler(IOptions<MaterialsServiceOptions> o
                 }
             }
 
-            var buffered = new BufferedResponseContent(buffer.ToArray());
+            // Bufor strumienia bez kopii; nagłówki treści przepisane takie, jakie były (Content-Length tylko, jeśli serwis go podał).
+            var buffered = new BufferedResponseContent(buffer.GetBuffer(), (int)buffer.Length);
             foreach (var header in response.Content.Headers)
             {
                 buffered.Headers.TryAddWithoutValidation(header.Key, header.Value);
             }
 
-            buffered.Headers.ContentLength = buffer.Length;
             response.Content.Dispose();
             response.Content = buffered;
             return response;

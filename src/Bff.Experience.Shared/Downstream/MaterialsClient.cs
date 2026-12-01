@@ -72,7 +72,7 @@ public static class MaterialsClient
     }
 
     /// <summary>Kody 503 serwisu, które są odpowiedzią dla klienta (z <c>Retry-After</c>), a nie awarią.</summary>
-    private static readonly HashSet<string> ServiceUnavailableAnswers = ["retry_later", "search_unavailable"];
+    private static readonly string[] ServiceUnavailableAnswers = ["retry_later", "search_unavailable"];
 
     /// <summary>
     /// Awaria przejściowa dla ponowień i wyłącznika: błąd połączenia, przekroczony czas, 5xx/408/429. Wyjątki:
@@ -118,15 +118,29 @@ public static class MaterialsClient
             return false;
         }
 
+        // Predykat potoku odporności nie może rzucić: cokolwiek, czego nie da się sprawdzić (zły JSON, za głęboki, kod nie
+        // tekstowy albo z nieprawidłowym UTF-8), to "nie odpowiedź serwisu", czyli zwykła awaria przejściowa.
         try
         {
             using var problem = System.Text.Json.JsonDocument.Parse(buffered.Body);
-            return problem.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
-                   && problem.RootElement.TryGetProperty("code", out var code)
-                   && code.ValueKind == System.Text.Json.JsonValueKind.String
-                   && ServiceUnavailableAnswers.Contains(code.GetString()!);
+            if (problem.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object
+                || !problem.RootElement.TryGetProperty("code", out var code)
+                || code.ValueKind != System.Text.Json.JsonValueKind.String)
+            {
+                return false;
+            }
+
+            foreach (var known in ServiceUnavailableAnswers)
+            {
+                if (code.ValueEquals(known))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
-        catch (System.Text.Json.JsonException)
+        catch (Exception)
         {
             return false;
         }

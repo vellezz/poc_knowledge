@@ -102,6 +102,38 @@ public class ResilienceRulesTests(BffAppFixture fixture)
         MaterialsClient.IsTransientFailure(Polly.Outcome.FromResult(response), Ct).Should().Be(transient);
     }
 
+    public static TheoryData<byte[]> UninspectableProblems()
+    {
+        var invalidUtf8 = Encoding.UTF8.GetBytes("{\"status\":503,\"code\":\"retry_?\"}");
+        invalidUtf8[Array.IndexOf(invalidUtf8, (byte)'?')] = 0xC3; // początek dwubajtowego znaku bez kontynuacji
+        return
+        [
+            invalidUtf8,
+            Encoding.UTF8.GetBytes("""{"status":503,"code":503}"""),
+            Encoding.UTF8.GetBytes("""{"status":503,"code":{"value":"retry_later"}}"""),
+            Encoding.UTF8.GetBytes("""{"status":503,"code":null}"""),
+            Encoding.UTF8.GetBytes("""["retry_later"]"""),
+            Encoding.UTF8.GetBytes("{\"code\":\"retry_later\",\"x\":" + new string('[', 200) + new string(']', 200) + "}"),
+            Encoding.UTF8.GetBytes("{\"code\":\"retry_later\",\"x\":\"" + new string('a', 4_000_000) + "\""),
+            Encoding.UTF8.GetBytes("nie-json"),
+        ];
+    }
+
+    [Theory]
+    [MemberData(nameof(UninspectableProblems))]
+    public void A_service_503_problem_that_cannot_be_inspected_is_transient_without_throwing(byte[] body)
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+        {
+            Content = new BufferedResponseContent(body) { Headers = { { "Content-Type", "application/problem+json" } } },
+            Headers = { { "Retry-After", "1" } },
+        };
+
+        var inspect = () => MaterialsClient.IsTransientFailure(Polly.Outcome.FromResult(response), Ct);
+
+        inspect.Should().NotThrow().Which.Should().BeTrue();
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

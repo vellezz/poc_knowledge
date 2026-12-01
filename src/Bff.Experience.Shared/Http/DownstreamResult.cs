@@ -31,7 +31,9 @@ public sealed class DownstreamResult(HttpResponseMessage response) : IActionResu
             to.ContentType = contentType.ToString();
         }
 
-        if (from.Content.Headers.ContentLength is { } length)
+        // 204 i 304 nie mają ciała ani Content-Length (Kestrel odrzuca ciało i długość przy 204).
+        if (from.StatusCode is not (System.Net.HttpStatusCode.NoContent or System.Net.HttpStatusCode.NotModified)
+            && from.Content.Headers.ContentLength is { } length)
         {
             to.ContentLength = length;
         }
