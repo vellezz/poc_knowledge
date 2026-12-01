@@ -101,6 +101,80 @@ public class ArchitectureTests
                 .Select(t => $"{t.FullName} -> {string.Join(", ", t.Offending)}")
                 .ToList());
 
+    /// <summary>
+    /// Handlery komend na potoku (etap D): transakcję, zapis jednostki pracy i rozpoznawanie przegranej współbieżności ma
+    /// wyłącznie <c>TransactionBehavior</c>. Handler zna repozytoria, usługi domenowe i zegar — nie zna jednostki pracy,
+    /// transakcji, błędów trwałości ani typów dostępu do danych.
+    /// </summary>
+    [Fact]
+    public void Pipeline_command_handlers_leave_transactions_saving_and_conflicts_to_the_pipeline()
+    {
+        var handlers = Service.Types.Values.Where(t => t.Dependencies.Any(d => d.FullName.StartsWith(PipelineHandler, StringComparison.Ordinal))).ToList();
+
+        handlers.Select(t => t.FullName).Should().Contain(
+        [
+            Catalog + ".Application.Features.Workflow.SubmitVersionForReviewHandler", Catalog + ".Application.Features.Workflow.ApproveVersionHandler",
+            Catalog + ".Application.Features.Workflow.RejectVersionHandler", Catalog + ".Application.Features.Workflow.SendVersionBackToDraftHandler",
+            Catalog + ".Application.Features.Workflow.PublishVersionHandler", Catalog + ".Application.Features.Workflow.WithdrawVersionHandler",
+        ]);
+        Check(nameof(Pipeline_command_handlers_leave_transactions_saving_and_conflicts_to_the_pipeline),
+            handlers
+                .Select(t => (t.FullName, Offending: t.Dependencies.Where(d => IsTransactionMechanics(d.FullName, d.Namespace)).Select(d => d.FullName).Distinct().Order(StringComparer.Ordinal).ToList()))
+                .Where(t => t.Offending.Count > 0)
+                .Select(t => $"{t.FullName} -> {string.Join(", ", t.Offending)}")
+                .ToList());
+    }
+
+    private const string PipelineHandler = "Materials.Shared.Application.Pipeline.ICommandHandler";
+
+    private static bool IsTransactionMechanics(string fullName, string ns)
+        => fullName.StartsWith("Materials.Shared.Application.IUnitOfWork", StringComparison.Ordinal)
+           || fullName == "Materials.Shared.Application.IPersistenceErrors"
+           || fullName.EndsWith("UnitOfWork", StringComparison.Ordinal)
+           || IsPersistenceFramework(ns) || IsIn(ns, "System.Transactions") || IsIn(ns, "System.Data");
+
+    /// <summary>Komendy potoku są obsługiwane przez handlery potoku (a nie zwykłe handlery MediatR z własną transakcją).</summary>
+    [Fact]
+    public void Every_pipeline_command_has_a_pipeline_handler()
+    {
+        var assembly = typeof(Program).Assembly;
+        var commands = assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false } && typeof(Materials.Shared.Application.Pipeline.ICommand).IsAssignableFrom(t)).ToList();
+        var handled = assembly.GetTypes()
+            .SelectMany(t => t.GetInterfaces())
+            .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(Materials.Shared.Application.Pipeline.ICommandHandler<,>))
+            .Select(i => i.GetGenericArguments()[0])
+            .ToHashSet();
+
+        commands.Should().NotBeEmpty();
+        Check(nameof(Every_pipeline_command_has_a_pipeline_handler), [.. commands.Where(c => !handled.Contains(c)).Select(c => c.FullName!)]);
+    }
+
+    /// <summary>
+    /// Porty domeny (interfejsy w <c>*.Domain</c>: repozytoria, katalog odwołań) implementuje wyłącznie infrastruktura własnego
+    /// kontekstu; same porty i usługi domenowe, które z nich korzystają, podlegają regule czystości domeny.
+    /// </summary>
+    [Theory]
+    [InlineData(Catalog)]
+    [InlineData(Activity)]
+    public void Domain_ports_are_implemented_only_by_the_infrastructure_of_their_context(string context)
+    {
+        var types = typeof(Program).Assembly.GetTypes();
+        var ports = types.Where(t => t.IsInterface && t.Namespace is { } ns && IsIn(ns, context + ".Domain")).ToHashSet();
+
+        ports.Should().NotBeEmpty();
+        Check(nameof(Domain_ports_are_implemented_only_by_the_infrastructure_of_their_context) + "_" + context,
+            [.. types
+                .Where(t => t is { IsClass: true, Namespace: not null } && !IsIn(t.Namespace, context + ".Domain") && !IsIn(t.Namespace, context + ".Infrastructure"))
+                .Where(t => t.GetInterfaces().Any(i => ports.Contains(i.IsGenericType ? i.GetGenericTypeDefinition() : i)))
+                .Select(t => t.FullName!)]);
+    }
+
+    /// <summary>Potok komend i pozostałe wspólne abstrakcje aplikacji nie znają EF Core, klienta SQL ani hosta HTTP.</summary>
+    [Fact]
+    public void Shared_application_depends_on_no_persistence_framework_and_no_host()
+        => Check(nameof(Shared_application_depends_on_no_persistence_framework_and_no_host),
+            Service.Violations(ns => IsIn(ns, "Materials.Shared.Application"), ns => IsPersistenceFramework(ns) || IsIn(ns, "Microsoft.AspNetCore")));
+
     private static readonly string[] WriteSideHelpers =
         ["DraftSave", "DraftFailures", "ReferenceChecks", "DictionaryChecks", "VersionCommandValidator", "CourseCommandValidator", "TransitionTarget", "ICatalogUnitOfWork"];
 
