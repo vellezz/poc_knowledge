@@ -1,7 +1,6 @@
 using Materials.Activity.Application.Reading;
 using Materials.Catalog.Application.Common;
 using Materials.Catalog.Application.Reading;
-using Materials.Catalog.Infrastructure.Queries.Reading;
 using Materials.Shared.Domain;
 using MediatR;
 
@@ -31,7 +30,7 @@ public sealed record GetMyCourse(ReaderContext Reader, string UserId, Guid Cours
 /// Kursy „moje” złożone z odczytów Aktywności (zapisy, ukończone materiały) i Katalogu (widoczne kursy, lekcje wersji
 /// zapisu, widoczne materiały lekcji) — stała liczba zapytań na żądanie, bez złączeń między schematami.
 /// </summary>
-internal sealed class MyCourseQueries(IActivityReader activity, CourseReadService courses, ContentReadService contents)
+internal sealed class MyCourseQueries(IActivityReader activity, IReaderCatalog catalog)
     : IRequestHandler<GetMyCourses, Result<MyCourseList>>,
       IRequestHandler<GetMyCourse, Result<MyCourseDto>>
 {
@@ -51,18 +50,18 @@ internal sealed class MyCourseQueries(IActivityReader activity, CourseReadServic
 
     private async Task<Result<IReadOnlyList<MyCourseDto>>> ComposeAsync(ReaderContext reader, string userId, Guid? courseId, CancellationToken ct)
     {
-        if (!await contents.LanguageExistsAsync(reader.Language, ct))
+        if (!await catalog.LanguageExistsAsync(reader.Language, ct))
             return Failure.BadRequest(CatalogErrors.InvalidLanguage, $"Język '{reader.Language}' nie istnieje w słowniku języków.");
 
         var enrollments = await activity.EnrollmentsAsync(userId, courseId, ct);
         if (enrollments.Count == 0)
             return Result<IReadOnlyList<MyCourseDto>>.Success([]);
 
-        var visibleCourses = await courses.GetSummariesByIdsAsync([.. enrollments.Select(e => e.CourseId)], reader.Experience, reader.Language, ct);
+        var visibleCourses = await catalog.GetCourseSummariesAsync([.. enrollments.Select(e => e.CourseId)], reader.Experience, reader.Language, ct);
         var visible = enrollments.Where(e => visibleCourses.ContainsKey(e.CourseId)).ToList();
-        var lessons = await courses.GetLessonsByVersionIdsAsync([.. visible.Select(e => e.CourseVersionId)], ct);
+        var lessons = await catalog.GetLessonsByVersionIdsAsync([.. visible.Select(e => e.CourseVersionId)], ct);
         var lessonContentIds = lessons.Values.SelectMany(l => l).Select(l => l.ContentId).Distinct().ToList();
-        var visibleContents = await contents.GetSummariesByIdsAsync(lessonContentIds, reader.Experience, reader.Language, ct);
+        var visibleContents = await catalog.GetContentSummariesAsync(lessonContentIds, reader.Experience, reader.Language, ct);
         var completed = await activity.CompletedAsync(userId, [.. visibleContents.Keys], ct);
 
         return visible.Select(e =>

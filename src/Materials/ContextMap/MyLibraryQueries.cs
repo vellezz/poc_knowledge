@@ -3,7 +3,6 @@ using Materials.Activity.Application.Reading;
 using Materials.Activity.Domain.Progress;
 using Materials.Catalog.Application.Common;
 using Materials.Catalog.Application.Reading;
-using Materials.Catalog.Infrastructure.Queries.Reading;
 using Materials.Shared.Domain;
 using Materials.Shared.Paging;
 using MediatR;
@@ -31,7 +30,7 @@ public sealed record GetMyContentState(ReaderContext Reader, string UserId, Guid
 
 /// <summary>
 /// Odczyty przekrojowe „moje” składane z dwóch odczytów bez złączeń między schematami: strona identyfikatorów
-/// z Aktywności (keyset po czasie malejąco i materiale) → <see cref="ContentReadService.GetSummariesByIdsAsync"/>
+/// z Aktywności (keyset po czasie malejąco i materiale) → <see cref="IReaderCatalog.GetContentSummariesAsync"/>
 /// (widoczność dla experience i języka żądania) → stany pozycji jednym odczytem na tabelę.
 /// </summary>
 /// <remarks>
@@ -41,7 +40,7 @@ public sealed record GetMyContentState(ReaderContext Reader, string UserId, Guid
 /// na żądanie. Kursor wskazuje ostatni zużyty wiersz Aktywności (także niewidoczny, pominięty po ostatniej pozycji),
 /// więc następna strona niczego nie pomija ani nie powtarza.
 /// </remarks>
-internal sealed class MyLibraryQueries(IActivityReader activity, ContentReadService contents)
+internal sealed class MyLibraryQueries(IActivityReader activity, IReaderCatalog catalog)
     : IRequestHandler<GetMyFavorites, Result<MyContentPage>>,
       IRequestHandler<GetMyHistory, Result<MyContentPage>>,
       IRequestHandler<GetMyContinue, Result<MyContentList>>,
@@ -93,10 +92,10 @@ internal sealed class MyLibraryQueries(IActivityReader activity, ContentReadServ
     public async Task<Result<ContentStateDto>> Handle(GetMyContentState request, CancellationToken ct)
     {
         var reader = request.Reader;
-        if (!await contents.LanguageExistsAsync(reader.Language, ct))
+        if (!await catalog.LanguageExistsAsync(reader.Language, ct))
             return LanguageFailure(reader.Language);
 
-        var summaries = await contents.GetSummariesByIdsAsync([request.ContentId], reader.Experience, reader.Language, ct);
+        var summaries = await catalog.GetContentSummariesAsync([request.ContentId], reader.Experience, reader.Language, ct);
         if (!summaries.ContainsKey(request.ContentId))
             return Failure.NotFound($"Materiał '{request.ContentId}' nie istnieje.");
 
@@ -116,7 +115,7 @@ internal sealed class MyLibraryQueries(IActivityReader activity, ContentReadServ
         for (var page = 0; page < MaxUnderlyingPages && more; page++)
         {
             var rows = await read(position, fetch);
-            var summaries = await contents.GetSummariesByIdsAsync([.. rows.Select(r => r.ContentId)], reader.Experience, reader.Language, ct);
+            var summaries = await catalog.GetContentSummariesAsync([.. rows.Select(r => r.ContentId)], reader.Experience, reader.Language, ct);
             var full = false;
             foreach (var row in rows)
             {
@@ -155,7 +154,7 @@ internal sealed class MyLibraryQueries(IActivityReader activity, ContentReadServ
         if (cursor is not null && !TryDecodeCursor(cursor, cursorPrefix, out after))
             return Failure.BadRequest(CatalogErrors.InvalidCursor, "Kursor jest nieczytelny albo pochodzi z innej listy.");
 
-        if (!await contents.LanguageExistsAsync(reader.Language, ct))
+        if (!await catalog.LanguageExistsAsync(reader.Language, ct))
             return LanguageFailure(reader.Language);
 
         return new ListRequest(limit, after);

@@ -82,6 +82,17 @@ public class ArchitectureTests
     private const string ErasureHandler = "Materials.Activity.Application.Privacy.UserDataEraser";
 
     /// <summary>
+    /// <c>ContextMap</c> składa konteksty wyłącznie przez ich powierzchnię aplikacji (porty, zapytania, DTO): bez infrastruktury
+    /// któregokolwiek kontekstu i bez EF Core / klienta SQL. Razem z <see cref="Catalog_and_Activity_do_not_reference_each_other"/>
+    /// znaczy to, że Aktywność pyta Katalog tylko przez <c>ContextMap</c> i aplikację Katalogu.
+    /// </summary>
+    [Fact]
+    public void ContextMap_depends_on_no_infrastructure()
+        => Check(nameof(ContextMap_depends_on_no_infrastructure),
+            Service.Violations(ns => IsIn(ns, "Materials.ContextMap"),
+                ns => IsIn(ns, Catalog + ".Infrastructure") || IsIn(ns, Activity + ".Infrastructure") || IsPersistenceFramework(ns)));
+
+    /// <summary>
     /// Strona zapisu katalogu (R2a): handlery komend (<c>*Handler</c>; odczyty zostają w <c>*RequestHandlers</c> do R2b), ich
     /// pomocnicy i tłumacze zdarzeń nie znają EF Core, klienta SQL ani infrastruktury i API kontekstu — dane tylko przez
     /// repozytoria, katalog odwołań i jednostkę pracy.

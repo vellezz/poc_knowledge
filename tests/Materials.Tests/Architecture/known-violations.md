@@ -11,6 +11,6 @@ katalogu bez EF Core, klienta SQL, infrastruktury i API kontekstu. Włączone w 
 infrastruktury i API kontekstu oraz bez EF Core i klienta SQL (zapytania mają handlery w `Catalog.Infrastructure.Queries`),
 `Materials.Shared.*` bez zależności od kontekstów i `ContextMap`. Włączone w R3 (bez naruszeń): aplikacja Aktywności bez
 infrastruktury i API kontekstu oraz bez EF Core i klienta SQL (jedyny wyłączony typ: `Activity.Application.Privacy.UserDataEraser`,
-usuwany w następnym zadaniu).
+usuwany w następnym zadaniu), `ContextMap` bez infrastruktury kontekstów i bez EF Core / klienta SQL.
 
 Żadna reguła nie jest pominięta; brak znanych naruszeń.

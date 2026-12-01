@@ -1,4 +1,7 @@
+using Materials.Catalog.Application.Availability;
+using Materials.Catalog.Application.Reading;
 using Materials.Catalog.Infrastructure.Persistence;
+using Materials.Catalog.Infrastructure.Queries.Availability;
 using Materials.Catalog.Infrastructure.Queries.Contents;
 using Materials.Catalog.Infrastructure.Queries.Courses;
 using Materials.Catalog.Infrastructure.Queries.Reading;
@@ -12,7 +15,10 @@ namespace Materials.Catalog.Infrastructure;
 
 public static class CatalogModule
 {
-    /// <summary>Strona odczytu katalogu: serwisy zapytań wołane z handlerów MediatR (handlery rejestruje host przez skan zestawu) i źródło outboxa.</summary>
+    /// <summary>
+    /// Strona odczytu katalogu: serwisy zapytań wołane z handlerów MediatR (handlery rejestruje host przez skan zestawu), porty
+    /// odczytu dla innych kontekstów (<see cref="IReaderCatalog"/>, <see cref="IAvailableVersions"/>) i źródło outboxa.
+    /// </summary>
     public static IServiceCollection AddCatalogModule(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
@@ -24,6 +30,8 @@ public static class CatalogModule
         services.AddScoped<CourseVersionQueries>();
         services.AddScoped<ContentReadService>();
         services.AddScoped<CourseReadService>();
+        services.AddScoped<IReaderCatalog, ReaderCatalog>();
+        services.AddScoped<IAvailableVersions, AvailableVersions>();
         services.AddScoped<SyncService>();
         services.AddScoped<ReferenceQueryService>();
         services.AddScoped<SearchSourceService>();
