@@ -166,9 +166,15 @@ cały kod jest we wspólnej bibliotece `src/Bff.Experience.Shared`.
   do 3 ponowień z wykładniczym odstępem); ponowienia wyłącznie dla GET i HEAD — `POST …/contents/batch` i
   `POST …/me/events` trafiają do serwisu najwyżej raz. Limity czasu obejmują też **ciało** odpowiedzi (BFF wczytuje je
   w obrębie próby): serwis, który wyśle nagłówki i zamilknie → 504 `downstream.timeout`, zerwane ciało → 503
-  `downstream.unavailable`. **503 serwisu z `Retry-After`** (`retry_later`, `search_unavailable`) to odpowiedź dla
-  klienta, nie awaria transportu: BFF jej nie ponawia i nie liczy jej do wyłącznika (seria `search_unavailable` nie odetnie
-  pozostałych endpointów); wyłącznik liczy błędy połączenia, przekroczenia czasu i pozostałe 5xx/408/429.
+  `downstream.unavailable`. Wczytywane ciało odpowiedzi ma górną granicę `Downstream:Materials:MaxResponseBodyBytes`
+  (domyślnie 64 MiB: największe prawidłowe odpowiedzi — szczegóły i paczka offline treści do 2 MiB markdownu, pełna
+  synchronizacja ok. 1–2 KiB na materiał — są o rząd wielkości mniejsze); większe → 502
+  `downstream.response_too_large` (logowane, bez ponowień). **503 serwisu** w `application/problem+json` z
+  `Retry-After` i kodem `retry_later` albo `search_unavailable` to odpowiedź dla klienta, nie awaria transportu: BFF jej
+  nie ponawia i nie liczy jej do wyłącznika (seria `search_unavailable` nie odetnie pozostałych endpointów). Inny 503 —
+  także z `Retry-After`, np. z proxy albo load balancera — jest awarią. Wyłącznik i ponowienia liczą błędy połączenia,
+  przekroczenia czasu i 5xx/408/429, ale **nie** awarie spowodowane żądaniem klienta (ciało ponad limit, nieczytelne
+  ciało, przerwane żądanie) — jeden klient nie może otworzyć wyłącznika dla wszystkich.
 
 ### Miejsce rozszerzenia: składanie ekranów
 
