@@ -26,7 +26,9 @@ public interface IEnrollmentRepository
 
     /// <summary>
     /// Ukończenie jednym warunkowym <c>UPDATE</c> zapisu (użytkownik, kurs, wersja) z <c>CompletedAt IS NULL</c>; <c>true</c>
-    /// tylko dla tej transakcji, która je ustawiła. Wywołujący trzyma blokadę wiersza zapisu.
+    /// tylko dla tej transakcji, która je ustawiła. Wywołujący trzyma blokadę wiersza zapisu. Agregat przestaje być śledzony
+    /// (zmiana jest już w bazie, zapis jednostki pracy nie może jej powtórzyć) i zostaje zgłoszony jednostce pracy, która zbierze
+    /// jego zdarzenia.
     /// </summary>
     Task<bool> TryCompleteAsync(Enrollment enrollment, DateTimeOffset at, CancellationToken ct);
 

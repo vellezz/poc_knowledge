@@ -54,7 +54,7 @@ internal sealed class ContentProgressRepository(ActivityWriteDbContext db, TimeP
 
         if (updated == 0)
         {
-            var start = ProgressSnapshot.Start(entry, await languagePosition.FirstOrDefaultAsync(ct) ?? 0);
+            var start = ProgressSnapshot.Start(entry, await languagePosition.FirstOrDefaultAsync(ct));
             db.ContentStates.Add(new UserContentState
             {
                 Id = Guid.CreateVersion7(), UserId = userId, ContentId = contentId, LastVersionId = start.LastVersionId,

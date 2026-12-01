@@ -24,13 +24,17 @@ public sealed record ProgressSnapshot(
     DateTimeOffset ClientUpdatedAt,
     IReadOnlyDictionary<string, int> Positions)
 {
-    /// <summary>Stan po pierwszym zdarzeniu materiału; <paramref name="languagePosition"/> to zapisana pozycja w języku zdarzenia.</summary>
-    public static ProgressSnapshot Start(ProgressEntry entry, int languagePosition)
-        => new(entry.Version.VersionId, entry.PercentOrZero, languagePosition, entry.SecondsOrZero, UserContentStatus.Started,
-            entry.At, entry.At, null, entry.At, new Dictionary<string, int> { [entry.Version.Language] = languagePosition });
+    /// <summary>
+    /// Stan po pierwszym zdarzeniu materiału; <paramref name="languagePosition"/> to pozycja w języku zdarzenia po jego
+    /// zapisie (<c>null</c>: w tym języku nie ma pozycji).
+    /// </summary>
+    public static ProgressSnapshot Start(ProgressEntry entry, int? languagePosition)
+        => new(entry.Version.VersionId, entry.PercentOrZero, languagePosition ?? 0, entry.SecondsOrZero, UserContentStatus.Started,
+            entry.At, entry.At, null, entry.At,
+            languagePosition is { } position ? new Dictionary<string, int> { [entry.Version.Language] = position } : new Dictionary<string, int>());
 
     /// <summary>Stan po pierwszym zdarzeniu, gdy w języku zdarzenia nie było jeszcze pozycji.</summary>
-    public static ProgressSnapshot Start(ProgressEntry entry) => Start(entry, entry.Position?.Value ?? 0);
+    public static ProgressSnapshot Start(ProgressEntry entry) => Start(entry, entry.Position?.Value);
 
     /// <summary>Stan po kolejnym zdarzeniu (reguła łączenia).</summary>
     public ProgressSnapshot Merge(ProgressEntry entry)

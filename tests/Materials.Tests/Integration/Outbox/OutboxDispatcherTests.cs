@@ -543,7 +543,13 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
             if (id == row.Id)
                 delivered.TrySetResult();
         };
-        var host = fixture.WithServices(s => s.AddSingleton<IEventTransport>(transport))
+        // Limit zatrzymania hosta dłuższy niż oczekiwanie na DisposeAsync: pętla, która nie kończy się sama po anulowaniu,
+        // nie zostanie porzucona przez host w czasie testu, więc oczekiwanie na zwolnienie hosta się nie powiedzie.
+        var host = fixture.WithServices(s =>
+            {
+                s.AddSingleton<IEventTransport>(transport);
+                s.Configure<Microsoft.Extensions.Hosting.HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromMinutes(5));
+            })
             .WithWebHostBuilder(b => b.UseSetting("Outbox:Enabled", "true").UseSetting("Outbox:PollInterval", "00:00:00.050")
                 .UseSetting("Outbox:DeliveryTimeout", "00:05:00"));
         _hosts.Add(host); // zwalniany także przy błędzie asercji
