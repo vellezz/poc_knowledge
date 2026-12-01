@@ -1,7 +1,8 @@
 using System.Net;
 using Materials.Catalog.Application.Courses;
 using Materials.Catalog.Application.Workflow;
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Contracts;
 using Materials.Tests.Integration.Infrastructure;
 using Microsoft.EntityFrameworkCore;

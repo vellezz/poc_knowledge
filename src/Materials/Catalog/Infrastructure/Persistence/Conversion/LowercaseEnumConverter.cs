@@ -1,4 +1,5 @@
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Materials.Catalog.Infrastructure.Persistence.Conversion;

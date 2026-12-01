@@ -2,8 +2,8 @@ using Materials.Catalog.Domain.Contents;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using ReferenceKind = Materials.Catalog.Domain.Model.ReferenceKind;
-using ReferenceRole = Materials.Catalog.Domain.Model.ReferenceRole;
+using ReferenceKind = Materials.Catalog.Domain.Common.ReferenceKind;
+using ReferenceRole = Materials.Catalog.Domain.Common.ReferenceRole;
 
 namespace Materials.Catalog.Infrastructure.Persistence.WriteModel;
 

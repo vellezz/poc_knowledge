@@ -1,7 +1,6 @@
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Contents.Events;
 using Materials.Catalog.Domain.Markup;
-using Materials.Catalog.Domain.Model;
 using Materials.Catalog.Domain.Workflow;
 using Materials.Catalog.Domain.Workflow.Events;
 using Materials.Shared.Domain;

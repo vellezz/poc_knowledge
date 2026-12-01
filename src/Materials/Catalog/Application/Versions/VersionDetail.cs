@@ -1,5 +1,6 @@
 using Materials.Catalog.Domain.Markup;
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 
 namespace Materials.Catalog.Application.Versions;
 

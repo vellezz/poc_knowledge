@@ -1,4 +1,5 @@
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Catalog.Infrastructure.Persistence;
 using Materials.Shared.Domain;
 using Microsoft.EntityFrameworkCore;

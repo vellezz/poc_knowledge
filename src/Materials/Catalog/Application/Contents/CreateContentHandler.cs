@@ -4,8 +4,8 @@ using Materials.Catalog.Domain.Contents;
 using Materials.Shared.Application;
 using Materials.Shared.Domain;
 using MediatR;
-using ContentType = Materials.Catalog.Domain.Model.ContentType;
-using EnumText = Materials.Catalog.Domain.Model.EnumText;
+using ContentType = Materials.Catalog.Domain.Common.ContentType;
+using EnumText = Materials.Catalog.Domain.Common.EnumText;
 
 namespace Materials.Catalog.Application.Contents;
 

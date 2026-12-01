@@ -1,4 +1,6 @@
-namespace Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+
+namespace Materials.Catalog.Infrastructure.Persistence.ReadModel;
 
 public class ContentVersionFollowUp
 {

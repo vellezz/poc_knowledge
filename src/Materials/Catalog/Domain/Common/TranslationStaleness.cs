@@ -1,4 +1,4 @@
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
 
 namespace Materials.Catalog.Domain.Common;
 

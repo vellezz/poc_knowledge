@@ -49,7 +49,7 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Reviewer_cannot_create_versions()
     {
         var (contentId, versionId, _) = await ArrangeDraftAsync();
-        await SetStateAsync(fixture, versionId, Materials.Catalog.Domain.Model.VersionState.Published);
+        await SetStateAsync(fixture, versionId, Materials.Catalog.Domain.Common.VersionState.Published);
         using var reviewer = fixture.CreateClient(TestIdentity.Admin("reviewer"));
 
         await (await reviewer.PostAsJsonAsync($"/admin/contents/{contentId}/versions", new { language = "pl" }, Ct))

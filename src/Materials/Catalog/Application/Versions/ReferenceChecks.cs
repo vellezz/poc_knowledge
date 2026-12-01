@@ -3,7 +3,7 @@ using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Contents;
 using Materials.Catalog.Domain.Markup;
 using Materials.Shared.Domain;
-using ReferenceKind = Materials.Catalog.Domain.Model.ReferenceKind;
+using ReferenceKind = Materials.Catalog.Domain.Common.ReferenceKind;
 
 namespace Materials.Catalog.Application.Versions;
 

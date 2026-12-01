@@ -4,7 +4,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Catalog.Application.Versions;
 using Materials.Catalog.Application.Workflow;
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Catalog.Infrastructure.Persistence;
 using Materials.Contracts;
 using Materials.Shared.Outbox;
@@ -244,7 +245,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         }
     }
 
-    private static VersionState EnumParse(string text) => Materials.Catalog.Domain.Model.EnumText.Parse<VersionState>(text);
+    private static VersionState EnumParse(string text) => Materials.Catalog.Domain.Common.EnumText.Parse<VersionState>(text);
 
     [Theory]
     [InlineData("draft", "approved")]

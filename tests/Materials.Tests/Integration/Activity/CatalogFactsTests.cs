@@ -1,5 +1,6 @@
 using Materials.Activity.Application.Ports;
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Tests.Domain.Markup;
 using Materials.Tests.Integration.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;

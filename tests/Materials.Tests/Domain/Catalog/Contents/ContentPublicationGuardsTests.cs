@@ -2,8 +2,8 @@ using Materials.Catalog.Domain.Contents;
 using Materials.Catalog.Domain.Markup;
 using Materials.Shared.Domain;
 using static Materials.Tests.Domain.Catalog.CatalogSamples;
-using ReferenceKind = Materials.Catalog.Domain.Model.ReferenceKind;
-using ReferenceRole = Materials.Catalog.Domain.Model.ReferenceRole;
+using ReferenceKind = Materials.Catalog.Domain.Common.ReferenceKind;
+using ReferenceRole = Materials.Catalog.Domain.Common.ReferenceRole;
 
 namespace Materials.Tests.Domain.Catalog.Contents;
 

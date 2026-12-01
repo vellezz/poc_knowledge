@@ -4,8 +4,8 @@ using Materials.Catalog.Domain.Courses;
 using Materials.Catalog.Domain.Markup;
 using Materials.Catalog.Domain.Workflow;
 using Materials.Shared.Domain;
-using ContentType = Materials.Catalog.Domain.Model.ContentType;
-using VersionState = Materials.Catalog.Domain.Model.VersionState;
+using ContentType = Materials.Catalog.Domain.Common.ContentType;
+using VersionState = Materials.Catalog.Domain.Common.VersionState;
 
 namespace Materials.Tests.Domain.Catalog;
 

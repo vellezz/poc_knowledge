@@ -1,7 +1,8 @@
+using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Entities = Materials.Catalog.Domain.Model;
+using Entities = Materials.Catalog.Infrastructure.Persistence.ReadModel;
 
 namespace Materials.Catalog.Infrastructure.Persistence.Configurations;
 
@@ -18,7 +19,7 @@ public sealed class ContentConfiguration : IEntityTypeConfiguration<Entities.Con
 
         builder.Property(x => x.Id).HasColumnName("contx_id");
         builder.Property(x => x.Slug).HasColumnName("contx_slug").HasMaxLength(200);
-        builder.Property(x => x.Type).HasColumnName("contx_type").HasMaxLength(16).HasConversion<LowercaseEnumConverter<Entities.ContentType>>();
+        builder.Property(x => x.Type).HasColumnName("contx_type").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ContentType>>();
         builder.Property(x => x.CreatedAt).HasColumnName("contx_created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("contx_updated_at");
         builder.Property(x => x.IsDeleted).HasColumnName("contx_is_deleted").HasDefaultValue(false, "DF_contx_contx_is_deleted");

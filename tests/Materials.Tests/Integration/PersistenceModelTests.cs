@@ -75,7 +75,7 @@ public class PersistenceModelTests
 
     private static IEnumerable<string> EntityNames(IModel model)
         => model.GetEntityTypes().Select(e => e.ClrType.Namespace!.StartsWith("Materials.Catalog.Domain.", StringComparison.Ordinal)
-                                               && e.ClrType.Namespace != "Materials.Catalog.Domain.Model"
+                                               && e.ClrType.Namespace != "Materials.Catalog.Infrastructure.Persistence.ReadModel"
             ? e.ClrType.Namespace["Materials.Catalog.Domain.".Length..] + "." + e.ClrType.Name
             : e.ClrType.Name);
 

@@ -2,7 +2,7 @@ using Materials.Catalog.Domain.Contents;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using PersonRole = Materials.Catalog.Domain.Model.PersonRole;
+using PersonRole = Materials.Catalog.Domain.Common.PersonRole;
 
 namespace Materials.Catalog.Infrastructure.Persistence.WriteModel;
 

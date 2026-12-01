@@ -1,5 +1,5 @@
 using Materials.Catalog.Domain.Common;
-using VersionState = Materials.Catalog.Domain.Model.VersionState;
+using VersionState = Materials.Catalog.Domain.Common.VersionState;
 
 namespace Materials.Tests.Domain.Catalog.Common;
 

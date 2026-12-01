@@ -1,4 +1,6 @@
-namespace Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+
+namespace Materials.Catalog.Infrastructure.Persistence.ReadModel;
 
 /// <summary>
 /// Wersja objęta obiegiem redakcyjnym (materiał albo kurs): pola, na których działają przejścia i zapis szkicu.

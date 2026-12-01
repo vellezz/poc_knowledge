@@ -1,7 +1,8 @@
+using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Entities = Materials.Catalog.Domain.Model;
+using Entities = Materials.Catalog.Infrastructure.Persistence.ReadModel;
 
 namespace Materials.Catalog.Infrastructure.Persistence.Configurations;
 
@@ -20,7 +21,7 @@ public sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Entit
         builder.Property(x => x.ContentId).HasColumnName("contx_id");
         builder.Property(x => x.Language).HasColumnName("covex_language").HasMaxLength(10);
         builder.Property(x => x.VersionNo).HasColumnName("covex_version_no");
-        builder.Property(x => x.State).HasColumnName("covex_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<Entities.VersionState>>();
+        builder.Property(x => x.State).HasColumnName("covex_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<VersionState>>();
         builder.Property(x => x.Title).HasColumnName("covex_title").HasMaxLength(300);
         builder.Property(x => x.Summary).HasColumnName("covex_summary");
         builder.Property(x => x.DurationSec).HasColumnName("covex_duration_sec");

@@ -1,5 +1,4 @@
 using Materials.Catalog.Domain.Common;
-using Materials.Catalog.Domain.Model;
 using Materials.Catalog.Domain.Workflow.Events;
 using Materials.Shared.Domain;
 

@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Catalog.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 

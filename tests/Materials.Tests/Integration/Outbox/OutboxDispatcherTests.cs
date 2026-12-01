@@ -509,7 +509,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private Task<string[]> ExperienceCodesAsync()
-        => fixture.WithCatalogAsync(async db => await db.Set<Materials.Catalog.Domain.Model.Experience>().Select(e => e.Code).ToArrayAsync(Ct));
+        => fixture.WithCatalogAsync(async db => await db.Set<Materials.Catalog.Infrastructure.Persistence.ReadModel.Experience>().Select(e => e.Code).ToArrayAsync(Ct));
 
     [Fact]
     public async Task Background_loop_delivers_without_explicit_calls_and_stops_promptly()

@@ -1,6 +1,7 @@
 using Materials.Catalog.Application.Common;
 using Materials.Catalog.Domain.Markup;
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Catalog.Infrastructure.Persistence;
 using Materials.Shared.Domain;
 using Materials.Shared.Paging;

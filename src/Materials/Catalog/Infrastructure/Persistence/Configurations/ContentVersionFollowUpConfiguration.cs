@@ -1,7 +1,8 @@
+using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Entities = Materials.Catalog.Domain.Model;
+using Entities = Materials.Catalog.Infrastructure.Persistence.ReadModel;
 
 namespace Materials.Catalog.Infrastructure.Persistence.Configurations;
 
@@ -20,10 +21,10 @@ public sealed class ContentVersionFollowUpConfiguration : IEntityTypeConfigurati
         builder.Property(x => x.Id).HasColumnName("cvfol_id");
         builder.Property(x => x.VersionId).HasColumnName("covex_id");
         builder.Property(x => x.Order).HasColumnName("cvfol_order");
-        builder.Property(x => x.Kind).HasColumnName("cvfol_kind").HasMaxLength(16).HasConversion<LowercaseEnumConverter<Entities.ReferenceKind>>();
+        builder.Property(x => x.Kind).HasColumnName("cvfol_kind").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ReferenceKind>>();
         builder.Property(x => x.ExternalId).HasColumnName("cvfol_external_id");
         builder.Property(x => x.Label).HasColumnName("cvfol_label").HasMaxLength(300);
-        builder.Property(x => x.Role).HasColumnName("cvfol_role").HasMaxLength(16).HasConversion<LowercaseEnumConverter<Entities.ReferenceRole>>();
+        builder.Property(x => x.Role).HasColumnName("cvfol_role").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ReferenceRole>>();
         builder.Property(x => x.RequiredForCompletion).HasColumnName("cvfol_required_for_completion").HasDefaultValue(false, "DF_cvfol_cvfol_required_for_completion");
 
         builder.HasOne(x => x.Version).WithMany(x => x.FollowUps).HasForeignKey(x => x.VersionId).HasConstraintName("FK_cvfol_covex_id").OnDelete(DeleteBehavior.Cascade);

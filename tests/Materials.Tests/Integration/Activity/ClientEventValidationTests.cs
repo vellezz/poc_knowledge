@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Tests.Integration.Catalog;
 using Materials.Tests.Integration.Infrastructure;
 using Microsoft.EntityFrameworkCore;

@@ -1,6 +1,6 @@
 using System.Collections.Frozen;
 
-namespace Materials.Catalog.Domain.Model;
+namespace Materials.Catalog.Domain.Common;
 
 /// <summary>Zapis enumów jako małe litery z podkreślnikami (<c>InReview</c> to <c>in_review</c>).</summary>
 public static class EnumText

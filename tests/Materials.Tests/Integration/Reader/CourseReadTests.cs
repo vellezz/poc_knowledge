@@ -1,6 +1,7 @@
 using System.Net;
 using Materials.Catalog.Application.Courses;
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Tests.Integration.Infrastructure;
 using static Materials.Tests.Integration.Catalog.AdminApi;
 using static Materials.Tests.Integration.Catalog.CourseApi;

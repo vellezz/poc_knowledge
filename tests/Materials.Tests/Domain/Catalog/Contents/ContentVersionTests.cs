@@ -5,12 +5,12 @@ using Materials.Catalog.Domain.Markup;
 using Materials.Catalog.Domain.Workflow;
 using Materials.Catalog.Domain.Workflow.Events;
 using static Materials.Tests.Domain.Catalog.CatalogSamples;
-using PersonRole = Materials.Catalog.Domain.Model.PersonRole;
-using ReferenceKind = Materials.Catalog.Domain.Model.ReferenceKind;
-using ReferencePlacement = Materials.Catalog.Domain.Model.ReferencePlacement;
-using ReferenceRole = Materials.Catalog.Domain.Model.ReferenceRole;
-using SubjectKind = Materials.Catalog.Domain.Model.SubjectKind;
-using VersionState = Materials.Catalog.Domain.Model.VersionState;
+using PersonRole = Materials.Catalog.Domain.Common.PersonRole;
+using ReferenceKind = Materials.Catalog.Domain.Common.ReferenceKind;
+using ReferencePlacement = Materials.Catalog.Domain.Common.ReferencePlacement;
+using ReferenceRole = Materials.Catalog.Domain.Common.ReferenceRole;
+using SubjectKind = Materials.Catalog.Domain.Common.SubjectKind;
+using VersionState = Materials.Catalog.Domain.Common.VersionState;
 
 namespace Materials.Tests.Domain.Catalog.Contents;
 

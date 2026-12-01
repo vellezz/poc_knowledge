@@ -2,8 +2,8 @@ using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Courses.Events;
 using Materials.Catalog.Domain.Workflow;
 using Materials.Shared.Domain;
-using VersionState = Materials.Catalog.Domain.Model.VersionState;
-using SubjectKind = Materials.Catalog.Domain.Model.SubjectKind;
+using VersionState = Materials.Catalog.Domain.Common.VersionState;
+using SubjectKind = Materials.Catalog.Domain.Common.SubjectKind;
 
 namespace Materials.Catalog.Domain.Courses;
 

@@ -1,5 +1,6 @@
 using Materials.Catalog.Application.Common;
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Catalog.Domain.Workflow.Events;
 using Materials.Shared.Application;
 using Materials.Shared.Outbox;

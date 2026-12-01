@@ -6,7 +6,7 @@ using Materials.Catalog.Domain.Workflow;
 using Materials.Shared.Application;
 using Materials.Shared.Domain;
 using MediatR;
-using EnumText = Materials.Catalog.Domain.Model.EnumText;
+using EnumText = Materials.Catalog.Domain.Common.EnumText;
 
 namespace Materials.Catalog.Application.Workflow;
 

@@ -1,4 +1,4 @@
-namespace Materials.Catalog.Domain.Model;
+namespace Materials.Catalog.Domain.Common;
 
 public enum ReferencePlacement
 {

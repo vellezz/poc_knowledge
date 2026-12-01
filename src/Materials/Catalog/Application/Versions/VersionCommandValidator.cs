@@ -1,10 +1,10 @@
 using Materials.Catalog.Application.Common;
 using Materials.Catalog.Domain.Contents;
 using Materials.Shared.Domain;
-using ReferenceKind = Materials.Catalog.Domain.Model.ReferenceKind;
-using ReferenceRole = Materials.Catalog.Domain.Model.ReferenceRole;
-using PersonRole = Materials.Catalog.Domain.Model.PersonRole;
-using EnumText = Materials.Catalog.Domain.Model.EnumText;
+using ReferenceKind = Materials.Catalog.Domain.Common.ReferenceKind;
+using ReferenceRole = Materials.Catalog.Domain.Common.ReferenceRole;
+using PersonRole = Materials.Catalog.Domain.Common.PersonRole;
+using EnumText = Materials.Catalog.Domain.Common.EnumText;
 
 namespace Materials.Catalog.Application.Versions;
 

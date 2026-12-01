@@ -1,6 +1,6 @@
 using Materials.Catalog.Domain.Workflow;
 using Materials.Shared.Domain;
-using VersionState = Materials.Catalog.Domain.Model.VersionState;
+using VersionState = Materials.Catalog.Domain.Common.VersionState;
 
 namespace Materials.Tests.Domain.Catalog.Workflow;
 

@@ -1,7 +1,8 @@
+using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Entities = Materials.Catalog.Domain.Model;
+using Entities = Materials.Catalog.Infrastructure.Persistence.ReadModel;
 
 namespace Materials.Catalog.Infrastructure.Persistence.Configurations;
 
@@ -21,11 +22,11 @@ public sealed class ContentVersionReferenceConfiguration : IEntityTypeConfigurat
 
         builder.Property(x => x.Id).HasColumnName("cvref_id");
         builder.Property(x => x.VersionId).HasColumnName("covex_id");
-        builder.Property(x => x.Kind).HasColumnName("cvref_kind").HasMaxLength(16).HasConversion<LowercaseEnumConverter<Entities.ReferenceKind>>();
+        builder.Property(x => x.Kind).HasColumnName("cvref_kind").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ReferenceKind>>();
         builder.Property(x => x.ExternalId).HasColumnName("cvref_external_id");
         builder.Property(x => x.Code).HasColumnName("cvref_code").HasMaxLength(200);
-        builder.Property(x => x.Placement).HasColumnName("cvref_placement").HasMaxLength(16).HasConversion<LowercaseEnumConverter<Entities.ReferencePlacement>>();
-        builder.Property(x => x.Role).HasColumnName("cvref_role").HasMaxLength(16).HasConversion<LowercaseEnumConverter<Entities.ReferenceRole>>();
+        builder.Property(x => x.Placement).HasColumnName("cvref_placement").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ReferencePlacement>>();
+        builder.Property(x => x.Role).HasColumnName("cvref_role").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ReferenceRole>>();
         builder.Property(x => x.RequiredForCompletion).HasColumnName("cvref_required_for_completion").HasDefaultValue(false, "DF_cvref_cvref_required_for_completion");
 
         builder.HasOne(x => x.Version).WithMany(x => x.References).HasForeignKey(x => x.VersionId).HasConstraintName("FK_cvref_covex_id").OnDelete(DeleteBehavior.Cascade);

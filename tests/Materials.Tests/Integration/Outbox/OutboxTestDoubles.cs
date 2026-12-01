@@ -110,7 +110,7 @@ internal sealed class DbSubscriber(Materials.Catalog.Infrastructure.Persistence.
     public async Task HandleAsync(object message, CancellationToken ct)
     {
         var call = settings.NextCall();
-        db.Set<Materials.Catalog.Domain.Model.Experience>().Add(new() { Id = Guid.NewGuid(), Code = $"{settings.Code}-{call}", Name = "test" });
+        db.Set<Materials.Catalog.Infrastructure.Persistence.ReadModel.Experience>().Add(new() { Id = Guid.NewGuid(), Code = $"{settings.Code}-{call}", Name = "test" });
         if (settings.FailOn?.Invoke(call) == true)
             throw new InvalidOperationException("subscriber failed after changing an entity");
         await db.SaveChangesAsync(ct);

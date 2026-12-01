@@ -1,7 +1,8 @@
+using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Entities = Materials.Catalog.Domain.Model;
+using Entities = Materials.Catalog.Infrastructure.Persistence.ReadModel;
 
 namespace Materials.Catalog.Infrastructure.Persistence.Configurations;
 
@@ -20,7 +21,7 @@ public sealed class CourseVersionConfiguration : IEntityTypeConfiguration<Entiti
         builder.Property(x => x.CourseId).HasColumnName("courx_id");
         builder.Property(x => x.Language).HasColumnName("cuvex_language").HasMaxLength(10);
         builder.Property(x => x.VersionNo).HasColumnName("cuvex_version_no");
-        builder.Property(x => x.State).HasColumnName("cuvex_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<Entities.VersionState>>();
+        builder.Property(x => x.State).HasColumnName("cuvex_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<VersionState>>();
         builder.Property(x => x.Title).HasColumnName("cuvex_title").HasMaxLength(300);
         builder.Property(x => x.Summary).HasColumnName("cuvex_summary");
         builder.Property(x => x.DurationSec).HasColumnName("cuvex_duration_sec");

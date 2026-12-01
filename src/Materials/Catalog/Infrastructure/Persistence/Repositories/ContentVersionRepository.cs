@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Domain.Contents;
 using Microsoft.EntityFrameworkCore;
-using VersionState = Materials.Catalog.Domain.Model.VersionState;
+using VersionState = Materials.Catalog.Domain.Common.VersionState;
 
 namespace Materials.Catalog.Infrastructure.Persistence.Repositories;
 

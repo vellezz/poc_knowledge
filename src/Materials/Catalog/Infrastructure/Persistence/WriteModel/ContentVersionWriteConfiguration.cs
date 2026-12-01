@@ -2,7 +2,7 @@ using Materials.Catalog.Domain.Contents;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using VersionState = Materials.Catalog.Domain.Model.VersionState;
+using VersionState = Materials.Catalog.Domain.Common.VersionState;
 
 namespace Materials.Catalog.Infrastructure.Persistence.WriteModel;
 

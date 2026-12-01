@@ -1,7 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using Materials.Catalog.Application.Versions;
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Tests.Domain.Markup;
 using Materials.Tests.Integration.Infrastructure;
 using static Materials.Tests.Integration.Catalog.AdminApi;

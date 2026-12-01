@@ -5,7 +5,7 @@ using Materials.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 using ContentsDomain = Materials.Catalog.Domain.Contents;
 using CoursesDomain = Materials.Catalog.Domain.Courses;
-using Model = Materials.Catalog.Domain.Model;
+using Model = Materials.Catalog.Infrastructure.Persistence.ReadModel;
 
 namespace Materials.Catalog.Infrastructure.Persistence;
 

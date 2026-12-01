@@ -1,5 +1,4 @@
 using Materials.Catalog.Domain.Common;
-using Materials.Catalog.Domain.Model;
 
 namespace Materials.Catalog.Domain.Workflow;
 

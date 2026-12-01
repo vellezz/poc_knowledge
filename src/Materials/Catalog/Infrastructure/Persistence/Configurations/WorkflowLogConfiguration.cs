@@ -1,7 +1,8 @@
+using Materials.Catalog.Domain.Common;
 using Materials.Catalog.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Entities = Materials.Catalog.Domain.Model;
+using Entities = Materials.Catalog.Infrastructure.Persistence.ReadModel;
 
 namespace Materials.Catalog.Infrastructure.Persistence.Configurations;
 
@@ -20,9 +21,9 @@ public sealed class WorkflowLogConfiguration : IEntityTypeConfiguration<Entities
 
         builder.Property(x => x.Id).HasColumnName("wflog_id");
         builder.Property(x => x.VersionId).HasColumnName("wflog_version_id");
-        builder.Property(x => x.SubjectKind).HasColumnName("wflog_subject_kind").HasMaxLength(16).HasConversion<LowercaseEnumConverter<Entities.SubjectKind>>();
-        builder.Property(x => x.FromState).HasColumnName("wflog_from_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<Entities.VersionState>>();
-        builder.Property(x => x.ToState).HasColumnName("wflog_to_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<Entities.VersionState>>();
+        builder.Property(x => x.SubjectKind).HasColumnName("wflog_subject_kind").HasMaxLength(16).HasConversion<LowercaseEnumConverter<SubjectKind>>();
+        builder.Property(x => x.FromState).HasColumnName("wflog_from_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<VersionState>>();
+        builder.Property(x => x.ToState).HasColumnName("wflog_to_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<VersionState>>();
         builder.Property(x => x.UserId).HasColumnName("wflog_user_id").HasMaxLength(64);
         builder.Property(x => x.At).HasColumnName("wflog_at");
         builder.Property(x => x.Comment).HasColumnName("wflog_comment");

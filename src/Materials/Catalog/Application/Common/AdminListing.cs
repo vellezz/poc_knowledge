@@ -1,5 +1,6 @@
 using System.Globalization;
-using Materials.Catalog.Domain.Model;
+using Materials.Catalog.Domain.Common;
+using Materials.Catalog.Infrastructure.Persistence.ReadModel;
 using Materials.Shared.Domain;
 using Materials.Shared.Paging;
 using Microsoft.EntityFrameworkCore;

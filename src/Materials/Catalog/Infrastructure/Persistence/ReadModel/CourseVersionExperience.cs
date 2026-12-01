@@ -1,4 +1,4 @@
-namespace Materials.Catalog.Domain.Model;
+namespace Materials.Catalog.Infrastructure.Persistence.ReadModel;
 
 public class CourseVersionExperience
 {
