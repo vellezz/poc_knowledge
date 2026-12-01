@@ -7364,8 +7364,7 @@
       },
       "CourseModuleItem": {
         "required": [
-          "title",
-          "lessons"
+          "title"
         ],
         "type": "object",
         "properties": {
@@ -7967,19 +7966,20 @@
         }
       },
       "ExperienceInput": {
+        "required": [
+          "name"
+        ],
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           }
         }
       },
       "FollowUpItem": {
         "required": [
           "kind",
-          "code",
-          "requiredForCompletion"
+          "code"
         ],
         "type": "object",
         "properties": {
@@ -8084,15 +8084,17 @@
         }
       },
       "LanguageInput": {
+        "required": [
+          "name",
+          "collation"
+        ],
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
           "collation": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           }
         }
       },
@@ -8433,11 +8435,13 @@
         "description": "Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia)."
       },
       "PersonInput": {
+        "required": [
+          "name"
+        ],
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
           "title": {
             "type": "string",
@@ -8790,11 +8794,7 @@
       },
       "SaveCourseVersionCommand": {
         "required": [
-          "title",
-          "isMajorChange",
-          "experiences",
-          "tags",
-          "modules"
+          "title"
         ],
         "type": "object",
         "properties": {
@@ -8890,15 +8890,7 @@
       },
       "SaveVersionCommand": {
         "required": [
-          "title",
-          "isMajorChange",
-          "allowOffline",
-          "bodyMarkdown",
-          "experiences",
-          "tags",
-          "persons",
-          "sources",
-          "followUps"
+          "title"
         ],
         "type": "object",
         "properties": {
@@ -9119,24 +9111,28 @@
         "description": "Synchronizacja różnicowa: materiały widoczne teraz i opublikowane po tokenie, identyfikatory tych, które przestały\nbyć widoczne, oraz token następnego wywołania (kontynuacja albo nowy punkt odniesienia)."
       },
       "TagInput": {
+        "required": [
+          "name"
+        ],
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           }
         }
       },
       "TermInput": {
+        "required": [
+          "name",
+          "definition"
+        ],
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
           "definition": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           }
         }
       },

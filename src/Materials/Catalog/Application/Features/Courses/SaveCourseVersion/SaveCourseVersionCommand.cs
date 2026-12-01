@@ -1,3 +1,5 @@
+using Materials.Shared.Domain;
+
 namespace Materials.Catalog.Application.Features.Courses;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace Materials.Catalog.Application.Features.Courses;
 /// modułów w kursie i lekcji w module.
 /// </summary>
 public sealed record SaveCourseVersionCommand(
-    string Title, string? Summary, int? DurationSec, string? Level, string? AgeBand,
+    [property: ContractRequired] string Title, string? Summary, int? DurationSec, string? Level, string? AgeBand,
     DateOnly? ReviewDueAt, bool IsMajorChange,
     IReadOnlyList<string> Experiences, IReadOnlyList<string> Tags,
     IReadOnlyList<CourseModuleItem> Modules);

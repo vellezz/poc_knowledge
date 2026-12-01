@@ -1,3 +1,5 @@
+using Materials.Shared.Domain;
+
 namespace Materials.Catalog.Application.Features.Versions;
 
 /// <summary>
@@ -6,7 +8,7 @@ namespace Materials.Catalog.Application.Features.Versions;
 /// Kody zewnętrzne (<see cref="FollowUpItem.Code"/>, <see cref="RequiredQuizCodes"/>) to GUID-y w base62 (D19).
 /// </summary>
 public sealed record SaveVersionCommand(
-    string Title, string? Summary, int? DurationSec, string? Level, string? AgeBand,
+    [property: ContractRequired] string Title, string? Summary, int? DurationSec, string? Level, string? AgeBand,
     DateOnly? ReviewDueAt, bool IsMajorChange,
     int? CompletionPercent, int? CompletionMinSec,
     string? MinAppVersion, bool AllowOffline, long? OfflineSizeBytes,

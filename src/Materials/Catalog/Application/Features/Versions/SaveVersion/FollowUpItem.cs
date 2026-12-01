@@ -1,3 +1,5 @@
+using Materials.Shared.Domain;
+
 namespace Materials.Catalog.Application.Features.Versions;
 
 /// <summary>
@@ -5,4 +7,4 @@ namespace Materials.Catalog.Application.Features.Versions;
 /// <see cref="Role"/> to <c>checks|suggests</c> albo brak (domyślna wg rodzaju).
 /// <see cref="RequiredForCompletion"/> wolno ustawić tylko dla quizu.
 /// </summary>
-public sealed record FollowUpItem(string Kind, string Code, string? Label, string? Role, bool RequiredForCompletion);
+public sealed record FollowUpItem([property: ContractRequired] string Kind, [property: ContractRequired] string Code, string? Label, string? Role, bool RequiredForCompletion);

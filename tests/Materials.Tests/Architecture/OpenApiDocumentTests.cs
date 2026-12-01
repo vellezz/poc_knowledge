@@ -151,6 +151,10 @@ public class OpenApiDocumentTests
     [InlineData("CreateContentRequest", new[] { "slug", "type" })]
     [InlineData("CreateVersionRequest", new[] { "language" })]
     [InlineData("ContentBatchRequest", new string[0])]
+    [InlineData("SaveVersionCommand", new[] { "title" })]
+    [InlineData("SaveCourseVersionCommand", new[] { "title" })]
+    [InlineData("PersonRef", new[] { "personCode", "role" })]
+    [InlineData("CourseModuleItem", new[] { "title" })]
     public void Request_schemas_require_exactly_what_the_service_validates(string schema, string[] required)
     {
         var node = Document["components"]!["schemas"]![schema]!;

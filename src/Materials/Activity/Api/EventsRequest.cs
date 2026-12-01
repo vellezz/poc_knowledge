@@ -1,6 +1,6 @@
 using Materials.Activity.Application.Features.Ingest;
 using Materials.Shared.Auth;
-using Materials.Shared.Http;
+using Materials.Shared.Domain;
 
 namespace Materials.Activity.Api;
 

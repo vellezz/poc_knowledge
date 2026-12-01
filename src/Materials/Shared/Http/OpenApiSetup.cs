@@ -1,6 +1,9 @@
 using System.Text.Json.Nodes;
+using Materials.Shared.Domain;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
@@ -25,6 +28,7 @@ public static class OpenApiSetup
             .Where(g => g.Count() > 1)
             .Select(g => g.Key)
             .ToHashSet(StringComparer.Ordinal);
+        var requestTypes = RequestBodyTypes();
 
         return services.AddOpenApi(DocumentName, options =>
         {
@@ -44,7 +48,7 @@ public static class OpenApiSetup
             });
             options.AddSchemaTransformer((schema, context, _) =>
             {
-                ApplyRequired(schema, context.JsonTypeInfo);
+                ApplyRequired(schema, context.JsonTypeInfo, requestTypes);
                 schema.Description = Lf(schema.Description);
                 return Task.CompletedTask;
             });
@@ -122,12 +126,19 @@ public static class OpenApiSetup
     }
 
     /// <summary>
-    /// Lista <c>required</c> mówi prawdę: pole jest wymagane, gdy serwis zawsze je zapisuje (odpowiedzi) albo naprawdę go
-    /// żąda (żądania). Pole nullowalne nie jest wymagane — odpowiedzi czytelnika i błędy pomijają wartości <c>null</c>,
-    /// a w żądaniach brak to <c>null</c>. Wyjątek: <see cref="ContractRequiredAttribute"/> — wymagane i nienullowalne.
+    /// Lista <c>required</c> mówi prawdę.
+    /// <list type="bullet">
+    /// <item>Typy ciał żądań (<see cref="RequestBodyTypes"/>): wymagane jest wyłącznie pole z
+    /// <see cref="ContractRequiredAttribute"/> (jego brak serwis odrzuca) — wymagane i nienullowalne. Nienullowalność w C#
+    /// nic nie znaczy: MVC nie wymaga pól (brak listy to pusta lista, brak flagi to <c>false</c>, o resztę dba walidacja).</item>
+    /// <item>Typy odpowiedzi: pole jest wymagane, gdy serwis zawsze je zapisuje — czyli gdy nie jest nullowalne
+    /// (odpowiedzi czytelnika i błędy pomijają wartości <c>null</c>).</item>
+    /// </list>
     /// </summary>
-    private static void ApplyRequired(OpenApiSchema schema, System.Text.Json.Serialization.Metadata.JsonTypeInfo typeInfo)
+    private static void ApplyRequired(
+        OpenApiSchema schema, System.Text.Json.Serialization.Metadata.JsonTypeInfo typeInfo, HashSet<Type> requestTypes)
     {
+        var isRequest = requestTypes.Contains(typeInfo.Type);
         if (typeInfo.Kind != System.Text.Json.Serialization.Metadata.JsonTypeInfoKind.Object || schema.Properties is not { Count: > 0 } properties)
         {
             return;
@@ -154,6 +165,11 @@ public static class OpenApiSetup
                 continue;
             }
 
+            if (isRequest)
+            {
+                continue;
+            }
+
             var nullable = Nullable.GetUnderlyingType(property.PropertyType) is not null
                            || (member is not null && !property.PropertyType.IsValueType
                                && nullability.Create(member).ReadState == System.Reflection.NullabilityState.Nullable)
@@ -165,6 +181,51 @@ public static class OpenApiSetup
         }
 
         schema.Required = required;
+    }
+
+    /// <summary>
+    /// Typy czytane z ciała żądania przez akcje kontrolerów serwisu (parametr z <c>[FromBody]</c> albo złożony bez innego
+    /// źródła — tak wiąże je <c>[ApiController]</c>) i wszystkie typy w nich zagnieżdżone (właściwości, elementy list).
+    /// </summary>
+    internal static HashSet<Type> RequestBodyTypes()
+    {
+        var result = new HashSet<Type>();
+        var actions = typeof(OpenApiSetup).Assembly.GetTypes()
+            .Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract)
+            .SelectMany(t => t.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly));
+        foreach (var parameter in actions.SelectMany(a => a.GetParameters()))
+        {
+            var source = parameter.GetCustomAttributes(true).OfType<IBindingSourceMetadata>().FirstOrDefault()?.BindingSource;
+            if (source == BindingSource.Body || (source is null && IsComplex(parameter.ParameterType)))
+            {
+                Collect(parameter.ParameterType, result);
+            }
+        }
+
+        return result;
+    }
+
+    private static bool IsComplex(Type type)
+        => !type.IsValueType && type != typeof(string) && type != typeof(CancellationToken);
+
+    private static void Collect(Type type, HashSet<Type> result)
+    {
+        type = Nullable.GetUnderlyingType(type) ?? type;
+        if (type != typeof(string) && type.GetInterfaces().Append(type).FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>)) is { } enumerable)
+        {
+            Collect(enumerable.GetGenericArguments()[0], result);
+            return;
+        }
+
+        if (type.Namespace?.StartsWith("Materials", StringComparison.Ordinal) != true || !result.Add(type))
+        {
+            return;
+        }
+
+        foreach (var property in type.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+        {
+            Collect(property.PropertyType, result);
+        }
     }
 
     /// <summary>

@@ -1,4 +1,4 @@
-using Materials.Shared.Http;
+using Materials.Shared.Domain;
 
 namespace Materials.Activity.Api;
 
