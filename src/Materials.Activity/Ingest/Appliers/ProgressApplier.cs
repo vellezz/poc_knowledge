@@ -28,7 +28,8 @@ internal sealed class ProgressApplier(
     {
         var e = incoming.Event;
         var version = preparation.Version!;
-        await enrollments.LockOpenAsync(incoming.UserId, preparation.LockCourses, ct);
+        if (preparation.LockEnrollments)
+            await enrollments.LockOpenAsync(incoming.UserId, ct);
         await state.RecordAsync(incoming, version, e.ProgressPercent, e.Position, e.TimeSpentSecDelta, ct);
         await db.SaveChangesAsync(ct);
         await completion.EvaluateAsync(incoming.UserId, version, incoming.OccurredAt, ct);
@@ -39,14 +40,14 @@ internal sealed class ProgressApplier(
 internal static class ContentEvents
 {
     /// <summary>
-    /// Sprawdzenia wersji (<see cref="EventChecks.VersionAsync"/>) i — gdy użytkownik ma otwarte zapisy na kursy — kursy
-    /// zawierające materiał: ich zapisy transakcja zdarzenia zablokuje, zanim zmieni stan materiału.
+    /// Sprawdzenia wersji (<see cref="EventChecks.VersionAsync"/>) i to, czy użytkownik ma otwarte zapisy na kursy:
+    /// transakcja zdarzenia zablokuje je, zanim zmieni stan materiału.
     /// </summary>
     public static async Task<Preparation> PrepareAsync(EventChecks checks, EnrollmentService enrollments, IncomingEvent incoming, CancellationToken ct)
     {
         var preparation = await checks.VersionAsync(incoming, ct);
-        return preparation.Version is { } version
-            ? preparation with { LockCourses = await enrollments.CoursesToLockAsync(incoming.UserId, version.ContentId, ct) }
+        return preparation.Version is not null
+            ? preparation with { LockEnrollments = await enrollments.HasOpenAsync(incoming.UserId, ct) }
             : preparation;
     }
 }

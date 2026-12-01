@@ -228,6 +228,50 @@ public class CourseProgressTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_last_lesson_of_a_superseded_version_completes_the_course_even_if_the_new_version_lacks_it()
+    {
+        // Zapis na v1 {A, B}; autor publikuje v2 {A, C}. Ukończenie B (już nie w opublikowanej wersji) kończy kurs zapisu.
+        await _user.PostAsync(Enroll(_course, T0), Finish(_first, T0.AddMinutes(1)));
+        await SetCourseVersionStateAsync(fixture, _course.CourseVersionId, VersionState.Withdrawn);
+        var third = await SeedContentAsync(fixture, "lekcja-3");
+        await AddCourseVersionAsync(fixture, _course.CourseId, 2, [_first.ContentId, third.ContentId]);
+
+        await _user.PostAsync(Finish(_second, T0.AddMinutes(2)));
+
+        (await EnrollmentAsync(fixture, "user-1", _course.CourseId))!.CompletedAt.Should().Be(T0.AddMinutes(2));
+        var completed = (await OutboxAsync(fixture, "CourseCompleted")).Single();
+        completed.GetProperty("courseVersionId").GetGuid().Should().Be(_course.CourseVersionId, "kurs wersji, na którą jest zapis");
+    }
+
+    [Fact]
+    public async Task The_last_lesson_of_a_withdrawn_course_completes_the_course_once()
+    {
+        await _user.PostAsync(Enroll(_course, T0), Finish(_first, T0.AddMinutes(1)));
+        await SetCourseVersionStateAsync(fixture, _course.CourseVersionId, VersionState.Withdrawn);
+
+        await _user.PostAsync(Finish(_second, T0.AddMinutes(2)), Finish(_second, T0.AddMinutes(3)));
+
+        (await EnrollmentAsync(fixture, "user-1", _course.CourseId))!.CompletedAt.Should().Be(T0.AddMinutes(2));
+        (await OutboxAsync(fixture, "CourseCompleted")).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task A_completion_completes_exactly_the_open_enrollments_whose_version_contains_the_content()
+    {
+        var third = await SeedContentAsync(fixture, "lekcja-3");
+        var onlyFirst = await SeedCourseAsync(fixture, "tylko-1", [_first.ContentId]);
+        var onlyThird = await SeedCourseAsync(fixture, "tylko-3", [third.ContentId]);
+        await _user.PostAsync(Enroll(_course, T0), Enroll(onlyFirst, T0), Enroll(onlyThird, T0));
+
+        await _user.PostAsync(Finish(_first, T0.AddMinutes(1)));
+
+        (await EnrollmentAsync(fixture, "user-1", onlyFirst.CourseId))!.CompletedAt.Should().Be(T0.AddMinutes(1));
+        (await EnrollmentAsync(fixture, "user-1", _course.CourseId))!.CompletedAt.Should().BeNull("lekcja 2 nieukończona");
+        (await EnrollmentAsync(fixture, "user-1", onlyThird.CourseId))!.CompletedAt.Should().BeNull();
+        (await OutboxAsync(fixture, "CourseCompleted")).Single().GetProperty("courseId").GetGuid().Should().Be(onlyFirst.CourseId);
+    }
+
+    [Fact]
     public async Task Another_users_completions_do_not_count()
     {
         using var other = fixture.User("user-2");

@@ -64,9 +64,15 @@ internal sealed class CatalogFacts(CatalogDbContext db) : ICatalogFacts
     }
 
     public async Task<CourseFacts?> GetCourseVersionAsync(Guid courseVersionId, CancellationToken ct)
+        => (await CourseVersionsAsync([courseVersionId], ct)).GetValueOrDefault(courseVersionId);
+
+    public async Task<IReadOnlyDictionary<Guid, CourseFacts>> GetCourseVersionsAsync(IReadOnlyCollection<Guid> courseVersionIds, CancellationToken ct)
+        => courseVersionIds.Count == 0 ? new Dictionary<Guid, CourseFacts>() : await CourseVersionsAsync([.. courseVersionIds.Distinct()], ct);
+
+    private async Task<Dictionary<Guid, CourseFacts>> CourseVersionsAsync(List<Guid> courseVersionIds, CancellationToken ct)
     {
-        var row = await db.CourseVersions.AsNoTracking()
-            .Where(v => v.Id == courseVersionId && !v.Course.IsDeleted
+        var rows = await db.CourseVersions.AsNoTracking()
+            .Where(v => courseVersionIds.Contains(v.Id) && !v.Course.IsDeleted
                         && (v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null)))
             .Select(v => new
             {
@@ -77,24 +83,12 @@ internal sealed class CatalogFacts(CatalogDbContext db) : ICatalogFacts
                 Experiences = v.Experiences.Select(e => e.ExperienceCode).ToList(),
             })
             .AsSplitQuery()
-            .SingleOrDefaultAsync(ct);
-
-        return row is null
-            ? null
-            : new CourseFacts(row.CourseId, row.Id, row.Language,
-                [.. row.Lessons.OrderBy(l => l.ModuleOrder).ThenBy(l => l.Order).Select(l => new LessonFact(l.Id, l.ContentId))],
-                row.Experiences);
-    }
-
-    public async Task<IReadOnlyList<Guid>> GetPublishedCourseIdsContainingAsync(Guid contentId, CancellationToken ct)
-        => await db.Lessons.AsNoTracking()
-            .Where(l => l.ContentId == contentId
-                        && l.CourseModule.CourseVersion.State == VersionState.Published
-                        && !l.CourseModule.CourseVersion.Course.IsDeleted)
-            .Select(l => l.CourseModule.CourseVersion.CourseId)
-            .Distinct()
-            .OrderBy(id => id)
             .ToListAsync(ct);
+
+        return rows.ToDictionary(row => row.Id, row => new CourseFacts(row.CourseId, row.Id, row.Language,
+            [.. row.Lessons.OrderBy(l => l.ModuleOrder).ThenBy(l => l.Order).Select(l => new LessonFact(l.Id, l.ContentId))],
+            row.Experiences));
+    }
 
     /// <summary>
     /// Pozycje bloków <c>checklist</c> z <c>BodyJson</c> (także zagnieżdżonych). Katalog nie ma dla nich tabeli; JSON

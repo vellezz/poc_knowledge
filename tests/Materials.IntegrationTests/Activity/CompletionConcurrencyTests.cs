@@ -25,6 +25,10 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
            && sql.Contains("[ucsta_completed_at]", StringComparison.Ordinal)
            && sql.Contains("ucsta_user_content_state", StringComparison.Ordinal);
 
+    /// <summary>Blokujący odczyt zaliczonych quizów, od którego zaczyna się sprawdzenie ukończenia materiału z quizem.</summary>
+    internal static bool IsQuizCheck(string sql)
+        => sql.Contains("uqcom_user_quiz_completion", StringComparison.Ordinal) && sql.Contains("READCOMMITTEDLOCK", StringComparison.Ordinal);
+
     [Fact]
     public async Task Two_events_completing_the_same_content_concurrently_emit_one_ContentCompleted()
     {
@@ -86,7 +90,8 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
         var content = await SeedRuleAsync(fixture, "oba", percent: 80, minSec: null, quizzes: [Quiz]);
         using var user = fixture.User("user-1");
         await user.PostAsync(Opened(content, T0));
-        var gate = new PauseBeforeCommand(IsCompletionUpdate);
+        // Sprawdzenie ukończenia zaczyna się od blokującego odczytu zaliczonych quizów: tam P czeka.
+        var gate = new PauseBeforeCommand(IsQuizCheck);
         await using var gated = fixture.WithActivityInterceptor(gate);
         using var progressClient = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), gated);
         var progress = Progress(content, T0.AddMinutes(1), percent: 90);

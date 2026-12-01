@@ -31,8 +31,11 @@ public interface ICatalogFacts
     /// <summary>Fakty wersji kursu (ta sama reguła dostępności co dla materiału); <c>null</c>, gdy niedostępna.</summary>
     Task<CourseFacts?> GetCourseVersionAsync(Guid courseVersionId, CancellationToken ct);
 
-    /// <summary>Kursy (nieusunięte), których obecnie opublikowana wersja ma lekcję z danym materiałem.</summary>
-    Task<IReadOnlyList<Guid>> GetPublishedCourseIdsContainingAsync(Guid contentId, CancellationToken ct);
+    /// <summary>
+    /// Fakty wielu wersji kursów naraz (ta sama reguła dostępności); niedostępnych nie ma w wyniku. Jedno wywołanie —
+    /// np. dla wszystkich otwartych zapisów użytkownika po ukończeniu materiału.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, CourseFacts>> GetCourseVersionsAsync(IReadOnlyCollection<Guid> courseVersionIds, CancellationToken ct);
 }
 
 /// <param name="Experiences">Kody experience, do których przypisana jest wersja.</param>

@@ -118,6 +118,38 @@ public class ErasureTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_deadlock_victim_erasure_is_retried_and_succeeds()
+    {
+        await FillAsync("user-1");
+        var deadlock = new FailFirstDeletes(1);
+        await using var host = fixture.WithActivityInterceptor(deadlock);
+        using var internalClient = fixture.CreateClient(TestIdentity.Internal(), host);
+
+        var response = await internalClient.DeleteAsync("/internal/users/user-1/data", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync(Ct));
+        deadlock.Thrown.Should().Be(1);
+        (await RowsPerTableAsync("user-1")).Values.Should().OnlyContain(n => n == 0);
+    }
+
+    [Fact]
+    public async Task An_erasure_that_keeps_losing_to_deadlocks_is_503_retry_later_and_changes_nothing()
+    {
+        await FillAsync("user-1");
+        var before = await RowsPerTableAsync("user-1");
+        var deadlock = new FailFirstDeletes(int.MaxValue);
+        await using var host = fixture.WithActivityInterceptor(deadlock);
+        using var internalClient = fixture.CreateClient(TestIdentity.Internal(), host);
+
+        var response = await internalClient.DeleteAsync("/internal/users/user-1/data", Ct);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "retry_later");
+        response.Headers.RetryAfter?.Delta.Should().Be(TimeSpan.FromSeconds(1));
+        deadlock.Thrown.Should().Be(5, "ograniczona liczba prób");
+        (await RowsPerTableAsync("user-1")).Should().Equal(before, "każda próba wycofana w całości");
+    }
+
+    [Fact]
     public async Task Only_an_internal_token_may_erase()
     {
         await FillAsync("user-1");
@@ -130,5 +162,26 @@ public class ErasureTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await (await anonymous.DeleteAsync("/internal/users/user-1/data", Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
 
         (await RowsPerTableAsync("user-1")).Values.Should().OnlyContain(n => n > 0);
+    }
+}
+
+/// <summary>Pierwsze <c>count</c> poleceń <c>DELETE</c> hosta kończy błędem „ofiara zakleszczenia” (1205).</summary>
+internal sealed class FailFirstDeletes(int count) : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
+{
+    private int _thrown;
+
+    public int Thrown => Volatile.Read(ref _thrown);
+
+    public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> NonQueryExecutingAsync(
+        System.Data.Common.DbCommand command, Microsoft.EntityFrameworkCore.Diagnostics.CommandEventData eventData,
+        Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    {
+        if (command.CommandText.StartsWith("DELETE", StringComparison.Ordinal) && Volatile.Read(ref _thrown) < count)
+        {
+            Interlocked.Increment(ref _thrown);
+            throw SqlExceptionFactory.Create(SqlExceptionFactory.Deadlock);
+        }
+
+        return ValueTask.FromResult(result);
     }
 }

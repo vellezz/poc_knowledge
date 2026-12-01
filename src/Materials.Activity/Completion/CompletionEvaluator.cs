@@ -9,13 +9,15 @@ namespace Materials.Activity.Completion;
 
 /// <summary>
 /// Ukończenie materiału wg warunków wersji (<see cref="VersionFacts"/>): wszystkie ustawione warunki muszą być spełnione —
-/// próg czytania (<c>ProgressPercent ≥ CompletionPercent</c> i, jeśli ustawiony, <c>TimeSpentSec ≥ CompletionMinSec</c>;
-/// sumy użytkownika dla materiału, ze wszystkich języków) oraz zaliczenie każdego wymaganego quizu. Wersja bez żadnego
-/// warunku nigdy się nie kończy.
+/// próg czytania oraz zaliczenie każdego wymaganego quizu. Próg czytania istnieje tylko, gdy ustawiony jest
+/// <c>CompletionPercent</c>: <c>ProgressPercent ≥ CompletionPercent</c> i, jeśli ustawiony, <c>TimeSpentSec ≥
+/// CompletionMinSec</c> (sumy użytkownika dla materiału, ze wszystkich języków); sam <c>CompletionMinSec</c> nie jest
+/// warunkiem. Wersja bez procentu i bez wymaganych quizów nigdy się nie kończy.
 /// </summary>
 /// <remarks>
-/// Przejście to jedno warunkowe polecenie <c>UPDATE … WHERE Status &lt;&gt; 'completed' AND &lt;warunki&gt;</c>: blokuje wiersz
-/// stanu i sprawdza warunki na wartościach zatwierdzonych, więc z dwóch równoległych transakcji zmienia wiersz tylko
+/// Zaliczenie wymaganych quizów jest sprawdzane blokującym odczytem przed przejściem. Samo przejście to jedno warunkowe
+/// polecenie <c>UPDATE … WHERE Status &lt;&gt; 'completed' AND &lt;próg czytania&gt;</c>: blokuje wiersz stanu i sprawdza
+/// warunki na wartościach zatwierdzonych, więc z dwóch równoległych transakcji zmienia wiersz tylko
 /// pierwsza, a druga (po jej zatwierdzeniu) widzi <c>completed</c> i nic nie zmienia. Zdarzenie
 /// <see cref="ContentCompleted"/> powstaje wyłącznie, gdy polecenie zmieniło wiersz. Wywołujący działa w transakcji,
 /// w której zapisuje outbox; stan materiału musi już być zapisany w bazie.
@@ -27,10 +29,21 @@ internal sealed class CompletionEvaluator(ActivityDbContext db, EnrollmentServic
     public async Task<bool> EvaluateAsync(string userId, VersionFacts version, DateTimeOffset at, CancellationToken ct)
     {
         var percent = version.CompletionPercent;
-        var minSec = version.CompletionMinSec;
+        var minSec = percent is null ? null : version.CompletionMinSec; // czas jest częścią progu czytania, nie warunkiem
         var quizzes = version.RequiredQuizIds.Distinct().ToArray();
-        if (percent is null && minSec is null && quizzes.Length == 0)
+        if (percent is null && quizzes.Length == 0)
             return false;
+
+        // Zaliczone quizy czytane blokująco (READCOMMITTEDLOCK): zaliczenie zatwierdzane równolegle jest czekane, nie
+        // pomijane w starszej wersji — gwarancja nie zależy od opcji READ_COMMITTED_SNAPSHOT bazy.
+        if (quizzes.Length > 0)
+        {
+            var passed = await db.UserQuizCompletions
+                .FromSql($"SELECT * FROM [activity].[uqcom_user_quiz_completion] WITH (FORCESEEK, READCOMMITTEDLOCK) WHERE [uqcom_user_id] = {userId}")
+                .CountAsync(q => quizzes.Contains(q.QuizId), ct);
+            if (passed < quizzes.Length)
+                return false;
+        }
 
         // Aktualizacja po kluczu głównym, nie po indeksie (użytkownik, materiał): transakcja zdarzenia trzyma już blokadę X
         // wiersza, a ponowne szukanie w indeksie unikalnym czekałoby na blokadę U klucza indeksu, którą trzyma równoległe
@@ -48,11 +61,6 @@ internal sealed class CompletionEvaluator(ActivityDbContext db, EnrollmentServic
             candidate = candidate.Where(s => s.ProgressPercent >= p);
         if (minSec is { } m)
             candidate = candidate.Where(s => s.TimeSpentSec >= m);
-        if (quizzes.Length > 0)
-        {
-            var required = quizzes.Length;
-            candidate = candidate.Where(s => db.UserQuizCompletions.Count(q => q.UserId == userId && quizzes.Contains(q.QuizId)) == required);
-        }
 
         var updated = await candidate.ExecuteUpdateAsync(s => s
             .SetProperty(x => x.Status, UserContentStatus.Completed)

@@ -20,7 +20,8 @@ internal sealed class ContentOpenedApplier(
     public async Task ApplyAsync(IncomingEvent incoming, Preparation preparation, CancellationToken ct)
     {
         var version = preparation.Version!;
-        await enrollments.LockOpenAsync(incoming.UserId, preparation.LockCourses, ct);
+        if (preparation.LockEnrollments)
+            await enrollments.LockOpenAsync(incoming.UserId, ct);
         await state.RecordAsync(incoming, version, percent: null, position: null, timeSpentDelta: null, ct);
         db.AddOutbox(new ContentOpened(Guid.CreateVersion7(), incoming.OccurredAt, incoming.UserId,
             version.ContentId, version.VersionId, version.Language));

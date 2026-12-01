@@ -14,7 +14,6 @@ internal sealed class EventChecks(ICatalogFacts catalog)
     private readonly Dictionary<Guid, ContentFacts?> _contents = [];
     private readonly Dictionary<Guid, IReadOnlyList<ChecklistItemRef>> _checklists = [];
     private readonly Dictionary<Guid, CourseFacts?> _courses = [];
-    private readonly Dictionary<Guid, IReadOnlyList<Guid>> _coursesContaining = [];
 
     /// <summary>Fakty wersji kursu (dostępnej: opublikowanej teraz albo kiedyś, z nieusuniętego kursu) albo <c>null</c>.</summary>
     public async Task<CourseFacts?> CourseVersionAsync(Guid courseVersionId, CancellationToken ct)
@@ -24,12 +23,22 @@ internal sealed class EventChecks(ICatalogFacts catalog)
         return course;
     }
 
-    /// <summary>Kursy, których obecnie opublikowana wersja ma lekcję z materiałem.</summary>
-    public async Task<IReadOnlyList<Guid>> CoursesContainingAsync(Guid contentId, CancellationToken ct)
+    /// <summary>
+    /// Fakty wielu wersji kursów: brakujące w pamięci żądania jednym wywołaniem portu; niedostępnych nie ma w wyniku.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, CourseFacts>> CourseVersionsAsync(IReadOnlyCollection<Guid> courseVersionIds, CancellationToken ct)
     {
-        if (!_coursesContaining.TryGetValue(contentId, out var courses))
-            _coursesContaining[contentId] = courses = await catalog.GetPublishedCourseIdsContainingAsync(contentId, ct);
-        return courses;
+        var missing = courseVersionIds.Where(id => !_courses.ContainsKey(id)).Distinct().ToList();
+        if (missing.Count > 0)
+        {
+            var found = await catalog.GetCourseVersionsAsync(missing, ct);
+            foreach (var id in missing)
+                _courses[id] = found.GetValueOrDefault(id);
+        }
+
+        return courseVersionIds.Distinct()
+            .Where(id => _courses[id] is not null)
+            .ToDictionary(id => id, id => _courses[id]!);
     }
 
     /// <summary>

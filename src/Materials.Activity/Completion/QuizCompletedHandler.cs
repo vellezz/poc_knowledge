@@ -63,8 +63,12 @@ internal sealed partial class QuizCompletedHandler(
 
         await InTransactionAsync(() => RecordAsync(userId, quizId, at, ct), ct);
 
-        var states = await db.UserContentStates.AsNoTracking()
-            .Where(s => s.UserId == userId && s.Status != UserContentStatus.Completed)
+        // READCOMMITTEDLOCK: stan zapisywany właśnie przez zdarzenie postępu (blokada X) ma być czekany i przeczytany po
+        // zatwierdzeniu, a nie pominięty w starszej wersji — niezależnie od opcji READ_COMMITTED_SNAPSHOT bazy.
+        var states = await db.UserContentStates
+            .FromSql($"SELECT * FROM [activity].[ucsta_user_content_state] WITH (READCOMMITTEDLOCK) WHERE [ucsta_user_id] = {userId}")
+            .AsNoTracking()
+            .Where(s => s.Status != UserContentStatus.Completed)
             .Select(s => new { s.ContentId, s.LastVersionId })
             .ToListAsync(ct);
         if (states.Count == 0)
@@ -80,8 +84,8 @@ internal sealed partial class QuizCompletedHandler(
 
             await InTransactionAsync(async () =>
             {
-                var lockCourses = await enrollments.CoursesToLockAsync(userId, version.ContentId, ct);
-                await enrollments.LockOpenAsync(userId, lockCourses, ct);
+                if (await enrollments.HasOpenAsync(userId, ct))
+                    await enrollments.LockOpenAsync(userId, ct);
                 await completion.EvaluateAsync(userId, version, at, ct);
             }, ct);
         }

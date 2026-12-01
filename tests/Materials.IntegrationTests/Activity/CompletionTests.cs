@@ -76,6 +76,41 @@ public class CompletionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_minimum_time_without_a_percent_is_not_a_condition_on_its_own()
+    {
+        var content = await SeedRuleAsync(fixture, "czas", percent: null, minSec: 60);
+
+        await _user.PostAsync(Progress(content, T0, percent: 100, delta: 600), Opened(content, T0.AddMinutes(1)));
+
+        (await StateAsync(fixture, "user-1", content.ContentId)).Status.Should().Be(UserContentStatus.Started);
+        (await OutboxAsync(fixture, "ContentCompleted")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_minimum_time_without_a_percent_does_not_hold_back_a_required_quiz()
+    {
+        var content = await SeedRuleAsync(fixture, "czas-quiz", percent: null, minSec: 600, quizzes: [Quiz1]);
+        await _user.PostAsync(Opened(content, T0));
+
+        await CompleteQuizAsync(fixture, "user-1", Quiz1, T0.AddMinutes(1));
+
+        (await StateAsync(fixture, "user-1", content.ContentId)).Status.Should().Be(UserContentStatus.Completed, "czas bez procentu nie jest warunkiem");
+        (await OutboxAsync(fixture, "ContentCompleted")).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task A_version_without_any_condition_never_completes()
+    {
+        var content = await SeedRuleAsync(fixture, "bez", percent: null, minSec: null);
+
+        await _user.PostAsync(Progress(content, T0, percent: 100, delta: 3600), Opened(content, T0.AddMinutes(1)));
+        await CompleteQuizAsync(fixture, "user-1", Quiz1, T0.AddMinutes(2));
+
+        (await StateAsync(fixture, "user-1", content.ContentId)).Status.Should().Be(UserContentStatus.Started);
+        (await OutboxAsync(fixture, "ContentCompleted")).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Time_spent_counts_across_languages()
     {
         var pl = await SeedRuleAsync(fixture, "sen", percent: 50, minSec: 60);

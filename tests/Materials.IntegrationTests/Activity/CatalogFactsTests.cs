@@ -132,7 +132,7 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Course_facts_list_lessons_in_order_and_published_courses_containing_a_content_are_found()
+    public async Task Course_facts_list_lessons_in_order_one_by_one_and_in_a_batch()
     {
         var first = await PublishedContentAsync(_operator, "lekcja-1");
         var second = await PublishedContentAsync(_operator, "lekcja-2");
@@ -148,13 +148,14 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
         course.Lessons.Select(l => l.ContentId).Should().Equal(second, first);
         course.Lessons.Select(l => l.LessonId).Should().OnlyHaveUniqueItems().And.NotContain(Guid.Empty);
         course.Experiences.Should().Equal("mental");
-        (await Facts(f => f.GetPublishedCourseIdsContainingAsync(first, Ct))).Should().Equal(courseId);
         (await Facts(f => f.GetCourseVersionAsync(Guid.NewGuid(), Ct))).Should().BeNull();
 
         await CourseTransitionOkAsync(_operator, courseVersionId, "withdrawn");
 
-        (await Facts(f => f.GetPublishedCourseIdsContainingAsync(first, Ct))).Should().BeEmpty();
         (await Facts(f => f.GetCourseVersionAsync(courseVersionId, Ct))).Should().NotBeNull("wersja była opublikowana");
+        var many = await Facts(f => f.GetCourseVersionsAsync([courseVersionId, Guid.NewGuid()], Ct));
+        many.Keys.Should().Equal(courseVersionId);
+        many[courseVersionId].Lessons.Select(l => l.ContentId).Should().Equal(second, first);
     }
 
     [Fact]

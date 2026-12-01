@@ -16,8 +16,8 @@ internal sealed record OpenEnrollment(Guid CourseId, Guid CourseVersionId);
 /// i tylko ona decyduje o jednym <see cref="CourseCompleted"/>.
 /// </summary>
 /// <remarks>
-/// Kolejność blokad w transakcji zdarzenia: najpierw wiersze otwartych zapisów (<see cref="LockOpenAsync"/>, UPDLOCK,
-/// w porządku klucza), potem wiersze stanu materiału. Dwa zdarzenia kończące różne lekcje tego samego kursu idą więc
+/// Kolejność blokad w transakcji zdarzenia: najpierw wiersze wszystkich otwartych zapisów użytkownika
+/// (<see cref="LockOpenAsync"/>, UPDLOCK, w porządku klucza), potem wiersze stanu materiału. Dwa zdarzenia kończące różne lekcje tego samego kursu idą więc
 /// po kolei: drugie czeka na zapis, zanim dotknie stanu swojej lekcji, i przy sprawdzeniu widzi zatwierdzone ukończenie
 /// pierwszego. Bez tego oba mogłyby sprawdzić kurs jednocześnie, czekając wzajemnie na swoje wiersze stanu (zakleszczenie).
 /// </remarks>
@@ -27,45 +27,44 @@ internal sealed class EnrollmentService(ActivityDbContext db, EventChecks facts)
 
     /// <summary>
     /// Czy użytkownik ma jakikolwiek otwarty zapis (zapamiętane na czas żądania; po zapisie na kurs — tak). Służy tylko
-    /// temu, by zdarzenia użytkownika bez zapisów nie pytały Katalogu o kursy; nieaktualne „nie” nie gubi ukończenia,
-    /// bo po ukończeniu materiału zapisy są czytane ponownie (<see cref="CheckAfterContentCompletedAsync"/>).
+    /// temu, by zdarzenia użytkownika bez zapisów nie blokowały ich na początku transakcji; nieaktualne „nie” nie gubi
+    /// ukończenia, bo po ukończeniu materiału zapisy są czytane ponownie (<see cref="CheckAfterContentCompletedAsync"/>).
     /// </summary>
     public async Task<bool> HasOpenAsync(string userId, CancellationToken ct)
         => _hasOpen ??= await db.Enrollments.AnyAsync(e => e.UserId == userId && e.CompletedAt == null, ct);
 
-    /// <summary>Kursy zawierające materiał, których otwarte zapisy zdarzenie zablokuje na początku transakcji.</summary>
-    public async Task<IReadOnlyList<Guid>> CoursesToLockAsync(string userId, Guid contentId, CancellationToken ct)
-        => await HasOpenAsync(userId, ct) ? await facts.CoursesContainingAsync(contentId, ct) : [];
-
     /// <summary>
-    /// Blokuje (UPDLOCK do końca transakcji) otwarte zapisy użytkownika na podane kursy i je zwraca. Zapis wstawiony
-    /// przez niezatwierdzoną transakcję jest czekany, a nie pomijany.
+    /// Blokuje (UPDLOCK do końca transakcji) wszystkie otwarte zapisy użytkownika w porządku klucza i je zwraca. Zapis
+    /// wstawiony przez niezatwierdzoną transakcję jest czekany, a nie pomijany. Ta sama lista służy blokadzie na początku
+    /// transakcji zdarzenia i sprawdzeniu po ukończeniu materiału.
     /// </summary>
-    public async Task<IReadOnlyList<OpenEnrollment>> LockOpenAsync(string userId, IReadOnlyCollection<Guid> courseIds, CancellationToken ct)
-    {
-        if (courseIds.Count == 0)
-            return [];
-
-        var ids = courseIds.Distinct().ToList();
+    public async Task<IReadOnlyList<OpenEnrollment>> LockOpenAsync(string userId, CancellationToken ct)
         // FORCESEEK: na małej tabeli (np. tuż po wdrożeniu) optymalizator wybrałby skan i blokował wiersze innych użytkowników.
-        return await db.Enrollments
+        => await db.Enrollments
             .FromSql($"SELECT * FROM [activity].[enrol_enrollment] WITH (UPDLOCK, ROWLOCK, FORCESEEK) WHERE [enrol_user_id] = {userId} AND [enrol_completed_at] IS NULL")
             .AsNoTracking()
-            .Where(e => ids.Contains(e.CourseId))
             .OrderBy(e => e.CourseId)
             .Select(e => new OpenEnrollment(e.CourseId, e.CourseVersionId))
             .ToListAsync(ct);
-    }
 
     /// <summary>
-    /// Po ukończeniu materiału: sprawdza otwarte zapisy na kursy, których obecnie opublikowana wersja zawiera ten materiał.
-    /// Zapisy czytane są ponownie (z blokadą), więc zapis zatwierdzony w trakcie zdarzenia też jest sprawdzony.
+    /// Po ukończeniu materiału: sprawdza otwarte zapisy użytkownika, których wersja kursu (z faktów, jednym wywołaniem
+    /// portu) ma lekcję z tym materiałem — niezależnie od tego, czy ta wersja jest jeszcze opublikowana. Zapis, którego
+    /// wersja jest niedostępna (kurs usunięty), jest pomijany. Zapisy czytane są ponownie (z blokadą), więc zapis
+    /// zatwierdzony w trakcie zdarzenia też jest sprawdzony.
     /// </summary>
     public async Task CheckAfterContentCompletedAsync(string userId, Guid contentId, DateTimeOffset at, CancellationToken ct)
     {
-        var courseIds = await facts.CoursesContainingAsync(contentId, ct);
-        foreach (var enrollment in await LockOpenAsync(userId, courseIds, ct))
-            await TryCompleteAsync(userId, enrollment, at, ct);
+        var open = await LockOpenAsync(userId, ct);
+        if (open.Count == 0)
+            return;
+
+        var courses = await facts.CourseVersionsAsync([.. open.Select(e => e.CourseVersionId)], ct);
+        foreach (var enrollment in open)
+        {
+            if (courses.TryGetValue(enrollment.CourseVersionId, out var course) && course.Lessons.Any(l => l.ContentId == contentId))
+                await TryCompleteAsync(userId, enrollment, at, ct);
+        }
     }
 
     /// <summary>
@@ -84,8 +83,11 @@ internal sealed class EnrollmentService(ActivityDbContext db, EventChecks facts)
 
         // FORCESEEK po indeksie (użytkownik, materiał): skan (wybierany na małej tabeli) czekałby na zablokowane wiersze
         // stanu innych użytkowników, a ich transakcje — na nasze (zakleszczenie między użytkownikami).
+        // READCOMMITTEDLOCK: odczyt musi czekać na niezatwierdzone ukończenie innej lekcji (blokada X), a nie czytać
+        // poprzedniej wersji wiersza — gwarancja „żadne ukończenie kursu nie ginie” nie może zależeć od opcji bazy
+        // READ_COMMITTED_SNAPSHOT (wspieranym trybem pozostaje blokujące READ COMMITTED).
         var completed = await db.UserContentStates
-            .FromSql($"SELECT * FROM [activity].[ucsta_user_content_state] WITH (FORCESEEK) WHERE [ucsta_user_id] = {userId}")
+            .FromSql($"SELECT * FROM [activity].[ucsta_user_content_state] WITH (FORCESEEK, READCOMMITTEDLOCK) WHERE [ucsta_user_id] = {userId}")
             .CountAsync(s => contentIds.Contains(s.ContentId) && s.Status == UserContentStatus.Completed, ct);
         if (completed < contentIds.Count)
             return false;
