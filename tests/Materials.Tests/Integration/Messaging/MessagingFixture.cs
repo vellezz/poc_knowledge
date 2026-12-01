@@ -96,6 +96,33 @@ public sealed class MessagingFixture : IAsyncLifetime
     /// <summary>Uruchamia zatrzymany broker i czeka, aż przyjmuje połączenia, a pełny raport zdrowia hosta jest zdrowy (magistrala połączona).</summary>
     public async Task StartBrokerAsync()
     {
+        await StartBrokerProcessAsync();
+        await WaitUntilHealthyAsync();
+    }
+
+    /// <summary>
+    /// Jak <see cref="StartBrokerAsync"/>, ale czeka tylko na połączenie magistrali hosta z brokerem (wpis <c>rabbitmq</c>
+    /// raportu zdrowia), nie na cały raport — np. gdy Meilisearch jest celowo wstrzymany.
+    /// </summary>
+    public async Task StartBrokerOnlyAsync()
+    {
+        await StartBrokerProcessAsync();
+        await WaitUntilBusConnectedAsync(Host);
+    }
+
+    /// <summary>Czeka, aż magistrala danego hosta (np. pochodnego od <see cref="Host"/>) jest połączona z brokerem.</summary>
+    public static Task WaitUntilBusConnectedAsync(WebApplicationFactory<Program> host)
+        => Eventually.ThatAsync(async () =>
+        {
+            using var client = host.CreateClient();
+            using var response = await client.GetAsync(HealthEndpoints.All, TestContext.Current.CancellationToken);
+            var report = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement;
+            return report.GetProperty("checks").TryGetProperty(Materials.Shared.Messaging.MessagingModule.HealthCheckName, out var bus)
+                   && bus.GetString() == "Healthy";
+        }, Patience, "magistrala hosta połączona z brokerem");
+
+    private async Task StartBrokerProcessAsync()
+    {
         await _broker.StartAsync();
         await Eventually.ThatAsync(async () =>
         {
@@ -109,7 +136,6 @@ public sealed class MessagingFixture : IAsyncLifetime
                 return false;
             }
         }, Patience, "broker przyjmuje połączenia");
-        await WaitUntilHealthyAsync();
     }
 
     /// <summary>Wstrzymuje kontener brokera (proces zamrożony, połączenia TCP otwarte, ale bez odpowiedzi — także bez potwierdzeń publikacji).</summary>

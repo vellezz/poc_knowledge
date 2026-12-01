@@ -128,6 +128,36 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     public WebApplicationFactory<Program> WithEnvironment(string environment)
         => Factory.WithWebHostBuilder(builder => Microsoft.AspNetCore.Hosting.HostingAbstractionsWebHostBuilderExtensions.UseEnvironment(builder, environment));
 
+    /// <summary>
+    /// Wstrzymuje kontener Meilisearch: adres zostaje ten sam (port nie zmienia się jak po zatrzymaniu i starcie), ale silnik
+    /// nie odpowiada, więc żądania kończą się po <c>Meilisearch:RequestTimeout</c>.
+    /// </summary>
+    public Task PauseSearchEngineAsync() => _meilisearch.PauseAsync();
+
+    /// <summary>Wznawia wstrzymany Meilisearch i czeka, aż jego <c>/health</c> odpowiada.</summary>
+    public async Task UnpauseSearchEngineAsync()
+    {
+        await _meilisearch.UnpauseAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(MeilisearchUrl), Timeout = TimeSpan.FromSeconds(5) };
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(90);
+        while (true)
+        {
+            try
+            {
+                using var response = await client.GetAsync("/health", TestContext.Current.CancellationToken);
+                if (response.IsSuccessStatusCode)
+                    return;
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !TestContext.Current.CancellationToken.IsCancellationRequested)
+            {
+            }
+
+            if (DateTimeOffset.UtcNow > deadline)
+                throw new TimeoutException("Meilisearch nie odpowiada po wznowieniu.");
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+    }
+
     /// <summary>Jeden przebieg dispatchera outboxa wspólnego hosta (dostarcza zdarzenia, m.in. do indeksowania wyszukiwania).</summary>
     public Task<int> DispatchOnceAsync() => Service<OutboxDispatcher>().DispatchOnceAsync(TestContext.Current.CancellationToken);
 
