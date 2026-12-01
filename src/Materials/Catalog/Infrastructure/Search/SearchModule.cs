@@ -1,4 +1,5 @@
 using Materials.Catalog.Infrastructure.Search.Indexing;
+using Materials.Shared.Health;
 using Materials.Shared.Outbox;
 
 namespace Materials.Catalog.Infrastructure.Search;
@@ -15,6 +16,7 @@ public static class SearchModule
             .ValidateOnStart();
         services.AddMeilisearchIndex();
         services.AddScoped<IEventSubscriber, SearchIndexingSubscriber>();
+        services.AddHealthChecks().AddCheck<MeilisearchHealthCheck>(MeilisearchHealthCheck.Name, tags: [HealthTags.Ready]);
         return services;
     }
 }

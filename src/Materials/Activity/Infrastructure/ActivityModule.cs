@@ -12,10 +12,12 @@ using Materials.Activity.Domain.Favorites;
 using Materials.Activity.Domain.Progress;
 using Materials.Activity.Domain.Quizzes;
 using Materials.Activity.Domain.Ratings;
+using Materials.Activity.Infrastructure.Messaging;
 using Materials.Activity.Infrastructure.Persistence;
 using Materials.Activity.Infrastructure.Persistence.Repositories;
 using Materials.Activity.Infrastructure.Queries;
 using Materials.Shared.Application;
+using Materials.Shared.Messaging;
 using Materials.Shared.Outbox;
 using Materials.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +27,10 @@ namespace Materials.Activity.Infrastructure;
 
 public static class ActivityModule
 {
+    /// <summary>Konsumenci magistrali Aktywności (rejestruje je host przez <c>AddMessaging</c>, gdy transport to <c>rabbitmq</c>).</summary>
+    public static IReadOnlyList<MessagingConsumer> MessagingConsumers { get; } =
+        [new(typeof(QuizCompletedConsumer), QuizCompletedConsumer.QueueName)];
+
     /// <summary>
     /// Aktywność: model zapisu (kontekst z połączeniem i interceptorami zarejestrowanego <see cref="ActivityDbContext"/>,
     /// więc wymaga jego wcześniejszej rejestracji), repozytoria, jednostka pracy z tłumaczami zdarzeń, serwisy przypadków

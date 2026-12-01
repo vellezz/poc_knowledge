@@ -123,6 +123,49 @@ public class ArchitectureTests
         => Check(nameof(Shared_depends_on_no_context),
             Service.Violations(ns => IsIn(ns, "Materials.Shared"), ns => IsIn(ns, Catalog) || IsIn(ns, Activity) || IsIn(ns, "Materials.ContextMap")));
 
+    /// <summary>
+    /// MassTransit i klient RabbitMQ (R5) tylko w infrastrukturze komunikatów (<c>Materials.Shared.Messaging</c>) i w klasach
+    /// konsumentów (<c>*Consumer</c> w <c>Materials.&lt;Kontekst&gt;.Infrastructure.Messaging</c>); reszta serwisu zna port
+    /// <c>IEventTransport</c> i komendy.
+    /// </summary>
+    [Fact]
+    public void MassTransit_is_used_only_by_the_messaging_infrastructure_and_consumer_classes()
+        => Check(nameof(MassTransit_is_used_only_by_the_messaging_infrastructure_and_consumer_classes),
+            Service.Types.Values
+                .Where(t => !IsIn(t.Namespace, "Materials.Shared.Messaging") && !IsConsumer(t))
+                .Select(t => (t.FullName, Offending: t.Dependencies.Where(d => IsMessagingFramework(d.Namespace)).Select(d => d.FullName).Order(StringComparer.Ordinal).ToList()))
+                .Where(t => t.Offending.Count > 0)
+                .Select(t => $"{t.FullName} -> {string.Join(", ", t.Offending)}")
+                .ToList());
+
+    /// <summary>Domena i aplikacja (kontekstów i wspólne) nie wiedzą o magistrali: ani MassTransit/RabbitMQ, ani <c>Shared.Messaging</c>.</summary>
+    [Fact]
+    public void Domain_and_application_know_nothing_of_messaging()
+        => Check(nameof(Domain_and_application_know_nothing_of_messaging),
+            Service.Violations(
+                ns => new[] { Catalog + ".Domain", Catalog + ".Application", Activity + ".Domain", Activity + ".Application", SharedDomain, "Materials.Shared.Application" }
+                    .Any(layer => IsIn(ns, layer)),
+                ns => IsMessagingFramework(ns) || IsIn(ns, "Materials.Shared.Messaging")).ToList());
+
+    /// <summary>
+    /// Zaliczenie quizu przychodzi wyłącznie z magistrali: komenda systemowa <c>RecordQuizCompletion</c> (użytkownik z treści
+    /// wiadomości, bez tokenu) nie jest osiągalna z żadnego API HTTP.
+    /// </summary>
+    [Fact]
+    public void System_initiated_commands_are_not_reachable_from_http()
+        => Check(nameof(System_initiated_commands_are_not_reachable_from_http),
+            Service.Types.Values
+                .Where(t => t.Namespace.Split('.').Contains("Api"))
+                .Where(t => t.Dependencies.Any(d => d.FullName == typeof(Materials.Activity.Application.Features.Completion.RecordQuizCompletion).FullName))
+                .Select(t => t.FullName)
+                .ToList());
+
+    private static bool IsMessagingFramework(string ns) => IsIn(ns, "MassTransit") || IsIn(ns, "RabbitMQ");
+
+    private static bool IsConsumer(TypeDependencies.TypeInfo type)
+        => type.FullName.EndsWith("Consumer", StringComparison.Ordinal)
+           && (IsIn(type.Namespace, Catalog + ".Infrastructure.Messaging") || IsIn(type.Namespace, Activity + ".Infrastructure.Messaging"));
+
     [Fact]
     public void Catalog_api_depends_only_on_application()
         => Check(nameof(Catalog_api_depends_only_on_application), ApiViolations(Catalog));

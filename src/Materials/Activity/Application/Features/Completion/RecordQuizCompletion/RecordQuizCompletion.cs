@@ -5,8 +5,10 @@ using MediatR;
 namespace Materials.Activity.Application.Features.Completion;
 
 /// <summary>
-/// Zaliczenie quizu przez użytkownika (zdarzenie <c>QuizCompleted</c> serwisu testów, D17/D19). Konsument magistrali
-/// powstaje w późniejszym zadaniu; dostarczanie jest „co najmniej raz”, więc obsługa jest idempotentna.
+/// Zaliczenie quizu przez użytkownika (zdarzenie <c>QuizCompleted</c> serwisu testów, D17/D19). Przypadek użycia
+/// wywoływany przez system: wysyła go wyłącznie konsument magistrali (<c>QuizCompletedConsumer</c>), użytkownik pochodzi
+/// z wiadomości, nie z tokenu — żadne API HTTP go nie udostępnia (test architektury). Dostarczanie jest „co najmniej raz”,
+/// więc obsługa jest idempotentna.
 /// </summary>
 public sealed record RecordQuizCompletion(string UserId, Guid QuizId, DateTimeOffset CompletedAt) : IRequest<Result<Done>>
 {

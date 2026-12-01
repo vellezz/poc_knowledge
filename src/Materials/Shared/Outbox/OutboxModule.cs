@@ -5,7 +5,10 @@ namespace Materials.Shared.Outbox;
 
 public static class OutboxModule
 {
-    /// <summary>Dispatcher, opcje i transport. Źródła outboxa rejestrują moduły (<c>AddEfOutboxSource</c>).</summary>
+    /// <summary>
+    /// Dispatcher i opcje. Źródła outboxa rejestrują moduły (<c>AddEfOutboxSource</c>), transport
+    /// (<see cref="IEventTransport"/>, wg <c>Events:Transport</c>) — <c>Materials.Shared.Messaging.MessagingModule</c>.
+    /// </summary>
     public static IServiceCollection AddOutbox(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<OutboxOptions>().Bind(configuration.GetSection(OutboxOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
@@ -13,8 +16,6 @@ public static class OutboxModule
         services.AddSingleton<IValidateOptions<EventsOptions>, EventsOptionsValidator>();
 
         services.TryAddSingleton(TimeProvider.System);
-        // Jedyny transport do czasu zadania z brokerem; inna wartość jest odrzucana przy starcie (EventsOptionsValidator).
-        services.AddSingleton<IEventTransport, NullEventTransport>();
 
         services.AddSingleton<OutboxDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<OutboxDispatcher>());
@@ -24,9 +25,9 @@ public static class OutboxModule
     private sealed class EventsOptionsValidator : IValidateOptions<EventsOptions>
     {
         public ValidateOptionsResult Validate(string? name, EventsOptions options)
-            => string.Equals(options.Transport, EventsOptions.NoTransport, StringComparison.Ordinal)
+            => options.Transport is EventsOptions.NoTransport or EventsOptions.RabbitMqTransport
                 ? ValidateOptionsResult.Success
                 : ValidateOptionsResult.Fail(
-                    $"Nieobsługiwana wartość Events:Transport '{options.Transport}'. Obsługiwana jest tylko '{EventsOptions.NoTransport}'.");
+                    $"Nieobsługiwana wartość Events:Transport '{options.Transport}'. Obsługiwane: '{EventsOptions.NoTransport}', '{EventsOptions.RabbitMqTransport}'.");
     }
 }

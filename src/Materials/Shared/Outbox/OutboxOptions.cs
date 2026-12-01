@@ -27,8 +27,12 @@ public sealed class EventsOptions
 {
     public const string Section = "Events";
 
+    /// <summary>Bez brokera: wiadomości są tylko oznaczane jako wysłane (testy, praca lokalna).</summary>
     public const string NoTransport = "none";
 
-    /// <summary>Transport zdarzeń; na razie tylko <c>none</c>.</summary>
+    /// <summary>MassTransit na RabbitMQ (sekcja <c>RabbitMq</c>).</summary>
+    public const string RabbitMqTransport = "rabbitmq";
+
+    /// <summary>Transport zdarzeń: <c>none</c> (domyślnie) albo <c>rabbitmq</c>.</summary>
     public string Transport { get; set; } = NoTransport;
 }

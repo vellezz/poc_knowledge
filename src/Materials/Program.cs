@@ -7,7 +7,9 @@ using Materials.Catalog.Infrastructure.Persistence;
 using Materials.Catalog.Infrastructure.Search;
 using Materials.ContextMap;
 using Materials.Shared.Auth;
+using Materials.Shared.Health;
 using Materials.Shared.Http;
+using Materials.Shared.Messaging;
 using Materials.Shared.Outbox;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,12 +34,14 @@ builder.Services.AddCatalogModule();
 builder.Services.AddActivityModule();
 builder.Services.AddScoped<ICatalogFacts, CatalogFacts>(); // port Aktywności nad danymi Katalogu
 builder.Services.AddOutbox(builder.Configuration);
+builder.Services.AddMessaging(builder.Configuration, ActivityModule.MessagingConsumers); // Events:Transport = none|rabbitmq
 builder.Services.AddSearch(builder.Configuration);
 
 // Handlery obu kontekstów i ContextMap są w jednym zestawie serwisu.
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
 
-builder.Services.AddHealthChecks();
+// /health/ready: SQL Server (tu), Meilisearch (AddSearch), RabbitMQ (AddMessaging przy transporcie rabbitmq).
+builder.Services.AddHealthChecks().AddDbContextCheck<CatalogDbContext>("sqlserver", tags: [HealthTags.Ready]);
 
 var app = builder.Build();
 
@@ -48,7 +52,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseBodySizeLimits();
 
-app.MapHealthChecks("/health").AllowAnonymous();
+app.MapMaterialsHealth();
 app.MapControllers();
 
 app.Run();
