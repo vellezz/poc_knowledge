@@ -1,3 +1,4 @@
+using System.Net.Mime;
 using Materials.Catalog.Application.Features.Search;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
@@ -17,6 +18,8 @@ public sealed class EditorialSearchIndexController(ISender sender) : ApiControll
     /// <param name="language">Kod języka indeksu.</param>
     [HttpPost("reindex")]
     [Authorize(Policy = Scopes.ContentDelete)]
+    [ProducesResponseType<ReindexResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Reindex(string? language)
         => Send(new ReindexSearch(language), TypedResults.Ok);
 }

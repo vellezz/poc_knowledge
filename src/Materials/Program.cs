@@ -20,6 +20,7 @@ builder.Services.AddExceptionHandler<SearchUnavailableExceptionHandler>(); // ni
 
 // Kontrolery MVC z jednym kontraktem błędu: błąd wiązania żądania (np. nieczytelny JSON) to 400 bad_request.
 builder.Services.AddApiControllers();
+builder.Services.AddMaterialsOpenApi(); // jeden dokument v1, generowany przy budowaniu do openapi/Materials.json
 
 builder.Services.AddDbContext<CatalogDbContext>((sp, options) =>
     CatalogDbContext.Configure(options, ConnectionString(sp)));

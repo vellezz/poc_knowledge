@@ -74,12 +74,16 @@ public class IdentitySourceTests
     {
         // Moduł czytany w całości od razu, więc instrukcje i ich operandy są dostępne po zamknięciu pliku.
         using var module = ModuleDefinition.ReadModule(ServicePath, new ReaderParameters { ReadingMode = ReadingMode.Immediate });
+        // Tylko kod serwisu: bez typów generowanych do zestawu przez generatory frameworka (np. pamięć komentarzy XML dla OpenAPI).
         return [.. module.GetTypes()
+            .Where(t => Outermost(t).Namespace.StartsWith("Materials", StringComparison.Ordinal) || Outermost(t).Namespace.Length == 0)
             .SelectMany(t => t.Methods.Where(m => m.HasBody))
             .SelectMany(m => m.Body.Instructions.Select(i => (m.FullName, i)))];
     });
 
     private static List<(string Method, Instruction Instruction)> Instructions() => ServiceInstructions.Value;
+
+    private static TypeDefinition Outermost(TypeDefinition type) => type.DeclaringType is { } parent ? Outermost(parent) : type;
 
     private static class Probe
     {

@@ -16,3 +16,48 @@ csharp_style_namespace_declarations = file_scoped:warning
 csharp_using_directive_placement = outside_namespace
 csharp_style_var_for_built_in_types = true:suggestion
 dotnet_sort_system_directives_first = true
+
+# Dokumentacja XML (GenerateDocumentationFile): wymagana na powierzchni API serwisu (kontrolery, typy żądań i odpowiedzi),
+# z której powstaje OpenAPI; w pozostałym kodzie brak komentarza nie jest ostrzeżeniem.
+[*.cs]
+dotnet_diagnostic.CS1591.severity = none
+dotnet_diagnostic.CS1573.severity = none
+dotnet_diagnostic.CS0419.severity = none
+dotnet_diagnostic.CS1572.severity = none
+dotnet_diagnostic.CS1574.severity = none
+dotnet_diagnostic.CS1570.severity = none
+dotnet_diagnostic.CS1580.severity = none
+dotnet_diagnostic.CS1584.severity = none
+dotnet_diagnostic.CS1587.severity = none
+dotnet_diagnostic.CS1589.severity = none
+dotnet_diagnostic.CS1590.severity = none
+dotnet_diagnostic.CS1592.severity = none
+dotnet_diagnostic.CS1658.severity = none
+dotnet_diagnostic.CS1710.severity = none
+dotnet_diagnostic.CS1711.severity = none
+dotnet_diagnostic.CS1712.severity = none
+dotnet_diagnostic.CS1723.severity = none
+dotnet_diagnostic.CS1734.severity = none
+dotnet_diagnostic.CS1735.severity = none
+
+[src/Materials/{Catalog,Activity,ContextMap}/Api/**.cs]
+dotnet_diagnostic.CS1591.severity = warning
+dotnet_diagnostic.CS1573.severity = warning
+dotnet_diagnostic.CS0419.severity = warning
+dotnet_diagnostic.CS1572.severity = warning
+dotnet_diagnostic.CS1574.severity = warning
+dotnet_diagnostic.CS1570.severity = warning
+dotnet_diagnostic.CS1580.severity = warning
+dotnet_diagnostic.CS1584.severity = warning
+dotnet_diagnostic.CS1587.severity = warning
+dotnet_diagnostic.CS1589.severity = warning
+dotnet_diagnostic.CS1590.severity = warning
+dotnet_diagnostic.CS1592.severity = warning
+dotnet_diagnostic.CS1658.severity = warning
+dotnet_diagnostic.CS1710.severity = warning
+dotnet_diagnostic.CS1711.severity = warning
+dotnet_diagnostic.CS1712.severity = warning
+dotnet_diagnostic.CS1723.severity = warning
+dotnet_diagnostic.CS1734.severity = warning
+dotnet_diagnostic.CS1735.severity = warning
+

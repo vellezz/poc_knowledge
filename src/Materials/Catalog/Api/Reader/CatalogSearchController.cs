@@ -1,3 +1,4 @@
+using System.Net.Mime;
 using Materials.Catalog.Application.Features.Search;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
@@ -23,6 +24,8 @@ public sealed class CatalogSearchController(ISender sender) : ApiControllerBase(
     /// <param name="limit">Rozmiar strony.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet]
+    [ProducesResponseType<SearchPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Search([FromQuery] ReaderParameters reader, string? q, string? type, string? tag, string? level, string? ageBand, string? cursor, int? limit)
         => Send(new SearchContents(reader.ToContext(User), q, type, tag, level, ageBand, cursor, limit), ReaderResponses.Ok);
 
@@ -30,6 +33,8 @@ public sealed class CatalogSearchController(ISender sender) : ApiControllerBase(
     /// <param name="q">Wpisywany tekst.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("suggest")]
+    [ProducesResponseType<IReadOnlyList<Suggestion>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Suggest([FromQuery] ReaderParameters reader, string? q)
         => Send(new SuggestContents(reader.ToContext(User), q), ReaderResponses.Ok);
 }

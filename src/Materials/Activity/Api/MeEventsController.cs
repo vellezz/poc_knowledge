@@ -1,3 +1,4 @@
+using System.Net.Mime;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
 using MediatR;
@@ -26,6 +27,10 @@ public sealed class MeEventsController(ISender sender) : ApiControllerBase(sende
     /// <param name="body">Partia zdarzeń.</param>
     [HttpPost]
     [BodySizeLimit(MaxBodyBytes)]
+    [ProducesResponseType<EventsResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status413PayloadTooLarge)]
+    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     public Task<IResult> Ingest([FromQuery] ExperienceParameter parameters, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] EventsRequest? body)
         => Send(EventsRequest.ToCommand(body, ActivityUser.Of(HttpContext), parameters.CheckedExperience()), results => ReaderResponses.Ok(new EventsResponse(results)));
 }

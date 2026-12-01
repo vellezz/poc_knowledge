@@ -1,3 +1,5 @@
+using System.Net.Mime;
+using Materials.Catalog.Application.Features.Dictionaries;
 using Materials.Catalog.Application.Features.Reading;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
@@ -17,6 +19,8 @@ public sealed class EditorialWhereUsedController(ISender sender) : ApiController
     /// <param name="kind">Rodzaj odwołania (np. <c>quiz</c>, <c>media</c>, <c>term</c>, <c>content</c>).</param>
     /// <param name="code">Kod.</param>
     [HttpGet]
+    [ProducesResponseType<ItemList<WhereUsedItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Find(string? kind, string? code)
         => Send(new FindWhereUsed(kind, code), EditorialResults.Items);
 }

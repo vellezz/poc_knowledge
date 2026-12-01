@@ -1,4 +1,5 @@
 using Materials.Catalog.Application.Features.Courses;
+using Materials.Catalog.Application.Features.Dictionaries;
 using Materials.Catalog.Application.Features.Versions;
 using Materials.Shared.Domain;
 using Materials.Shared.Http;
@@ -13,27 +14,27 @@ internal static class EditorialResults
 {
     public const string Root = "/v1/editorial";
 
-    public static IResult CreatedContent(Guid id) => TypedResults.Created($"{Root}/contents/{id}", new { id });
+    public static IResult CreatedContent(Guid id) => TypedResults.Created($"{Root}/contents/{id}", new CreatedResponse(id));
 
-    public static IResult CreatedCourse(Guid id) => TypedResults.Created($"{Root}/courses/{id}", new { id });
+    public static IResult CreatedCourse(Guid id) => TypedResults.Created($"{Root}/courses/{id}", new CreatedResponse(id));
 
     public static IResult NoContent(Done _) => TypedResults.NoContent();
 
     /// <summary>Lista bez stronicowania w kopercie <c>{ items }</c>.</summary>
-    public static IResult Items<T>(IReadOnlyList<T> items) => TypedResults.Ok(new { items });
+    public static IResult Items<T>(IReadOnlyList<T> items) => TypedResults.Ok(new ItemList<T>(items));
 
     public static IResult CreatedVersion(HttpResponse response, VersionCreated created)
     {
         response.Headers.ETag = IfMatch.ETag(created.RowVersion);
         return TypedResults.Created($"{Root}/versions/{created.Id}",
-            new { id = created.Id, versionNo = created.VersionNo, rowVersion = Convert.ToBase64String(created.RowVersion) });
+            new VersionCreatedResponse(created.Id, created.VersionNo, Convert.ToBase64String(created.RowVersion)));
     }
 
     public static IResult CreatedCourseVersion(HttpResponse response, CourseVersionCreated created)
     {
         response.Headers.ETag = IfMatch.ETag(created.RowVersion);
         return TypedResults.Created($"{Root}/course-versions/{created.Id}",
-            new { id = created.Id, versionNo = created.VersionNo, rowVersion = Convert.ToBase64String(created.RowVersion) });
+            new VersionCreatedResponse(created.Id, created.VersionNo, Convert.ToBase64String(created.RowVersion)));
     }
 
     public static IResult Version(HttpResponse response, VersionDetail version)
@@ -51,13 +52,13 @@ internal static class EditorialResults
     public static IResult SavedVersion(HttpResponse response, SaveResult saved)
     {
         response.Headers.ETag = IfMatch.ETag(saved.RowVersion);
-        return TypedResults.Ok(new { rowVersion = Convert.ToBase64String(saved.RowVersion), saved.BodyMarkdown, saved.IsStale });
+        return TypedResults.Ok(new SavedVersionResponse(Convert.ToBase64String(saved.RowVersion), saved.BodyMarkdown, saved.IsStale));
     }
 
     public static IResult SavedCourseVersion(HttpResponse response, CourseSaveResult saved)
     {
         response.Headers.ETag = IfMatch.ETag(saved.RowVersion);
-        return TypedResults.Ok(new { rowVersion = Convert.ToBase64String(saved.RowVersion), saved.IsStale });
+        return TypedResults.Ok(new SavedCourseVersionResponse(Convert.ToBase64String(saved.RowVersion), saved.IsStale));
     }
 
     /// <summary>201 z adresem rekordu, gdy powstał; 200, gdy nadpisano istniejący.</summary>

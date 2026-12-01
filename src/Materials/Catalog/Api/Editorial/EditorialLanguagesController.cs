@@ -1,3 +1,4 @@
+using System.Net.Mime;
 using Materials.Catalog.Application.Features.Dictionaries;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
@@ -15,6 +16,7 @@ public sealed class EditorialLanguagesController(ISender sender) : ApiController
 {
     /// <summary>Wszystkie wpisy słownika w kopercie <c>{ items }</c>.</summary>
     [HttpGet]
+    [ProducesResponseType<ItemList<LanguageDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List()
         => Send(new ListLanguages(), TypedResults.Ok);
 
@@ -23,6 +25,12 @@ public sealed class EditorialLanguagesController(ISender sender) : ApiController
     /// <param name="input">Treść wpisu.</param>
     [HttpPut("{code}")]
     [Authorize(Policy = Scopes.DictionariesWrite)]
+    [ProducesResponseType<LanguageDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<LanguageDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status409Conflict)]
+    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Upsert(string code, LanguageInput input)
         => Send(new UpsertLanguage(code, input), result => EditorialResults.Upserted(Request, result));
 
@@ -30,6 +38,9 @@ public sealed class EditorialLanguagesController(ISender sender) : ApiController
     /// <param name="code">Kod wpisu.</param>
     [HttpDelete("{code}")]
     [Authorize(Policy = Scopes.DictionariesWrite)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(string code)
         => Send(new DeleteLanguage(code), EditorialResults.NoContent);
 }

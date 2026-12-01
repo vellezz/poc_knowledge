@@ -1,3 +1,5 @@
+using System.Net.Mime;
+using Materials.Catalog.Application.Features.Dictionaries;
 using Materials.Catalog.Application.Features.Versions;
 using Materials.Catalog.Application.Features.Workflow;
 using Materials.Shared.Auth;
@@ -23,6 +25,8 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <summary>Wersja materiału; <c>ETag</c> = <c>rowVersion</c> do nagłówka <c>If-Match</c> przy zapisie.</summary>
     /// <param name="id">Identyfikator wersji.</param>
     [HttpGet("{id:guid}")]
+    [ProducesResponseType<VersionDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> Get(Guid id)
         => Send(new GetVersion(id), version => EditorialResults.Version(Response, version));
 
@@ -33,19 +37,35 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [Authorize(Policy = Scopes.ContentWrite)]
     [BodySizeLimit(SaveBodyLimit)]
     [RequiresIfMatch]
+    [ProducesResponseType<SavedVersionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesProblem(StatusCodes.Status409Conflict)]
+    [ProducesProblem(StatusCodes.Status413PayloadTooLarge)]
+    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesProblem(StatusCodes.Status428PreconditionRequired)]
     public Task<IResult> Save(Guid id, SaveVersionCommand command)
         => Send(new SaveVersion(id, IfMatch.RowVersion(HttpContext), command, User.UserId()), saved => EditorialResults.SavedVersion(Response, saved));
 
-    /// <summary>Przejście obiegu wersji (np. do recenzji, zatwierdzenie, publikacja, wycofanie).</summary>
+    /// <summary>Przejście obiegu wersji (np. do recenzji, zatwierdzenie, publikacja, wycofanie). Wymagane uprawnienie zależy od przejścia: do recenzji — <c>materials.content.write</c>; zatwierdzenie i odrzucenie — <c>materials.content.review</c>; publikacja, cofnięcie do szkicu i wycofanie — <c>materials.content.publish</c> (brak → 403).</summary>
     /// <param name="id">Identyfikator wersji.</param>
     /// <param name="body">Stan docelowy i komentarz.</param>
     [HttpPost("{id:guid}/transitions")]
+    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesProblem(StatusCodes.Status409Conflict)]
+    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Transition(Guid id, TransitionRequest body)
         => Send(new TransitionVersion(id, body.To, body.Comment, User.UserId(), User.EditorialGrants()), TypedResults.Ok);
 
     /// <summary>Dziennik obiegu wersji w kopercie <c>{ items }</c>.</summary>
     /// <param name="id">Identyfikator wersji.</param>
     [HttpGet("{id:guid}/workflow-log")]
+    [ProducesResponseType<ItemList<WorkflowLogItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> WorkflowLog(Guid id)
         => Send(new GetWorkflowLog(id), EditorialResults.Items);
 
@@ -53,6 +73,9 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <param name="left">Identyfikator pierwszej wersji.</param>
     /// <param name="right">Identyfikator drugiej wersji.</param>
     [HttpGet("compare")]
+    [ProducesResponseType<VersionComparison>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> Compare(Guid? left, Guid? right)
         => Send(new CompareVersions(left, right), TypedResults.Ok);
 }

@@ -9,6 +9,11 @@ namespace Materials.Shared.Http;
 /// Ciało JSON jak w minimal API, przed wiązaniem: typ treści inny niż JSON (<c>application/json</c> albo
 /// <c>*+json</c>) — podany jawnie albo brakujący przy niepustym ciele — to 415, także przy pustym ciele; brak ciała przy
 /// ciele wymaganym to 400, przy opcjonalnym (<see cref="EmptyBodyBehavior.Allow"/>) — <c>null</c>. Treść problemu dopisuje middleware stron statusu.
+/// <para>
+/// Ciało jest opcjonalne wyłącznie przez jawne <c>[FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)]</c>; sam typ
+/// nullowalny (<c>T?</c>) go nie zwalnia — inaczej niż w minimal API, gdzie <c>T?</c> wystarczało. Dlatego każdy
+/// nullowalny parametr ciała ma deklarować <c>Allow</c> (pilnuje tego <c>ApiStyleTests</c>).
+/// </para>
 /// </summary>
 public sealed class JsonBodyFilter : IResourceFilter
 {

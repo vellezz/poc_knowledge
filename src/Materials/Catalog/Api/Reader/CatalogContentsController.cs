@@ -1,6 +1,8 @@
+using System.Net.Mime;
 using Materials.Catalog.Application.Features.Reading;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
+using Materials.Shared.Paging;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -26,6 +28,8 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     /// <param name="limit">Rozmiar strony.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet]
+    [ProducesResponseType<Page<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> List([FromQuery] ReaderParameters reader, string? type, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit)
         => Send(new ListPublishedContents(reader.ToContext(User), new ContentListQuery(type, tag, level, ageBand, sort, cursor, limit)),
             ReaderResponses.Ok);
@@ -34,6 +38,9 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     /// <param name="slug">Slug materiału.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("{slug}")]
+    [ProducesResponseType<ContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> Get([FromQuery] ReaderParameters reader, string slug)
         => Send(new GetPublishedContent(reader.ToContext(User), slug), ReaderResponses.Ok);
 
@@ -41,6 +48,9 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     /// <param name="body">Identyfikatory albo slugi.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpPost("batch")]
+    [ProducesResponseType<IReadOnlyList<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     public Task<IResult> Batch([FromQuery] ReaderParameters reader, ContentBatchRequest body)
         => Send(new GetContentBatch(reader.ToContext(User), body.Ids, body.Slugs), ReaderResponses.Ok);
 
@@ -48,6 +58,10 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     /// <param name="slug">Slug materiału.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("{slug}/offline")]
+    [ProducesResponseType<OfflinePackage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Offline([FromQuery] ReaderParameters reader, string slug)
         => Send(new GetOfflinePackage(reader.ToContext(User), slug), ReaderResponses.Ok);
 }

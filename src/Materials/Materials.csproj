@@ -2,7 +2,22 @@
   <PropertyGroup>
     <AssemblyName>Materials</AssemblyName>
     <RootNamespace>Materials</RootNamespace>
+    <!-- Dokumentacja XML: opisy operacji i schematów w OpenAPI. Brak komentarza (CS1591) jest błędem tylko w API (.editorconfig). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
+  <!--
+    Dokument OpenAPI generowany przy każdym buildzie (Microsoft.Extensions.ApiDescription.Server) do obj/openapi;
+    zatwierdzona kopia: openapi/Materials.json (test OpenApiDocumentTests pilnuje zgodności).
+    Odświeżenie zatwierdzonej kopii: pełny (nieprzyrostowy) build z właściwością UpdateOpenApiDocument=true —
+    dokładne polecenie w docs/contracts/bff-materials.md (komentarz XML nie może zawierać podwójnego myślnika).
+  -->
+  <PropertyGroup>
+    <OpenApiGenerateDocumentsOptions>--file-name Materials --openapi-version OpenApi3_0</OpenApiGenerateDocumentsOptions>
+    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/obj/openapi</OpenApiDocumentsDirectory>
+  </PropertyGroup>
+  <Target Name="UpdateCommittedOpenApiDocument" AfterTargets="GenerateOpenApiDocuments" Condition="'$(UpdateOpenApiDocument)' == 'true'">
+    <Copy SourceFiles="$(OpenApiDocumentsDirectory)/Materials.json" DestinationFolder="$(MSBuildProjectDirectory)/openapi" />
+  </Target>
   <ItemGroup>
     <ProjectReference Include="..\Materials.Contracts\Materials.Contracts.csproj" />
   </ItemGroup>
@@ -11,6 +26,11 @@
     <PackageReference Include="MediatR" />
     <PackageReference Include="MeiliSearch" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />

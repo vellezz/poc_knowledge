@@ -1,3 +1,5 @@
+using System.Net.Mime;
+using Materials.Activity.Application.Reading;
 using Materials.Catalog.Api;
 using Materials.ContextMap.Features.MyCourses;
 using Materials.ContextMap.Features.MyLibrary;
@@ -25,6 +27,8 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     /// <param name="limit">Rozmiar strony.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("favorites")]
+    [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Favorites([FromQuery] ReaderParameters reader, string? cursor, int? limit)
         => Send(new GetMyFavorites(reader.ToContext(User), ActivityUser.Of(HttpContext).UserId, cursor, limit), ReaderResponses.Ok);
 
@@ -34,6 +38,8 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     /// <param name="limit">Rozmiar strony.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("history")]
+    [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> History([FromQuery] ReaderParameters reader, string? status, string? cursor, int? limit)
         => Send(new GetMyHistory(reader.ToContext(User), ActivityUser.Of(HttpContext).UserId, status, cursor, limit), ReaderResponses.Ok);
 
@@ -41,6 +47,8 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     /// <param name="limit">Liczba pozycji.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("continue")]
+    [ProducesResponseType<MyContentList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Continue([FromQuery] ReaderParameters reader, int? limit)
         => Send(new GetMyContinue(reader.ToContext(User), ActivityUser.Of(HttpContext).UserId, limit), ReaderResponses.Ok);
 
@@ -48,12 +56,17 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     /// <param name="contentId">Identyfikator materiału.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("contents/{contentId:guid}/state")]
+    [ProducesResponseType<ContentStateDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> ContentState([FromQuery] ReaderParameters reader, Guid contentId)
         => Send(new GetMyContentState(reader.ToContext(User), ActivityUser.Of(HttpContext).UserId, contentId), ReaderResponses.Ok);
 
     /// <summary>Kursy użytkownika z postępem, od najnowszego zapisu.</summary>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("courses")]
+    [ProducesResponseType<MyCourseList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Courses([FromQuery] ReaderParameters reader)
         => Send(new GetMyCourses(reader.ToContext(User), ActivityUser.Of(HttpContext).UserId), ReaderResponses.Ok);
 
@@ -61,6 +74,9 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     /// <param name="courseId">Identyfikator kursu.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("courses/{courseId:guid}")]
+    [ProducesResponseType<MyCourseDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> Course([FromQuery] ReaderParameters reader, Guid courseId)
         => Send(new GetMyCourse(reader.ToContext(User), ActivityUser.Of(HttpContext).UserId, courseId), ReaderResponses.Ok);
 }

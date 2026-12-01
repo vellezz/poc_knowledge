@@ -53,6 +53,33 @@ public class ApiStyleTests
                 .Select(m => $"{c.Name}.{m.Name}"))
             .Should().BeEmpty();
 
+    /// <summary>
+    /// <c>JsonBodyFilter</c> traktuje ciało jako wymagane, chyba że parametr ma jawne <c>EmptyBodyBehavior.Allow</c> —
+    /// nullowalność typu nie wystarcza. Nullowalny parametr ciała bez <c>Allow</c> byłby więc pułapką (wygląda na opcjonalny).
+    /// </summary>
+    [Fact]
+    public void Every_nullable_body_parameter_explicitly_allows_an_empty_body()
+    {
+        var nullability = new NullabilityInfoContext();
+        var offending = Controllers()
+            .SelectMany(c => c.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .SelectMany(m => m.GetParameters().Select(p => (Method: m, Parameter: p)))
+            .Where(x => x.Parameter.GetCustomAttribute<FromBodyAttribute>() is { } fromBody
+                        ? fromBody.EmptyBodyBehavior != Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow
+                        : !IsBoundOtherwise(x.Parameter))
+            .Where(x => nullability.Create(x.Parameter).WriteState == NullabilityState.Nullable)
+            .Select(x => $"{x.Method.DeclaringType!.Name}.{x.Method.Name}({x.Parameter.Name})")
+            .ToList();
+
+        offending.Should().BeEmpty();
+    }
+
+    /// <summary>Parametr z jawnym źródłem innym niż ciało albo prosty typ (zapytanie, trasa) — nie jest ciałem.</summary>
+    private static bool IsBoundOtherwise(ParameterInfo parameter)
+        => parameter.GetCustomAttributes().OfType<Microsoft.AspNetCore.Mvc.ModelBinding.IBindingSourceMetadata>().Any()
+           || parameter.ParameterType.IsValueType || parameter.ParameterType == typeof(string)
+           || Nullable.GetUnderlyingType(parameter.ParameterType) is not null;
+
     private static List<Type> Controllers()
         => [.. Service.GetTypes().Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract)];
 

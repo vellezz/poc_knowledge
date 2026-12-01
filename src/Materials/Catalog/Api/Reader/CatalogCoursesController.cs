@@ -1,6 +1,8 @@
+using System.Net.Mime;
 using Materials.Catalog.Application.Features.Reading;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
+using Materials.Shared.Paging;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +24,8 @@ public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase
     /// <param name="limit">Rozmiar strony.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet]
+    [ProducesResponseType<Page<CourseSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> List([FromQuery] ReaderParameters reader, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit)
         => Send(new ListPublishedCourses(reader.ToContext(User), new CourseListQuery(tag, level, ageBand, sort, cursor, limit)),
             ReaderResponses.Ok);
@@ -30,6 +34,9 @@ public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase
     /// <param name="slug">Slug kursu.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("{slug}")]
+    [ProducesResponseType<CourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> Get([FromQuery] ReaderParameters reader, string slug)
         => Send(new GetPublishedCourse(reader.ToContext(User), slug), ReaderResponses.Ok);
 }

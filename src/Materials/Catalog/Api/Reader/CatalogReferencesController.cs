@@ -1,6 +1,8 @@
+using System.Net.Mime;
 using Materials.Catalog.Application.Features.Reading;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
+using Materials.Shared.Paging;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +23,8 @@ public sealed class CatalogReferencesController(ISender sender) : ApiControllerB
     /// <param name="limit">Rozmiar strony.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet]
+    [ProducesResponseType<Page<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Find([FromQuery] ReaderParameters reader, string? kind, string? code, string? role, string? cursor, int? limit)
         => Send(new FindReferencingContents(reader.ToContext(User), kind, code, role, cursor, limit), ReaderResponses.Ok);
 }

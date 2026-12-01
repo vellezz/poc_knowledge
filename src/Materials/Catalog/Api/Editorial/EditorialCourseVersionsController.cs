@@ -1,4 +1,7 @@
+using System.Net.Mime;
 using Materials.Catalog.Application.Features.Courses;
+using Materials.Catalog.Application.Features.Dictionaries;
+using Materials.Catalog.Application.Features.Workflow;
 using Materials.Shared.Auth;
 using Materials.Shared.Http;
 using MediatR;
@@ -22,6 +25,8 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     /// <summary>Wersja kursu; <c>ETag</c> = <c>rowVersion</c> do nagłówka <c>If-Match</c> przy zapisie.</summary>
     /// <param name="id">Identyfikator wersji kursu.</param>
     [HttpGet("{id:guid}")]
+    [ProducesResponseType<CourseVersionDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> Get(Guid id)
         => Send(new GetCourseVersion(id), version => EditorialResults.CourseVersion(Response, version));
 
@@ -32,20 +37,36 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     [Authorize(Policy = Scopes.ContentWrite)]
     [BodySizeLimit(SaveBodyLimit)]
     [RequiresIfMatch]
+    [ProducesResponseType<SavedCourseVersionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesProblem(StatusCodes.Status409Conflict)]
+    [ProducesProblem(StatusCodes.Status413PayloadTooLarge)]
+    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesProblem(StatusCodes.Status428PreconditionRequired)]
     public Task<IResult> Save(Guid id, SaveCourseVersionCommand command)
         => Send(new SaveCourseVersion(id, IfMatch.RowVersion(HttpContext), command, User.UserId()),
             saved => EditorialResults.SavedCourseVersion(Response, saved));
 
-    /// <summary>Przejście obiegu wersji kursu.</summary>
+    /// <summary>Przejście obiegu wersji kursu. Wymagane uprawnienie zależy od przejścia: do recenzji — <c>materials.content.write</c>; zatwierdzenie i odrzucenie — <c>materials.content.review</c>; publikacja, cofnięcie do szkicu i wycofanie — <c>materials.content.publish</c> (brak → 403).</summary>
     /// <param name="id">Identyfikator wersji kursu.</param>
     /// <param name="body">Stan docelowy i komentarz.</param>
     [HttpPost("{id:guid}/transitions")]
+    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesProblem(StatusCodes.Status409Conflict)]
+    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Transition(Guid id, TransitionRequest body)
         => Send(new TransitionCourseVersion(id, body.To, body.Comment, User.UserId(), User.EditorialGrants()), TypedResults.Ok);
 
     /// <summary>Dziennik obiegu wersji kursu w kopercie <c>{ items }</c>.</summary>
     /// <param name="id">Identyfikator wersji kursu.</param>
     [HttpGet("{id:guid}/workflow-log")]
+    [ProducesResponseType<ItemList<WorkflowLogItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> WorkflowLog(Guid id)
         => Send(new GetCourseWorkflowLog(id), EditorialResults.Items);
 }
