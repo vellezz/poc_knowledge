@@ -12,13 +12,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Editorial;
 
-/// <summary>Redakcja: słownik języków. Zmienia redaktor i operator (D5), czyta każda rola panelu.</summary>
 [ApiController]
 [Route("v1/editorial/languages")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialLanguagesController(ISender sender) : ApiControllerBase(sender)
 {
-    /// <summary>Wszystkie wpisy słownika w kopercie <c>{ items }</c>.</summary>
     [HttpGet]
     [ProducesResponseType<ItemList<LanguageDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List()
@@ -26,9 +24,6 @@ public sealed class EditorialLanguagesController(ISender sender) : ApiController
         return Send(new ListLanguages(), TypedResults.Ok);
     }
 
-    /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
-    /// <param name="code">Kod wpisu.</param>
-    /// <param name="input">Treść wpisu.</param>
     [HttpPut("{code}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType<LanguageDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
@@ -39,8 +34,6 @@ public sealed class EditorialLanguagesController(ISender sender) : ApiController
         return Send(new UpsertLanguage(RequestCodes.Language(code), input), result => EditorialResults.Upserted(Request, result));
     }
 
-    /// <summary>Usuwa wpis; 204.</summary>
-    /// <param name="code">Kod wpisu.</param>
     [HttpDelete("{code}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

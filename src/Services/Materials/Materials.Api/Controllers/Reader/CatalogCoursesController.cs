@@ -11,20 +11,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Reader;
 
-/// <summary>Opublikowane kursy dla czytelnika (przez BFF): lista i szczegóły z modułami i widocznymi lekcjami.</summary>
 [ApiController]
 [Route("v1/catalog/courses")]
 [Authorize(Policy = MaterialsScopes.CatalogRead)]
 public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase(sender)
 {
-    /// <summary>Lista opublikowanych kursów widocznych dla experience i języka żądania (stronicowanie kursorem).</summary>
-    /// <param name="tag">Kod tagu.</param>
-    /// <param name="level">Poziom.</param>
-    /// <param name="ageBand">Przedział wieku.</param>
-    /// <param name="sort">Kolejność listy.</param>
-    /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
-    /// <param name="limit">Rozmiar strony.</param>
-    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet]
     [ProducesResponseType<Page<CourseSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List([FromQuery] ReaderParameters reader, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit)
@@ -33,9 +24,6 @@ public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase
             ReaderResponses.Ok);
     }
 
-    /// <summary>Szczegóły kursu: moduły i widoczne lekcje.</summary>
-    /// <param name="slug">Slug kursu.</param>
-    /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("{slug}")]
     [ProducesResponseType<ReadingCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get([FromQuery] ReaderParameters reader, string slug)

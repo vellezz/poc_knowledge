@@ -7,7 +7,6 @@ using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
 namespace Admin.Bff.Controllers;
 
-/// <summary>Słownik pojęć: <c>/v1/materials/editorial/terms</c> → <c>/v1/editorial/terms</c> serwisu.</summary>
 [ApiController]
 [Route("v1/materials/editorial/terms")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
@@ -17,7 +16,6 @@ namespace Admin.Bff.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status504GatewayTimeout, MediaTypeNames.Application.ProblemJson)]
 public sealed class TermsController(IMaterialsApi materials) : ControllerBase
 {
-    /// <summary>Lista pojęć (stronicowanie kursorem).</summary>
     [HttpGet]
     [ProducesResponseType<PageOfDictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfDictionariesTermDto> List(
@@ -26,7 +24,6 @@ public sealed class TermsController(IMaterialsApi materials) : ControllerBase
         return materials.EditorialTermsListAsync(language, cursor, limit, cancellationToken);
     }
 
-    /// <summary>Pojęcie w języku.</summary>
     [HttpGet("{code}/{language}")]
     [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
@@ -35,7 +32,6 @@ public sealed class TermsController(IMaterialsApi materials) : ControllerBase
         return materials.EditorialTermsGetAsync(code, language, cancellationToken);
     }
 
-    /// <summary>Tworzy (201) albo zmienia (200) pojęcie w języku.</summary>
     [HttpPut("{code}/{language}")]
     [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
@@ -48,7 +44,6 @@ public sealed class TermsController(IMaterialsApi materials) : ControllerBase
         return response.StatusCode == HttpStatusCode.Created ? Created(Request.Path.Value, response.Content) : Ok(response.Content);
     }
 
-    /// <summary>Usuwa pojęcie w języku.</summary>
     [HttpDelete("{code}/{language}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]

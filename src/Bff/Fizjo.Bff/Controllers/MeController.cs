@@ -4,10 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Fizjo.Bff.Controllers;
 
-/// <summary>
-/// Dane użytkownika: <c>/v1/materials/me/…</c> odwzorowuje <c>/v1/me/…</c> serwisu. Użytkownika wyznacza serwis z
-/// <c>sub</c> przekazanego tokenu — BFF nie przyjmuje ani nie przekazuje identyfikatora użytkownika.
-/// </summary>
 [ApiController]
 [Route("v1/materials/me")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
@@ -17,10 +13,8 @@ namespace Fizjo.Bff.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status504GatewayTimeout, MediaTypeNames.Application.ProblemJson)]
 public sealed class MeController(IMaterialsApi materials) : ControllerBase
 {
-    /// <summary>Limit ciała partii zdarzeń — taki sam jak w serwisie (1 MiB).</summary>
     public const long EventsMaxBodyBytes = 1024 * 1024;
 
-    /// <summary>Ulubione, od najnowszego dodania (stronicowanie kursorem).</summary>
     [HttpGet("favorites")]
     [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<MyContentPage> Favorites(
@@ -31,7 +25,6 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cursor, limit, cancellationToken);
     }
 
-    /// <summary>Historia, od najnowszej aktywności (stronicowanie kursorem).</summary>
     [HttpGet("history")]
     [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<MyContentPage> History(
@@ -42,7 +35,6 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
             RequestLanguage.FromAcceptLanguage(acceptLanguage), status, cursor, limit, cancellationToken);
     }
 
-    /// <summary>„Kontynuuj”: rozpoczęte, nieukończone materiały.</summary>
     [HttpGet("continue")]
     [ProducesResponseType<MyContentList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<MyContentList> Continue(
@@ -52,7 +44,6 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
             RequestLanguage.FromAcceptLanguage(acceptLanguage), limit, cancellationToken);
     }
 
-    /// <summary>Stan materiału użytkownika.</summary>
     [HttpGet("contents/{contentId:guid}/state")]
     [ProducesResponseType<ContentStateDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
@@ -63,7 +54,6 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
     }
 
-    /// <summary>Kursy użytkownika z postępem.</summary>
     [HttpGet("courses")]
     [ProducesResponseType<MyCourseList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<MyCourseList> Courses(
@@ -73,7 +63,6 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
     }
 
-    /// <summary>Kurs użytkownika z postępem.</summary>
     [HttpGet("courses/{courseId:guid}")]
     [ProducesResponseType<MyCourseDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
@@ -84,7 +73,6 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
     }
 
-    /// <summary>Partia zdarzeń użytkownika (język nie dotyczy); POST nie jest ponawiany.</summary>
     [HttpPost("events")]
     [RequestSizeLimit(EventsMaxBodyBytes)]
     [ProducesResponseType<EventsResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]

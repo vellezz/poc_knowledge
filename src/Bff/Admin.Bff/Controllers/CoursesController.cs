@@ -6,7 +6,6 @@ using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
 namespace Admin.Bff.Controllers;
 
-/// <summary>Kursy w panelu redakcyjnym: <c>/v1/materials/editorial/courses</c> → <c>/v1/editorial/courses</c> serwisu.</summary>
 [ApiController]
 [Route("v1/materials/editorial/courses")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
@@ -16,7 +15,6 @@ namespace Admin.Bff.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status504GatewayTimeout, MediaTypeNames.Application.ProblemJson)]
 public sealed class CoursesController(IMaterialsApi materials) : ControllerBase
 {
-    /// <summary>Tworzy kurs.</summary>
     [HttpPost]
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
@@ -27,7 +25,6 @@ public sealed class CoursesController(IMaterialsApi materials) : ControllerBase
         return Created(Url.Action(nameof(Get), new { id = created.Id }), created);
     }
 
-    /// <summary>Lista kursów z filtrami (stronicowanie kursorem).</summary>
     [HttpGet]
     [ProducesResponseType<PageOfCourseListItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfCourseListItem> List(
@@ -37,7 +34,6 @@ public sealed class CoursesController(IMaterialsApi materials) : ControllerBase
         return materials.EditorialCoursesListAsync(state, language, q, cursor, limit, cancellationToken);
     }
 
-    /// <summary>Szczegóły kursu z wersjami.</summary>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<CoursesCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
@@ -46,7 +42,6 @@ public sealed class CoursesController(IMaterialsApi materials) : ControllerBase
         return materials.EditorialCoursesGetAsync(id, cancellationToken);
     }
 
-    /// <summary>Usuwa kurs.</summary>
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
@@ -57,7 +52,6 @@ public sealed class CoursesController(IMaterialsApi materials) : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Dodaje wersję językową kursu; odpowiedź niesie <c>ETag</c> nowej wersji.</summary>
     [HttpPost("{id:guid}/versions")]
     [ProducesResponseType<VersionCreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]

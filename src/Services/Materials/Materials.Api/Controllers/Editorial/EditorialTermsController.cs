@@ -13,16 +13,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Editorial;
 
-/// <summary>Redakcja: słownik pojęć (kod + język). Zmienia redaktor i operator (D5), czyta każda rola panelu.</summary>
 [ApiController]
 [Route("v1/editorial/terms")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialTermsController(ISender sender) : ApiControllerBase(sender)
 {
-    /// <summary>Lista wpisów słownika (stronicowanie kursorem).</summary>
-    /// <param name="language">Kod języka wpisów.</param>
-    /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
-    /// <param name="limit">Rozmiar strony.</param>
     [HttpGet]
     [ProducesResponseType<Page<DictionariesTermDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List(string? language, string? cursor, int? limit)
@@ -30,9 +25,6 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
         return Send(new ListTerms(language, cursor, limit), TypedResults.Ok);
     }
 
-    /// <summary>Wpis słownika w języku.</summary>
-    /// <param name="code">Kod wpisu.</param>
-    /// <param name="language">Kod języka.</param>
     [HttpGet("{code}/{language}")]
     [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get(string code, string language)
@@ -40,10 +32,6 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
         return Send(new GetTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language)), TypedResults.Ok);
     }
 
-    /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
-    /// <param name="code">Kod wpisu.</param>
-    /// <param name="language">Kod języka.</param>
-    /// <param name="input">Treść wpisu.</param>
     [HttpPut("{code}/{language}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
@@ -54,9 +42,6 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
         return Send(new UpsertTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), result => EditorialResults.Upserted(Request, result));
     }
 
-    /// <summary>Usuwa wpis; 204.</summary>
-    /// <param name="code">Kod wpisu.</param>
-    /// <param name="language">Kod języka.</param>
     [HttpDelete("{code}/{language}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

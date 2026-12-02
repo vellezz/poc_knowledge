@@ -15,14 +15,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Editorial;
 
-/// <summary>Redakcja: kursy (D5 — tworzy i dodaje wersje autor, usuwa operator, czyta każda rola panelu).</summary>
 [ApiController]
 [Route("v1/editorial/courses")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialCoursesController(ISender sender) : ApiControllerBase(sender)
 {
-    /// <summary>Tworzy kurs; 201 z adresem i identyfikatorem.</summary>
-    /// <param name="body">Slug kursu.</param>
     [HttpPost]
     [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
@@ -32,12 +29,6 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
         return Send(new CreateCourse(body.Slug), EditorialResults.CreatedCourse);
     }
 
-    /// <summary>Lista kursów panelu z filtrami (stronicowanie kursorem).</summary>
-    /// <param name="state">Stan wersji.</param>
-    /// <param name="language">Kod języka wersji.</param>
-    /// <param name="q">Fragment sluga albo tytułu.</param>
-    /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
-    /// <param name="limit">Rozmiar strony.</param>
     [HttpGet]
     [ProducesResponseType<Page<CourseListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List(string? state, string? language, string? q, string? cursor, int? limit)
@@ -45,8 +36,6 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
         return Send(new ListCourses(state, language, q, cursor, limit), TypedResults.Ok);
     }
 
-    /// <summary>Kurs z wersjami we wszystkich językach.</summary>
-    /// <param name="id">Identyfikator kursu.</param>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<CoursesCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get(Guid id)
@@ -54,8 +43,6 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
         return Send(new GetCourse(id), TypedResults.Ok);
     }
 
-    /// <summary>Miękkie usunięcie kursu (operator); 204.</summary>
-    /// <param name="id">Identyfikator kursu.</param>
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = MaterialsScopes.ContentDelete)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -65,9 +52,6 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
         return Send(new DeleteCourse(id), EditorialResults.NoContent);
     }
 
-    /// <summary>Nowa wersja kursu w języku (pusta albo kopia wskazanej wersji); 201 z <c>ETag</c> = <c>rowVersion</c>.</summary>
-    /// <param name="id">Identyfikator kursu.</param>
-    /// <param name="body">Język i opcjonalna wersja źródłowa.</param>
     [HttpPost("{id:guid}/versions")]
     [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<VersionCreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]

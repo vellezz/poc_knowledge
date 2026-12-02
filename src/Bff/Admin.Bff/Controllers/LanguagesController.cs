@@ -7,7 +7,6 @@ using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
 namespace Admin.Bff.Controllers;
 
-/// <summary>Słownik języków: <c>/v1/materials/editorial/languages</c> → <c>/v1/editorial/languages</c> serwisu.</summary>
 [ApiController]
 [Route("v1/materials/editorial/languages")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
@@ -17,7 +16,6 @@ namespace Admin.Bff.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status504GatewayTimeout, MediaTypeNames.Application.ProblemJson)]
 public sealed class LanguagesController(IMaterialsApi materials) : ControllerBase
 {
-    /// <summary>Wszystkie języki.</summary>
     [HttpGet]
     [ProducesResponseType<ItemListOfLanguageDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<ItemListOfLanguageDto> List(CancellationToken cancellationToken)
@@ -25,7 +23,6 @@ public sealed class LanguagesController(IMaterialsApi materials) : ControllerBas
         return materials.EditorialLanguagesListAsync(cancellationToken);
     }
 
-    /// <summary>Tworzy (201) albo zmienia (200) język.</summary>
     [HttpPut("{code}")]
     [ProducesResponseType<LanguageDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<LanguageDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
@@ -38,7 +35,6 @@ public sealed class LanguagesController(IMaterialsApi materials) : ControllerBas
         return response.StatusCode == HttpStatusCode.Created ? Created(Request.Path.Value, response.Content) : Ok(response.Content);
     }
 
-    /// <summary>Usuwa język.</summary>
     [HttpDelete("{code}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]

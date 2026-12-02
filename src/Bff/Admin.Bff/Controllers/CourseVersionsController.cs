@@ -6,10 +6,6 @@ using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
 namespace Admin.Bff.Controllers;
 
-/// <summary>
-/// Wersje kursów: <c>/v1/materials/editorial/course-versions</c> → <c>/v1/editorial/course-versions</c> serwisu.
-/// <c>ETag</c> odczytu i zapisu oraz <c>If-Match</c> zapisu przechodzą bez zmian.
-/// </summary>
 [ApiController]
 [Route("v1/materials/editorial/course-versions")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
@@ -20,7 +16,6 @@ namespace Admin.Bff.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status504GatewayTimeout, MediaTypeNames.Application.ProblemJson)]
 public sealed class CourseVersionsController(IMaterialsApi materials) : ControllerBase
 {
-    /// <summary>Wersja kursu z modułami; <c>ETag</c> to jej <c>rowVersion</c>.</summary>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<CourseVersionDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
@@ -31,7 +26,6 @@ public sealed class CourseVersionsController(IMaterialsApi materials) : Controll
         return Ok(response.Content);
     }
 
-    /// <summary>Zapisuje szkic wersji kursu; <c>If-Match</c> z ostatniego <c>ETag</c>.</summary>
     [HttpPut("{id:guid}")]
     [ProducesResponseType<SavedCourseVersionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
@@ -47,7 +41,6 @@ public sealed class CourseVersionsController(IMaterialsApi materials) : Controll
         return Ok(response.Content);
     }
 
-    /// <summary>Przejście obiegu wersji kursu.</summary>
     [HttpPost("{id:guid}/transitions")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
@@ -57,7 +50,6 @@ public sealed class CourseVersionsController(IMaterialsApi materials) : Controll
         return materials.EditorialCourseVersionsTransitionAsync(id, body, cancellationToken);
     }
 
-    /// <summary>Dziennik obiegu wersji kursu.</summary>
     [HttpGet("{id:guid}/workflow-log")]
     [ProducesResponseType<ItemListOfWorkflowLogItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<ItemListOfWorkflowLogItem> WorkflowLog(Guid id, CancellationToken cancellationToken)

@@ -8,10 +8,6 @@ using Microsoft.Net.Http.Headers;
 
 namespace Mental.Bff.Controllers;
 
-/// <summary>
-/// Odczyty czytelnika: <c>/v1/materials/…</c> odwzorowuje <c>/v1/catalog/…</c> serwisu ze stałym experience
-/// <c>mental</c> i językiem z <c>Accept-Language</c>. Szczegóły materiału i kursu mają ETag BFF-a.
-/// </summary>
 [ApiController]
 [Route("v1/materials")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
@@ -21,7 +17,6 @@ namespace Mental.Bff.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status504GatewayTimeout, MediaTypeNames.Application.ProblemJson)]
 public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOptions> json) : ControllerBase
 {
-    /// <summary>Lista opublikowanych materiałów (stronicowanie kursorem).</summary>
     [HttpGet("contents")]
     [ProducesResponseType<PageOfContentSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfContentSummary> ListContents(
@@ -33,7 +28,6 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
             RequestLanguage.FromAcceptLanguage(acceptLanguage), type, tag, level, ageBand, sort, cursor, limit, cancellationToken);
     }
 
-    /// <summary>Szczegóły materiału z ETagiem BFF-a (304 na pasujące <c>If-None-Match</c>).</summary>
     [HttpGet("contents/{slug}")]
     [ProducesResponseType<ReadingContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType(StatusCodes.Status304NotModified)]
@@ -50,7 +44,6 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
         return File(body, "application/json; charset=utf-8", lastModified: null, entityTag: etag);
     }
 
-    /// <summary>Wiele materiałów naraz, po identyfikatorach albo slugach; niewidoczne są pomijane.</summary>
     [HttpPost("contents/batch")]
     [ProducesResponseType<ICollection<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<ICollection<ContentSummary>> Batch(
@@ -61,7 +54,6 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
             RequestLanguage.FromAcceptLanguage(acceptLanguage), body, cancellationToken);
     }
 
-    /// <summary>Paczka offline: szczegóły materiału i wszystkie pliki do pobrania.</summary>
     [HttpGet("contents/{slug}/offline")]
     [ProducesResponseType<OfflinePackage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
@@ -72,7 +64,6 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
     }
 
-    /// <summary>Lista opublikowanych kursów (stronicowanie kursorem).</summary>
     [HttpGet("courses")]
     [ProducesResponseType<PageOfCourseSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfCourseSummary> ListCourses(
@@ -84,7 +75,6 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
             RequestLanguage.FromAcceptLanguage(acceptLanguage), tag, level, ageBand, sort, cursor, limit, cancellationToken);
     }
 
-    /// <summary>Szczegóły kursu z ETagiem BFF-a (304 na pasujące <c>If-None-Match</c>).</summary>
     [HttpGet("courses/{slug}")]
     [ProducesResponseType<ReadingCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType(StatusCodes.Status304NotModified)]
@@ -101,7 +91,6 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
         return File(body, "application/json; charset=utf-8", lastModified: null, entityTag: etag);
     }
 
-    /// <summary>Opublikowane materiały, które odwołują się do kodu.</summary>
     [HttpGet("references")]
     [ProducesResponseType<PageOfContentSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfContentSummary> References(
@@ -112,7 +101,6 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
             RequestLanguage.FromAcceptLanguage(acceptLanguage), kind, code, role, cursor, limit, cancellationToken);
     }
 
-    /// <summary>Wyszukiwanie pełnotekstowe z filtrami (stronicowanie kursorem).</summary>
     [HttpGet("search")]
     [ProducesResponseType<SearchPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<SearchPage> Search(
@@ -124,7 +112,6 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
             RequestLanguage.FromAcceptLanguage(acceptLanguage), q, type, tag, level, ageBand, cursor, limit, cancellationToken);
     }
 
-    /// <summary>Podpowiedzi tytułów dla wpisywanego tekstu.</summary>
     [HttpGet("search/suggest")]
     [ProducesResponseType<ICollection<Suggestion>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<ICollection<Suggestion>> Suggest(
@@ -134,7 +121,6 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
             RequestLanguage.FromAcceptLanguage(acceptLanguage), q, cancellationToken);
     }
 
-    /// <summary>Synchronizacja katalogu od podanej chwili.</summary>
     [HttpGet("sync")]
     [ProducesResponseType<SyncResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<SyncResult> Sync(

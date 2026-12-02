@@ -15,16 +15,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Editorial;
 
-/// <summary>
-/// Redakcja: materiały (D5 — tworzy i dodaje wersje autor, usuwa operator, czyta każda rola panelu).
-/// </summary>
 [ApiController]
 [Route("v1/editorial/contents")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialContentsController(ISender sender) : ApiControllerBase(sender)
 {
-    /// <summary>Tworzy materiał; 201 z adresem i identyfikatorem.</summary>
-    /// <param name="body">Slug i typ materiału.</param>
     [HttpPost]
     [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
@@ -34,12 +29,6 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
         return Send(new CreateContent(body.Slug, body.Type), EditorialResults.CreatedContent);
     }
 
-    /// <summary>Lista materiałów panelu z filtrami (stronicowanie kursorem).</summary>
-    /// <param name="state">Stan wersji.</param>
-    /// <param name="language">Kod języka wersji.</param>
-    /// <param name="q">Fragment sluga albo tytułu.</param>
-    /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
-    /// <param name="limit">Rozmiar strony.</param>
     [HttpGet]
     [ProducesResponseType<Page<ContentListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List(string? state, string? language, string? q, string? cursor, int? limit)
@@ -47,8 +36,6 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
         return Send(new ListContents(state, language, q, cursor, limit), TypedResults.Ok);
     }
 
-    /// <summary>Materiał z wersjami we wszystkich językach.</summary>
-    /// <param name="id">Identyfikator materiału.</param>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<ContentsContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get(Guid id)
@@ -56,8 +43,6 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
         return Send(new GetContent(id), TypedResults.Ok);
     }
 
-    /// <summary>Miękkie usunięcie materiału (operator); 204.</summary>
-    /// <param name="id">Identyfikator materiału.</param>
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = MaterialsScopes.ContentDelete)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -67,9 +52,6 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
         return Send(new DeleteContent(id), EditorialResults.NoContent);
     }
 
-    /// <summary>Nowa wersja materiału w języku (pusta albo kopia wskazanej wersji); 201 z <c>ETag</c> = <c>rowVersion</c>.</summary>
-    /// <param name="id">Identyfikator materiału.</param>
-    /// <param name="body">Język i opcjonalna wersja źródłowa.</param>
     [HttpPost("{id:guid}/versions")]
     [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<VersionCreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]

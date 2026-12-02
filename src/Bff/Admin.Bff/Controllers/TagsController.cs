@@ -7,7 +7,6 @@ using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
 namespace Admin.Bff.Controllers;
 
-/// <summary>Słownik tagów: <c>/v1/materials/editorial/tags</c> → <c>/v1/editorial/tags</c> serwisu.</summary>
 [ApiController]
 [Route("v1/materials/editorial/tags")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
@@ -17,7 +16,6 @@ namespace Admin.Bff.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status504GatewayTimeout, MediaTypeNames.Application.ProblemJson)]
 public sealed class TagsController(IMaterialsApi materials) : ControllerBase
 {
-    /// <summary>Lista tagów (stronicowanie kursorem).</summary>
     [HttpGet]
     [ProducesResponseType<PageOfDictionariesTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfDictionariesTagDto> List(
@@ -26,7 +24,6 @@ public sealed class TagsController(IMaterialsApi materials) : ControllerBase
         return materials.EditorialTagsListAsync(language, cursor, limit, cancellationToken);
     }
 
-    /// <summary>Tag w języku.</summary>
     [HttpGet("{code}/{language}")]
     [ProducesResponseType<DictionariesTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
@@ -35,7 +32,6 @@ public sealed class TagsController(IMaterialsApi materials) : ControllerBase
         return materials.EditorialTagsGetAsync(code, language, cancellationToken);
     }
 
-    /// <summary>Tworzy (201) albo zmienia (200) tag w języku.</summary>
     [HttpPut("{code}/{language}")]
     [ProducesResponseType<DictionariesTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<DictionariesTagDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
@@ -48,7 +44,6 @@ public sealed class TagsController(IMaterialsApi materials) : ControllerBase
         return response.StatusCode == HttpStatusCode.Created ? Created(Request.Path.Value, response.Content) : Ok(response.Content);
     }
 
-    /// <summary>Usuwa tag w języku.</summary>
     [HttpDelete("{code}/{language}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]

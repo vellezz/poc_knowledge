@@ -19,8 +19,7 @@ namespace Admin.Bff.Clients.Materials
     [System.CodeDom.Compiler.GeneratedCode("Refitter", "2.4.4.0")]
     public partial interface IMaterialsApi
     {
-        /// <summary>Tworzy materiał; 201 z adresem i identyfikatorem.</summary>
-        /// <param name="body">Slug i typ materiału.</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -28,12 +27,11 @@ namespace Admin.Bff.Clients.Materials
         [Post("/v1/editorial/contents")]
         Task<CreatedResponse> EditorialContentsCreateAsync([Body] CreateContentRequest body, CancellationToken cancellationToken = default);
 
-        /// <summary>Lista materiałów panelu z filtrami (stronicowanie kursorem).</summary>
-        /// <param name="state">Stan wersji.</param>
-        /// <param name="language">Kod języka wersji.</param>
-        /// <param name="q">Fragment sluga albo tytułu.</param>
-        /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
-        /// <param name="limit">Rozmiar strony.</param>
+        /// <param name="state">state parameter</param>
+        /// <param name="language">language parameter</param>
+        /// <param name="q">q parameter</param>
+        /// <param name="cursor">cursor parameter</param>
+        /// <param name="limit">limit parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -41,8 +39,7 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/contents")]
         Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
-        /// <summary>Materiał z wersjami we wszystkich językach.</summary>
-        /// <param name="id">Identyfikator materiału.</param>
+        /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -50,8 +47,7 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/contents/{id}")]
         Task<ContentsContentDetail> EditorialContentsGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
-        /// <summary>Miękkie usunięcie materiału (operator); 204.</summary>
-        /// <param name="id">Identyfikator materiału.</param>
+        /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -59,17 +55,15 @@ namespace Admin.Bff.Clients.Materials
         [Delete("/v1/editorial/contents/{id}")]
         Task EditorialContentsDeleteAsync(System.Guid id, CancellationToken cancellationToken = default);
 
-        /// <summary>Nowa wersja materiału w języku (pusta albo kopia wskazanej wersji); 201 z `ETag` = `rowVersion`.</summary>
-        /// <param name="id">Identyfikator materiału.</param>
-        /// <param name="body">Język i opcjonalna wersja źródłowa.</param>
+        /// <param name="id">id parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
         [Post("/v1/editorial/contents/{id}/versions")]
         Task<IApiResponse<VersionCreatedResponse>> EditorialContentsAddVersionAsync(System.Guid id, [Body] CreateVersionRequest body, CancellationToken cancellationToken = default);
 
-        /// <summary>Tworzy kurs; 201 z adresem i identyfikatorem.</summary>
-        /// <param name="body">Slug kursu.</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -77,12 +71,11 @@ namespace Admin.Bff.Clients.Materials
         [Post("/v1/editorial/courses")]
         Task<CreatedResponse> EditorialCoursesCreateAsync([Body] CreateCourseRequest body, CancellationToken cancellationToken = default);
 
-        /// <summary>Lista kursów panelu z filtrami (stronicowanie kursorem).</summary>
-        /// <param name="state">Stan wersji.</param>
-        /// <param name="language">Kod języka wersji.</param>
-        /// <param name="q">Fragment sluga albo tytułu.</param>
-        /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
-        /// <param name="limit">Rozmiar strony.</param>
+        /// <param name="state">state parameter</param>
+        /// <param name="language">language parameter</param>
+        /// <param name="q">q parameter</param>
+        /// <param name="cursor">cursor parameter</param>
+        /// <param name="limit">limit parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -90,8 +83,7 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/courses")]
         Task<PageOfCourseListItem> EditorialCoursesListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
-        /// <summary>Kurs z wersjami we wszystkich językach.</summary>
-        /// <param name="id">Identyfikator kursu.</param>
+        /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -99,8 +91,7 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/courses/{id}")]
         Task<CoursesCourseDetail> EditorialCoursesGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
-        /// <summary>Miękkie usunięcie kursu (operator); 204.</summary>
-        /// <param name="id">Identyfikator kursu.</param>
+        /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -108,26 +99,23 @@ namespace Admin.Bff.Clients.Materials
         [Delete("/v1/editorial/courses/{id}")]
         Task EditorialCoursesDeleteAsync(System.Guid id, CancellationToken cancellationToken = default);
 
-        /// <summary>Nowa wersja kursu w języku (pusta albo kopia wskazanej wersji); 201 z `ETag` = `rowVersion`.</summary>
-        /// <param name="id">Identyfikator kursu.</param>
-        /// <param name="body">Język i opcjonalna wersja źródłowa.</param>
+        /// <param name="id">id parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
         [Post("/v1/editorial/courses/{id}/versions")]
         Task<IApiResponse<VersionCreatedResponse>> EditorialCoursesAddVersionAsync(System.Guid id, [Body] CreateCourseVersionRequest body, CancellationToken cancellationToken = default);
 
-        /// <summary>Wersja kursu; `ETag` = `rowVersion` do nagłówka `If-Match` przy zapisie.</summary>
-        /// <param name="id">Identyfikator wersji kursu.</param>
+        /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/editorial/course-versions/{id}")]
         Task<IApiResponse<CourseVersionDetail>> EditorialCourseVersionsGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
-        /// <summary>Zapis szkicu wersji kursu; wymaga `If-Match` z `rowVersion` (brak 428, konflikt 409).</summary>
-        /// <param name="id">Identyfikator wersji kursu.</param>
-        /// <param name="body">Pełna treść wersji kursu.</param>
+        /// <param name="id">id parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="if_Match">rowVersion wersji (base64, z cudzysłowami ETag albo bez) z ostatniego odczytu lub zapisu; brak — 428 if_match_required, nieczytelny — 400 invalid_if_match, nieaktualny — 409.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -135,9 +123,8 @@ namespace Admin.Bff.Clients.Materials
         [Put("/v1/editorial/course-versions/{id}")]
         Task<IApiResponse<SavedCourseVersionResponse>> EditorialCourseVersionsSaveAsync(System.Guid id, [Body] SaveCourseVersionCommand body, [Header("If-Match")] string if_Match, CancellationToken cancellationToken = default);
 
-        /// <summary>Przejście obiegu wersji kursu. Wymagane uprawnienie zależy od przejścia: do recenzji — `materials.content.write`; zatwierdzenie i odrzucenie — `materials.content.review`; publikacja, cofnięcie do szkicu i wycofanie — `materials.content.publish` (brak → 403).</summary>
-        /// <param name="id">Identyfikator wersji kursu.</param>
-        /// <param name="body">Stan docelowy i komentarz.</param>
+        /// <param name="id">id parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -145,8 +132,7 @@ namespace Admin.Bff.Clients.Materials
         [Post("/v1/editorial/course-versions/{id}/transitions")]
         Task<TransitionResult> EditorialCourseVersionsTransitionAsync(System.Guid id, [Body] TransitionRequest body, CancellationToken cancellationToken = default);
 
-        /// <summary>Dziennik obiegu wersji kursu w kopercie `{ items }`.</summary>
-        /// <param name="id">Identyfikator wersji kursu.</param>
+        /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -154,7 +140,6 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/course-versions/{id}/workflow-log")]
         Task<ItemListOfWorkflowLogItem> EditorialCourseVersionsWorkflowLogAsync(System.Guid id, CancellationToken cancellationToken = default);
 
-        /// <summary>Wszystkie wpisy słownika w kopercie `{ items }`.</summary>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -162,17 +147,15 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/experiences")]
         Task<ItemListOfExperienceDto> EditorialExperiencesListAsync(CancellationToken cancellationToken = default);
 
-        /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
-        /// <param name="code">Kod wpisu.</param>
-        /// <param name="body">Treść wpisu.</param>
+        /// <param name="code">code parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/experiences/{code}")]
         Task<IApiResponse<ExperienceDto>> EditorialExperiencesUpsertAsync(string code, [Body] ExperienceInput body, CancellationToken cancellationToken = default);
 
-        /// <summary>Usuwa wpis; 204.</summary>
-        /// <param name="code">Kod wpisu.</param>
+        /// <param name="code">code parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -180,7 +163,6 @@ namespace Admin.Bff.Clients.Materials
         [Delete("/v1/editorial/experiences/{code}")]
         Task EditorialExperiencesDeleteAsync(string code, CancellationToken cancellationToken = default);
 
-        /// <summary>Wszystkie wpisy słownika w kopercie `{ items }`.</summary>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -188,17 +170,15 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/languages")]
         Task<ItemListOfLanguageDto> EditorialLanguagesListAsync(CancellationToken cancellationToken = default);
 
-        /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
-        /// <param name="code">Kod wpisu.</param>
-        /// <param name="body">Treść wpisu.</param>
+        /// <param name="code">code parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/languages/{code}")]
         Task<IApiResponse<LanguageDto>> EditorialLanguagesUpsertAsync(string code, [Body] LanguageInput body, CancellationToken cancellationToken = default);
 
-        /// <summary>Usuwa wpis; 204.</summary>
-        /// <param name="code">Kod wpisu.</param>
+        /// <param name="code">code parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -206,10 +186,9 @@ namespace Admin.Bff.Clients.Materials
         [Delete("/v1/editorial/languages/{code}")]
         Task EditorialLanguagesDeleteAsync(string code, CancellationToken cancellationToken = default);
 
-        /// <summary>Lista wpisów słownika (stronicowanie kursorem).</summary>
-        /// <param name="language">Kod języka wpisów.</param>
-        /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
-        /// <param name="limit">Rozmiar strony.</param>
+        /// <param name="language">language parameter</param>
+        /// <param name="cursor">cursor parameter</param>
+        /// <param name="limit">limit parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -217,9 +196,8 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/persons")]
         Task<PageOfDictionariesPersonDto> EditorialPersonsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
-        /// <summary>Wpis słownika w języku.</summary>
-        /// <param name="code">Kod wpisu.</param>
-        /// <param name="language">Kod języka.</param>
+        /// <param name="code">code parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -227,19 +205,17 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/persons/{code}/{language}")]
         Task<DictionariesPersonDto> EditorialPersonsGetAsync(string code, string language, CancellationToken cancellationToken = default);
 
-        /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
-        /// <param name="code">Kod wpisu.</param>
-        /// <param name="language">Kod języka.</param>
-        /// <param name="body">Treść wpisu.</param>
+        /// <param name="code">code parameter</param>
+        /// <param name="language">language parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/persons/{code}/{language}")]
         Task<IApiResponse<DictionariesPersonDto>> EditorialPersonsUpsertAsync(string code, string language, [Body] PersonInput body, CancellationToken cancellationToken = default);
 
-        /// <summary>Usuwa wpis; 204.</summary>
-        /// <param name="code">Kod wpisu.</param>
-        /// <param name="language">Kod języka.</param>
+        /// <param name="code">code parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -247,10 +223,9 @@ namespace Admin.Bff.Clients.Materials
         [Delete("/v1/editorial/persons/{code}/{language}")]
         Task EditorialPersonsDeleteAsync(string code, string language, CancellationToken cancellationToken = default);
 
-        /// <summary>Wersje z terminem przeglądu przed datą (stronicowanie kursorem).</summary>
-        /// <param name="before">Data graniczna (`yyyy-MM-dd`).</param>
-        /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
-        /// <param name="limit">Rozmiar strony.</param>
+        /// <param name="before">before parameter</param>
+        /// <param name="cursor">cursor parameter</param>
+        /// <param name="limit">limit parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -258,8 +233,7 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/review-due")]
         Task<PageOfReviewDueItem> EditorialReviewDueListAsync([Query] string? before = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
-        /// <summary>Przebudowuje indeks języka z opublikowanych wersji; zwraca liczbę zaindeksowanych dokumentów.</summary>
-        /// <param name="language">Kod języka indeksu.</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -267,10 +241,9 @@ namespace Admin.Bff.Clients.Materials
         [Post("/v1/editorial/search/reindex")]
         Task<ReindexResult> EditorialSearchIndexReindexAsync([Query] string? language = default, CancellationToken cancellationToken = default);
 
-        /// <summary>Lista wpisów słownika (stronicowanie kursorem).</summary>
-        /// <param name="language">Kod języka wpisów.</param>
-        /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
-        /// <param name="limit">Rozmiar strony.</param>
+        /// <param name="language">language parameter</param>
+        /// <param name="cursor">cursor parameter</param>
+        /// <param name="limit">limit parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -278,9 +251,8 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/tags")]
         Task<PageOfDictionariesTagDto> EditorialTagsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
-        /// <summary>Wpis słownika w języku.</summary>
-        /// <param name="code">Kod wpisu.</param>
-        /// <param name="language">Kod języka.</param>
+        /// <param name="code">code parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -288,19 +260,17 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/tags/{code}/{language}")]
         Task<DictionariesTagDto> EditorialTagsGetAsync(string code, string language, CancellationToken cancellationToken = default);
 
-        /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
-        /// <param name="code">Kod wpisu.</param>
-        /// <param name="language">Kod języka.</param>
-        /// <param name="body">Treść wpisu.</param>
+        /// <param name="code">code parameter</param>
+        /// <param name="language">language parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/tags/{code}/{language}")]
         Task<IApiResponse<DictionariesTagDto>> EditorialTagsUpsertAsync(string code, string language, [Body] TagInput body, CancellationToken cancellationToken = default);
 
-        /// <summary>Usuwa wpis; 204.</summary>
-        /// <param name="code">Kod wpisu.</param>
-        /// <param name="language">Kod języka.</param>
+        /// <param name="code">code parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -308,10 +278,9 @@ namespace Admin.Bff.Clients.Materials
         [Delete("/v1/editorial/tags/{code}/{language}")]
         Task EditorialTagsDeleteAsync(string code, string language, CancellationToken cancellationToken = default);
 
-        /// <summary>Lista wpisów słownika (stronicowanie kursorem).</summary>
-        /// <param name="language">Kod języka wpisów.</param>
-        /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
-        /// <param name="limit">Rozmiar strony.</param>
+        /// <param name="language">language parameter</param>
+        /// <param name="cursor">cursor parameter</param>
+        /// <param name="limit">limit parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -319,9 +288,8 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/terms")]
         Task<PageOfDictionariesTermDto> EditorialTermsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
-        /// <summary>Wpis słownika w języku.</summary>
-        /// <param name="code">Kod wpisu.</param>
-        /// <param name="language">Kod języka.</param>
+        /// <param name="code">code parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -329,19 +297,17 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/terms/{code}/{language}")]
         Task<DictionariesTermDto> EditorialTermsGetAsync(string code, string language, CancellationToken cancellationToken = default);
 
-        /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
-        /// <param name="code">Kod wpisu.</param>
-        /// <param name="language">Kod języka.</param>
-        /// <param name="body">Treść wpisu.</param>
+        /// <param name="code">code parameter</param>
+        /// <param name="language">language parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/terms/{code}/{language}")]
         Task<IApiResponse<DictionariesTermDto>> EditorialTermsUpsertAsync(string code, string language, [Body] TermInput body, CancellationToken cancellationToken = default);
 
-        /// <summary>Usuwa wpis; 204.</summary>
-        /// <param name="code">Kod wpisu.</param>
-        /// <param name="language">Kod języka.</param>
+        /// <param name="code">code parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -349,17 +315,15 @@ namespace Admin.Bff.Clients.Materials
         [Delete("/v1/editorial/terms/{code}/{language}")]
         Task EditorialTermsDeleteAsync(string code, string language, CancellationToken cancellationToken = default);
 
-        /// <summary>Wersja materiału; `ETag` = `rowVersion` do nagłówka `If-Match` przy zapisie.</summary>
-        /// <param name="id">Identyfikator wersji.</param>
+        /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/editorial/versions/{id}")]
         Task<IApiResponse<VersionDetail>> EditorialVersionsGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
-        /// <summary>Zapis szkicu wersji; wymaga `If-Match` z `rowVersion` (brak 428, konflikt 409).</summary>
-        /// <param name="id">Identyfikator wersji.</param>
-        /// <param name="body">Pełna treść wersji.</param>
+        /// <param name="id">id parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="if_Match">rowVersion wersji (base64, z cudzysłowami ETag albo bez) z ostatniego odczytu lub zapisu; brak — 428 if_match_required, nieczytelny — 400 invalid_if_match, nieaktualny — 409.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -367,9 +331,8 @@ namespace Admin.Bff.Clients.Materials
         [Put("/v1/editorial/versions/{id}")]
         Task<IApiResponse<SavedVersionResponse>> EditorialVersionsSaveAsync(System.Guid id, [Body] SaveVersionCommand body, [Header("If-Match")] string if_Match, CancellationToken cancellationToken = default);
 
-        /// <summary>Autor oddaje szkic do recenzji (`draft → in_review`); wymaga `materials.content.write`. Uwaga z poprzedniej recenzji znika. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.</summary>
-        /// <param name="id">Identyfikator wersji.</param>
-        /// <param name="body">Komentarz operacji.</param>
+        /// <param name="id">id parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -377,9 +340,8 @@ namespace Admin.Bff.Clients.Materials
         [Post("/v1/editorial/versions/{id}/submit")]
         Task<TransitionResult> EditorialVersionsSubmitAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
-        /// <summary>Recenzent zatwierdza wersję w recenzji (`in_review → approved`); wymaga `materials.content.review`. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.</summary>
-        /// <param name="id">Identyfikator wersji.</param>
-        /// <param name="body">Komentarz operacji.</param>
+        /// <param name="id">id parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -387,9 +349,8 @@ namespace Admin.Bff.Clients.Materials
         [Post("/v1/editorial/versions/{id}/approve")]
         Task<TransitionResult> EditorialVersionsApproveAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
-        /// <summary>Recenzent odrzuca wersję w recenzji (`in_review → draft`); wymaga `materials.content.review` i komentarza, który zostaje przy wersji jako uwaga recenzji. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.</summary>
-        /// <param name="id">Identyfikator wersji.</param>
-        /// <param name="body">Komentarz operacji.</param>
+        /// <param name="id">id parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -397,9 +358,8 @@ namespace Admin.Bff.Clients.Materials
         [Post("/v1/editorial/versions/{id}/reject")]
         Task<TransitionResult> EditorialVersionsRejectAsync(System.Guid id, [Body] RejectVersionRequest body, CancellationToken cancellationToken = default);
 
-        /// <summary>Redaktor cofa zatwierdzoną wersję do szkicu (`approved → draft`); wymaga `materials.content.publish`. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.</summary>
-        /// <param name="id">Identyfikator wersji.</param>
-        /// <param name="body">Komentarz operacji.</param>
+        /// <param name="id">id parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -407,9 +367,8 @@ namespace Admin.Bff.Clients.Materials
         [Post("/v1/editorial/versions/{id}/send-back")]
         Task<TransitionResult> EditorialVersionsSendBackAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
-        /// <summary>Redaktor publikuje zatwierdzoną wersję (`approved → published`); wymaga `materials.content.publish`. Poprzednia opublikowana wersja w tym języku zostaje zastąpiona. Blokady publikacji to 409: `experience_required`, `completion_condition_required`, `invalid_body`, `broken_reference`. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.</summary>
-        /// <param name="id">Identyfikator wersji.</param>
-        /// <param name="body">Komentarz operacji.</param>
+        /// <param name="id">id parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -417,9 +376,8 @@ namespace Admin.Bff.Clients.Materials
         [Post("/v1/editorial/versions/{id}/publish")]
         Task<TransitionResult> EditorialVersionsPublishAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
-        /// <summary>Redaktor wycofuje opublikowaną wersję (`published → withdrawn`); wymaga `materials.content.publish`. Stan końcowy. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.</summary>
-        /// <param name="id">Identyfikator wersji.</param>
-        /// <param name="body">Komentarz operacji.</param>
+        /// <param name="id">id parameter</param>
+        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -427,8 +385,7 @@ namespace Admin.Bff.Clients.Materials
         [Post("/v1/editorial/versions/{id}/withdraw")]
         Task<TransitionResult> EditorialVersionsWithdrawAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
-        /// <summary>Dziennik obiegu wersji w kopercie `{ items }`.</summary>
-        /// <param name="id">Identyfikator wersji.</param>
+        /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -436,9 +393,8 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/versions/{id}/workflow-log")]
         Task<ItemListOfWorkflowLogItem> EditorialVersionsWorkflowLogAsync(System.Guid id, CancellationToken cancellationToken = default);
 
-        /// <summary>Porównanie dwóch wersji materiału.</summary>
-        /// <param name="left">Identyfikator pierwszej wersji.</param>
-        /// <param name="right">Identyfikator drugiej wersji.</param>
+        /// <param name="left">left parameter</param>
+        /// <param name="right">right parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -446,9 +402,8 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/versions/compare")]
         Task<VersionComparison> EditorialVersionsCompareAsync([Query] System.Guid? left = default, [Query] System.Guid? right = default, CancellationToken cancellationToken = default);
 
-        /// <summary>Wersje używające kodu w kopercie `{ items }`.</summary>
-        /// <param name="kind">Rodzaj odwołania (np. `quiz`, `media`, `term`, `content`).</param>
-        /// <param name="code">Kod.</param>
+        /// <param name="kind">kind parameter</param>
+        /// <param name="code">code parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>

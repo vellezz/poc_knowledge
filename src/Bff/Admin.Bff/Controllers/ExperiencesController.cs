@@ -7,7 +7,6 @@ using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
 namespace Admin.Bff.Controllers;
 
-/// <summary>Słownik experience: <c>/v1/materials/editorial/experiences</c> → <c>/v1/editorial/experiences</c> serwisu.</summary>
 [ApiController]
 [Route("v1/materials/editorial/experiences")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
@@ -17,7 +16,6 @@ namespace Admin.Bff.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status504GatewayTimeout, MediaTypeNames.Application.ProblemJson)]
 public sealed class ExperiencesController(IMaterialsApi materials) : ControllerBase
 {
-    /// <summary>Wszystkie experience.</summary>
     [HttpGet]
     [ProducesResponseType<ItemListOfExperienceDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<ItemListOfExperienceDto> List(CancellationToken cancellationToken)
@@ -25,7 +23,6 @@ public sealed class ExperiencesController(IMaterialsApi materials) : ControllerB
         return materials.EditorialExperiencesListAsync(cancellationToken);
     }
 
-    /// <summary>Tworzy (201) albo zmienia (200) experience.</summary>
     [HttpPut("{code}")]
     [ProducesResponseType<ExperienceDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ExperienceDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
@@ -38,7 +35,6 @@ public sealed class ExperiencesController(IMaterialsApi materials) : ControllerB
         return response.StatusCode == HttpStatusCode.Created ? Created(Request.Path.Value, response.Content) : Ok(response.Content);
     }
 
-    /// <summary>Usuwa experience.</summary>
     [HttpDelete("{code}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
