@@ -1,7 +1,6 @@
 using System.Net;
-using Fizjo.Bff.Tests.Infrastructure;
 
-namespace Fizjo.Bff.Tests.Http;
+namespace Bff.Tests;
 
 public class HealthTests
 {
@@ -10,12 +9,12 @@ public class HealthTests
     [Fact]
     public async Task Liveness_and_readiness_need_no_token_and_stay_up_while_the_service_is_down()
     {
-        var downstream = new StubDownstream(HttpStatusCode.BadGateway, "{}");
-        await using var bff = new FizjoBffHost(downstream);
-        using var client = bff.CreateClient();
+        var downstream = new StubDownstream((_, _) => throw new HttpRequestException("serwis niedostępny"));
+        await using var bff = new BffHost(downstream);
+        using var client = bff.ClientWithToken(null);
 
         (await client.GetAsync("/health/live", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await client.GetAsync("/health/ready", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        downstream.Requests.Should().BeEmpty("sondy nie wołają serwisu");
+        downstream.Calls.Should().Be(0, "sondy nie wołają serwisu");
     }
 }

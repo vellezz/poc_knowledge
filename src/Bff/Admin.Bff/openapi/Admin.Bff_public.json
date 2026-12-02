@@ -2317,7 +2317,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageOfPersonDto"
+                  "$ref": "#/components/schemas/PageOfDictionariesPersonDto"
                 }
               }
             }
@@ -2963,7 +2963,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageOfTagDto"
+                  "$ref": "#/components/schemas/PageOfDictionariesTagDto"
                 }
               }
             }
@@ -3418,7 +3418,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageOfTermDto"
+                  "$ref": "#/components/schemas/PageOfDictionariesTermDto"
                 }
               }
             }
@@ -5637,10 +5637,6 @@
         }
       },
       "CreateContentRequest": {
-        "required": [
-          "slug",
-          "type"
-        ],
         "type": "object",
         "properties": {
           "slug": {
@@ -5652,9 +5648,6 @@
         }
       },
       "CreateCourseRequest": {
-        "required": [
-          "slug"
-        ],
         "type": "object",
         "properties": {
           "slug": {
@@ -5663,9 +5656,6 @@
         }
       },
       "CreateCourseVersionRequest": {
-        "required": [
-          "language"
-        ],
         "type": "object",
         "properties": {
           "language": {
@@ -5691,9 +5681,6 @@
         }
       },
       "CreateVersionRequest": {
-        "required": [
-          "language"
-        ],
         "type": "object",
         "properties": {
           "language": {
@@ -5797,9 +5784,6 @@
         }
       },
       "ExperienceInput": {
-        "required": [
-          "name"
-        ],
         "type": "object",
         "properties": {
           "name": {
@@ -5907,10 +5891,6 @@
         }
       },
       "LanguageInput": {
-        "required": [
-          "name",
-          "collation"
-        ],
         "type": "object",
         "properties": {
           "name": {
@@ -5984,7 +5964,7 @@
           }
         }
       },
-      "PageOfPersonDto": {
+      "PageOfDictionariesPersonDto": {
         "required": [
           "items"
         ],
@@ -5994,6 +5974,40 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DictionariesPersonDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        }
+      },
+      "PageOfDictionariesTagDto": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionariesTagDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        }
+      },
+      "PageOfDictionariesTermDto": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionariesTermDto"
             }
           },
           "nextCursor": {
@@ -6018,44 +6032,7 @@
           }
         }
       },
-      "PageOfTagDto": {
-        "required": [
-          "items"
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DictionariesTagDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string"
-          }
-        }
-      },
-      "PageOfTermDto": {
-        "required": [
-          "items"
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DictionariesTermDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string"
-          }
-        }
-      },
       "PersonInput": {
-        "required": [
-          "name"
-        ],
         "type": "object",
         "properties": {
           "name": {
@@ -6170,9 +6147,6 @@
         }
       },
       "RejectVersionRequest": {
-        "required": [
-          "comment"
-        ],
         "type": "object",
         "properties": {
           "comment": {
@@ -6477,9 +6451,6 @@
         }
       },
       "TagInput": {
-        "required": [
-          "name"
-        ],
         "type": "object",
         "properties": {
           "name": {
@@ -6488,10 +6459,6 @@
         }
       },
       "TermInput": {
-        "required": [
-          "name",
-          "definition"
-        ],
         "type": "object",
         "properties": {
           "name": {
@@ -6503,9 +6470,6 @@
         }
       },
       "TransitionRequest": {
-        "required": [
-          "to"
-        ],
         "type": "object",
         "properties": {
           "to": {

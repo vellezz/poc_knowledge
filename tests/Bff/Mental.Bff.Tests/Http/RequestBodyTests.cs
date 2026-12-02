@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Mental.Bff.Tests.Infrastructure;
 
 namespace Mental.Bff.Tests.Http;
 
@@ -29,21 +28,24 @@ public class RequestBodyTests
     [InlineData("""{"events":[{"clientEventId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","type":"opened","occurredAt":null}]}""")]
     [InlineData("""{"events":[{"type":"opened","occurredAt":"2026-12-01T10:00:00Z"}]}""")]
     [InlineData("""{"events":[{"clientEventId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","occurredAt":"2026-12-01T10:00:00Z"}]}""")]
-    public async Task An_events_batch_without_a_required_member_is_400_and_never_reaches_the_service(string body)
+    public async Task An_events_batch_without_a_required_member_reaches_the_service_and_its_answer_is_relayed(string body)
     {
-        var downstream = StubDownstream.Json(HttpStatusCode.OK, """{"results":[]}""");
-        await using var bff = new MentalBffHost(downstream);
+        var problem = """{"status":400,"code":"invalid_batch"}""";
+        var downstream = StubDownstream.Json(HttpStatusCode.BadRequest, problem, "application/problem+json");
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().PostAsync("/v1/materials/me/events", Json(body), Ct);
 
-        await AssertBffBadRequest(response, downstream);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Be(problem);
+        downstream.Calls.Should().Be(1);
     }
 
     [Fact]
     public async Task A_complete_event_reaches_the_service_with_its_own_time()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, """{"results":[]}""");
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().PostAsync("/v1/materials/me/events",
             Json($$"""{"events":[{"clientEventId":"{{EventId}}","type":"opened","occurredAt":"2026-12-01T10:00:00+00:00"}]}"""), Ct);
@@ -58,7 +60,7 @@ public class RequestBodyTests
     public async Task A_malformed_or_missing_body_is_the_bffs_400(string body)
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, "[]");
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().PostAsync("/v1/materials/contents/batch", Json(body), Ct);
 
@@ -69,7 +71,7 @@ public class RequestBodyTests
     public async Task An_unreadable_number_in_the_query_is_the_bffs_400()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, """{"items":[]}""");
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().GetAsync("/v1/materials/contents?limit=abc", Ct);
 
@@ -80,7 +82,7 @@ public class RequestBodyTests
     public async Task A_non_json_body_is_415_with_its_code()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, "[]");
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().PostAsync("/v1/materials/contents/batch", new StringContent("ids=1", Encoding.UTF8, "text/plain"), Ct);
 
@@ -93,7 +95,7 @@ public class RequestBodyTests
     public async Task An_events_body_over_1_mib_is_413_payload_too_large()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, """{"results":[]}""");
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
         bff.UseKestrel(0); // limit ciała akcji egzekwuje serwer (Kestrel), nie serwer testowy w pamięci
         var padding = new string('x', 1024 * 1024);
 

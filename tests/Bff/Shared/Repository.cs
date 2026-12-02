@@ -1,7 +1,9 @@
-namespace Admin.Bff.Tests.Infrastructure;
+namespace Bff.Tests;
 
 public static class Repository
 {
+    public static string BffProject => typeof(Program).Assembly.GetName().Name!;
+
     public static string Root()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
@@ -13,5 +15,5 @@ public static class Repository
         throw new InvalidOperationException("Nie znaleziono katalogu repozytorium (Materials.sln).");
     }
 
-    public static string Project(string name) => Path.Combine(Root(), "src", "Bff", name);
+    public static string Project() => Path.Combine(Root(), "src", "Bff", BffProject);
 }

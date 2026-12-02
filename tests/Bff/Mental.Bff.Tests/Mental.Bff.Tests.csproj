@@ -14,4 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Bff\Mental.Bff\Mental.Bff.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+  </ItemGroup>
 </Project>

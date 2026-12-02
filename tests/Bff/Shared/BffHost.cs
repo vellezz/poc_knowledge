@@ -4,9 +4,9 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Mental.Bff.Tests.Infrastructure;
+namespace Bff.Tests;
 
-public sealed class MentalBffHost(StubDownstream downstream, params (string Key, string Value)[] settings) : WebApplicationFactory<Program>
+public sealed class BffHost(StubDownstream downstream, params (string Key, string Value)[] settings) : WebApplicationFactory<Program>
 {
     public const string ServiceAddress = "http://materials.test";
 

@@ -1,5 +1,4 @@
 using System.Net;
-using Mental.Bff.Tests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 
 namespace Mental.Bff.Tests.Http;
@@ -25,7 +24,7 @@ public class AuthenticationTests
     private static async Task AssertUnauthorized(string? token)
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, "{}");
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.ClientWithToken(token).GetAsync("/v1/materials/contents", Ct);
 
@@ -37,7 +36,7 @@ public class AuthenticationTests
     [Fact]
     public async Task Liveness_needs_no_token()
     {
-        await using var bff = new MentalBffHost(StubDownstream.Json(HttpStatusCode.OK, "{}"));
+        await using var bff = new BffHost(StubDownstream.Json(HttpStatusCode.OK, "{}"));
 
         var response = await bff.ClientWithToken(null).GetAsync("/health/live", Ct);
 
@@ -50,7 +49,7 @@ public class AuthenticationTests
     [InlineData("ftp://materials.test")]
     public void A_host_without_a_valid_service_address_does_not_start(string address)
     {
-        using var bff = new MentalBffHost(StubDownstream.Json(HttpStatusCode.OK, "{}"), ("Downstream:Materials:BaseAddress", address));
+        using var bff = new BffHost(StubDownstream.Json(HttpStatusCode.OK, "{}"), ("Downstream:Materials:BaseAddress", address));
 
         var start = () => bff.CreateClient();
 
@@ -60,7 +59,7 @@ public class AuthenticationTests
     [Fact]
     public void A_host_with_the_test_signing_key_outside_development_and_testing_does_not_start()
     {
-        using var bff = new MentalBffHost(StubDownstream.Json(HttpStatusCode.OK, "{}"));
+        using var bff = new BffHost(StubDownstream.Json(HttpStatusCode.OK, "{}"));
         using var production = bff.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
 
         var start = () => production.CreateClient();

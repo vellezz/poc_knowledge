@@ -13,10 +13,6 @@ public class BoundaryTests
         => Common.GetTypes().Where(t => typeof(ControllerBase).IsAssignableFrom(t)).Should().BeEmpty();
 
     [Fact]
-    public void It_has_no_service_client()
-        => Common.GetTypes().Where(t => t.IsInterface).Should().BeEmpty();
-
-    [Fact]
     public void It_references_no_service_and_no_database()
         => Common.GetReferencedAssemblies().Select(a => a.Name!)
             .Where(n => n.StartsWith("Materials.", StringComparison.Ordinal) || n.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)

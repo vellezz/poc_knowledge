@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Fizjo.Bff.Tests.Infrastructure;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Fizjo.Bff.Tests.Http;
@@ -33,9 +32,9 @@ public class ExperienceTests
     [InlineData("GET", "/v1/materials/me/courses/" + Id, "/v1/me/courses/" + Id)]
     public async Task Every_reader_path_carries_the_fixed_fizjo_experience_and_the_accept_language(string method, string bffPath, string servicePath)
     {
-        var downstream = new StubDownstream(HttpStatusCode.NotFound, """{"status":404,"code":"not_found"}""", "application/problem+json");
-        await using var bff = new FizjoBffHost(downstream);
-        var client = bff.Client(TestTokens.For(), "de");
+        var downstream = StubDownstream.Json(HttpStatusCode.NotFound, """{"status":404,"code":"not_found"}""", "application/problem+json");
+        await using var bff = new BffHost(downstream);
+        var client = bff.Client("de");
 
         var response = method == "POST"
             ? await client.PostAsJsonAsync(bffPath + "?experience=mental", new { slugs = new[] { "sen" } }, Ct)
@@ -49,36 +48,37 @@ public class ExperienceTests
     [Fact]
     public async Task Events_carry_the_fixed_fizjo_experience()
     {
-        var downstream = new StubDownstream(HttpStatusCode.OK, """{"results":[]}""");
-        await using var bff = new FizjoBffHost(downstream);
+        var downstream = StubDownstream.Json(HttpStatusCode.OK, """{"results":[]}""");
+        await using var bff = new BffHost(downstream);
 
-        await bff.Client(TestTokens.For()).PostAsJsonAsync("/v1/materials/me/events?experience=mental", new { events = Array.Empty<object>() }, Ct);
+        await bff.Client().PostAsJsonAsync("/v1/materials/me/events?experience=mental", new { events = Array.Empty<object>() }, Ct);
 
         downstream.Last.Uri.AbsolutePath.Should().Be("/v1/me/events");
         Query(downstream.Last).Should().BeEquivalentTo(new Dictionary<string, string> { ["experience"] = "fizjo" });
     }
 
     [Fact]
-    public async Task An_event_without_occurred_at_is_400_and_never_reaches_the_service()
+    public async Task An_event_without_occurred_at_reaches_the_service_as_null_and_the_service_answer_is_relayed()
     {
-        var downstream = new StubDownstream(HttpStatusCode.OK, """{"results":[]}""");
-        await using var bff = new FizjoBffHost(downstream);
+        var problem = """{"status":400,"code":"invalid_batch"}""";
+        var downstream = StubDownstream.Json(HttpStatusCode.BadRequest, problem, "application/problem+json");
+        await using var bff = new BffHost(downstream);
 
-        var response = await bff.Client(TestTokens.For()).PostAsJsonAsync("/v1/materials/me/events",
+        var response = await bff.Client().PostAsJsonAsync("/v1/materials/me/events",
             new { events = new[] { new { clientEventId = Id, type = "opened" } } }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"bad_request\"");
-        downstream.Requests.Should().BeEmpty();
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Be(problem);
+        downstream.Last.Body.Should().Contain("\"occurredAt\":null");
     }
 
     [Fact]
     public async Task A_token_for_the_mental_bff_is_401()
     {
-        var downstream = new StubDownstream(HttpStatusCode.OK, "{}");
-        await using var bff = new FizjoBffHost(downstream);
+        var downstream = StubDownstream.Json(HttpStatusCode.OK, "{}");
+        await using var bff = new BffHost(downstream);
 
-        var response = await bff.Client(TestTokens.For("mental-bff", TestTokens.ServiceAudience)).GetAsync("/v1/materials/contents", Ct);
+        var response = await bff.ClientWithToken(TestTokens.For("user-1", "mental-bff", TestTokens.ServiceAudience)).GetAsync("/v1/materials/contents", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         downstream.Requests.Should().BeEmpty();

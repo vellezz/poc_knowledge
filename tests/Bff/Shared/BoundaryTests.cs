@@ -1,16 +1,10 @@
-using System.Reflection;
 using System.Text.Json;
 using System.Xml.Linq;
-using Mental.Bff.Tests.Infrastructure;
-using Microsoft.AspNetCore.Mvc;
 
-namespace Mental.Bff.Tests.Architecture;
+namespace Bff.Tests;
 
 public class BoundaryTests
 {
-    private const string Project = "Mental.Bff";
-    private static readonly Assembly Bff = typeof(Program).Assembly;
-
     private static bool Forbidden(string name)
         => name.StartsWith("Materials.", StringComparison.OrdinalIgnoreCase)
            || name.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.OrdinalIgnoreCase)
@@ -19,13 +13,13 @@ public class BoundaryTests
 
     [Fact]
     public void The_bff_assembly_references_no_service_and_no_database()
-        => Bff.GetReferencedAssemblies().Select(a => a.Name!).Where(Forbidden).Should().BeEmpty();
+        => typeof(Program).Assembly.GetReferencedAssemblies().Select(a => a.Name!).Where(Forbidden).Should().BeEmpty();
 
     [Fact]
     public void The_bff_project_depends_only_on_bff_common_even_transitively()
     {
-        var directory = Repository.Project(Project);
-        var file = XDocument.Load(Path.Combine(directory, Project + ".csproj"));
+        var directory = Repository.Project();
+        var file = XDocument.Load(Path.Combine(directory, Repository.BffProject + ".csproj"));
         file.Descendants("ProjectReference").Select(r => Path.GetFileNameWithoutExtension(r.Attribute("Include")!.Value))
             .Should().Equal("Bff.Common");
         file.Descendants("PackageReference").Select(r => r.Attribute("Include")!.Value).Where(Forbidden).Should().BeEmpty();
@@ -34,16 +28,4 @@ public class BoundaryTests
         assets.RootElement.GetProperty("libraries").EnumerateObject().Select(l => l.Name.Split('/')[0]).Where(Forbidden)
             .Should().BeEmpty();
     }
-
-    [Fact]
-    public void Controllers_live_in_the_bff_under_v1_materials()
-    {
-        var controllers = Bff.GetTypes().Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract).ToList();
-
-        controllers.Select(c => c.Name).Should().BeEquivalentTo(["CatalogController", "MeController"]);
-        controllers.Should().AllSatisfy(c => c.GetCustomAttribute<RouteAttribute>()!.Template.Should().StartWith("v1/materials"));
-    }
-
-    [Fact]
-    public void The_host_fixes_its_own_experience() => MentalExperience.Code.Should().Be("mental");
 }

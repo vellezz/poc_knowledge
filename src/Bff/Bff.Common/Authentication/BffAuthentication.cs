@@ -1,5 +1,4 @@
 using System.Text;
-using Bff.Common.Hosting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -17,7 +16,7 @@ public static class BffAuthentication
     {
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 
-        var jwt = services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IConfiguration, IHostEnvironment>((options, config, environment) =>
             {
                 var authority = config["Auth:Authority"] is { Length: > 0 } value
@@ -56,9 +55,8 @@ public static class BffAuthentication
                 }
 
                 options.TokenValidationParameters = parameters;
-            });
-        if (!BuildTimeDocumentGeneration.IsRunning)
-            jwt.ValidateOnStart();
+            })
+            .ValidateOnStart();
 
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
