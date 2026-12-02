@@ -28,6 +28,9 @@ public class ArchitectureTests
     /// <summary>Parser treści na Markdig: implementacja portu <c>IMarkupProcessor</c> domeny.</summary>
     private const string MarkupParser = "Materials.Infrastructure.Markup";
 
+    /// <summary>Magazyn plików na S3: jedyne miejsce z typami <c>Amazon.*</c>.</summary>
+    private const string StorageNamespace = "Materials.Infrastructure.Storage";
+
     /// <summary>Szkielety, których nie wolno używać w Markup.</summary>
     private static readonly string[] MarkupForbiddenFrameworks =
         ["Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "MediatR", "Meilisearch"];
@@ -93,6 +96,12 @@ public class ArchitectureTests
             [.. ReferencedAssemblies(InfrastructureProject).Where(name => IsIn(name, "Microsoft.AspNetCore")),
                 .. Service.TypeViolations(t => t.Assembly == InfrastructureProject, d => IsIn(d.Namespace, "Microsoft.AspNetCore"))]);
 
+    /// <summary>Klient S3 (<c>Amazon.*</c>) tylko w <c>Materials.Infrastructure.Storage</c>, za portem <c>IMediaStorage</c>.</summary>
+    [Fact]
+    public void Amazon_types_are_used_only_in_infrastructure_storage()
+        => Check(nameof(Amazon_types_are_used_only_in_infrastructure_storage),
+            Service.TypeViolations(t => !IsIn(t.Namespace, StorageNamespace), d => IsIn(d.Namespace, "Amazon")));
+
     /// <summary>Domena zależy tylko od BCL; parser treści (Markdig) stoi za portem <c>IMarkupProcessor</c> w infrastrukturze.</summary>
     [Fact]
     public void Domain_references_only_the_BCL()
@@ -107,7 +116,7 @@ public class ArchitectureTests
     public void Application_references_no_persistence_host_messaging_or_search_framework()
         => Check(nameof(Application_references_no_persistence_host_messaging_or_search_framework),
             [.. ReferencedAssemblies(ApplicationProject).Where(name => IsPersistenceFramework(name) || IsIn(name, "Microsoft.AspNetCore")
-                || IsMessagingFramework(name) || IsIn(name, "Meilisearch"))]);
+                || IsMessagingFramework(name) || IsIn(name, "Meilisearch") || IsIn(name, "AWSSDK"))]);
 
     /// <summary>
     /// Typy domeny zależą tylko od BCL (<c>System.*</c>) i domeny. Pusta przestrzeń to typy pomocnicze kompilatora.

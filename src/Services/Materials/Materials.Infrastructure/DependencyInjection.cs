@@ -38,6 +38,7 @@ using Materials.Infrastructure.Persistence.Write.Configurations;
 using Materials.Infrastructure.Persistence.Write.Repositories;
 using Materials.Infrastructure.Search;
 using Materials.Infrastructure.Search.Indexing;
+using Materials.Infrastructure.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -113,7 +114,8 @@ public static class DependencyInjection
 
         services.AddMessaging(configuration, outboxDelivery, configureConsumers);
         services.AddSearch(configuration);
-        // /health/ready: tylko SQL Server. Raport /health dodaje Meilisearch (AddSearch) i RabbitMQ (AddMessaging).
+        services.AddStorage(configuration);
+        // /health/ready: SQL Server i, gdy skonfigurowano, magazyn plików (AddStorage). Raport /health dodaje Meilisearch (AddSearch) i RabbitMQ (AddMessaging).
         services.AddHealthChecks().AddDbContextCheck<MaterialsWriteDbContext>("sqlserver", tags: [HealthTags.Ready]);
         return services;
     }
