@@ -29,7 +29,7 @@ public partial class ApplicationStyleTests
             .Should().BeEmpty();
 
     /// <summary>Jedyne miejsce, które tłumaczy wynik komendy na coś innego: partia zdarzeń klienta (status każdego zdarzenia).</summary>
-    private const string ResultTranslationRoot = "Materials.Application.Library.Features.ClientEvents.IngestClientEvents.";
+    private const string ResultTranslationRoot = "Materials.Application.Features.Library.ClientEvents.IngestClientEvents.";
 
     [Fact]
     public void Only_the_client_event_batch_reads_the_failure_of_a_result()
@@ -44,7 +44,7 @@ public partial class ApplicationStyleTests
     [Fact]
     public void Library_application_code_does_not_use_the_done_result()
         => Application.GetTypes()
-            .Where(t => t.Namespace?.StartsWith("Materials.Application.Library", StringComparison.Ordinal) == true)
+            .Where(t => t.Namespace?.StartsWith("Materials.Application.Features.Library", StringComparison.Ordinal) == true)
             .Where(t => t.GetInterfaces()
                 .Concat(t.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
                     .Select(m => m.ReturnType))

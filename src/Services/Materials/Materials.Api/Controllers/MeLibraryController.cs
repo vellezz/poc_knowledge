@@ -1,8 +1,14 @@
 using System.Net.Mime;
 using Materials.Api.Auth;
 using Materials.Api.Http;
-using Materials.Application.Library.Features.MyCourses;
-using Materials.Application.Library.Features.MyLibrary;
+using Materials.Application.Features.Library.MyCourses;
+using Materials.Application.Features.Library.MyCourses.GetMyCourse;
+using Materials.Application.Features.Library.MyCourses.GetMyCourses;
+using Materials.Application.Features.Library.MyLibrary;
+using Materials.Application.Features.Library.MyLibrary.GetMyContentState;
+using Materials.Application.Features.Library.MyLibrary.GetMyContinue;
+using Materials.Application.Features.Library.MyLibrary.GetMyFavorites;
+using Materials.Application.Features.Library.MyLibrary.GetMyHistory;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

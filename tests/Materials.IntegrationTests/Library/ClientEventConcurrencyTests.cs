@@ -1,5 +1,5 @@
 using Materials.Application.BuildingBlocks.Pipeline;
-using Materials.Application.Library.Features.Progress.RecordProgress;
+using Materials.Application.Features.Library.Progress.RecordProgress;
 using Materials.Domain.BuildingBlocks;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;

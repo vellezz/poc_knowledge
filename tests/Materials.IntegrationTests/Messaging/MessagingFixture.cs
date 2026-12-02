@@ -1,6 +1,6 @@
 extern alias worker;
 using Materials.Application.Features.Search.RefreshSearchDocument;
-using Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
+using Materials.Application.Features.Library.Quizzes.RecordQuizCompletion;
 using Materials.Domain.BuildingBlocks;
 using Materials.IntegrationTests.Infrastructure;
 using MediatR;

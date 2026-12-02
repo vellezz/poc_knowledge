@@ -1,4 +1,4 @@
-using Materials.Application.Library.Features.ClientEvents.IngestClientEvents;
+using Materials.Application.Features.Library.ClientEvents.IngestClientEvents;
 using Materials.Application.Tests.Fakes;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Common;

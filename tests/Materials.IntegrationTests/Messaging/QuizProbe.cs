@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
+using Materials.Application.Features.Library.Quizzes.RecordQuizCompletion;
 using Materials.Domain.BuildingBlocks;
 using MediatR;
 

@@ -1,7 +1,11 @@
 using System.Globalization;
 using Materials.Application.Common;
 using Materials.Application.Features.Reading;
-using Materials.Application.Library.Features.MyLibrary;
+using Materials.Application.Features.Library.MyLibrary;
+using Materials.Application.Features.Library.MyLibrary.GetMyContentState;
+using Materials.Application.Features.Library.MyLibrary.GetMyContinue;
+using Materials.Application.Features.Library.MyLibrary.GetMyFavorites;
+using Materials.Application.Features.Library.MyLibrary.GetMyHistory;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library.Progress;

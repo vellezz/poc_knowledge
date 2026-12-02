@@ -140,11 +140,18 @@ public class ArchitectureTests
                 .. Service.TypeViolations(t => IsAreaIsolated(t) && AreaOf(t.Namespace, t.FullName) == Area.Library, d => AreaOf(d.Namespace, d.FullName) == Area.Catalog)]);
 
     private static readonly string[] LibraryReadFeatures =
-        ["Materials.Application.Library.Features.MyLibrary", "Materials.Application.Library.Features.MyCourses"];
+        ["Materials.Application.Features.Library.MyLibrary", "Materials.Application.Features.Library.MyCourses"];
+
+    /// <summary>
+    /// Tłumacze zdarzeń obu obszarów leżą, jak we wzorcu, w jednym folderze <c>Application/IntegrationEvents</c>; każdy zna
+    /// tylko swoje zdarzenie domenowe i swój kontrakt, więc ich obszar wyznacza zdarzenie, nie przestrzeń nazw.
+    /// </summary>
+    private const string IntegrationEvents = "Materials.Application.IntegrationEvents";
 
     private static bool IsAreaIsolated(TypeDependencies.TypeInfo type)
         => type.Assembly == DomainProject
-           || (type.Assembly == ApplicationProject && !LibraryReadFeatures.Any(root => IsIn(type.Namespace, root)));
+           || (type.Assembly == ApplicationProject && !LibraryReadFeatures.Any(root => IsIn(type.Namespace, root))
+               && !IsIn(type.Namespace, IntegrationEvents));
 
     [Fact]
     public void Markup_depends_on_no_framework_and_no_other_service_namespace()
@@ -316,7 +323,7 @@ public class ArchitectureTests
     public void System_initiated_commands_are_not_reachable_from_http()
         => Check(nameof(System_initiated_commands_are_not_reachable_from_http),
             Service.TypeViolations(t => t.Assembly == ApiProject,
-                d => d.FullName == typeof(Materials.Application.Library.Features.Quizzes.RecordQuizCompletion.RecordQuizCompletion).FullName
+                d => d.FullName == typeof(Materials.Application.Features.Library.Quizzes.RecordQuizCompletion.RecordQuizCompletion).FullName
                      || d.FullName == typeof(Materials.Application.Features.Search.RefreshSearchDocument.RefreshSearchDocument).FullName));
 
     private const string Messaging = "Materials.Infrastructure.Messaging";
@@ -407,7 +414,7 @@ public class ArchitectureTests
 
     private static readonly string[] LibraryNamespaces =
     [
-        "Materials.Domain.Library", "Materials.Application.Library",
+        "Materials.Domain.Library", "Materials.Application.Features.Library",
         "Materials.Infrastructure.Features.Library", "Materials.Api.Controllers.ClientEvents",
     ];
 

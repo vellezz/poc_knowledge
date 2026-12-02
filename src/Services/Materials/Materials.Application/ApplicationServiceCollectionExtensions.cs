@@ -1,9 +1,8 @@
 using FluentValidation;
 using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.Features.Library.Completion;
 using Materials.Application.IntegrationEvents;
-using Materials.Application.Library.Completion;
-using Materials.Application.Library.IntegrationEvents;
 using Materials.Domain.ContentVersions.Events;
 using Materials.Domain.CourseVersions.Events;
 using MediatR;

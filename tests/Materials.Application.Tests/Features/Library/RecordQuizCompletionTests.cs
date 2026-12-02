@@ -1,4 +1,4 @@
-using Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
+using Materials.Application.Features.Library.Quizzes.RecordQuizCompletion;
 using Materials.Application.Tests.Fakes;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Progress;

@@ -1,6 +1,6 @@
-using Materials.Application.Library.Features.Checklists.MarkChecklistItem;
-using Materials.Application.Library.Features.Progress.RecordProgress;
-using Materials.Application.Library.Features.Ratings.RateContent;
+using Materials.Application.Features.Library.Checklists.MarkChecklistItem;
+using Materials.Application.Features.Library.Progress.RecordProgress;
+using Materials.Application.Features.Library.Ratings.RateContent;
 
 namespace Materials.Application.Tests.Validation;
 

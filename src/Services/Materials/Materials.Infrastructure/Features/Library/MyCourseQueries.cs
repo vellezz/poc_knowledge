@@ -1,6 +1,8 @@
 using Materials.Application.Common;
 using Materials.Application.Features.Reading;
-using Materials.Application.Library.Features.MyCourses;
+using Materials.Application.Features.Library.MyCourses;
+using Materials.Application.Features.Library.MyCourses.GetMyCourse;
+using Materials.Application.Features.Library.MyCourses.GetMyCourses;
 using Materials.Domain.BuildingBlocks;
 using Materials.Infrastructure.Features.Reading;
 using MediatR;

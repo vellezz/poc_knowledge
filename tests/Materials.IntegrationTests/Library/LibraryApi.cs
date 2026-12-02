@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
+using Materials.Application.Features.Library.Quizzes.RecordQuizCompletion;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;

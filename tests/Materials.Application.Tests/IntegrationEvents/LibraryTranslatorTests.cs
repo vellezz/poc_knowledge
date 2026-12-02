@@ -1,4 +1,4 @@
-using Materials.Application.Library.IntegrationEvents;
+using Materials.Application.IntegrationEvents;
 using Materials.Application.Tests.Fakes;
 using Materials.Domain.Library.Common;
 using Contract = Materials.Contracts;
