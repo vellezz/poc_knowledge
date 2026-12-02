@@ -2,7 +2,6 @@ using Materials.Domain.Codes;
 
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
-/// <summary>Najdalsza pozycja czytania materiału w danym języku.</summary>
 internal sealed class UserContentPositionRow
 {
     public Guid Id { get; set; }

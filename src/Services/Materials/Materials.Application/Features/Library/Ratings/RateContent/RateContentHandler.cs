@@ -9,10 +9,6 @@ using Materials.Domain.Library.Ratings;
 
 namespace Materials.Application.Features.Library.Ratings.RateContent;
 
-/// <summary>
-/// Sprawdza materiał w Katalogu i woła <see cref="ContentRating.Replace"/> albo zapisuje pierwszą ocenę
-/// (<see cref="ContentRating.Submit"/>). Razem ze skutkiem zapisuje znacznik zdarzenia (<see cref="ProcessedClientEvent"/>).
-/// </summary>
 internal sealed class RateContentHandler(
     IProcessedClientEventRepository processed, IContentRatingRepository ratings, ICatalogFacts catalog, ICurrentUser user, IClock clock)
     : ICommandHandler<RateContent>

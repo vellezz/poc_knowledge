@@ -2,7 +2,6 @@ using Bff.Common.Http;
 
 namespace Bff.Common.Tests;
 
-/// <summary>Ścisłe reguły <c>Accept-Language</c> BFF-a: co jest kodem języka, a co daje pusty kod (400 od serwisu).</summary>
 public class RequestLanguageTests
 {
     [Theory]

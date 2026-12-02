@@ -3,7 +3,6 @@ using Materials.Infrastructure.Persistence.Read.Models;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>Wersja kursu odczytana wprost z bazy: kolumny wiersza wersji, jej experience, tagi i moduły z lekcjami.</summary>
 internal sealed class StoredCourseVersion(
     CourseVersionRow version,
     List<CourseVersionExperienceRow> experiences,

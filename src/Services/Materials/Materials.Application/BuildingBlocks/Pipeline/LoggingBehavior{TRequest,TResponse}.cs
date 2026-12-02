@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Materials.Application.BuildingBlocks.Pipeline;
 
-/// <summary>Pierwsze zachowanie potoku: czas obsługi żądania i kod porażki (bez danych żądania).</summary>
 internal sealed partial class LoggingBehavior<TRequest, TResponse>(ILogger<LoggingBehavior<TRequest, TResponse>> logger)
     : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull

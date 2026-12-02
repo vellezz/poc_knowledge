@@ -11,11 +11,6 @@ using Materials.Domain.CourseVersions;
 
 namespace Materials.Application.Features.CourseVersions.TransitionCourseVersion;
 
-/// <summary>
-/// Kontrakt kursów wskazuje operację stanem docelowym, więc handler tłumaczy stan na jedną metodę agregatu nazwaną
-/// intencją. Wczytuje wersję i jej żywy kurs, a dla publikacji także bieżącą publikację linii i materiały lekcji
-/// opublikowane w języku wersji. Walidator gwarantuje znany stan docelowy.
-/// </summary>
 internal sealed class TransitionCourseVersionHandler(
     ICourseVersionRepository versions, ICourseRepository courses, IContentVersionRepository contentVersions, ICurrentUser user, IClock clock)
     : ICommandHandler<TransitionCourseVersion>

@@ -2,10 +2,8 @@ using Materials.Domain.Common;
 
 namespace Materials.Application.Common;
 
-/// <summary>Stałe kody błędów katalogu widoczne w API (pole <c>code</c> problemu i jego <c>errors</c>).</summary>
 public static class CatalogErrors
 {
-    // Walidacja pól komendy (422).
     public const string Required = CatalogErrorCodes.Required;
     public const string TooLong = CatalogErrorCodes.TooLong;
     public const string OutOfRange = CatalogErrorCodes.OutOfRange;
@@ -15,7 +13,6 @@ public static class CatalogErrors
     public const string NotAllowed = "not_allowed";
     public const string TooLarge = "too_large";
 
-    // Istnienie wskazanych kodów (422).
     public const string UnknownContent = CatalogErrorCodes.UnknownContent;
     public const string UnknownTerm = CatalogErrorCodes.UnknownTerm;
     public const string UnknownSource = "unknown_source";
@@ -28,7 +25,6 @@ public static class CatalogErrors
     public const string UnknownCollation = "unknown_collation";
     public const string DuplicateLesson = "duplicate_lesson";
 
-    // Konflikty stanu (409).
     public const string SlugTaken = CatalogErrorCodes.SlugTaken;
     public const string VersionNotEditable = CatalogErrorCodes.VersionNotEditable;
     public const string OpenVersionExists = CatalogErrorCodes.OpenVersionExists;
@@ -45,7 +41,6 @@ public static class CatalogErrors
     public const string LessonNotPublished = CatalogErrorCodes.LessonNotPublished;
     public const string OfflineNotAllowed = "offline_not_allowed";
 
-    // Źle zbudowane żądanie (400).
     public const string InvalidCursor = "invalid_cursor";
     public const string InvalidParameter = "invalid_parameter";
     public const string DifferentContent = "different_content";

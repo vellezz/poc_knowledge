@@ -9,10 +9,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>
-/// Materiały widoczne dla czytelnika (<see cref="Visibility.VisibleContentVersions"/>) z filtrami typu, tagu, poziomu
-/// i grupy wiekowej, od najnowszych albo po tytule, stronicowane kursorem. Strona to stała liczba zapytań.
-/// </summary>
 internal sealed class ListPublishedContentsHandler(MaterialsReadDbContext db, ReaderDictionary dictionary, ContentSummaryReader summaries)
     : IRequestHandler<ListPublishedContents, Result<Page<ContentSummary>>>
 {

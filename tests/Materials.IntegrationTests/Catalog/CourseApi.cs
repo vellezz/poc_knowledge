@@ -11,7 +11,6 @@ using static Materials.IntegrationTests.Catalog.AdminApi;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>Wywołania API kursów i przygotowanie danych (kursy, lekcje, opublikowane materiały) wspólne dla testów kursów.</summary>
 internal static class CourseApi
 {
     public static CourseModuleItem Module(string title, params Guid[] lessons) => new(title, lessons);
@@ -20,7 +19,6 @@ internal static class CourseApi
         Title: title, Summary: null, DurationSec: null, Level: null, AgeBand: null,
         ReviewDueAt: null, IsMajorChange: false, Experiences: [], Tags: [], Modules: modules);
 
-    /// <summary>Komenda, którą da się opublikować (experience ustawione), o ile moduły mają lekcje.</summary>
     public static SaveCourseVersionCommand Publishable(params CourseModuleItem[] modules)
         => CourseCommand("Kurs", modules) with { Experiences = ["mental"] };
 
@@ -76,7 +74,6 @@ internal static class CourseApi
         return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
     }
 
-    /// <summary>Przepuszcza szkic przez obieg aż do stanu <paramref name="target"/> (jednym klientem o roli operatora).</summary>
     public static async Task CourseThroughAsync(HttpClient operatorClient, Guid versionId, string target = "published")
     {
         foreach (var to in new[] { "in_review", "approved", "published" })
@@ -87,9 +84,6 @@ internal static class CourseApi
         }
     }
 
-    // --- materiały jako lekcje ---
-
-    /// <summary>Materiał z opublikowaną wersją w danym języku (jeden klient o roli operatora).</summary>
     public static async Task<Guid> PublishedContentAsync(HttpClient operatorClient, string slug, string language = "pl")
     {
         var contentId = await CreateContentAsync(operatorClient, slug);
@@ -109,8 +103,6 @@ internal static class CourseApi
 
         return versionId;
     }
-
-    // --- odczyt bazy ---
 
     public static Task<StoredCourseVersion> LoadCourseVersionAsync(MaterialsAppFixture fixture, Guid versionId)
         => fixture.WithTestDbAsync(db => db.CourseVersions.AsNoTracking()
@@ -132,14 +124,12 @@ internal static class CourseApi
         => fixture.WithTestDbAsync(db => db.CourseVersions.Where(v => v.Id == versionId)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state).SetProperty(v => v.IsMajorChange, isMajorChange), Ct));
 
-    /// <summary>Wiersze dziennika kursu bez wpisu utworzenia, od najstarszego.</summary>
     public static Task<List<WorkflowLogRow>> CourseLogsAsync(MaterialsAppFixture fixture, Guid versionId)
         => fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking()
             .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ThenBy(l => l.Id).ToListAsync(Ct));
 
     public static Task<List<T>> OutboxAsync<T>(MaterialsAppFixture fixture) where T : class => fixture.OutboxAsync<T>();
 
-    /// <summary>Kurs z wersją wprost w bazie, w danym stanie (do układów, których API nie pozwala zbudować).</summary>
     public static Task<Guid> InsertCourseVersionAsync(
         MaterialsAppFixture fixture, Guid courseId, string language, int versionNo, VersionState state, params Guid[] lessonContentIds)
         => fixture.WithTestDbAsync(async db =>

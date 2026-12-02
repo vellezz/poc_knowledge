@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.ContentVersions;
 
-/// <summary>Dziennik obiegu wersji materiału; wersja usuniętego materiału to 404.</summary>
 internal sealed class GetWorkflowLogHandler(MaterialsReadDbContext db) : IRequestHandler<GetWorkflowLog, Result<IReadOnlyList<WorkflowLogItem>>>
 {
     public async Task<Result<IReadOnlyList<WorkflowLogItem>>> Handle(GetWorkflowLog query, CancellationToken cancellationToken)

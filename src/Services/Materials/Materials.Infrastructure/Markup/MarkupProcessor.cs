@@ -15,10 +15,6 @@ public static class MarkupProcessor
     public const int SchemaVersion = MarkupFormat.SchemaVersion;
     public const int MaxBodyLength = 1_000_000; // znaków
 
-    /// <summary>
-    /// Parsowanie i walidacja, potem — tylko dla poprawnej treści — nadanie brakujących id, <c>BodyJson</c>,
-    /// <c>BodyText</c> i spisy. Dla niepoprawnej: niezmienione wejście, puste wyjście i lista błędów.
-    /// </summary>
     public static MarkupResult Process(string markdown)
     {
         markdown ??= "";
@@ -36,7 +32,6 @@ public static class MarkupProcessor
         }
         catch (ArgumentException)
         {
-            // Markdig przerywa parsowanie zbyt głęboko zagnieżdżonej treści (limit chroni przed przepełnieniem stosu).
             return Invalid(markdown,
                 new MarkupError(MarkupErrorCodes.InvalidBlockContent, 1, "Treść jest zbyt głęboko zagnieżdżona, żeby ją przetworzyć."));
         }
@@ -53,8 +48,6 @@ public static class MarkupProcessor
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
-            // Walidator przepuścił coś, czego model wyjścia nie umie zapisać (rozjazd reguł). Zapis jest blokowany
-            // błędem zamiast wyjątku, a wyjątek nie jest gubiony po cichu w samym budowaniu modelu.
             return Invalid(markdown,
                 new MarkupError(MarkupErrorCodes.InternalError, 1, "Nie udało się przetworzyć treści. Zgłoś ten błąd administratorowi serwisu."));
         }

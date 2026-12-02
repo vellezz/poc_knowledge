@@ -4,11 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Http;
 
-/// <summary>
-/// Centralna obsługa ofiary zakleszczenia SQL Servera (błąd 1205), także opakowanej przez EF (np. w
-/// <c>DbUpdateException</c>): dowolny endpoint odpowiada 503 <c>retry_later</c> z <c>Retry-After: 1</c> zamiast 500.
-/// Inne wyjątki przechodzą dalej do domyślnej obsługi (500 <c>internal_error</c> bez szczegółów).
-/// </summary>
 internal sealed class DatabaseBusyExceptionHandler(IProblemDetailsService problems) : IExceptionHandler
 {
     public const string RetryLater = "retry_later";

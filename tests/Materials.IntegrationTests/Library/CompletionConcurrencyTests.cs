@@ -11,10 +11,6 @@ using static Materials.IntegrationTests.Library.LibraryApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>
-/// „Dokładnie raz” pod współbieżnością: ukończenie zmienia wiersz postępu z jego wersją (<c>rowversion</c>), więc z dwóch
-/// równoległych ukończeń zapisuje się jedno, a przegrane wykonanie, ponowione na świeżym stanie, widzi ukończony postęp.
-/// </summary>
 [Collection("app")]
 public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -24,14 +20,11 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    /// <summary>Zapis zmiany istniejącego wiersza postępu.</summary>
     internal static bool IsProgressUpdate(string sql) => sql.Contains("UPDATE [materials].[ucsta_user_content_state]", StringComparison.Ordinal);
 
     [Fact]
     public async Task Two_events_completing_the_same_content_concurrently_emit_one_ContentCompleted()
     {
-        // A rozstrzygnął ukończenie w pamięci i stoi przed zapisem pierwszego wiersza postępu; B robi to samo i zatwierdza.
-        // Wstawienie A przegrywa na indeksie unikalnym, ponowione A widzi ukończony postęp B: jedno ukończenie, czas B.
         var content = await SeedContentAsync(fixture, "sen");
         var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         await using var gated = fixture.WithDbInterceptor(gate);
@@ -83,8 +76,6 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
     [Fact]
     public async Task A_quiz_completion_racing_with_the_progress_that_meets_the_threshold_completes_once_when_progress_checks_late()
     {
-        // P przeczytał zaliczenia (brak) i stoi przed zapisem postępu. Q zapisuje zaliczenie i dotyka wiersza szeregującego.
-        // Zapis P przegrywa na jego wersji; ponowione P widzi zaliczenie i kończy — czas z faktów: później z progu (P) i quizu (Q).
         var content = await SeedRuleAsync(fixture, "oba", percent: 80, minSec: null, quizzes: [Quiz]);
         using var user = fixture.User("user-1");
         await user.PostAsync(Opened(content, T0));
@@ -105,8 +96,6 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
     [Fact]
     public async Task A_quiz_completion_racing_with_the_progress_that_meets_the_threshold_completes_once_when_the_quiz_checks_late()
     {
-        // Q odczytał postęp (próg niespełniony) i stoi przed zapisem zaliczenia (i wiersza szeregującego). P zapisuje próg (bez
-        // quizu: nie kończy). Zapis Q przegrywa na wersji wiersza szeregującego; ponowione Q widzi próg i kończy — ten sam czas.
         var content = await SeedRuleAsync(fixture, "oba", percent: 80, minSec: null, quizzes: [Quiz]);
         using var user = fixture.User("user-1");
         await user.PostAsync(Opened(content, T0));
@@ -127,9 +116,6 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
     [Fact]
     public async Task A_quiz_completion_racing_with_the_first_progress_event_of_the_content_completes_once()
     {
-        // P (pierwsze zdarzenie materiału: wiersza postępu jeszcze nie ma) przeczytał zaliczenia (brak) i stoi przed zapisem. Q nie
-        // widzi żadnego postępu, zapisuje zaliczenie i dotyka wiersza szeregującego. Zapis P przegrywa na jego wersji; ponowione P
-        // widzi zaliczenie i kończy.
         var content = await SeedRuleAsync(fixture, "pierwsze", percent: 80, minSec: null, quizzes: [Quiz]);
         var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         await using var gated = fixture.WithDbInterceptor(gate);
@@ -148,9 +134,6 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
     [Fact]
     public async Task A_quiz_completion_racing_with_an_event_that_switches_to_a_version_requiring_the_quiz_completes_once()
     {
-        // Najpóźniejsza wersja to pl (bez quizu). P przełącza na en (wymaga quizu, próg spełniony) i stoi przed zapisem. Q szuka
-        // materiałów wymagających quizu po starej wersji — nie znajduje, ale dotyka wiersza szeregującego. Zapis P przegrywa;
-        // ponowione P widzi zaliczenie i kończy w wersji en.
         var en = await SeedRuleAsync(fixture, "wersje", percent: 80, minSec: null, quizzes: [Quiz], language: "en");
         var pl = await AddLanguageAsync(fixture, en.ContentId, "pl", percent: 80);
         using var user = fixture.User("user-1");
@@ -173,10 +156,6 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
     [Fact]
     public async Task A_progress_event_touches_the_learner_row_before_it_reads_the_passed_quizzes()
     {
-        // Zegar stoi, więc oba dotknięcia mają ten sam czas. P przeczytało zaliczenia (brak) i stoi. Q zapisuje zaliczenie i
-        // dotyka wiersza szeregującego. P dotknęło go przed odczytem faktów: jego zapis przegrywa na wersji, ponowione P widzi
-        // zaliczenie i kończy. Gdyby P czytało fakty przed dotknięciem, przeczytałoby wiersz już po Q i zapisało się bez
-        // konfliktu, nie widząc zaliczenia — nikt by nie ukończył.
         var content = await SeedRuleAsync(fixture, "kolejnosc", percent: 80, minSec: null, quizzes: [Quiz]);
         await using var stopped = fixture.WithServices(s => s.AddSingleton<IClock>(new StoppedClock(DateTimeOffset.UtcNow)));
         using var user = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), stopped);
@@ -198,7 +177,6 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
     [Fact]
     public async Task Two_touches_of_the_learner_row_at_the_same_instant_still_conflict()
     {
-        // Wiersz zapisany już z tą chwilą: dwa kolejne dotknięcia w tej samej chwili nie zmieniają czasu.
         var userId = UserId.From("user-1");
         await fixture.WithWriteModelAsync(db =>
         {
@@ -219,7 +197,6 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
         await FluentActions.Awaiting(() => secondDb.SaveChangesAsync(Ct)).Should().ThrowAsync<DbUpdateConcurrencyException>();
     }
 
-    /// <summary>Zegar, który stoi: wszystkie komendy hosta widzą tę samą chwilę.</summary>
     private sealed class StoppedClock(DateTimeOffset now) : IClock
     {
         public DateTimeOffset UtcNow => now;

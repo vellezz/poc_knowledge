@@ -10,10 +10,6 @@ using Materials.Domain.Markup;
 
 namespace Materials.Application.Features.ContentVersions.PublishVersion;
 
-/// <summary>
-/// Wczytuje wersję, jej żywy materiał, bieżącą publikację linii i to, co publikacja musi sprawdzić poza agregatem (treść
-/// przetworzona bieżącym procesorem, odwołania, które przestały istnieć), i woła <see cref="ContentVersion.Publish"/>.
-/// </summary>
 internal sealed class PublishVersionHandler(
     IContentVersionRepository versions, IContentRepository contents, IReferenceDirectory directory, IMarkupProcessor markup,
     ICurrentUser user, IClock clock)

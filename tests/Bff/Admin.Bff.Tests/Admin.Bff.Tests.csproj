@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Testy BFF-a panelu redakcyjnego bez serwisu: host w pamięci, serwis zastąpiony atrapą transportu (StubDownstream). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>

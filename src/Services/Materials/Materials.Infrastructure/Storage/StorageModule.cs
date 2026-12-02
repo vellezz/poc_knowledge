@@ -6,11 +6,6 @@ namespace Materials.Infrastructure.Storage;
 
 public static class StorageModule
 {
-    /// <summary>
-    /// Magazyn plików na S3 (SeaweedFS) z opcjami <c>Storage</c> sprawdzanymi przy starcie i sprawdzeniem gotowości.
-    /// Bez sekcji <c>Storage</c> magazyn jest wyłączony: <see cref="IMediaStorage"/> nie jest zarejestrowany, a serwis
-    /// startuje (materiały trzymają wtedy tylko identyfikatory mediów).
-    /// </summary>
     public static IServiceCollection AddStorage(this IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetSection(S3StorageOptions.Section);

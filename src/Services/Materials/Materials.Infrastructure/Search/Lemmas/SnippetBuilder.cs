@@ -3,12 +3,6 @@ using Materials.Infrastructure.Search.Text;
 
 namespace Materials.Infrastructure.Search.Lemmas;
 
-/// <summary>
-/// Fragment zastępczy, gdy przycięcie silnika nie zawiera trafienia (np. zapytanie „pies” trafiło przez lematy w słowo
-/// „psa”): pierwsze słowo treści, którego lemat (albo ono samo, gdy jest nieznane) jest wśród lematów zapytania,
-/// otoczone <c>&lt;em&gt;</c>, w oknie około <c>maxLength</c> znaków. Porównanie bez wielkości liter i znaków
-/// diakrytycznych. Tekst jest HTML-escapowany; jedynymi znacznikami są wstawione <c>&lt;em&gt;</c>.
-/// </summary>
 public static class SnippetBuilder
 {
     private const string Ellipsis = "…";
@@ -40,7 +34,6 @@ public static class SnippetBuilder
         var end = Math.Min(text.Length, start + maxLength);
         start = Math.Max(0, Math.Min(start, end - maxLength));
 
-        // Okno nie tnie słów: początek za pierwszym odstępem przed trafieniem, koniec na ostatnim odstępie po nim.
         if (start > 0 && text[start - 1] != ' ' && text.IndexOf(' ', start, index - start) is var first and >= 0)
         {
             start = first + 1;

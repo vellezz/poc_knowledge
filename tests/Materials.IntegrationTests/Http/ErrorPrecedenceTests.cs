@@ -7,18 +7,6 @@ using static Materials.IntegrationTests.Catalog.AdminApi;
 
 namespace Materials.IntegrationTests.Http;
 
-/// <summary>
-/// Kolejność błędów żądania — ta sama co w kontrakcie BFF ↔ serwis (<c>docs/contracts/bff-materials.md</c>):
-/// <list type="number">
-/// <item>uwierzytelnienie i zakres (middleware): 401 <c>unauthorized</c>, 403 <c>forbidden</c>;</item>
-/// <item>ciało: zły typ treści, brak wymaganego ciała, nieczytelny JSON — 415 / 400 <c>bad_request</c> (413 za duże);</item>
-/// <item>nieczytelna wartość innego parametru zapytania lub trasy — 400 <c>bad_request</c>;</item>
-/// <item><c>If-Match</c>;</item>
-/// <item>przypadek użycia, pierwsze strażniki handlera: <c>/v1/me</c> bez <c>sub</c> — 401 <c>unauthorized</c>, experience
-/// (brak, zły format, kod spoza słownika) — 400 <c>invalid_experience</c>, język (odczyty) — 400 <c>invalid_language</c>;</item>
-/// <item>reguły przypadku użycia (np. <c>invalid_parameter</c>, <c>invalid_cursor</c>, 404, 409, 422).</item>
-/// </list>
-/// </summary>
 [Collection("app")]
 public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -28,13 +16,10 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     private HttpClient Reader(string? experience, string? language) => fixture.CreateClient(TestIdentity.ReaderWith(experience, language));
 
-    /// <summary>Token czytelnika bez <c>sub</c> (same zakresy) z podanymi parametrami żądania.</summary>
     private HttpClient WithoutSub(string? experience, string? language)
         => fixture.CreateClient(new TestIdentity([TestIdentity.ScopeClaim(TestIdentity.ReaderScopes)], language, experience));
 
     public static TheoryData<string> ReaderReads => [Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/sen", Routes.Catalog.Sync, Routes.Me.Favorites, $"{Routes.Me.Courses}/{Guid.Empty}"];
-
-    // --- zakres przed parametrami ---
 
     [Theory]
     [MemberData(nameof(ReaderReads))]
@@ -78,8 +63,6 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await client.GetAsync(Routes.Catalog.Contents, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    // --- experience przed językiem ---
-
     [Theory]
     [MemberData(nameof(ReaderReads))]
     public async Task A_missing_experience_wins_over_a_missing_language(string url)
@@ -95,8 +78,6 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var client = Reader("dieta", "de");
         await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
     }
-
-    // --- nieczytelna wartość innego parametru przed experience i językiem (wiązanie żądania jest przed przypadkiem użycia) ---
 
     [Theory]
     [InlineData(Routes.Catalog.Contents + "?limit=abc")]
@@ -145,8 +126,6 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await (await client.GetAsync(Routes.Catalog.Contents + "?limit=abc", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
     }
 
-    // --- ciało ---
-
     [Fact]
     public async Task A_malformed_body_wins_over_a_missing_sub()
     {
@@ -164,8 +143,6 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var events = await client.PostAsync(Routes.Me.Events, new StringContent("{\"events\":[", Encoding.UTF8, "application/json"), Ct);
         await events.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
     }
-
-    // --- zapis zdarzeń: samo experience ---
 
     [Fact]
     public async Task Writing_events_needs_experience_but_not_language()

@@ -8,15 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Common;
 
-/// <summary>Sparsowane parametry listy panelu (materiały, kursy): limit, filtry i kursor (<c>UpdatedAt</c>, <c>Id</c>).</summary>
 internal sealed record ListFilter(
     int Take, VersionState? State, string? Language, string? Q, DateTimeOffset? LastUpdatedAt, Guid LastId);
 
-/// <summary>
-/// Wspólne części listy od ostatnio zmienionych (<c>UpdatedAt</c> malejąco, remis po <c>Id</c>), stronicowanej kursorem:
-/// walidacja parametrów, predykat keyset i złożenie strony z kursorem. Filtry po wersjach zależą od tabeli wersji
-/// (materiału albo kursu) i zostają w serwisach.
-/// </summary>
 internal static class AdminListing
 {
     public const int DefaultLimit = 20;
@@ -63,7 +57,6 @@ internal static class AdminListing
         return new ListFilter(take, stateFilter, language, q, lastUpdatedAt, lastId);
     }
 
-    /// <summary>Wiersze po pozycji kursora (jeśli jest), w kolejności listy.</summary>
     public static IQueryable<T> Ordered<T>(IQueryable<T> query, ListFilter filter) where T : class, IListedParent
     {
         if (filter.LastUpdatedAt is { } lastUpdatedAt)
@@ -75,7 +68,6 @@ internal static class AdminListing
         return query.OrderByDescending(c => c.UpdatedAt).ThenBy(c => c.Id);
     }
 
-    /// <summary>Pobiera stronę (<c>Take + 1</c> wierszy) i kursor następnej strony, jeśli jest następna.</summary>
     public static async Task<(List<T> Page, string? NextCursor)> PageAsync<T>(IQueryable<T> ordered, int take, CancellationToken ct)
         where T : class, IListedParent
     {

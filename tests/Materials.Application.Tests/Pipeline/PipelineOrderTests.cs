@@ -5,7 +5,6 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Application.Tests.Pipeline;
 
-/// <summary>Kolejność zachowań potoku na prawdziwych komendach: autoryzacja, potem walidacja, a dopiero potem transakcja i handler.</summary>
 public class PipelineOrderTests
 {
     private readonly PipelineHarness _app = new();

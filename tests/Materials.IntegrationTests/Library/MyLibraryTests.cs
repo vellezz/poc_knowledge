@@ -8,10 +8,6 @@ using static Materials.IntegrationTests.Library.LibraryApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>
-/// Odczyty „moje”: ulubione, historia, „kontynuuj” i stan materiału. Pozycje są złożone z wierszy Aktywności
-/// i streszczeń Katalogu widocznych dla (experience, język) żądania.
-/// </summary>
 [Collection("app")]
 public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -156,7 +152,6 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         for (var i = 0; i < 30; i++)
             contents.Add(await SeedRuleAsync(fixture, $"m{i:00}", percent: 90, minSec: null));
         await _events.PostAsync([.. contents.Select((c, i) => Favorite(c, T0.AddMinutes(i)))]);
-        // Niewidoczne: m29..m18 (pierwsze 12 w porządku listy) i co trzeci z pozostałych.
         var hidden = contents.Where((_, i) => i >= 18 || i % 3 == 0).ToList();
         foreach (var c in hidden)
             await SetContentStateAsync(fixture, c.VersionId, VersionState.Withdrawn);

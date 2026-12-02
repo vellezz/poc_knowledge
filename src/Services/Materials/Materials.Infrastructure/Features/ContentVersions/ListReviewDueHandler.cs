@@ -10,10 +10,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.ContentVersions;
 
-/// <summary>
-/// Opublikowane wersje żywych materiałów z terminem przeglądu do daty <c>before</c> włącznie (domyślnie dziś), od
-/// najstarszego terminu; kursor to (termin, <c>Id</c> wersji).
-/// </summary>
 internal sealed class ListReviewDueHandler(MaterialsReadDbContext db, TimeProvider clock) : IRequestHandler<ListReviewDue, Result<Page<ReviewDueItem>>>
 {
     public const int DefaultLimit = 20;

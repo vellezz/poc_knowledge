@@ -27,7 +27,6 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     private static readonly SourceItem Z1 = new("z1", "Walker M. Why We Sleep. 2017.", null, null);
 
-    /// <summary>Dane, których potrzebuje <c>sample.md</c>: pojęcie, dwa materiały docelowe; źródło <c>z1</c> idzie w komendzie.</summary>
     private async Task ArrangeSampleTargetsAsync()
     {
         await AddTermAsync(fixture, "melatonina");
@@ -308,7 +307,6 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
         var before = await SnapshotAsync(fixture, versionId);
 
-        // Kształt komendy (powtórzenia) sprawdza walidator przed przypadkiem użycia, więc zgłasza go osobno.
         var duplicated = await SaveAsync(_author, versionId, rowVersion, Command("Akapit.") with { Experiences = ["mental", "mental", "kosmos"] });
         await duplicated.ShouldBeValidationErrorAsync("duplicate_value", field: "experiences[1]");
 
@@ -362,7 +360,6 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
             Experiences = ["mental"], Tags = ["sen"],
         };
 
-        // Dwa zapisy z tymi samymi wierszami: stare usuwane, nowe wstawiane mimo indeksów unikalnych na kluczu naturalnym.
         rowVersion = await SaveOkAsync(_author, versionId, rowVersion, command);
         await SaveOkAsync(_author, versionId, rowVersion, command);
 
@@ -649,9 +646,6 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await (await reader.GetAsync($"{Routes.Editorial.Versions}/{versionId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
     }
 
-    // --- isStale (D7) ---
-
-    /// <summary>Wersja pl 1 opublikowana, z niej tłumaczenie en; zwraca (contentId, plV1, enV1).</summary>
     private async Task<(Guid ContentId, Guid Pl1, Guid En1)> ArrangeTranslationAsync()
     {
         var (contentId, pl1, rowVersion) = await CreateDraftAsync(_author);

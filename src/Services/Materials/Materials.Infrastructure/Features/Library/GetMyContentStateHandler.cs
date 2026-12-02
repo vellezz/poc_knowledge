@@ -8,7 +8,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.Library;
 
-/// <summary>Stan materiału użytkownika żądania dla języka żądania; materiał niewidoczny teraz to 404.</summary>
 internal sealed class GetMyContentStateHandler(ICurrentUser user, ReaderDictionary dictionary, ActivityReader activity, ContentSummaryReader contents)
     : IRequestHandler<GetMyContentState, Result<ContentStateDto>>
 {

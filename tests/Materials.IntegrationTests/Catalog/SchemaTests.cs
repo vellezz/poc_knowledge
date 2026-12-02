@@ -20,17 +20,14 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         "exper_experience", "langu_language",
     ];
 
-    /// <summary>Outbox i inbox MassTransit (nazwy biblioteki); model odczytu ich nie czyta.</summary>
     private static readonly string[] MessagingTables = ["InboxState", "OutboxMessage", "OutboxState"];
 
-    /// <summary>Tabele biblioteki użytkownika w tym samym schemacie (szczegóły w <c>ActivitySchemaTests</c>).</summary>
     private static readonly string[] LibraryTables =
     [
         "favor_favorite", "ucsta_user_content_state", "ucpos_user_content_position", "enrol_enrollment", "blkst_block_state",
         "crate_content_rating", "pcevt_processed_client_event", "uqcom_user_quiz_completion",
     ];
 
-    /// <summary>Tabele wyłącznie modelu zapisu: wiersz uczestnika kursów szereguje rozstrzygnięcia o ukończeniu kursu; nikt go nie czyta.</summary>
     private static readonly string[] WriteOnlyTables = ["lrner_learner"];
 
     public async ValueTask InitializeAsync() => await fixture.ResetAsync();
@@ -161,7 +158,6 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
-        // ten sam kod w innym języku jest dozwolony
         await fixture.WithTestDbAsync(async db =>
         {
             db.Tags.Add(new TagRow { Code = "sleep", Language = Lang("en"), Name = "sleep" });
@@ -402,7 +398,6 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
-        // 12:15+02:00 = 10:15 UTC: pasują t-b (10:15, równość), t-c, t-d.
         var threshold = new DateTimeOffset(2026, 11, 30, 12, 15, 0, TimeSpan.FromHours(2));
         var slugs = await fixture.WithTestDbAsync(db => db.Contents.AsNoTracking()
             .Where(c => c.CreatedAt >= threshold).OrderByDescending(c => c.CreatedAt).Select(c => c.Slug)

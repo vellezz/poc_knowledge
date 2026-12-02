@@ -5,11 +5,6 @@ using Materials.Domain.ContentVersions;
 
 namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
-/// <summary>
-/// Kształt komendy zapisu szkicu: wymagane pola, zakresy, długości, rodzaje i role, powtórzenia, składnia kodów
-/// zewnętrznych, limity list. Limity pochodzą z domeny; istnienie kodów, poprawność treści i stan wersji sprawdza przypadek
-/// użycia.
-/// </summary>
 internal sealed class SaveVersionValidator : AbstractValidator<SaveVersion>
 {
     public SaveVersionValidator()

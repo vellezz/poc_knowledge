@@ -3,7 +3,6 @@ using Materials.Domain.Common;
 
 namespace Materials.Application.Tests.Fakes;
 
-/// <summary>Katalog odwołań testów: istnieje język <c>pl</c> i każdy wskazany kod.</summary>
 internal sealed class FakeReferenceDirectory : IReferenceDirectory
 {
     public Task<bool> LanguageExistsAsync(LanguageCode code, CancellationToken ct) => Task.FromResult(code.Value == "pl");

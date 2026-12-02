@@ -4,7 +4,6 @@ using Materials.Domain.Common;
 
 namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
-/// <summary>Osoba w podpisie wersji: kod wymagany, rola <c>author|reviewer</c>.</summary>
 internal sealed class PersonRefValidator : AbstractValidator<PersonRef>
 {
     public PersonRefValidator()
@@ -15,7 +14,6 @@ internal sealed class PersonRefValidator : AbstractValidator<PersonRef>
             .WithErrorCode(CatalogErrors.InvalidValue).WithMessage("Rola osoby to author albo reviewer.");
     }
 
-    /// <summary>Klucz powtórzenia: ta sama osoba (bez rozróżniania wielkości liter) w tej samej roli; niepoprawna pozycja nie ma klucza.</summary>
     public static string? Key(PersonRef person)
         => !string.IsNullOrWhiteSpace(person.PersonCode) && EnumText.TryParse<PersonRole>(person.Role, out var role)
             ? $"{person.PersonCode.ToLowerInvariant()}|{role}"

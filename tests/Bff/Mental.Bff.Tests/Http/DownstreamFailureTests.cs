@@ -4,10 +4,6 @@ using Mental.Bff.Tests.Infrastructure;
 
 namespace Mental.Bff.Tests.Http;
 
-/// <summary>
-/// Awaria serwisu: brak połączenia → 503 <c>downstream.unavailable</c>, przekroczony czas → 504 <c>downstream.timeout</c>;
-/// odczyty są ponawiane, zapisy (POST) trafiają do serwisu najwyżej raz.
-/// </summary>
 public class DownstreamFailureTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -40,7 +36,6 @@ public class DownstreamFailureTests
         downstream.Calls.Should().Be(1);
     }
 
-    /// <summary>Wyłącznik czuły jak najbardziej się da: otwiera się po 2 przebiegach i 10% awarii.</summary>
     private static readonly (string, string)[] SensitiveBreaker =
     [
         ("Downstream:Materials:Resilience:CircuitBreaker:MinimumThroughput", "2"),

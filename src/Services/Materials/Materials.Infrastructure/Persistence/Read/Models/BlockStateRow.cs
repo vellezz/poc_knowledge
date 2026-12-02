@@ -1,6 +1,5 @@
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
-/// <summary>Stan pozycji listy do odhaczania (blok <c>checklist</c>).</summary>
 internal sealed class BlockStateRow
 {
     public Guid Id { get; set; }

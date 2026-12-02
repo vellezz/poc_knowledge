@@ -8,7 +8,6 @@ using static Materials.IntegrationTests.Reader.ReaderApi;
 
 namespace Materials.IntegrationTests.Reader;
 
-/// <summary>Zapytanie w drugą stronę: opublikowane materiały wskazujące kod (czytelnik) i użycia kodu we wszystkich wersjach (panel).</summary>
 [Collection("app")]
 public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -77,7 +76,6 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Only_the_published_version_counts()
     {
         var (contentId, _) = await PublishAsync(_operator, "z-quizem", Publishable("Z quizem", EmbeddedQuiz));
-        // Szkic nowej wersji bez quizu nie zmienia odpowiedzi; dopiero jej publikacja.
         var draft = await DraftVersionAsync(_operator, contentId, Publishable("Bez quizu"));
         (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}")).Items().Ids().Should().Equal(contentId);
 
@@ -107,8 +105,6 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData($"{Routes.Catalog.References}?kind=quiz&code=3id2LcOoG1ViorLJ4Yiby0&limit=51", "invalid_parameter")]
     public async Task Bad_reference_parameters_are_400(string url, string code)
         => await (await _reader.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
-
-    // --- panel: where-used ---
 
     private static List<(Guid ContentId, string Slug, Guid VersionId, string Language, string State, string Placement)> Usages(JsonElement json)
         => [.. json.Items().Select(i => (

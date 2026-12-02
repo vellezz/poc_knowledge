@@ -4,10 +4,6 @@ using Materials.Domain.Contents;
 
 namespace Materials.Domain.ContentVersions;
 
-/// <summary>
-/// Próg ukończenia materiału ustawiony w wersji: procent przewinięcia i minimalny czas. Trzecią częścią warunku
-/// ukończenia są quizy wymagane do ukończenia (wiersze spisu odwołań wersji).
-/// </summary>
 public sealed record CompletionRule
 {
     public const int MinPercent = 1;
@@ -26,7 +22,6 @@ public sealed record CompletionRule
 
     public int? MinSec { get; }
 
-    /// <summary>Próg z pól komendy; porażka wymienia każde pole poza zakresem.</summary>
     public static Result<CompletionRule> Create(int? percent, int? minSec)
     {
         var errors = new List<ValidationError>();
@@ -47,7 +42,6 @@ public sealed record CompletionRule
 
     public static bool IsValidMinSec(int? minSec) => minSec is null or >= MinSeconds;
 
-    /// <summary>Próg z pól, które przeszły walidację wejścia (<see cref="IsValidPercent"/>, <see cref="IsValidMinSec"/>).</summary>
     public static CompletionRule FromValidated(int? percent, int? minSec)
     {
         if (!IsValidPercent(percent) || !IsValidMinSec(minSec))

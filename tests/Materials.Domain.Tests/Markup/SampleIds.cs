@@ -2,10 +2,6 @@ using Materials.Domain.Markup;
 
 namespace Materials.Domain.Tests.Markup;
 
-/// <summary>
-/// Identyfikatory zewnętrzne używane w testach: stałe GUID-y próbki ze specyfikacji w postaci base62
-/// (<see cref="ExternalId"/>) oraz proste, poprawne identyfikatory ogólnego użytku.
-/// </summary>
 internal static class SampleIds
 {
     public static readonly Guid FazySnuGuid = Guid.Parse("3f2a9c14-7b5e-4d08-9a61-c2e8f0b47d13");
@@ -16,7 +12,6 @@ internal static class SampleIds
     public static readonly Guid DziennikSnuPdfGuid = Guid.Parse("e92c47b1-5a03-4d9e-8f27-b6d4c1a08e35");
     public static readonly Guid SenQuiz1Guid = Guid.Parse("7a38d5f0-c6b1-4e92-93a4-2d5f80e7b19c");
 
-    // Postać base62 tych GUID-ów, policzona niezależnie od kodeka (BigInteger poza repozytorium); sprawdza ją ExternalIdTests.
     public const string FazySnu = "1vBzKnY4HTEUe0WykeWiuJ";
     public const string Oddech478 = "57E8Ajp3mbYxokJpIaVtv0";
     public const string RelaksacjaWieczorna = "2oWtZKk4FOd1qicROYSEI3";
@@ -25,13 +20,11 @@ internal static class SampleIds
     public const string DziennikSnuPdf = "75zRmz6h4w19gyycOQHL9R";
     public const string SenQuiz1 = "3id2LcOoG1ViorLJ4Yiby0";
 
-    // Poprawne, proste identyfikatory do testów, którym nie zależy na wartości.
     public const string Id1 = "0000000000000000000001";
     public const string Id2 = "0000000000000000000002";
     public const string Id3 = "0000000000000000000003";
     public const string Id4 = "0000000000000000000004";
 
-    // Różnią się tylko wielkością liter ostatniego znaku (wartości 10 i 36).
     public const string UpperA = "000000000000000000000A";
     public const string LowerA = "000000000000000000000a";
 }

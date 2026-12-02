@@ -27,7 +27,6 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     private Task<HttpResponseMessage> Delete(string url) => _editor.DeleteAsync(url, Ct);
 
-    /// <summary>Szkic materiału z wersją używającą danego tagu i osoby (po polsku).</summary>
     private async Task<(Guid ContentId, Guid VersionId)> UseTagAndPersonAsync(string tag, string person)
     {
         var (contentId, versionId, rowVersion) = await CreateDraftAsync(_editor);
@@ -41,8 +40,6 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private Task SoftDeleteContentAsync(Guid contentId)
         => fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == contentId)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
-
-    // --- tagi ---
 
     [Fact]
     public async Task Put_tag_creates_then_updates()
@@ -118,8 +115,6 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await fixture.WithTestDbAsync(db => db.Tags.CountAsync(Ct))).Should().Be(0);
     }
 
-    // --- osoby ---
-
     [Fact]
     public async Task Put_person_stores_the_photo_as_a_guid_and_returns_base62()
     {
@@ -157,8 +152,6 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await Delete($"{Routes.Editorial.Persons}/anna/pl")).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
-    // --- pojęcia ---
-
     [Fact]
     public async Task Put_term_creates_updates_and_delete_is_soft()
     {
@@ -174,7 +167,6 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await GetJsonAsync(_editor, Routes.Editorial.Terms)).GetProperty("items").GetArrayLength().Should().Be(0);
         await (await Delete($"{Routes.Editorial.Terms}/melatonina/pl")).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
 
-        // Ponowny PUT przywraca pojęcie (ten sam wiersz, bo klucz naturalny jest unikalny).
         (await Put($"{Routes.Editorial.Terms}/melatonina/pl", new { name = "Melatonina", definition = "Nowa." })).StatusCode.Should().Be(HttpStatusCode.Created);
         var revived = await fixture.WithTestDbAsync(db => db.Terms.IgnoreQueryFilters().SingleAsync(Ct));
         (revived.Id, revived.IsDeleted, revived.Definition).Should().Be((row.Id, false, "Nowa."));
@@ -212,8 +204,6 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await Delete($"{Routes.Editorial.Terms}/melatonina/pl")).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
-    // --- experience i języki ---
-
     [Fact]
     public async Task Experiences_are_upserted_listed_and_deleted_when_unused()
     {
@@ -250,7 +240,6 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         list.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("code").GetString() == "de")
             .GetProperty("collation").GetString().Should().Be("German_PhoneBook_100_CI_AI");
 
-        // Nowy język od razu działa w słownikach.
         (await Put($"{Routes.Editorial.Tags}/schlaf/de", new { name = "Schlaf" })).StatusCode.Should().Be(HttpStatusCode.Created);
     }
 
@@ -276,8 +265,6 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await Delete($"{Routes.Editorial.Tags}/spanek/cs");
         (await Delete($"{Routes.Editorial.Languages}/cs")).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
-
-    // --- równoległe PUT tego samego klucza ---
 
     public static TheoryData<string, string> ParallelUpserts => new()
     {
@@ -311,8 +298,6 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         });
         rows.Should().Be(1);
     }
-
-    // --- role ---
 
     [Theory]
     [InlineData("author")]

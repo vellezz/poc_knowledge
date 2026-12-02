@@ -11,16 +11,11 @@ using static Materials.IntegrationTests.Catalog.AdminApi;
 
 namespace Materials.IntegrationTests.Reader;
 
-/// <summary>
-/// Przygotowanie danych dla testów API czytelnika: publikacja, wycofanie i usunięcie przez API panelu
-/// (klient operatora) oraz szybkie wstawianie wielu opublikowanych materiałów wprost w bazie.
-/// </summary>
 internal static class ReaderApi
 {
     public static HttpClient Reader(this MaterialsAppFixture fixture, string experience = "mental", string language = "pl")
         => fixture.CreateClient(TestIdentity.Reader("czytelnik-1", experience, language));
 
-    /// <summary>Komenda, którą da się opublikować: experience (domyślnie <c>mental</c>) i próg czytania ustawione.</summary>
     public static SaveVersionCommand Publishable(string title, string body = "Treść.", params string[] experiences)
         => Command(body, title) with { Experiences = experiences.Length == 0 ? ["mental"] : experiences, CompletionPercent = 100 };
 
@@ -32,7 +27,6 @@ internal static class ReaderApi
         return (contentId, versionId);
     }
 
-    /// <summary>Nowa wersja materiału przeprowadzona przez obieg aż do publikacji.</summary>
     public static async Task<Guid> PublishVersionAsync(HttpClient op, Guid contentId, SaveVersionCommand command, string language = "pl")
     {
         var versionId = await DraftVersionAsync(op, contentId, command, language);
@@ -41,7 +35,6 @@ internal static class ReaderApi
         return versionId;
     }
 
-    /// <summary>Zapisany szkic nowej wersji materiału.</summary>
     public static async Task<Guid> DraftVersionAsync(HttpClient op, Guid contentId, SaveVersionCommand command, string language = "pl")
     {
         var (versionId, rowVersion) = await CreateVersionAsync(op, contentId, language);
@@ -107,7 +100,6 @@ internal static class ReaderApi
     public static string? NextCursor(this JsonElement page)
         => page.TryGetProperty("nextCursor", out var next) && next.ValueKind == JsonValueKind.String ? next.GetString() : null;
 
-    /// <summary>Wszystkie strony listy (kursor po kursorze), z opcjonalną akcją między stronami.</summary>
     public static async Task<List<List<JsonElement>>> WalkAsync(this HttpClient client, string url, Func<int, Task>? betweenPages = null)
     {
         var pages = new List<List<JsonElement>>();
@@ -126,10 +118,6 @@ internal static class ReaderApi
         return pages;
     }
 
-    /// <summary>
-    /// Opublikowany materiał wprost w bazie (szybko, do list z wieloma pozycjami). Treść jest pustym dokumentem;
-    /// tagi muszą istnieć w słowniku, żeby mieć nazwę.
-    /// </summary>
     public static Task<Guid> InsertPublishedAsync(
         MaterialsAppFixture fixture, string slug, string title, DateTimeOffset publishedAt,
         string language = "pl", string experience = "mental", ContentType type = ContentType.Article,
@@ -141,10 +129,6 @@ internal static class ReaderApi
             return content.Id;
         });
 
-    /// <summary>
-    /// Wiele opublikowanych materiałów jednym zapisem: <c>{prefix}-{i:000}</c>, publikowane co <paramref name="step"/>
-    /// (domyślnie sekundę) wstecz od <paramref name="newest"/> (domyślnie minutę temu).
-    /// </summary>
     public static Task<List<Guid>> InsertManyPublishedAsync(
         MaterialsAppFixture fixture, string prefix, int count, DateTimeOffset? newest = null, TimeSpan? step = null)
         => fixture.WithTestDbAsync(async db =>

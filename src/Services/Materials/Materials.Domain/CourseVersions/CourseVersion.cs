@@ -8,17 +8,10 @@ using Materials.Domain.Workflow.Events;
 
 namespace Materials.Domain.CourseVersions;
 
-/// <summary>
-/// Wersja kursu w linii języka: opis, experience, tagi i moduły z lekcjami (materiałami wskazanymi identyfikatorem).
-/// Szkic zmienia <see cref="Revise"/> (moduły dopasowywane po pozycji, lekcje w module po materiale); stan zmieniają
-/// operacje obiegu (<see cref="EditorialVersion{TId}"/>), <see cref="Publish"/> i <see cref="Withdraw"/>. Szkic może nie
-/// mieć modułów ani lekcji — to sprawdza dopiero publikacja.
-/// </summary>
 public sealed class CourseVersion : EditorialVersion<CourseVersionId>
 {
     public const int MaxModules = 50;
 
-    /// <summary>Limit lekcji w całym kursie.</summary>
     public const int MaxLessons = 200;
 
     private readonly List<CourseExperience> _experiences = [];
@@ -43,16 +36,10 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
 
     public IReadOnlyCollection<CourseModule> Modules => _modules;
 
-    /// <summary>Materiały wskazane przez lekcje wszystkich modułów (bez powtórzeń).</summary>
     public IReadOnlyList<Guid> LessonContentIds => [.. _modules.SelectMany(m => m.Lessons).Select(l => l.ContentId.Value).Distinct()];
 
     protected override SubjectKind Subject => SubjectKind.Course;
 
-    /// <summary>
-    /// Nowy szkic kursu (wywołuje <see cref="Course.StartVersion"/>): pusty albo kopia <paramref name="source"/>: opis bez
-    /// <c>IsMajorChange</c>, experience, tagi, moduły i lekcje na tych samych pozycjach (lekcje kopii dostają nowe
-    /// identyfikatory). Kopia w innym języku jest tłumaczeniem.
-    /// </summary>
     internal static CourseVersion StartDraft(
         CourseId courseId, LanguageCode language, VersionNo versionNo, CourseVersion? source, string userId, DateTimeOffset now)
     {
@@ -69,13 +56,6 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         return version;
     }
 
-    /// <summary>
-    /// Zapis szkicu. Experience i tagi są zastępowane w całości. Moduły są dopasowywane po pozycji, a lekcje w module po
-    /// materiale: lekcja, która zostaje w tym samym module, zachowuje identyfikator; lekcja przeniesiona do innego modułu
-    /// albo dodana na nowo dostaje nowy. Zapis szkicu odświeża też czas zmiany kursu.
-    /// </summary>
-    /// <param name="expectedRowVersion">Wersja wiersza, którą widział klient (<c>If-Match</c>).</param>
-    /// <param name="unknownCodes">Kody i lekcje wskazane przez zapis, których nie ma (pozycje listy błędów 422).</param>
     public Result Revise(
         Course course, EditorialActor actor, byte[] expectedRowVersion, CourseRevision revision, IReadOnlyList<ValidationError> unknownCodes,
         DateTimeOffset now)
@@ -94,13 +74,6 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         return Result.Success();
     }
 
-    /// <summary>
-    /// Redaktor publikuje zatwierdzoną wersję. Odmowy w kolejności: stan, uprawnienie, experience, lekcje w każdym module,
-    /// lekcje bez opublikowanej wersji w języku kursu. Poprzednia opublikowana wersja linii schodzi do <c>withdrawn</c>
-    /// (zastąpiona), a kurs zapisuje czas publikacji — jak przy materiale, to udokumentowany przypadek użycia zmieniający
-    /// kilka agregatów naraz.
-    /// </summary>
-    /// <param name="publishedLessons">Materiały lekcji, które mają opublikowaną wersję w języku tej wersji.</param>
     public Result Publish(
         Course course, CourseVersion? currentPublication, EditorialActor actor, string? comment, IReadOnlySet<Guid> publishedLessons,
         DateTimeOffset now)
@@ -121,7 +94,6 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         return Result.Success();
     }
 
-    /// <summary>Redaktor wycofuje opublikowaną wersję: kurs przestaje być dostępny w tym języku. Stan końcowy.</summary>
     public Result Withdraw(Course course, EditorialActor actor, string? comment, DateTimeOffset now)
     {
         if (State != VersionState.Published) return EditorialVersionErrors.InvalidTransition(State, VersionState.Withdrawn);
@@ -132,14 +104,9 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         return Result.Success();
     }
 
-    /// <summary>
-    /// Powrót do szkicu w kontrakcie kursów (<c>to: draft</c>) to odrzucenie wersji w recenzji albo cofnięcie zatwierdzonej,
-    /// zależnie od stanu, w którym jest wersja.
-    /// </summary>
     public Result ReturnToDraft(EditorialActor actor, string? comment, DateTimeOffset now)
         => State == VersionState.InReview ? Reject(actor, comment, now) : SendBackToDraft(actor, comment, now);
 
-    /// <summary>Opublikowana wersja schodzi razem z usuwanym kursem; dziennik i zdarzenie podnosi <see cref="Course.Delete"/>.</summary>
     internal void WithdrawWithDeletedCourse() => State = VersionState.Withdrawn;
 
     private void WithdrawAsSuperseded(EditorialActor publisher, DateTimeOffset now)

@@ -8,7 +8,6 @@ using static Materials.IntegrationTests.Reader.ReaderApi;
 
 namespace Materials.IntegrationTests.Reader;
 
-/// <summary>Kursy dla czytelnika: lista, szczegóły z modułami i widocznymi lekcjami, widoczność kursu.</summary>
 [Collection("app")]
 public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -24,7 +23,6 @@ public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    /// <summary>Kurs przeprowadzony przez obieg aż do publikacji.</summary>
     private async Task<(Guid CourseId, Guid VersionId)> PublishCourseAsync(string slug, SaveCourseVersionCommand command, string language = "pl")
     {
         var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_operator, slug, language);

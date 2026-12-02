@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Experiences;
 
-/// <summary>Słownik experience (krótki, bez stronicowania), po kodzie.</summary>
 internal sealed class ListExperiencesHandler(MaterialsReadDbContext db) : IRequestHandler<ListExperiences, Result<ItemList<ExperienceDto>>>
 {
     public async Task<Result<ItemList<ExperienceDto>>> Handle(ListExperiences query, CancellationToken cancellationToken)

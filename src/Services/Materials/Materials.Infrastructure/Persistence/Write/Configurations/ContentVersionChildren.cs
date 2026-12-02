@@ -5,10 +5,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Materials.Infrastructure.Persistence.Write.Configurations;
 
-/// <summary>
-/// Wspólne mapowanie wierszy podrzędnych wersji materiału: klucz techniczny i klucz obcy wersji są właściwościami
-/// cieniowymi (domena ich nie widzi), wiersze są zastępowane przy zapisie szkicu.
-/// </summary>
 internal static class ContentVersionChildren
 {
     public const string Id = "Id";

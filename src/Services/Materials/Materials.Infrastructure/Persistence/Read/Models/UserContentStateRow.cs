@@ -2,14 +2,12 @@ using Materials.Domain.Library.Progress;
 
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
-/// <summary>Postęp użytkownika w materiale (wspólny dla języków).</summary>
 internal sealed class UserContentStateRow
 {
     public Guid Id { get; set; }
     public string UserId { get; set; } = string.Empty;
     public Guid ContentId { get; set; }
 
-    /// <summary>Wersja z najpóźniejszego (wg czasu klienta) zastosowanego zdarzenia.</summary>
     public Guid LastVersionId { get; set; }
 
     public int ProgressPercent { get; set; }
@@ -20,6 +18,5 @@ internal sealed class UserContentStateRow
     public DateTimeOffset LastActivityAt { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
 
-    /// <summary>Najpóźniejszy czas klienta (<c>OccurredAt</c>) spośród zastosowanych zdarzeń.</summary>
     public DateTimeOffset ClientUpdatedAt { get; set; }
 }

@@ -19,7 +19,6 @@ internal sealed class LessonConfiguration : IEntityTypeConfiguration<Lesson>
         builder.Property(x => x.Order).HasColumnName("lesso_order");
         builder.Property(x => x.ContentId).HasColumnName("contx_id").HasConversion(IdConversions.ContentId);
 
-        // Materiał lekcji to inny agregat: tylko klucz obcy schematu, bez nawigacji.
         builder.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).HasConstraintName("FK_lesso_contx_id").OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(CourseModuleConfiguration.ModuleId).HasDatabaseName("IX_lesso_cumod_id");

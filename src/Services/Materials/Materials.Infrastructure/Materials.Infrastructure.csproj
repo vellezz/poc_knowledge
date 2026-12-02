@@ -1,9 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!--
-    Trwałość (EF Core, SQL Server, migracje), handlery zapytań (Features/), wyszukiwanie (Meilisearch), outbox i inbox
-    MassTransit na RabbitMQ oraz DependencyInjection — składanie warstwy dla hostów (Api, Worker). Bez ASP.NET Core:
-    tylko pakiety rozszerzeń hosta Microsoft.Extensions.*.
-  -->
   <ItemGroup>
     <ProjectReference Include="..\Materials.Application\Materials.Application.csproj" />
   </ItemGroup>

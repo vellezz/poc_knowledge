@@ -4,10 +4,6 @@ using System.Text.Json.Serialization;
 
 namespace Materials.Api.Http;
 
-/// <summary>
-/// Odpowiedzi API czytelnika: JSON camelCase bez pól <c>null</c>, polskie litery bez escapowania. Bez ETagu, 304,
-/// <c>Cache-Control</c> i <c>Vary</c> — to robi BFF z własnej odpowiedzi (kontrakt BFF ↔ serwis).
-/// </summary>
 public static class ReaderResponses
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)

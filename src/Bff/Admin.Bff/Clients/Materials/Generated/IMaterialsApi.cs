@@ -500,9 +500,6 @@ namespace Admin.Bff.Clients.Materials
 
     
 
-    /// <summary>
-    /// Pozycja listy `errors` w problemie 422: kod, linia treści albo pole komendy, opis.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ApiError
     {
@@ -763,9 +760,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Moduł kursu: tytuł i lekcje jako identyfikatory materiałów (IReadOnlyList&amp;lt;Guid&amp;gt; CourseModuleItem.Lessons).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CourseModuleItem
     {
@@ -853,9 +847,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Wersja kursu dla panelu: pola, experience, tagi, moduły z lekcjami w kolejności, `rowVersion` (base64) i `isStale`.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CourseVersionDetail
     {
@@ -1135,9 +1126,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Osoba; string? PersonDto.PhotoMediaCode to base62 identyfikatora z rejestru mediów (D19).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DictionariesPersonDto
     {
@@ -1278,11 +1266,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Pozycja listy „co dalej”: string FollowUpItem.Kind to `quiz|exercise|test|tool`, string FollowUpItem.Code to base62,
-    /// <br/>string? FollowUpItem.Role to `checks|suggests` albo brak (domyślna wg rodzaju).
-    /// <br/>bool FollowUpItem.RequiredForCompletion wolno ustawić tylko dla quizu.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class FollowUpItem
     {
@@ -1315,9 +1298,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Lista słownika bez stronicowania (słowniki experience i języków są krótkie).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ItemListOfExperienceDto
     {
@@ -1337,9 +1317,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Lista słownika bez stronicowania (słowniki experience i języków są krótkie).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ItemListOfLanguageDto
     {
@@ -1359,9 +1336,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Lista słownika bez stronicowania (słowniki experience i języków są krótkie).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ItemListOfWhereUsedItem
     {
@@ -1381,9 +1355,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Lista słownika bez stronicowania (słowniki experience i języków są krótkie).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ItemListOfWorkflowLogItem
     {
@@ -1479,9 +1450,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PageOfContentListItem
     {
@@ -1504,9 +1472,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PageOfCourseListItem
     {
@@ -1529,9 +1494,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PageOfPersonDto
     {
@@ -1554,9 +1516,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PageOfReviewDueItem
     {
@@ -1579,9 +1538,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PageOfTagDto
     {
@@ -1604,9 +1560,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PageOfTermDto
     {
@@ -1657,9 +1610,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Osoba w podpisie wersji; string PersonRef.Role to `author|reviewer`.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PersonRef
     {
@@ -1683,60 +1633,32 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Kształt każdej odpowiedzi błędu (`application/problem+json`, RFC 7807) — tylko do opisu kontraktu w OpenAPI;
-    /// <br/>odpowiedzi buduje ApiProblems. Odpowiedź może nieść inne pola dodatkowe (np. kody blokujące usunięcie).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ProblemResponse
     {
 
-        /// <summary>
-        /// Adres opisu typu problemu.
-        /// </summary>
         [JsonPropertyName("type")]
         public string Type { get; set; }
 
-        /// <summary>
-        /// Krótki opis statusu.
-        /// </summary>
         [JsonPropertyName("title")]
         public string Title { get; set; }
 
-        /// <summary>
-        /// Status HTTP.
-        /// </summary>
         [JsonPropertyName("status")]
         public int Status { get; set; }
 
-        /// <summary>
-        /// Opis dla człowieka (nie do rozgałęziania logiki).
-        /// </summary>
         [JsonPropertyName("detail")]
         public string Detail { get; set; }
 
-        /// <summary>
-        /// Adres żądania, jeśli podany.
-        /// </summary>
         [JsonPropertyName("instance")]
         public string Instance { get; set; }
 
-        /// <summary>
-        /// Stały kod maszynowy błędu (np. `invalid_language`, `validation_failed`).
-        /// </summary>
         [JsonPropertyName("code")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Code { get; set; }
 
-        /// <summary>
-        /// Identyfikator śladu żądania.
-        /// </summary>
         [JsonPropertyName("traceId")]
         public string TraceId { get; set; }
 
-        /// <summary>
-        /// Lista błędów: zawsze przy 422 `validation_failed`, czasem przy 409.
-        /// </summary>
         [JsonPropertyName("errors")]
         public ICollection<ApiError> Errors { get; set; }
 
@@ -1751,9 +1673,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Wiersz spisu odwołań; string ReferenceDto.Code to base62 dla rodzajów zewnętrznych, kod własny dla `content|term`.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ReferenceDto
     {
@@ -1870,10 +1789,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Pełny stan szkicu wersji kursu wysyłany przez panel. Kolejność tablic to `Order`:
-    /// <br/>modułów w kursie i lekcji w module.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SaveCourseVersionCommand
     {
@@ -1990,11 +1905,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Pełny stan szkicu wysyłany przez panel. Kolekcje zastępują poprzednie w całości; kolejność list
-    /// <br/>(IReadOnlyList&amp;lt;PersonRef&amp;gt; SaveVersionCommand.Persons, IReadOnlyList&amp;lt;SourceItem&amp;gt; SaveVersionCommand.Sources, IReadOnlyList&amp;lt;FollowUpItem&amp;gt; SaveVersionCommand.FollowUps) to ich `Order`.
-    /// <br/>Kody zewnętrzne (string FollowUpItem.Code, IReadOnlyList&amp;lt;string&amp;gt;? SaveVersionCommand.RequiredQuizCodes) to GUID-y w base62 (D19).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SaveVersionCommand
     {
@@ -2069,9 +1979,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Pozycja bibliografii; string SourceItem.Code to cel odnośnika `cite:`.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SourceItem
     {
@@ -2174,9 +2081,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Wynik operacji obiegu: nowy stan, `PublishedAt` i `rowVersion` wersji.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TransitionResult
     {
@@ -2268,10 +2172,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Wersja dla panelu: wszystkie pola z markdownem, kolekcje, spisy odwołań i mediów, `rowVersion` (base64)
-    /// <br/>i `isStale` (D7). Enumy jako tekst, identyfikatory zewnętrzne jako base62 (D19).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class VersionDetail
     {
@@ -2472,9 +2372,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Wersja używająca kodu (panel): dowolny stan, język i experience; string WhereUsedItem.Placement to `body|follow_up`.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class WhereUsedItem
     {

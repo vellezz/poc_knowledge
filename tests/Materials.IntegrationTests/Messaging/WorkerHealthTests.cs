@@ -5,10 +5,6 @@ using WorkerProgram = worker::Program;
 
 namespace Materials.IntegrationTests.Messaging;
 
-/// <summary>
-/// Sondy Kubernetes Workera: liveness bez zależności, readiness = SQL Server i magistrala (Worker bez brokera nie ma czego
-/// robić), startup = schemat zmigrowany.
-/// </summary>
 [Collection("messaging")]
 public class WorkerHealthTests(MessagingFixture fixture)
 {

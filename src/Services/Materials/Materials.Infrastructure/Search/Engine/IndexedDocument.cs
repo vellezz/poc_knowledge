@@ -5,11 +5,6 @@ using Materials.Infrastructure.Search.Text;
 
 namespace Materials.Infrastructure.Search.Engine;
 
-/// <summary>
-/// Dokument w indeksie Meilisearch (klucz główny <c>contentId</c>). Pola lematów są tylko dla języka z lematyzatorem;
-/// pola puste nie są zapisywane. Pola <c>*Folded</c> to tekst bez znaków diakrytycznych. Znaki zarezerwowane na
-/// znaczniki podświetlenia są usuwane z tekstu.
-/// </summary>
 internal sealed class IndexedDocument
 {
     [JsonPropertyName("contentId")] public required string ContentId { get; init; }
@@ -40,7 +35,6 @@ internal sealed class IndexedDocument
     [JsonPropertyName("bodyLemmas"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? BodyLemmas { get; init; }
 
-    /// <summary>Tytuł bez znaków diakrytycznych (<see cref="TextFolding"/>): silnik nie sprowadza „ł” do „l”.</summary>
     [JsonPropertyName("titleFolded")] public required string TitleFolded { get; init; }
 
     [JsonPropertyName("bodyFolded")] public required string BodyFolded { get; init; }
@@ -72,7 +66,6 @@ internal sealed class IndexedDocument
     }
 }
 
-/// <summary>Trafienie z silnika: pola potrzebne do wyniku i fragmentu oraz sformatowana (przycięta, podświetlona) treść.</summary>
 internal sealed class IndexedHit
 {
     [JsonPropertyName("contentId")] public string? ContentId { get; set; }

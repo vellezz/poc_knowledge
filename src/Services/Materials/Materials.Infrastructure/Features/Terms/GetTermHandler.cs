@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Terms;
 
-/// <summary>Nieusunięte pojęcie po kodzie i języku.</summary>
 internal sealed class GetTermHandler(MaterialsReadDbContext db) : IRequestHandler<GetTerm, Result<TermDto>>
 {
     public async Task<Result<TermDto>> Handle(GetTerm query, CancellationToken cancellationToken)

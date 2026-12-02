@@ -1,6 +1,5 @@
 namespace Materials.Application.Features.Library.ClientEvents.IngestClientEvents;
 
-/// <summary>Typy zdarzeń klienta (pole <c>type</c>).</summary>
 public static class ClientEventTypes
 {
     public const string ContentOpened = "content_opened";

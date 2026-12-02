@@ -7,14 +7,9 @@ using MvcJsonOptions = Microsoft.AspNetCore.Mvc.JsonOptions;
 
 namespace Materials.IntegrationTests.Http;
 
-/// <summary>
-/// Ciała żądań kontrolerów czyta serializator MVC; ma działać jak serializator minimal API (<c>JsonOptions</c> z
-/// <c>Microsoft.AspNetCore.Http.Json</c>), którym serwis czytał ciała przed R4 i którym nadal pisze odpowiedzi.
-/// </summary>
 [Collection("app")]
 public class JsonOptionsParityTests(MaterialsAppFixture fixture)
 {
-    /// <summary>Członkowie, które nie wpływają na kształt JSON (rozwiązywanie metadanych typów, stan tylko do odczytu).</summary>
     private static readonly string[] Ignored =
         [nameof(JsonSerializerOptions.TypeInfoResolver), nameof(JsonSerializerOptions.TypeInfoResolverChain), nameof(JsonSerializerOptions.IsReadOnly)];
 
@@ -35,7 +30,6 @@ public class JsonOptionsParityTests(MaterialsAppFixture fixture)
         differences.Should().BeEmpty();
     }
 
-    /// <summary><c>MaxDepth</c> 0 znaczy domyślne 64; konwertery porównujemy po typach.</summary>
     private static object? Normalize(string name, object? value) => (name, value) switch
     {
         (nameof(JsonSerializerOptions.MaxDepth), 0) => 64,

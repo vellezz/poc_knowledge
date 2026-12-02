@@ -11,7 +11,6 @@ using static Materials.IntegrationTests.Catalog.CourseApi;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>Obieg wersji kursu: przejścia, blokady publikacji, wypieranie, wycofanie, usunięcie, związek z materiałami.</summary>
 [Collection("app")]
 public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -40,7 +39,6 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         _ => throw new ArgumentOutOfRangeException(nameof(role)),
     };
 
-    /// <summary>Kurs z jedną wersją w danym języku, zapisaną komendą z lekcjami z podanych materiałów (jeden moduł).</summary>
     private async Task<(Guid CourseId, Guid VersionId)> DraftAsync(string slug, string language, params Guid[] lessons)
     {
         var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_author, slug, language);
@@ -63,8 +61,6 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private Task<Guid> LessonContentAsync(string slug, string language = "pl") => PublishedContentAsync(_operator, slug, language);
-
-    // --- ścieżka i dziennik ---
 
     [Fact]
     public async Task The_full_path_writes_three_log_rows_sets_PublishedAt_and_one_CoursePublished()
@@ -144,8 +140,6 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await _operator.GetAsync($"{Routes.Editorial.CourseVersions}/{contentVersion}/workflow-log", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    // --- role i dozwolone przejścia ---
-
     [Theory]
     [InlineData("draft", "in_review", "author", 200)]
     [InlineData("draft", "in_review", "editor", 200)]
@@ -199,8 +193,6 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await LoadCourseVersionAsync(fixture, versionId)).ReviewComment.Should().BeNull();
         await (await CourseTransitionAsync(_author, versionId, "nie-ma")).ShouldBeValidationErrorAsync("invalid_value", field: "to");
     }
-
-    // --- blokady publikacji ---
 
     [Fact]
     public async Task Publishing_without_an_experience_is_409_experience_required_before_the_other_guards()
@@ -264,7 +256,6 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var withdrawnVersion = await fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.ContentId == withdrawn).Select(v => v.Id).SingleAsync(Ct));
         await (await VersionWorkflow.TransitionAsync(_operator, withdrawnVersion, "withdrawn")).ShouldBeOkAsync();
         var (_, versionId) = await ApprovedAsync("kurs", "pl", published, draftOnly, withdrawn);
-        // Materiał usunięty po zapisaniu kursu (wprost w bazie, bo API blokuje usunięcie lekcji z żywego kursu).
         var deleted = await AddContentAsync(fixture, "usuniety");
         await fixture.WithTestDbAsync(db => db.Database.ExecuteSqlAsync(
             $"INSERT INTO [materials].[lesso_lesson] ([lesso_id], [cumod_id], [lesso_order], [contx_id]) SELECT {Guid.NewGuid()}, MIN([cumod_id]), 9, {deleted} FROM [materials].[cumod_course_module] WHERE [cuvex_id] = {versionId}", Ct));
@@ -275,8 +266,6 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         json.GetProperty("contentIds").EnumerateArray().Select(e => e.GetGuid()).Order()
             .Should().Equal(new[] { draftOnly, withdrawn, deleted }.Order());
     }
-
-    // --- wypieranie i wycofanie ---
 
     [Fact]
     public async Task Publishing_a_new_version_supersedes_the_previous_one_without_CourseWithdrawn()
@@ -330,8 +319,6 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await OutboxAsync<CoursePublished>(fixture)).Should().HaveCount(responses.Count(r => r.StatusCode == HttpStatusCode.OK));
     }
 
-    // --- usuwanie kursu ---
-
     [Fact]
     public async Task Deleting_a_course_withdraws_published_versions_per_language_and_leaves_the_rest()
     {
@@ -382,8 +369,6 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var list = await GetJsonAsync(_operator, Routes.Editorial.Courses);
         list.GetProperty("items").EnumerateArray().Should().BeEmpty();
     }
-
-    // --- związek z cyklem życia materiału ---
 
     [Fact]
     public async Task A_content_used_by_a_live_course_cannot_be_deleted_until_the_course_is_deleted()

@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Tags;
 
-/// <summary>Tag po kodzie i języku.</summary>
 internal sealed class GetTagHandler(MaterialsReadDbContext db) : IRequestHandler<GetTag, Result<TagDto>>
 {
     public async Task<Result<TagDto>> Handle(GetTag query, CancellationToken cancellationToken)

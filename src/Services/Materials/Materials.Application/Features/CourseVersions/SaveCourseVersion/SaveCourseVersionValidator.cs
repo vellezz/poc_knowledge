@@ -5,10 +5,6 @@ using Materials.Domain.CourseVersions;
 
 namespace Materials.Application.Features.CourseVersions.SaveCourseVersion;
 
-/// <summary>
-/// Kształt komendy zapisu szkicu kursu: pola opisu, experience i tagi bez powtórzeń, limity modułów i lekcji, tytuły
-/// modułów, materiał najwyżej raz w kursie. Istnienie kodów i materiałów sprawdza przypadek użycia.
-/// </summary>
 internal sealed class SaveCourseVersionValidator : AbstractValidator<SaveCourseVersion>
 {
     public SaveCourseVersionValidator()

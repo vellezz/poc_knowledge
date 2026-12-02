@@ -2,15 +2,8 @@ using System.Numerics;
 
 namespace Materials.Domain.Markup;
 
-/// <summary>
-/// Kodek identyfikatorów zewnętrznych (rzeczy z innych serwisów: quiz, test, ćwiczenie, narzędzie, plik z rejestru mediów):
-/// GUID jako 22 znaki base62. Alfabet <c>0-9A-Za-z</c> (wartości 0–61 w tej kolejności), liczba 128-bitowa bez znaku
-/// z bajtów <see cref="Guid.ToByteArray(bool, bool)"/> w kolejności big-endian, dopełniona z lewej znakiem <c>0</c>.
-/// Rozróżnia wielkość liter. Jedyna implementacja kodeka w serwisie.
-/// </summary>
 public static class ExternalId
 {
-    /// <summary>Długość zapisu: tyle znaków, bo 62^22 &gt; 2^128 &gt; 62^21.</summary>
     public const int Length = 22;
 
     private const string Alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -57,7 +50,6 @@ public static class ExternalId
             return false;
         }
 
-        // TryWriteBytes zapisuje tylko znaczące bajty (od najstarszego); dopełnienie z lewej zerami daje stałe 16 bajtów.
         Span<byte> written = stackalloc byte[17];
         value.TryWriteBytes(written, out var count, isUnsigned: true, isBigEndian: true);
         Span<byte> bytes = stackalloc byte[16];

@@ -4,7 +4,6 @@ using Materials.Domain.Persons;
 
 namespace Materials.Application.Features.Persons.DeletePerson;
 
-/// <summary>Osoba przypisana do wersji żywego materiału zostaje; regułę sprawdza odczyt repozytorium.</summary>
 internal sealed class DeletePersonHandler(IPersonRepository persons) : ICommandHandler<DeletePerson>
 {
     public async Task<Result> Handle(DeletePerson command, CancellationToken cancellationToken)

@@ -10,10 +10,6 @@ using Materials.Domain.Markup;
 
 namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
-/// <summary>
-/// Wczytuje wersję i jej żywy materiał, przetwarza nową treść, odszukuje wskazane kody, których nie ma, i woła
-/// <see cref="ContentVersion.Revise"/>. Zapis szkicu nie jest zmianą stanu, więc nie trafia do dziennika obiegu.
-/// </summary>
 internal sealed class SaveVersionHandler(
     IContentVersionRepository versions, IContentRepository contents, IReferenceDirectory directory, IMarkupProcessor markupProcessor,
     ICurrentUser user, IClock clock)

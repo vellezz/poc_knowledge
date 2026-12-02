@@ -6,19 +6,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Mental.Bff.Tests.Infrastructure;
 
-/// <summary>
-/// Host BFF-a mental w pamięci (środowisko <c>Testing</c>, klucz testowy tokenów) z atrapą serwisu jako główną obsługą
-/// klienta serwisu — reszta potoku (przekazanie tokenu, odporność, klient Refit) działa jak w produkcji. Odstęp ponowień
-/// skrócony do 10 ms; <paramref name="settings"/> nadpisują resztę konfiguracji.
-/// </summary>
 public sealed class MentalBffHost(StubDownstream downstream, params (string Key, string Value)[] settings) : WebApplicationFactory<Program>
 {
     public const string ServiceAddress = "http://materials.test";
 
-    /// <summary>Klient z ważnym tokenem użytkownika i nagłówkiem <c>Accept-Language</c> (o ile podany).</summary>
     public HttpClient Client(string? acceptLanguage = "pl") => ClientWithToken(TestTokens.For(), acceptLanguage);
 
-    /// <summary>Klient z podanym tokenem (<c>null</c>: bez <c>Authorization</c>) i nagłówkiem <c>Accept-Language</c>.</summary>
     public HttpClient ClientWithToken(string? token, string? acceptLanguage = "pl")
     {
         var client = CreateClient();

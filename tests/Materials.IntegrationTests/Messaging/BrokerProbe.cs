@@ -7,7 +7,6 @@ using RabbitMQ.Client.Exceptions;
 
 namespace Materials.IntegrationTests.Messaging;
 
-/// <summary>Wiadomość odebrana z brokera tak, jak widzi ją inny serwis: koperta MassTransit (JSON) i właściwości AMQP.</summary>
 internal sealed record ReceivedMessage(string? AmqpMessageId, JsonElement Envelope)
 {
     public Guid MessageId => Envelope.GetProperty("messageId").GetGuid();
@@ -17,10 +16,6 @@ internal sealed record ReceivedMessage(string? AmqpMessageId, JsonElement Envelo
     public JsonElement Message => Envelope.GetProperty("message");
 }
 
-/// <summary>
-/// Odbiorca „z zewnątrz” bez MassTransit: własna kolejka (wyłączna, tymczasowa) związana z exchange'em kontraktu po
-/// jego nazwie — tak, jak wiąże się inny serwis. Odebrane wiadomości trafiają do kanału, test na nie czeka.
-/// </summary>
 internal sealed class BrokerProbe : IAsyncDisposable
 {
     private readonly IConnection _connection;
@@ -33,7 +28,6 @@ internal sealed class BrokerProbe : IAsyncDisposable
         _channel = channel;
     }
 
-    /// <summary>Kolejka związana z exchange'em <paramref name="exchange"/> (deklarowanym jak w MassTransit: fanout, trwały).</summary>
     public static async Task<BrokerProbe> BindAsync(ConnectionFactory factory, string exchange)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -56,7 +50,6 @@ internal sealed class BrokerProbe : IAsyncDisposable
         return probe;
     }
 
-    /// <summary>Następna odebrana wiadomość albo <see cref="TimeoutException"/>.</summary>
     public async Task<ReceivedMessage> NextAsync(TimeSpan timeout)
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -71,7 +64,6 @@ internal sealed class BrokerProbe : IAsyncDisposable
         }
     }
 
-    /// <summary>Liczba gotowych wiadomości w kolejce (0, gdy kolejka jeszcze nie istnieje).</summary>
     public static async Task<uint> QueueDepthAsync(ConnectionFactory factory, string queue)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -87,7 +79,6 @@ internal sealed class BrokerProbe : IAsyncDisposable
         }
     }
 
-    /// <summary>Publikuje surowe bajty na exchange (np. wiadomość, której nie da się odczytać).</summary>
     public static async Task PublishRawAsync(ConnectionFactory factory, string exchange, byte[] body, string contentType)
     {
         var ct = TestContext.Current.CancellationToken;

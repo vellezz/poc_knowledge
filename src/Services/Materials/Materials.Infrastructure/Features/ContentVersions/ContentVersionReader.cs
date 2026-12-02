@@ -5,13 +5,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.ContentVersions;
 
-/// <summary>
-/// Wersja materiału w pełnym kształcie panelu — wspólna projekcja odczytu wersji i porównania dwóch wersji. Wersje
-/// usuniętych materiałów są niewidoczne.
-/// </summary>
 internal sealed class ContentVersionReader(MaterialsReadDbContext db)
 {
-    /// <summary>Wersja ze wszystkimi polami i kolekcjami albo <c>null</c>, gdy jej nie ma albo jej materiał usunięto.</summary>
     public async Task<VersionDetail?> FindAsync(Guid versionId, CancellationToken ct)
     {
         var loaded = await LoadAsync(versionId, ct);
@@ -20,7 +15,6 @@ internal sealed class ContentVersionReader(MaterialsReadDbContext db)
         return VersionDetails.From(loaded, isStale);
     }
 
-    /// <summary>Wersja i jej kolekcje: zapytanie dzielone, osobne polecenie na wersję i na każdą kolekcję.</summary>
     private Task<ContentVersionWithChildren?> LoadAsync(Guid versionId, CancellationToken ct)
         => db.ContentVersions
             .Where(v => v.Id == versionId)
@@ -36,9 +30,5 @@ internal sealed class ContentVersionReader(MaterialsReadDbContext db)
             .AsSplitQuery()
             .SingleOrDefaultAsync(ct);
 
-    /// <summary>
-    /// Odczyt wersji i żywości rodzica to osobne polecenia, nie złączenie: odczyt wersji nie trzyma blokady, gdy czeka na
-    /// wiersz rodzica zajęty przez zapis (rodzic -> wersja), więc nie wchodzi z nim w zakleszczenie.
-    /// </summary>
     private Task<bool> ParentAliveAsync(Guid contentId, CancellationToken ct) => db.Contents.AnyAsync(c => c.Id == contentId, ct);
 }

@@ -6,10 +6,6 @@ using Materials.Domain.Tags;
 
 namespace Materials.Application.Features.Tags.UpsertTag;
 
-/// <summary>
-/// Tag w języku ze słownika: nowy albo przemianowany. Równoległe utworzenie tego samego tagu rozstrzyga indeks unikalny,
-/// a ponowione wykonanie przegranego zmienia nazwę już istniejącego.
-/// </summary>
 internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory directory) : ICommandHandler<UpsertTag, Result<Upserted<TagDto>>>
 {
     public async Task<Result<Upserted<TagDto>>> Handle(UpsertTag command, CancellationToken cancellationToken)

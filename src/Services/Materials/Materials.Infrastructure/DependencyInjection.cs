@@ -43,20 +43,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Materials.Infrastructure;
 
-/// <summary>
-/// Składanie warstwy infrastruktury dla hostów (Api i Worker wołają <see cref="AddInfrastructure"/> w <c>Program.cs</c>, obok
-/// <c>AddApplication</c>): model zapisu i odczytu, repozytoria, handlery zapytań, wyszukiwanie, komunikaty i sprawdzenia zdrowia.
-/// </summary>
 public static class DependencyInjection
 {
-    /// <summary>
-    /// Rejestruje infrastrukturę serwisu. Oba konteksty EF biorą połączenie <c>ConnectionStrings:Materials</c>, magistrala —
-    /// <c>ConnectionStrings:RabbitMq</c>.
-    /// </summary>
-    /// <param name="services">Kontener hosta.</param>
-    /// <param name="configuration">Konfiguracja hosta.</param>
-    /// <param name="outboxDelivery"><see cref="OutboxDelivery.Disabled"/> w Api, <see cref="OutboxDelivery.Enabled"/> w Workerze.</param>
-    /// <param name="configureConsumers">Konsumenci magistrali (Worker); <c>null</c> w Api.</param>
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services, IConfiguration configuration, OutboxDelivery outboxDelivery,
         Action<IBusRegistrationConfigurator>? configureConsumers = null)
@@ -67,10 +55,8 @@ public static class DependencyInjection
         services.AddDbContext<MaterialsWriteDbContext>((sp, options) => MaterialsWriteDbContext.Configure(options, ConnectionString(sp)));
         services.AddDbContext<MaterialsReadDbContext>((sp, options) => MaterialsReadDbContext.Configure(options, ConnectionString(sp)));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<MaterialsWriteDbContext>());
-        // Zdarzenia domenowe jednostki pracy: tłumacze na kontrakty rejestruje AddApplication, dziennik obiegu — tutaj.
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddScoped<IDomainEventHandler<VersionStateChanged>, WorkflowLogHandler>();
-        // Rozpoznawanie przegranych współbieżności (rowversion, indeks unikalny) dla potoku komend.
         services.AddSingleton<IPersistenceErrors, SqlPersistenceErrors>();
 
         services.AddScoped<IContentRepository, ContentRepository>();
@@ -93,7 +79,6 @@ public static class DependencyInjection
         services.AddScoped<IQuizCompletionRepository, QuizCompletionRepository>();
         services.AddScoped<ILearnerRepository, LearnerRepository>();
 
-        // Projekcje wspólne kilku handlerów zapytań (handlery rejestruje skan zestawu poniżej).
         services.AddScoped<ContentVersionReader>();
         services.AddScoped<ReaderDictionary>();
         services.AddScoped<ContentSummaryReader>();
@@ -105,14 +90,11 @@ public static class DependencyInjection
         services.AddScoped<SearchSourceService>();
         services.AddScoped<ICatalogFacts, CatalogFactsQueries>();
 
-        // Handlery zapytań (strona odczytu) i przebudowy indeksu leżą w tym zestawie.
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
 
         services.AddMessaging(configuration, outboxDelivery, configureConsumers);
         services.AddSearch(configuration);
         services.AddStorage(configuration);
-        // /health/ready: SQL Server, storage when configured (AddStorage) and, in the Worker, the bus (AddMessaging).
-        // /health/startup: migrations applied. The /health report adds Meilisearch (AddSearch) and the bus in the Api.
         services.AddHealthChecks()
             .AddDbContextCheck<MaterialsWriteDbContext>("sqlserver", tags: [HealthTags.Ready])
             .AddCheck<MigrationsAppliedHealthCheck>(MigrationsAppliedHealthCheck.Name, tags: [HealthTags.Startup]);

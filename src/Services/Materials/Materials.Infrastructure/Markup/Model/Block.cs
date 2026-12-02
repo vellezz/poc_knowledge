@@ -2,11 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace Materials.Infrastructure.Markup.Model;
 
-/// <summary>
-/// Blok treści w postaci, którą dostaje aplikacja (<c>BodyJson</c>). 21 typów: <c>&gt;</c> i <c>:::quote</c> dają
-/// ten sam <see cref="QuoteBlock"/>. Bloki w środku bloków specjalnych mają te same kształty.
-/// Kolejność pól w JSON: <c>type</c>, <c>id</c>, pola typu, na końcu <c>fallbackText</c> (dopisuje go zapis JSON).
-/// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(HeadingBlock), "heading")]
 [JsonDerivedType(typeof(ParagraphBlock), "paragraph")]
@@ -35,30 +30,22 @@ internal abstract record Block
     public string? Id { get; init; }
 }
 
-// ---- Bloki zwykłego markdownu ----
-
 internal sealed record HeadingBlock(int Level, string Text) : Block;
 
 internal sealed record ParagraphBlock(IReadOnlyList<Span> Spans) : Block;
 
-/// <param name="Start">Numer pierwszej pozycji listy numerowanej, gdy nie jest to 1.</param>
 internal sealed record ListBlock(bool Ordered, int? Start, IReadOnlyList<ListItem> Items) : Block;
 
-/// <summary><c>&gt;</c> ma tylko <see cref="Spans"/>; <c>:::quote</c> także id i pola.</summary>
 internal sealed record QuoteBlock(IReadOnlyList<Span> Spans, string? Author = null, string? Source = null, string? Variant = null) : Block;
 
 internal sealed record ImageBlock(string Media, string Alt, string? Caption) : Block;
 
 internal sealed record DividerBlock : Block;
 
-/// <param name="Header">Komórki pierwszego wiersza; komórka to lista fragmentów.</param>
 internal sealed record TableBlock(IReadOnlyList<IReadOnlyList<Span>> Header, IReadOnlyList<IReadOnlyList<IReadOnlyList<Span>>> Rows) : Block;
-
-// ---- Bloki specjalne ----
 
 internal sealed record CalloutBlock(string Variant, string? Title, IReadOnlyList<Block> Blocks) : Block;
 
-/// <param name="Start">Numer pierwszego kroku, gdy nie jest to 1.</param>
 internal sealed record StepsBlock(string? Title, int? Start, IReadOnlyList<ListItem> Items) : Block;
 
 internal sealed record TakeawaysBlock(string? Title, IReadOnlyList<ListItem> Items) : Block;
@@ -85,15 +72,8 @@ internal sealed record ContentBlock(string Code) : Block;
 
 internal sealed record LinkBlock(string Url, string Title, string? Source) : Block;
 
-/// <param name="Kind"><c>quiz|exercise|test|tool</c>.</param>
 internal sealed record EmbedBlock(string Kind, string Code) : Block;
 
-// ---- Elementy bloków ----
-
-/// <param name="Items">Lista zagnieżdżona (drugi poziom).</param>
-/// <param name="ItemsOrdered"><c>true</c>, gdy lista zagnieżdżona jest numerowana; inaczej pominięte.</param>
-/// <param name="ItemsStart">Numer pierwszej pozycji numerowanej listy zagnieżdżonej, gdy nie jest to 1.</param>
-/// <param name="Image">Obraz kroku w <c>:::steps</c>.</param>
 internal sealed record ListItem(
     IReadOnlyList<Span> Spans,
     IReadOnlyList<ListItem>? Items = null,

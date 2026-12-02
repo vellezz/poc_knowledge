@@ -5,10 +5,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Common;
 
-/// <summary>Wiersze dziennika obiegu wersji materiału albo kursu — wspólna projekcja obu dzienników.</summary>
 internal static class WorkflowLogReader
 {
-    /// <summary>Wiersze dziennika od najstarszego; remis czasu rozstrzyga <c>Id</c> (kolejność tworzenia).</summary>
     public static async Task<IReadOnlyList<WorkflowLogItem>> ReadAsync(
         MaterialsReadDbContext db, Guid versionId, SubjectKind kind, CancellationToken ct)
     {

@@ -9,10 +9,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>
-/// Zapytanie w drugą stronę dla czytelnika: opublikowane materiały widoczne dla niego, których opublikowana wersja wskazuje
-/// kod (opcjonalnie z rolą), od najnowszych, stronicowane kursorem.
-/// </summary>
 internal sealed class FindReferencingContentsHandler(MaterialsReadDbContext db, ReaderDictionary dictionary, ContentSummaryReader summaries)
     : IRequestHandler<FindReferencingContents, Result<Page<ContentSummary>>>
 {

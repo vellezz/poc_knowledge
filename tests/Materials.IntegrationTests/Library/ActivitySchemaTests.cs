@@ -6,9 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>
-/// Tabele biblioteki użytkownika w schemacie <c>materials</c>: klucze naturalne jako indeksy unikalne (D16), CHECK-i, brak kluczy obcych.
-/// </summary>
 [Collection("app")]
 public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -33,7 +30,6 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         "UQ_lrner_lrner_user_id",
     ];
 
-    /// <summary>Lista tabel biblioteki jako literał SQL (<c>'favor_favorite', …</c>).</summary>
     private static readonly string TableList = string.Join(", ", ExpectedTables.Select(t => $"'{t}'"));
 
     private static readonly string UniqueIndexesSql = $"""
@@ -72,11 +68,6 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         unique.Should().BeEquivalentTo(ExpectedUniqueIndexes);
     }
 
-    /// <summary>
-    /// The library's foreign keys: one joins rows of a single aggregate (language positions to content progress,
-    /// <c>FK_ucpos_ucsta_id</c>), the other keeps the position's language in the language dictionary
-    /// (<c>FK_ucpos_langu_code</c>). None points at catalog content or links aggregates.
-    /// </summary>
     [Fact]
     public async Task Activity_has_no_foreign_keys_but_the_one_inside_the_progress_aggregate_and_the_language_dictionary()
     {

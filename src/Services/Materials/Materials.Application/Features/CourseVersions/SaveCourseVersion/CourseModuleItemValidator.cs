@@ -5,10 +5,6 @@ using Materials.Domain.CourseVersions;
 
 namespace Materials.Application.Features.CourseVersions.SaveCourseVersion;
 
-/// <summary>
-/// Moduł kursu: tytuł wymagany do limitu; materiał lekcji nie powtarza materiału wcześniejszej lekcji kursu — we wcześniejszym
-/// module albo wcześniej w tym samym (błąd na <c>modules[i].lessons[j]</c>).
-/// </summary>
 internal sealed class CourseModuleItemValidator : AbstractValidator<CourseModuleItem>
 {
     public CourseModuleItemValidator(IReadOnlyList<CourseModuleItem> modules)

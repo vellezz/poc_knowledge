@@ -8,12 +8,6 @@ using static Materials.IntegrationTests.Catalog.CourseApi;
 
 namespace Materials.IntegrationTests.Http;
 
-/// <summary>
-/// Kontrakt ciał żądań w OpenAPI (<c>src/Services/Materials/Materials.Api/openapi/Materials.Api.json</c>) zgadza się z tym, co serwis robi: dla KAŻDEJ
-/// operacji z ciałem JSON i każdego obiektu w nim (także zagnieżdżonego: osoby, źródła, moduły, zdarzenia …) usunięcie pola
-/// oznaczonego <c>required</c> kończy się odrzuceniem (400/422), a usunięcie każdego obecnego w próbce pola niewymaganego —
-/// sukcesem. Nowa operacja z ciałem bez próbki w <see cref="Samples"/> oblewa test, więc reguła nie może się rozjechać.
-/// </summary>
 [Collection("app")]
 public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -34,14 +28,12 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    /// <summary>Przygotowane żądanie: klient, metoda, adres, opcjonalny <c>If-Match</c> i próbka ciała przechodząca walidację.</summary>
     private sealed record Prepared(HttpClient Client, HttpMethod Method, string Url, string? IfMatch, JsonObject Body);
 
     private static string Unique(string prefix) => $"{prefix}-{Guid.NewGuid():N}"[..(prefix.Length + 13)];
 
     private static readonly JsonDocumentLoader Spec = new();
 
-    /// <summary>Operacje z ciałem JSON w zatwierdzonym dokumencie.</summary>
     public static TheoryData<string> BodyOperations()
     {
         var data = new TheoryData<string>();
@@ -50,7 +42,6 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return data;
     }
 
-    /// <summary>Operacja obiegu na wersji materiału doprowadzonej do stanu wyjściowego ścieżką <paramref name="path"/>.</summary>
     private async Task<Prepared> WorkflowSampleAsync(string action, params string[] path)
     {
         var (_, versionId, rowVersion) = await CreateDraftAsync(_operator, Unique("m"));
@@ -64,7 +55,6 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
             new JsonObject { ["comment"] = "Komentarz." });
     }
 
-    /// <summary>Próbka każdej operacji z ciałem (świeży stan przy każdym wywołaniu — próba może zmienić dane).</summary>
     private Dictionary<string, Func<Task<Prepared>>> Samples => new()
     {
         ["EditorialContents_Create"] = () => Task.FromResult(new Prepared(_operator, HttpMethod.Post, Routes.Editorial.Contents, null,
@@ -194,7 +184,6 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return prepared.Client.SendAsync(request, Ct);
     }
 
-    /// <summary>Usuwa pole pod ścieżką (nazwa właściwości albo indeks tablicy jako tekst).</summary>
     private static void Remove(JsonObject body, IReadOnlyList<string> path)
     {
         JsonNode node = body;
@@ -203,7 +192,6 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
         ((JsonObject)node).Remove(path[^1]);
     }
 
-    /// <summary>Zatwierdzony dokument OpenAPI: operacje z ciałem, schematy i pola (z rozwinięciem odwołań).</summary>
     private sealed class JsonDocumentLoader
     {
         private readonly Lazy<JsonNode> _document = new(() =>
@@ -230,7 +218,6 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
         public HashSet<string> Required(JsonObject schema)
             => [.. schema["required"]?.AsArray().Select(r => (string)r!) ?? []];
 
-        /// <summary>Każde pole obecne w próbce (i każde wymagane) z informacją, czy jest wymagane; obiekty w tablicach przez element 0.</summary>
         public IEnumerable<(IReadOnlyList<string> Path, bool Required)> Fields(JsonObject schema, JsonObject sample, IReadOnlyList<string>? prefix = null)
         {
             prefix ??= [];

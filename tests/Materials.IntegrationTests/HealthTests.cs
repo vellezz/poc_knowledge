@@ -59,7 +59,6 @@ public class HealthTests(MaterialsAppFixture fixture)
     [Fact]
     public async Task Without_a_usable_database_the_pod_is_live_but_neither_started_nor_ready()
     {
-        // A database that does not exist: unmigrated for the startup probe, unreachable for readiness.
         var connection = new SqlConnectionStringBuilder(fixture.SqlConnectionString)
         {
             InitialCatalog = "materials_missing_" + Guid.NewGuid().ToString("N")[..12],

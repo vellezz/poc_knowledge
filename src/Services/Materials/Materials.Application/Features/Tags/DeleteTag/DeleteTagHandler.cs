@@ -4,7 +4,6 @@ using Materials.Domain.Tags;
 
 namespace Materials.Application.Features.Tags.DeleteTag;
 
-/// <summary>Tag przypisany do wersji żywego materiału zostaje; reguła sięga innych agregatów, więc sprawdza ją odczyt repozytorium.</summary>
 internal sealed class DeleteTagHandler(ITagRepository tags) : ICommandHandler<DeleteTag>
 {
     public async Task<Result> Handle(DeleteTag command, CancellationToken cancellationToken)

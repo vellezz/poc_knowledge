@@ -11,7 +11,6 @@ internal sealed class ContentVersionRepository(MaterialsWriteDbContext db) : ICo
 {
     public async Task<ContentVersion?> GetAsync(ContentVersionId id, CancellationToken ct)
     {
-        // Wersja i żywość materiału to dwa odczyty, nie złączenie.
         var version = await WithCollections().SingleOrDefaultAsync(v => v.Id == id, ct);
         return version is not null && await db.Contents.AnyAsync(c => c.Id == version.ContentId && !c.IsDeleted, ct) ? version : null;
     }

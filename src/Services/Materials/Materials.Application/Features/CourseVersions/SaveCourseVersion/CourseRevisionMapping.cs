@@ -4,7 +4,6 @@ using Materials.Domain.CourseVersions;
 
 namespace Materials.Application.Features.CourseVersions.SaveCourseVersion;
 
-/// <summary>Komenda zapisu szkicu kursu po walidacji (<see cref="SaveCourseVersionValidator"/>) jako dane szkicu dla domeny.</summary>
 internal static class CourseRevisionMapping
 {
     public static CourseRevision ToRevision(this SaveCourseVersionCommand command)

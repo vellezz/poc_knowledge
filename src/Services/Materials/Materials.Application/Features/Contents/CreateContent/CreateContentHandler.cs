@@ -6,10 +6,6 @@ using Materials.Domain.Contents;
 
 namespace Materials.Application.Features.Contents.CreateContent;
 
-/// <summary>
-/// Slug jest unikalny także wśród materiałów usuniętych; wyścig dwóch utworzeń z tym samym slugiem rozstrzyga indeks
-/// unikalny, a ponowione wykonanie przegranego widzi zajęty slug.
-/// </summary>
 internal sealed class CreateContentHandler(IContentRepository contents, IClock clock) : ICommandHandler<CreateContent, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(CreateContent command, CancellationToken cancellationToken)

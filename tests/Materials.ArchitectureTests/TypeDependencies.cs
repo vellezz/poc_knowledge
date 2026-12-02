@@ -5,32 +5,23 @@ using Mono.Cecil.Cil;
 
 namespace Materials.ArchitectureTests;
 
-/// <summary>
-/// Zależności typów zestawu odczytane z IL (sygnatury, atrybuty, ciała metod): kompilator pilnuje granic między projektami,
-/// ale nie między obszarami (Katalog, Biblioteka, trwałość) wewnątrz warstwy, więc robią to testy architektury. Typy zagnieżdżone i wygenerowane
-/// przez kompilator (domknięcia, maszyny stanów) liczą się jako zależności typu, w którym są zadeklarowane.
-/// </summary>
 internal sealed class TypeDependencies
 {
     private static readonly ConcurrentDictionary<string, TypeDependencies> Cache = new();
 
     private TypeDependencies(IReadOnlyList<TypeInfo> types) => Types = types;
 
-    /// <summary>Typy najwyższego poziomu zestawu (zestawów).</summary>
     public IReadOnlyList<TypeInfo> Types { get; }
 
     public static TypeDependencies Of(Assembly assembly)
         => Cache.GetOrAdd(assembly.Location, Read);
 
-    /// <summary>Typy kilku zestawów naraz (np. wszystkich projektów serwisu).</summary>
     public static TypeDependencies Of(params IEnumerable<Assembly> assemblies)
         => new([.. assemblies.SelectMany(a => Of(a).Types)]);
 
-    /// <summary>Typy z przestrzeni <paramref name="subject"/>, które zależą od typu z przestrzeni <paramref name="forbidden"/>.</summary>
     public IReadOnlyList<string> Violations(Func<string, bool> subject, Func<string, bool> forbidden)
         => TypeViolations(t => subject(t.Namespace), d => forbidden(d.Namespace));
 
-    /// <summary>Typy spełniające <paramref name="subject"/>, które zależą od typu spełniającego <paramref name="forbidden"/>.</summary>
     public IReadOnlyList<string> TypeViolations(Func<TypeInfo, bool> subject, Func<Dependency, bool> forbidden)
         => Types
             .Where(subject)
@@ -40,7 +31,6 @@ internal sealed class TypeDependencies
             .Select(t => $"{t.FullName} -> {string.Join(", ", t.Offending)}")
             .ToList();
 
-    /// <summary>Czy przestrzeń nazw to <paramref name="root"/> albo jej podprzestrzeń.</summary>
     public static bool IsIn(string ns, string root)
         => ns == root || ns.StartsWith(root + ".", StringComparison.Ordinal);
 
@@ -60,10 +50,6 @@ internal sealed class TypeDependencies
         return new TypeDependencies(types);
     }
 
-    /// <summary>
-    /// Argumenty atrybutów typu wyliczeniowego (np. <c>LogLevel</c>) wymagają odczytu zestawu z definicją wyliczenia;
-    /// zestawy współdzielonych frameworków nie leżą obok testowanego zestawu, więc ładuje je środowisko testów.
-    /// </summary>
     private sealed class LoadedAssemblyResolver : DefaultAssemblyResolver
     {
         public override AssemblyDefinition Resolve(AssemblyNameReference name)

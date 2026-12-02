@@ -3,7 +3,6 @@ using Materials.Domain.Contents;
 
 namespace Materials.Domain.ContentVersions;
 
-/// <summary>Osoba w podpisie wersji materiału, na pozycji <see cref="Order"/>.</summary>
 public sealed class VersionPerson
 {
     private VersionPerson()

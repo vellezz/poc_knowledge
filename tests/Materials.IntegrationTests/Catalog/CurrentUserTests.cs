@@ -8,10 +8,6 @@ using static Materials.IntegrationTests.Catalog.AdminApi;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>
-/// Tożsamość poza żądaniem HTTP w Api: zakres bez kontekstu HTTP to nieuwierzytelniony użytkownik bez zakresów (odmowa
-/// zamknięta). Tożsamość systemową ma tylko Worker (<c>WorkerHostTests</c>).
-/// </summary>
 [Collection("app")]
 public class CurrentUserTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {

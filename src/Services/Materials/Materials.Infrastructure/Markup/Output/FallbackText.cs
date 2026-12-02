@@ -4,11 +4,6 @@ using Materials.Infrastructure.Markup.Model;
 
 namespace Materials.Infrastructure.Markup.Output;
 
-/// <summary>
-/// Tekst zastępczy bloku (<c>fallbackText</c>), który starsza aplikacja pokaże zamiast nieznanego bloku.
-/// Ta sama logika w odmianie <see cref="ForSearch"/> daje tekst bloku do <c>BodyText</c>: bez adresów
-/// i bez tekstu alternatywnego obrazów (do wyszukiwania idą tylko podpisy).
-/// </summary>
 internal static class FallbackText
 {
     private const string Bullet = "• ";
@@ -55,7 +50,6 @@ internal static class FallbackText
 
     private static string Inner(IEnumerable<Block> blocks, bool search) => Lines(blocks, block => Render(block, search));
 
-    /// <summary>Pozycje w osobnych liniach z „• ” albo numerem (od <paramref name="start"/>); lista zagnieżdżona z wcięciem.</summary>
     private static string ListLines(IReadOnlyList<ListItem> items, bool ordered, int? start, bool search, string indent)
     {
         var lines = new List<string>();

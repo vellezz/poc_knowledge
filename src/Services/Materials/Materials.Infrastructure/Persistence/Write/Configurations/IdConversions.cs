@@ -22,7 +22,6 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Materials.Infrastructure.Persistence.Write.Configurations;
 
-/// <summary>Konwertery identyfikatorów i obiektów wartości modelu zapisu na kolumny bez zmian (<c>uniqueidentifier</c>, tekst, liczba).</summary>
 internal static class IdConversions
 {
     public static readonly ValueConverter<ContentId, Guid> ContentId = new(id => id.Value, value => Domain.Contents.ContentId.From(value));

@@ -2,7 +2,6 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Domain.Tags;
 
-/// <summary>Identyfikator tagu.</summary>
 public readonly record struct TagId(Guid Value) : IStronglyTypedId
 {
     public static TagId New() => new(Guid.CreateVersion7());

@@ -10,7 +10,6 @@ using static Materials.IntegrationTests.Catalog.CourseApi;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>Kursy w panelu: tworzenie, wersje, zapis modułów i lekcji, odczyty.</summary>
 [Collection("app")]
 public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -29,8 +28,6 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private Task<Guid> ContentAsync(string slug) => CreateContentAsync(_author, slug);
-
-    // --- kursy ---
 
     [Fact]
     public async Task Creating_a_course_stores_it_and_a_taken_slug_is_409()
@@ -60,8 +57,6 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var courseId = await CreateCourseAsync(_author);
         (await _reviewer.PostAsJsonAsync($"{Routes.Editorial.Courses}/{courseId}/versions", new { language = "pl" }, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
-
-    // --- tworzenie wersji ---
 
     [Fact]
     public async Task A_new_course_version_is_an_empty_draft_with_a_log_row()
@@ -180,8 +175,6 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         course.GetProperty("versions").EnumerateArray().Single(v => v.GetProperty("id").GetGuid() == translation)
             .GetProperty("isStale").GetBoolean().Should().BeTrue();
     }
-
-    // --- zapis ---
 
     [Fact]
     public async Task Saving_two_modules_with_three_lessons_keeps_the_order()
@@ -329,8 +322,6 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (version.Modules.Count, version.Modules.Sum(m => m.Lessons.Count)).Should().Be((50, 200));
     }
 
-    // --- If-Match i stan ---
-
     [Fact]
     public async Task Saving_needs_a_current_if_match_and_a_draft()
     {
@@ -359,8 +350,6 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await _reviewer.GetAsync($"{Routes.Editorial.CourseVersions}/{versionId}", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    // --- stabilność Lesson.Id ---
-
     [Fact]
     public async Task A_lesson_keeps_its_id_while_it_stays_in_the_same_module_and_gets_a_new_one_when_moved()
     {
@@ -369,7 +358,6 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         rowVersion = await SaveCourseOkAsync(_author, versionId, rowVersion, CourseCommand("K", Module("M1", a, b), Module("M2", c)));
         var first = await LessonIdsAsync(versionId);
 
-        // Zmiana kolejności w module, nowa lekcja w drugim module, zmieniony tytuł modułu: a, b i c zachowują id.
         rowVersion = await SaveCourseOkAsync(_author, versionId, rowVersion, CourseCommand("K", Module("M1 nowy", b, a), Module("M2", c, d)));
         var second = await LessonIdsAsync(versionId);
         second[a].Should().Be(first[a]);
@@ -379,7 +367,6 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var orders = (await LoadCourseVersionAsync(fixture, versionId)).Modules.OrderBy(m => m.Order).First().Lessons.OrderBy(l => l.Order).Select(l => l.ContentId);
         orders.Should().Equal(b, a);
 
-        // Lekcja przeniesiona do innego modułu dostaje nowe id; reszta zostaje.
         await SaveCourseOkAsync(_author, versionId, rowVersion, CourseCommand("K", Module("M1 nowy", b), Module("M2", c, d, a)));
         var third = await LessonIdsAsync(versionId);
         third[a].Should().NotBe(second[a]);
@@ -418,8 +405,6 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
             Modules = v.Modules.OrderBy(m => m.Order).Select(m => new { m.Id, m.Title, Lessons = m.Lessons.OrderBy(l => l.Order).Select(l => $"{l.Id}/{l.ContentId}") }),
         });
     }
-
-    // --- odczyty ---
 
     [Fact]
     public async Task A_course_is_read_with_its_versions_and_unknown_or_deleted_ones_are_404()

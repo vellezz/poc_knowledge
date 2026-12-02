@@ -3,10 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bff.Common.Http;
 
-/// <summary>
-/// Kody problemów (<c>application/problem+json</c> z <c>code</c>), które BFF wystawia sam: niedostępny serwis, przekroczony
-/// czas, błędy własnego uwierzytelnienia, trasowania i odczytu żądania. Problemy serwisu przechodzą bez zmian.
-/// </summary>
 public static class BffProblems
 {
     public const string CodeKey = "code";
@@ -14,7 +10,6 @@ public static class BffProblems
     public const string DownstreamUnavailable = "downstream.unavailable";
     public const string DownstreamTimeout = "downstream.timeout";
 
-    /// <summary>Kod dla statusu problemu BFF-a (401 z uwierzytelnienia, 404 z trasowania, 503/504 serwisu …).</summary>
     public static string CodeFor(int status) => status switch
     {
         StatusCodes.Status400BadRequest => "bad_request",
@@ -30,7 +25,6 @@ public static class BffProblems
         _ => "http_" + status,
     };
 
-    /// <summary>Każdy problem BFF-a (także z middleware i strony kodów statusu) dostaje <c>code</c>; szczegóły wyjątków nie wychodzą.</summary>
     public static IServiceCollection AddBffProblems(this IServiceCollection services)
         => services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
         {

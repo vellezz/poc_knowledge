@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace Materials.Infrastructure.Search.Text;
 
-/// <summary>Podział tekstu na słowa: ciągi liter (z ich znakami łączącymi) i cyfr; reszta to separatory.</summary>
 public static partial class Words
 {
     [GeneratedRegex(@"[\p{L}\p{M}\p{N}]+")]

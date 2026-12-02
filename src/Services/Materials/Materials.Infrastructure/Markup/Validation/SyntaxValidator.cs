@@ -9,11 +9,6 @@ using static Materials.Infrastructure.Markup.MarkupErrorCodes;
 
 namespace Materials.Infrastructure.Markup.Validation;
 
-/// <summary>
-/// Przejście po drzewie Markdig. Każdy węzeł przechodzi najpierw przez białą listę <see cref="AllowedNodes"/>,
-/// potem przez reguły miejsca (co może stać w liście, cytacie, bloku specjalnym — wg <see cref="BlockSpecs"/>).
-/// Id są sprawdzane tylko wtedy, gdy są zapisane; brakujące nadaje kolejny krok zapisu.
-/// </summary>
 internal sealed partial class SyntaxValidator
 {
     private const int MaxListDepth = 2;
@@ -33,7 +28,6 @@ internal sealed partial class SyntaxValidator
     [GeneratedRegex("^[A-Za-z0-9-]+$")]
     private static partial Regex CodePattern();
 
-    /// <summary>Wzorzec id i kodów: <c>^[A-Za-z0-9-]+$</c>.</summary>
     public static bool IsCode(string value) => CodePattern().IsMatch(value);
 
     public static IReadOnlyList<MarkupError> Validate(MarkdownDocument document)
@@ -42,8 +36,6 @@ internal sealed partial class SyntaxValidator
         validator.ValidateFlow(document, insideSpecial: false);
         return [.. validator._errors.Distinct().OrderBy(e => e.Line)];
     }
-
-    // ---- Bloki ----
 
     private void ValidateFlow(ContainerBlock parent, bool insideSpecial)
     {
@@ -141,7 +133,6 @@ internal sealed partial class SyntaxValidator
                 ReportExtraStepImages((ListItemBlock)item);
             }
 
-            // Kształt pozycji (jak w modelu wyjścia): tekst, potem najwyżej jedna lista zagnieżdżona i nic po niej.
             ListBlock? nestedList = null;
             foreach (var child in Allowed((ListItemBlock)item))
             {
@@ -222,8 +213,6 @@ internal sealed partial class SyntaxValidator
             }
         }
     }
-
-    // ---- Bloki specjalne ----
 
     private void ValidateSpecial(MarkupContainer container)
     {
@@ -429,8 +418,6 @@ internal sealed partial class SyntaxValidator
         }
     }
 
-    // ---- Tekst ----
-
     private void ValidateInlines(ContainerInline? container, InlineRules rules)
     {
         if (container is null)
@@ -450,7 +437,6 @@ internal sealed partial class SyntaxValidator
                     Report(InlineNotAllowed, inline, "Pole do odhaczania „[ ]” jest dozwolone tylko w bloku :::checklist.");
                     break;
                 case LinkDelimiterInline unmatchedBracket:
-                    // Markdig zostawia niesparowany „[” jako węzeł z dalszym tekstem w środku; to zwykły tekst.
                     ValidateInlines(unmatchedBracket, rules);
                     break;
                 case EmphasisInline or LinkInline or MalformedLinkInline when rules.PlainTextRule is { } plainTextRule:
@@ -490,7 +476,6 @@ internal sealed partial class SyntaxValidator
         }
     }
 
-    /// <returns><c>true</c>, gdy cel jest poprawny; w przeciwnym razie błąd jest już zgłoszony.</returns>
     private bool ValidateLinkTarget(string? target, Inline link)
     {
         target ??= "";
@@ -545,8 +530,6 @@ internal sealed partial class SyntaxValidator
         ValidateInlines(image, InlineRules.Plain("Tekst alternatywny obrazu to zwykły tekst bez formatowania i linków."));
     }
 
-    // ---- Id, pola, raportowanie ----
-
     private void ValidateIdOnly(MarkupAttributes? attributes, MarkdownObject node, string what)
     {
         if (attributes is null)
@@ -599,7 +582,6 @@ internal sealed partial class SyntaxValidator
         }
     }
 
-    /// <summary>Dozwolony typ bloku w niedozwolonym miejscu.</summary>
     private void ReportMisplaced(Block block, string rule)
     {
         if (block is MarkupContainer container)
@@ -646,9 +628,6 @@ internal sealed partial class SyntaxValidator
 
     private void Report(string code, MarkdownObject node, string message) => _errors.Add(new(code, node.Line + 1, message));
 
-    // ---- Pomocnicze ----
-
-    /// <summary>Akapit, który jest samym obrazem (blok obrazu).</summary>
     internal static bool IsSingleImage(ParagraphBlock paragraph, out LinkInline image)
     {
         image = null!;
@@ -683,7 +662,6 @@ internal sealed partial class SyntaxValidator
         Checklist,
     }
 
-    /// <param name="PlainTextRule">Gdy ustawione: tylko zwykły tekst, a to komunikat błędu.</param>
     private readonly record struct InlineRules(string? PlainTextRule, bool ImagesAllowed, bool InsideLink, bool TaskListAllowed)
     {
         public static InlineRules Text => new(null, false, false, false);

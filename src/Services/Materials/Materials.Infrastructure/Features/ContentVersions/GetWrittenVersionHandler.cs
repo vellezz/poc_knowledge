@@ -9,11 +9,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.ContentVersions;
 
-/// <summary>
-/// Czyta wersję z jednostki pracy tego żądania (agregat śledzony przez model zapisu ma po zatwierdzeniu <c>rowVersion</c>
-/// nadany przez bazę właśnie temu zapisowi), więc odpowiedź nie pokaże cudzego późniejszego zapisu ani 404 po równoległym
-/// usunięciu. Nieaktualność tłumaczenia (fakt o innych wersjach linii) pochodzi z modelu odczytu.
-/// </summary>
 internal sealed class GetWrittenVersionHandler(MaterialsWriteDbContext written, MaterialsReadDbContext read)
     : IRequestHandler<GetWrittenVersion, Result<WrittenVersion>>
 {

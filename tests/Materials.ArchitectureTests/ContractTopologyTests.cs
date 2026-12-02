@@ -4,11 +4,6 @@ using Materials.Infrastructure.Messaging;
 
 namespace Materials.ArchitectureTests;
 
-/// <summary>
-/// Nazwy, z którymi wiążą się inne serwisy (docs/contracts/events.md), zapisane literałami: exchange kontraktu i URN typu
-/// w kopercie. Exchange wylicza nasz formater z nazwy typu; URN — MassTransit z przestrzeni nazw i nazwy typu, więc
-/// przestrzeń nazw i nazwy typów są zamrożone jako część kontraktu. Zmiana nazwy albo przeniesienie typu łamie ten test.
-/// </summary>
 public class ContractTopologyTests
 {
     public static TheoryData<string, string, string> Contracts => new()

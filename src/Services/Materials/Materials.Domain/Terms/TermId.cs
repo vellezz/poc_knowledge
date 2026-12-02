@@ -2,7 +2,6 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Domain.Terms;
 
-/// <summary>Identyfikator pojęcia.</summary>
 public readonly record struct TermId(Guid Value) : IStronglyTypedId
 {
     public static TermId New() => new(Guid.CreateVersion7());

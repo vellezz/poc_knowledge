@@ -10,10 +10,6 @@ using static Materials.IntegrationTests.Reader.ReaderApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>
-/// Port <see cref="ICatalogFacts"/> zaimplementowany przez host nad modelem odczytu. Logi poleceń pomijają tabele biblioteki
-/// użytkownika: liczą tylko odczyty danych materiałów i kursów.
-/// </summary>
 [Collection("app")]
 public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -173,7 +169,6 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await user.PostAsync(events)).Should().HaveCount(50).And.OnlyContain(r => r.Status == "applied");
 
-        // Dwa polecenia: sprawdzenie parametru experience ze słownikiem (R4b, przed handlerem) i jedno zapytanie o fakty wersji na partię.
         log.Commands.Should().HaveCount(2);
         log.Commands.Should().ContainSingle(sql => sql.Contains("[exper_experience]", StringComparison.Ordinal), "jedno sprawdzenie experience");
         log.Commands.Where(sql => !sql.Contains("[exper_experience]", StringComparison.Ordinal))

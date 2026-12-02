@@ -16,12 +16,6 @@ using static Materials.IntegrationTests.Search.SearchApi;
 
 namespace Materials.IntegrationTests.Search;
 
-/// <summary>
-/// Wyszukiwanie przez API czytelnika na prawdziwym Meilisearch: diakrytyki, literówki, prefiksy, odmiana (D14),
-/// fragmenty, podpowiedzi, filtry, stronicowanie, brak wycieków, zasilanie zdarzeniami outboxa i niedostępny silnik.
-/// Materiały są publikowane przez API panelu, a indeksowane przez <c>IndexPendingAsync</c> (komenda konsumentów Workera dla
-/// zdarzeń z outboxa), która czeka na zadanie silnika.
-/// </summary>
 [Collection("app")]
 public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -39,7 +33,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
             await host.DisposeAsync();
     }
 
-    /// <summary>Publikuje materiał i dostarcza zdarzenia (indeksowanie czeka na zakończenie zadania silnika).</summary>
     private async Task<(Guid ContentId, Guid VersionId)> PublishIndexedAsync(
         string slug, SaveVersionCommand command, string language = "pl", string type = "article")
     {
@@ -56,8 +49,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return host;
     }
 
-    // ---- Diakrytyki, literówki, prefiks ----
-
     [Theory]
     [InlineData("zolw", "Żółw błotny żyje w Polsce.")]
     [InlineData("zółw", "Żółw błotny żyje w Polsce.")]
@@ -72,8 +63,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await _reader.SearchSlugsAsync(q)).Should().Equal("trafiony");
     }
-
-    // ---- Odmiana (D14) ----
 
     public static TheoryData<string, string> InflectionPairs => new()
     {
@@ -133,8 +122,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await _reader.SearchSlugsAsync(q)).Should().Equal("glowa");
     }
-
-    // ---- Języki ----
 
     [Fact]
     public async Task English_content_is_indexed_and_found_without_lemma_fields()
@@ -206,7 +193,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await fixture.EngineChangeAsync(HttpMethod.Patch, $"/indexes/{fixture.IndexPrefix}pl/settings",
             """{"searchableAttributes":["title"],"filterableAttributes":["type"]}""");
 
-        // Nowy host = nowe wdrożenie (pusta pamięć ustawień): pierwsze użycie języka porównuje i poprawia ustawienia.
         var host = Host(fixture.WithServices(_ => { }));
         using var reader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), host);
         (await reader.SearchSlugsAsync("melatoninie")).Should().Equal("sen");
@@ -215,8 +201,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         settings.GetProperty("searchableAttributes").EnumerateArray().Select(a => a.GetString()).Should().Contain("bodyText");
         settings.GetProperty("filterableAttributes").EnumerateArray().Select(a => a.GetString()).Should().Contain("experiences");
     }
-
-    // ---- Ranking i fragment ----
 
     [Fact]
     public async Task Title_hit_ranks_before_a_body_only_hit()
@@ -252,10 +236,8 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Snippet_escapes_html_characters_from_the_text()
     {
-        // HTML w treści jest odrzucany przy zapisie, ale „&”, „<” i „>” jako zwykłe znaki przechodzą do BodyText.
         await PublishIndexedAsync("znaki", Body("Tom & Jerry <b>", "Koty & psy: 2 < 3, a melatonina > sen & spokój. Wyprowadź psa."));
 
-        // „melatonina”: przycięcie silnika; „pies”: fragment zastępczy z lematów (w treści są tylko „psy” i „psa”).
         foreach (var (q, word) in new[] { ("melatonina", "melatonina"), ("pies", "psy") })
         {
             var item = (await _reader.SearchOkAsync(q)).Items().Single();
@@ -281,8 +263,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         content.GetProperty("language").GetString().Should().Be("pl");
         content.GetProperty("type").GetString().Should().Be("article");
     }
-
-    // ---- Podpowiedzi ----
 
     [Fact]
     public async Task Suggest_returns_at_most_five_titles_with_a_word_starting_with_the_prefix()
@@ -325,8 +305,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_query");
     }
 
-    // ---- Widoczność (Review Focus 4) ----
-
     [Fact]
     public async Task Results_never_contain_contents_of_another_experience()
     {
@@ -343,7 +321,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await PublishIndexedAsync("fizjo", Body("Melatonina", "Treść.", ["fizjo"]));
 
-        // Czytelnik mental: inne parametry (np. filtr indeksu "experiences") nie poszerzają widoczności.
         (await _reader.SearchSlugsAsync("melatonina", "experiences=fizjo")).Should().BeEmpty();
         using var fizjo = fixture.Reader(experience: "fizjo");
         (await fizjo.SearchSlugsAsync("melatonina")).Should().Equal("fizjo");
@@ -391,7 +368,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (deleted, _) = await PublishIndexedAsync("usuniety", Body("Melatonina", "Treść."));
         await PublishIndexedAsync("widoczny", Body("Melatonina", "Treść."));
 
-        // Bez dostarczenia zdarzeń indeks wciąż ma oba dokumenty; wynik i podpowiedzi sprawdzają widoczność w Katalogu.
         await WithdrawAsync(_operator, withdrawn);
         await DeleteContentAsync(_operator, deleted);
 
@@ -429,24 +405,19 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         doc.GetProperty("experiences").EnumerateArray().Select(e => e.GetString()).Should().Equal("fizjo");
     }
 
-    // ---- Odświeżenie dokumentu: uzgadnianie stanu, nie odtwarzanie zdarzeń ----
-
     [Fact]
     public async Task Refreshing_a_document_reconciles_current_state_however_often_and_in_whatever_order_it_comes()
     {
         var (contentId, versionId) = await PublishIndexedAsync("sen", Body("Melatonina", "Treść."));
 
-        // Spóźnione wycofanie starej wersji i powtórzona publikacja (to samo odświeżenie) nie zmieniają stanu: materiał jest opublikowany.
         (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, Lang("pl")))).IsSuccess.Should().BeTrue();
         (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, Lang("pl")))).IsSuccess.Should().BeTrue();
         (await _reader.SearchSlugsAsync("melatonina")).Should().Equal("sen");
 
-        // Publikacja dostarczona po wycofaniu (zła kolejność): materiał wycofany, więc dokumentu nie ma.
         await WithdrawAsync(_operator, versionId);
         (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, Lang("pl")))).IsSuccess.Should().BeTrue();
         (await fixture.EngineDocumentAsync("pl", contentId)).Should().BeNull();
 
-        // Materiał nieznany w języku bez indeksu nie jest błędem.
         (await fixture.SendAsSystemAsync(new RefreshSearchDocument(Guid.NewGuid(), Lang("en")))).IsSuccess.Should().BeTrue();
     }
 
@@ -459,8 +430,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         result.Failure!.Code.Should().Be("forbidden");
     }
-
-    // ---- Filtry, stronicowanie, walidacja ----
 
     [Fact]
     public async Task Filters_narrow_the_results()
@@ -508,7 +477,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
             await PublishAsync(_operator, $"m-{i:00}", Body($"Melatonina {i:00}", "Treść."));
         await IndexPendingAsync();
 
-        // Forma odmieniona: każdy materiał trafia kilka zapytań federacji (tekst, lemat); silnik zwraca go raz.
         var pages = await _reader.WalkAsync($"{Routes.Catalog.Search}?q=melatoniny&limit=10");
 
         pages.Select(p => p.Count).Should().Equal(10, 10, 5);
@@ -604,8 +572,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await anonymous.GetAsync($"{Routes.Catalog.Search}?q=sen", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
-    // ---- Niedostępny silnik (Review Focus 5) ----
-
     [Fact]
     public async Task Refreshing_a_document_with_the_engine_down_throws_so_the_consumer_retries_and_a_later_refresh_indexes()
     {
@@ -681,7 +647,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
             }))));
         using var reader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), failing);
 
-        // Each search retries its read, so a few searches exceed the breaker's minimum throughput.
         for (var i = 0; i < 5; i++)
             await (await reader.GetAsync($"{Routes.Catalog.Search}?q=sen", Ct)).ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "search_unavailable");
         var callsWhenOpen = Volatile.Read(ref calls);
@@ -692,7 +657,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         Volatile.Read(ref calls).Should().Be(callsWhenOpen, "otwarty wyłącznik nie przepuszcza żądań do silnika");
     }
 
-    /// <summary>Powtórzony parametr tekstowy to wartości połączone przecinkiem (jak w minimal API), także w podpowiedziach.</summary>
     [Fact]
     public async Task Repeated_suggest_text_values_are_joined_with_a_comma()
     {
@@ -701,13 +665,11 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .AddHttpMessageHandler(() => new CapturingHandler(sent))));
         using var reader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), capturing);
 
-        // Gdyby brana była tylko pierwsza wartość, do silnika nie trafiłoby drugie słowo.
         (await reader.GetAsync($"{Routes.Catalog.Suggest}?q=melatonina&q=kofeina", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         sent.Should().ContainSingle(r => r.Contains("/multi-search"), string.Join(" | ", sent)).Which.Should().Contain("\"q\":\"melatonina,kofeina\"");
     }
 
-    /// <summary>Zapisuje metodę, adres i treść żądań do silnika, przepuszczając je dalej.</summary>
     private sealed class CapturingHandler(System.Collections.Concurrent.ConcurrentQueue<string> sent) : DelegatingHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -718,8 +680,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
     private Task<Guid> IdOfAsync(string slug)
         => fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Slug == slug).Select(c => c.Id).SingleAsync(Ct));
-
-    // ---- Przebudowa indeksu ----
 
     [Fact]
     public async Task Reindex_restores_a_wiped_index()

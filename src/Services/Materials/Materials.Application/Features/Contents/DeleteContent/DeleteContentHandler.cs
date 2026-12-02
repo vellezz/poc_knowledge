@@ -8,10 +8,6 @@ using Materials.Domain.ContentVersions;
 
 namespace Materials.Application.Features.Contents.DeleteContent;
 
-/// <summary>
-/// Wczytuje żywy materiał, jego użycia i opublikowane wersje i woła <see cref="Content.Delete"/> — udokumentowany przypadek
-/// użycia zmieniający kilka agregatów: opublikowane wersje schodzą razem z materiałem w tej samej transakcji.
-/// </summary>
 internal sealed class DeleteContentHandler(IContentRepository contents, IContentVersionRepository versions, ICurrentUser user, IClock clock)
     : ICommandHandler<DeleteContent>
 {

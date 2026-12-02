@@ -7,7 +7,6 @@ using Materials.Domain.Persons;
 
 namespace Materials.Application.Features.Persons.UpsertPerson;
 
-/// <summary>Osoba w języku ze słownika: nowa albo opisana na nowo (zdjęcie to kod medium base62).</summary>
 internal sealed class UpsertPersonHandler(IPersonRepository persons, IReferenceDirectory directory)
     : ICommandHandler<UpsertPerson, Result<Upserted<PersonDto>>>
 {

@@ -14,7 +14,6 @@ public class TransactionBehaviorTests
 
     private sealed record OneShot : ICommand<Result<string>>;
 
-    /// <summary>The rerun pipeline exactly as the application registers it.</summary>
     private static readonly ResiliencePipeline Rerun = new ServiceCollection()
         .AddLogging()
         .AddSingleton<IPersistenceErrors, FakePersistenceErrors>()

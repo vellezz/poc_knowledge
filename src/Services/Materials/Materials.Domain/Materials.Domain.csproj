@@ -1,9 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!--
-    Model domenowy serwisu: agregaty, obiekty wartości, zdarzenia domenowe, interfejsy repozytoriów i klocki domenowe
-    (BuildingBlocks/). Tylko BCL: przetwarzanie treści (parser Markdig) stoi za portem Markup/IMarkupProcessor, który
-    implementuje infrastruktura. Pilnuje tego test architektury po nazwach zestawów.
-  -->
   <ItemGroup>
     <InternalsVisibleTo Include="Materials.Domain.Tests" />
   </ItemGroup>

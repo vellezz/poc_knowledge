@@ -8,7 +8,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.Library;
 
-/// <summary>Kurs użytkownika żądania z postępem; brak zapisu albo kurs niewidoczny to 404.</summary>
 internal sealed class GetMyCourseHandler(ICurrentUser user, ReaderDictionary dictionary, MyCourseComposer composer)
     : IRequestHandler<GetMyCourse, Result<MyCourseDto>>
 {

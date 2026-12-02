@@ -17,7 +17,6 @@ internal sealed class ProcessedClientEventConfiguration : IEntityTypeConfigurati
         builder.Property(x => x.ClientEventId).HasColumnName("pcevt_client_event_id");
         builder.Property(x => x.ReceivedAt).HasColumnName("pcevt_received_at");
 
-        // Naruszenie oznacza równolegle zastosowane to samo zdarzenie: ponowione wykonanie widzi znacznik (duplicate).
         builder.HasIndex(x => new { x.UserId, x.ClientEventId }).IsUnique().HasDatabaseName("UQ_pcevt_pcevt_user_id_pcevt_client_event_id");
 
         builder.Ignore(x => x.DomainEvents);

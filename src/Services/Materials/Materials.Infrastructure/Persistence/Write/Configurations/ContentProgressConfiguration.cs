@@ -4,11 +4,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Materials.Infrastructure.Persistence.Write.Configurations;
 
-/// <summary>
-/// Postęp w materiale (<c>ucsta_user_content_state</c>) z pozycjami w językach (<c>ucpos_user_content_position</c>, wiersze
-/// podrzędne tego samego agregatu: klucz obcy do <c>ucsta_id</c>). Oba wiersze mają własną wersję wiersza: pozycja może zmienić
-/// się bez zmiany wiersza postępu.
-/// </summary>
 internal sealed class ContentProgressConfiguration : IEntityTypeConfiguration<ContentProgress>
 {
     public const string RowVersion = "RowVersion";

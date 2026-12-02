@@ -3,13 +3,8 @@ using Materials.Infrastructure.Features.Reading;
 
 namespace Materials.Infrastructure.Features.Library;
 
-/// <summary>
-/// Kursy „moje” złożone z odczytów biblioteki (zapisy, ukończone materiały) i odczytów czytelnika (widoczne kursy, lekcje
-/// wersji zapisu, widoczne materiały lekcji) — stała liczba zapytań na żądanie. Wspólne dla listy i jednego kursu.
-/// </summary>
 internal sealed class MyCourseComposer(ActivityReader activity, ContentSummaryReader contents, CourseSummaryReader courses)
 {
-    /// <summary>Zapisy użytkownika (wszystkie albo na <paramref name="courseId"/>) na kursy widoczne teraz, z postępem.</summary>
     public async Task<IReadOnlyList<MyCourseDto>> ComposeAsync(ReaderContext reader, string userId, Guid? courseId, CancellationToken ct)
     {
         var enrollments = await activity.EnrollmentsAsync(userId, courseId, ct);

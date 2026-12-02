@@ -4,11 +4,6 @@ using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Materials.IntegrationTests;
 
-/// <summary>
-/// Sprawdza model EF względem konwencji nazewnictwa bazy (vellezz/ef_naming_convention_enforcer, docs/convention.md).
-/// Biblioteki enforcera nie używamy; weryfikator czyta wyłącznie publiczne metadane EF, w tym źródło konfiguracji
-/// nazwy (<see cref="ConfigurationSource.Explicit"/> = nazwa nadana w Fluent API, nie przez konwencję EF).
-/// </summary>
 public static partial class NamingConventionVerifier
 {
     [GeneratedRegex("^[a-z][a-z0-9]{4}_[a-z0-9_]+$")]
@@ -17,11 +12,6 @@ public static partial class NamingConventionVerifier
     [GeneratedRegex("^[a-z_][a-z0-9_]*$")]
     private static partial Regex ColumnName();
 
-    /// <summary>
-    /// Zwraca listę naruszeń (pustą, gdy model jest zgodny). Kilka modeli naraz sprawdza dodatkowo
-    /// unikalność prefiksów w całym serwisie. Tabele outboxa i inboxa MassTransit zachowują nazwy biblioteki (decyzja) i nie
-    /// są sprawdzane.
-    /// </summary>
     public static IReadOnlyList<string> Verify(params IModel[] models)
     {
         var violations = new List<string>();
@@ -34,7 +24,6 @@ public static partial class NamingConventionVerifier
         return violations;
     }
 
-    /// <summary>Encja outboxa albo inboxa MassTransit (<c>InboxState</c>, <c>OutboxMessage</c>, <c>OutboxState</c>).</summary>
     public static bool IsMassTransit(IEntityType entity) => entity.ClrType.Namespace?.StartsWith("MassTransit", StringComparison.Ordinal) == true;
 
     private static void VerifyEntity(IEntityType entity, List<string> violations, Dictionary<string, string> prefixOwners)
@@ -122,7 +111,6 @@ public static partial class NamingConventionVerifier
 
         foreach (var property in entity.GetProperties())
         {
-            // Wartość domyślna zadana jawnie (HasDefaultValue / HasDefaultValueSql); sama wartość CLR-owa EF nie wystarcza.
             if (property is not IConventionProperty conv
                 || (conv.GetDefaultValueConfigurationSource() != ConfigurationSource.Explicit
                     && conv.GetDefaultValueSqlConfigurationSource() != ConfigurationSource.Explicit))
@@ -134,7 +122,6 @@ public static partial class NamingConventionVerifier
         }
     }
 
-    /// <summary>Nazwa równa wzorcowi albo wzorzec + "_" + niepusty opis.</summary>
     private static bool MatchesWithOptionalSuffix(string? name, string expected)
         => name is not null && (name == expected || name.StartsWith(expected + "_", StringComparison.Ordinal));
 
@@ -174,7 +161,6 @@ public static partial class NamingConventionVerifier
         {
             var column = fk.Properties[i].GetColumnName(store);
             var target = fk.PrincipalKey.Properties[i].GetColumnName(principalStore);
-            // A dictionary code (alternate key) is a value the row owns, so its column keeps the row's own prefix.
             if (!fk.PrincipalKey.IsPrimaryKey())
             {
                 if (column is null || !column.StartsWith(prefix + "_", StringComparison.Ordinal))

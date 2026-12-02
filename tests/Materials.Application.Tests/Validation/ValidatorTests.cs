@@ -26,10 +26,6 @@ using MediatR;
 
 namespace Materials.Application.Tests.Validation;
 
-/// <summary>
-/// Walidatory przez prawdziwy potok: każdy błąd kształtu to pozycja jednej porażki 422 z kodem i ścieżką pola kontraktu, a
-/// handler nie startuje.
-/// </summary>
 public class ValidatorTests
 {
     private static readonly string Quiz = ExternalId.Format(Guid.Parse("7a38d5f0-c6b1-4e92-93a4-2d5f80e7b19c"));

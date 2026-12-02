@@ -11,11 +11,6 @@ using static Materials.IntegrationTests.Search.SearchApi;
 
 namespace Materials.IntegrationTests.Search;
 
-/// <summary>
-/// Odporność wyszukiwania na utratę indeksu w silniku w trakcie działania aplikacji (indeks usunięty, indeks założony
-/// przez silnik z domyślnymi ustawieniami) oraz nieniszcząca przebudowa indeksu: wyniki kompletne w trakcie,
-/// przycinanie nieaktualnych dokumentów, publikacje w trakcie przebudowy.
-/// </summary>
 [Collection("app")]
 public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -70,8 +65,6 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return host;
     }
 
-    // ---- Utracony indeks ----
-
     [Fact]
     public async Task Index_deleted_while_running_is_recreated_with_settings_by_the_next_publication()
     {
@@ -112,7 +105,6 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await _reader.SearchSlugsAsync("melatonina")).Should().Equal("mental");
         var documents = new[] { (await fixture.EngineDocumentAsync("pl", mental))!.Value, (await fixture.EngineDocumentAsync("pl", fizjo))!.Value };
 
-        // Silnik zakłada indeks sam przy zapisie dokumentów: bez atrybutów filtrowanych, więc filtr experience się nie da.
         await DeleteIndexAsync();
         await fixture.EngineChangeAsync(HttpMethod.Post, $"{PlIndex}/documents?primaryKey=contentId", JsonSerializer.Serialize(documents));
 
@@ -146,8 +138,6 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         foreach (var url in new[] { $"{Routes.Catalog.Search}?q=sen", $"{Routes.Catalog.Suggest}?q=sen" })
             await (await reader.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "search_unavailable");
     }
-
-    // ---- Przebudowa indeksu ----
 
     [Fact]
     public async Task Reindex_with_the_engine_unreachable_is_503()
@@ -224,9 +214,7 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var reindex = ReindexAsync(op);
         await gate.Held.WaitAsync(TimeSpan.FromSeconds(30), Ct);
 
-        // W trakcie: nowy materiał z dostarczonym zdarzeniem (jest w silniku, ale nie na liście przebudowy) …
         await PublishIndexedAsync("nowy-dostarczony", Body("Kofeina A", "Treść."));
-        // … oraz zmiany, których zdarzenia jeszcze nie dotarły: nowy materiał, nowa wersja, wycofanie.
         await PublishAsync(_operator, "nowy-czekajacy", Body("Kofeina B", "Treść."));
         await PublishVersionAsync(_operator, changedId, Body("Melatonina nowa", "Treść."));
         await WithdrawAsync(_operator, withdrawnVersion);
@@ -247,14 +235,11 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private async Task<int> CountAsync(string q)
         => (await _reader.WalkAsync($"{Routes.Catalog.Search}?q={q}&limit=50")).Sum(p => p.Count);
 
-    /// <summary>Host, w którym zapisy dokumentów do silnika przechodzą przez bramkę (wstrzymanie przebudowy między partiami).</summary>
     private WebApplicationFactory<Program> GatedHost(DocumentWriteGate gate)
         => fixture.WithServices(services => services.AddHttpClient(MeilisearchIndex.HttpClientName)
                 .AddHttpMessageHandler(() => new DocumentWriteGateHandler(gate)))
-            // Wstrzymany zapis liczy się do limitu czasu żądania (bramka jest za EngineFailureHandler).
             .WithWebHostBuilder(b => b.UseSetting("Meilisearch:RequestTimeout", "00:01:00"));
 
-    /// <summary>Zatrzymuje N-ty zapis dokumentów (POST …/documents) do czasu <see cref="Release"/>.</summary>
     private sealed class DocumentWriteGate(int holdAt)
     {
         private readonly TaskCompletionSource _held = new(TaskCreationOptions.RunContinuationsAsynchronously);

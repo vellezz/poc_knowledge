@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Courses;
 
-/// <summary>Kurs w panelu z listą wersji (od języka, potem od najnowszej) i nieaktualnością tłumaczeń.</summary>
 internal sealed class GetCourseHandler(MaterialsReadDbContext db) : IRequestHandler<GetCourse, Result<CourseDetail>>
 {
     public async Task<Result<CourseDetail>> Handle(GetCourse query, CancellationToken cancellationToken)

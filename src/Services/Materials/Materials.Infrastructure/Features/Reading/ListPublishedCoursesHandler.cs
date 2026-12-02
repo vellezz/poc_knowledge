@@ -8,10 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>
-/// Kursy widoczne dla czytelnika (<see cref="Visibility.VisibleCourseVersions"/>) z filtrami tagu, poziomu i grupy
-/// wiekowej, od najnowszych albo po tytule, stronicowane kursorem.
-/// </summary>
 internal sealed class ListPublishedCoursesHandler(MaterialsReadDbContext db, ReaderDictionary dictionary, CourseSummaryReader summaries)
     : IRequestHandler<ListPublishedCourses, Result<Page<CourseSummary>>>
 {

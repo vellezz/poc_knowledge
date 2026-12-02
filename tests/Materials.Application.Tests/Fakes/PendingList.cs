@@ -1,6 +1,5 @@
 namespace Materials.Application.Tests.Fakes;
 
-/// <summary>Agregaty dodane przez komendę trafiają do <see cref="Items"/> dopiero przy zapisie jednostki pracy; porzucenie je usuwa.</summary>
 internal sealed class PendingList<T>
 {
     private readonly List<T> _pending = [];

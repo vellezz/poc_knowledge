@@ -8,10 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>
-/// Wiele materiałów naraz, w kolejności żądania (najpierw identyfikatory, potem slugi), bez powtórzeń; nieznane
-/// i niewidoczne są pomijane. Najwyżej <see cref="MaxBatchSize"/> pozycji łącznie.
-/// </summary>
 internal sealed class GetContentBatchHandler(MaterialsReadDbContext db, ReaderDictionary dictionary, ContentSummaryReader summaries)
     : IRequestHandler<GetContentBatch, Result<IReadOnlyList<ContentSummary>>>
 {

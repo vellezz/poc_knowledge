@@ -12,19 +12,15 @@ namespace Materials.Infrastructure.Features.Reading;
 
 internal enum ReaderSort
 {
-    /// <summary><c>PublishedAt</c> malejąco, remis po <c>Id</c> wersji.</summary>
     Newest,
 
-    /// <summary>Tytuł rosnąco wg kolacji języka ze słownika, remis po <c>Id</c> wersji.</summary>
     Title,
 }
 
-/// <summary>Pozycja ostatniego elementu poprzedniej strony (z kursora): klucz sortowania i <c>Id</c> wersji.</summary>
 internal sealed record ListPosition(DateTimeOffset PublishedAt, string Title, Guid VersionId);
 
 internal sealed record ReaderPage(ReaderSort Sort, ListPosition? After, int Take);
 
-/// <summary>Kolacja tytułów z kolumną identyfikatora wersji — wynik surowego zapytania z kolacją ze słownika języków.</summary>
 internal sealed class TitleKey
 {
     public Guid VersionId { get; set; }
@@ -32,10 +28,6 @@ internal sealed class TitleKey
     public string SortTitle { get; set; } = string.Empty;
 }
 
-/// <summary>
-/// Listy czytelnika: parametry (sortowanie, kursor, limit), stronicowanie keyset dla obu porządków i kursor następnej
-/// strony. Kursor niesie porządek, klucz sortowania i <c>Id</c> wersji; kursor jednego porządku jest odrzucany w drugim.
-/// </summary>
 internal static partial class ReaderListing
 {
     public const int DefaultLimit = 20;
@@ -103,16 +95,11 @@ internal static partial class ReaderListing
         return false;
     }
 
-    /// <summary>Kursor następnej strony po elemencie (<paramref name="publishedAt"/>, <paramref name="title"/>, <paramref name="versionId"/>).</summary>
     public static string CursorAfter(ReaderSort sort, DateTimeOffset publishedAt, string title, Guid versionId)
         => sort == ReaderSort.Newest
             ? Cursor.Encode(NewestPrefix + publishedAt.ToString(TimeFormat, CultureInfo.InvariantCulture), versionId)
             : Cursor.Encode(TitlePrefix + title, versionId);
 
-    /// <summary>
-    /// Wersje po pozycji kursora, w porządku listy. Dla sortowania po tytule <paramref name="titleKeys"/> niesie tytuł
-    /// z kolacją języka: ta sama kolumna służy porównaniu keyset i <c>ORDER BY</c>, więc oba używają tej samej kolacji.
-    /// </summary>
     public static IQueryable<TVersion> Ordered<TVersion>(IQueryable<TVersion> versions, ReaderPage page, IQueryable<TitleKey>? titleKeys)
         where TVersion : class, IWorkflowVersion
     {
@@ -141,11 +128,6 @@ internal static partial class ReaderListing
         return keyed.OrderBy(x => x.SortTitle).ThenBy(x => x.Version.Id).Select(x => x.Version);
     }
 
-    /// <summary>
-    /// Tytuły wersji z kolacją języka. <c>EF.Functions.Collate</c> wymaga stałej, więc to surowe zapytanie, w którym
-    /// nazwa kolacji (ze słownika, sprawdzona wzorcem <c>^[A-Za-z0-9_]+$</c>) jest jedynym wstawionym tekstem;
-    /// zapytanie nie ma żadnych wartości, a filtry i keyset dokłada LINQ jako parametry.
-    /// </summary>
     public static IQueryable<TitleKey> TitleKeys(MaterialsReadDbContext db, TitleSource source, string collation)
     {
         if (!CollationPattern().IsMatch(collation))

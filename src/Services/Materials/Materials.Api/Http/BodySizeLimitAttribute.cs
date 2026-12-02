@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Http.Metadata;
 
 namespace Materials.Api.Http;
 
-/// <summary>Limit rozmiaru ciała żądania dla akcji (metadane czytane przez <see cref="BodySizeLimits.UseBodySizeLimits"/>).</summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class BodySizeLimitAttribute(long maxBytes) : Attribute, IRequestSizeLimitMetadata
 {

@@ -6,11 +6,6 @@ using MediatR;
 
 namespace Materials.Application.BuildingBlocks.Pipeline;
 
-/// <summary>
-/// Drugie zachowanie potoku: żądanie oznaczone <see cref="AllowAnonymousRequestAttribute"/> przechodzi bez sprawdzeń; każde
-/// inne wymaga uwierzytelnionego użytkownika i zakresu z <see cref="RequiresScopeAttribute"/>. Uprawnienia do konkretnego
-/// zasobu (np. operacji obiegu) sprawdza agregat, a właściciela danych „moje” — handler (<c>RequireUserId</c>).
-/// </summary>
 internal sealed class AuthorizationBehavior<TRequest, TResponse>(ICurrentUser currentUser) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
     where TResponse : IResultFactory<TResponse>

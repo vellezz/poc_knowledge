@@ -2,7 +2,6 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Materials.Infrastructure.Storage;
 
-/// <summary>Magazyn plików odpowiada i ma kubełek (zapytanie tylko do odczytu przy każdym sprawdzeniu).</summary>
 internal sealed class S3StorageHealthCheck(S3MediaStorage storage) : IHealthCheck
 {
     public const string Name = "storage";

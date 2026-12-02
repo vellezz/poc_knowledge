@@ -6,10 +6,6 @@ using Materials.Domain.Common;
 
 namespace Materials.Application.Features.CourseVersions.SaveCourseVersion;
 
-/// <summary>
-/// Kody wskazane przez zapis szkicu kursu, których nie ma: experience, tagi (w języku wersji) i materiały lekcji (żywe).
-/// Błędy niosą ścieżki pól komendy.
-/// </summary>
 internal sealed class CourseReferenceChecks(IReferenceDirectory directory)
 {
     public async Task<IReadOnlyList<ValidationError>> FindUnknownAsync(LanguageCode language, SaveCourseVersionCommand command, CancellationToken ct)

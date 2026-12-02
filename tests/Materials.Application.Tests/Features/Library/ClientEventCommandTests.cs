@@ -21,10 +21,6 @@ using Materials.Domain.Library.Ratings;
 
 namespace Materials.Application.Tests.Features.Library;
 
-/// <summary>
-/// Handlery zdarzeń klienta: sprawdzenia Katalogu (powód pominięcia jako kod porażki), jedna metoda agregatu albo nowy agregat
-/// i znacznik zdarzenia zapisany razem ze skutkiem — porażka nie zostawia ani skutku, ani znacznika.
-/// </summary>
 public class ClientEventCommandTests
 {
     private static readonly UserId User = UserId.From("user-1");

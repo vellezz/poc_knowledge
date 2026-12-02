@@ -5,11 +5,6 @@ using static Materials.IntegrationTests.Library.LibraryApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>
-/// Ukończenie kursu pod współbieżnością. Każde rozstrzygnięcie (ukończenie lekcji, zapis, przeniesienie zapisu) zmienia wiersz
-/// uczestnika kursów użytkownika, więc wersja tego wiersza je szereguje: przegrany wykonuje się ponownie i widzi zwycięzcę —
-/// bez blokujących odczytów i bez zakleszczeń.
-/// </summary>
 [Collection("app")]
 public class CourseCompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -20,8 +15,6 @@ public class CourseCompletionConcurrencyTests(MaterialsAppFixture fixture) : IAs
     [Fact]
     public async Task The_last_two_lessons_completing_concurrently_complete_the_course_once_without_a_deadlock()
     {
-        // A ukończył lekcję 1 w pamięci i stoi przed zapisem (także wiersza uczestnika). B kończy lekcję 2 i zatwierdza. Zapis A
-        // przegrywa na wersji wiersza uczestnika; ponowione A widzi lekcję 2 i kończy kurs — w czasie ostatniej lekcji.
         var first = await SeedContentAsync(fixture, "lekcja-1");
         var second = await SeedContentAsync(fixture, "lekcja-2");
         var course = await SeedCourseAsync(fixture, "kurs", [first.ContentId, second.ContentId]);
@@ -55,8 +48,6 @@ public class CourseCompletionConcurrencyTests(MaterialsAppFixture fixture) : IAs
     [Fact]
     public async Task Two_parallel_first_enrolments_in_the_same_course_create_one_enrollment()
     {
-        // A stoi przed wstawieniem zapisu; B zapisuje na ten sam kurs i zatwierdza. Wstawienie A przegrywa na indeksie unikalnym,
-        // ponowione A przenosi istniejący zapis (ta sama wersja: bez zmian). Oba zdarzenia zastosowane, jeden zapis, jedno zdarzenie.
         var lesson = await SeedContentAsync(fixture, "lekcja");
         var course = await SeedCourseAsync(fixture, "kurs", [lesson.ContentId]);
         var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [materials].[enrol_enrollment]", StringComparison.Ordinal));

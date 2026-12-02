@@ -9,10 +9,6 @@ using Materials.Domain.Library.Favorites;
 
 namespace Materials.Application.Features.Library.Favorites.AddFavorite;
 
-/// <summary>
-/// Sprawdza materiał w Katalogu i dodaje wpis ulubionych (<see cref="Favorite.Add"/>), jeśli go nie ma — ponowne dodanie
-/// niczego nie zmienia. Razem ze skutkiem zapisuje znacznik zdarzenia (<see cref="ProcessedClientEvent"/>).
-/// </summary>
 internal sealed class AddFavoriteHandler(
     IProcessedClientEventRepository processed, IFavoriteRepository favorites, ICatalogFacts catalog, ICurrentUser user, IClock clock)
     : ICommandHandler<AddFavorite>

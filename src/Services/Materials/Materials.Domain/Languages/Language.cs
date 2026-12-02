@@ -4,10 +4,6 @@ using Materials.Domain.Common;
 
 namespace Materials.Domain.Languages;
 
-/// <summary>
-/// Język (D8): wpis słownika z nazwą i kolacją; nowy wpis bez migracji. Usunięcie twarde, zablokowane, gdy w języku jest
-/// jakakolwiek wersja materiału albo kursu, tag, osoba albo nieusunięte pojęcie.
-/// </summary>
 public sealed class Language : AggregateRoot<LanguageId>
 {
     public const int NameMaxLength = 100;

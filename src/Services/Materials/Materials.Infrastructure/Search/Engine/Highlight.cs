@@ -2,10 +2,6 @@ using Materials.Infrastructure.Search.Text;
 
 namespace Materials.Infrastructure.Search.Engine;
 
-/// <summary>
-/// Podświetlenie z silnika bez ryzyka wstrzyknięcia HTML: silnik otacza trafienia znakami z obszaru prywatnego Unicode
-/// (usuniętymi z indeksowanego tekstu), a dopiero po escapowaniu tekstu zamieniamy je na <c>&lt;em&gt;</c>/<c>&lt;/em&gt;</c>.
-/// </summary>
 internal static class Highlight
 {
     public const string PreTag = "";

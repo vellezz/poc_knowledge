@@ -13,10 +13,6 @@ using Materials.Domain.Workflow.Events;
 
 namespace Materials.Application.Tests.Features.ContentVersions;
 
-/// <summary>
-/// Handlery przypadków użycia wersji materiału: wczytują wersję (i materiał), wołają jedną metodę agregatu z wykonawcą
-/// zbudowanym z bieżącego użytkownika i czasem z zegara, a zapis zostawiają potokowi.
-/// </summary>
 public class ContentVersionCommandTests
 {
     private readonly PipelineHarness _app = new PipelineHarness().WithScopes(MaterialsScopes.ContentRead);

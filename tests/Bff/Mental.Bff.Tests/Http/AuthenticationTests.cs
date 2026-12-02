@@ -4,10 +4,6 @@ using Microsoft.AspNetCore.Hosting;
 
 namespace Mental.Bff.Tests.Http;
 
-/// <summary>
-/// BFF sam waliduje token (własny odbiorca <c>mental-bff</c>) i bez ważnego tokenu nie woła serwisu; konfiguracja
-/// tokenów i adresu serwisu jest sprawdzana przy starcie.
-/// </summary>
 public class AuthenticationTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

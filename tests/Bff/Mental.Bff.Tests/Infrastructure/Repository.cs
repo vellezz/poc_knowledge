@@ -1,6 +1,5 @@
 namespace Mental.Bff.Tests.Infrastructure;
 
-/// <summary>Katalog repozytorium (ten z <c>Materials.sln</c>) — dla testów czytających pliki źródłowe i ustawienia.</summary>
 public static class Repository
 {
     public static string Root()

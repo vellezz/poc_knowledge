@@ -11,12 +11,6 @@ using MediatR;
 
 namespace Materials.Application.Features.Library.ClientEvents.IngestClientEvents;
 
-/// <summary>
-/// Najpierw użytkownik żądania (401) i experience ze słownika (400), potem partia. Stosuje partię zdarzeń po jednym:
-/// zdarzenia w kolejności <c>OccurredAt</c> (przy równych czasach — kolejność żądania), wyniki w kolejności żądania. Każde zdarzenie to komenda swojego typu z własną transakcją; zdarzenie zastosowane wcześniej
-/// (znacznik w <see cref="IProcessedClientEventRepository"/>) jest <c>duplicate</c> bez wysyłania komendy. Zdarzenie, które
-/// przegrało współbieżność przy każdej próbie, przerywa partię (503 <c>retry_later</c>).
-/// </summary>
 internal sealed class IngestClientEventsHandler(
     ISender sender, IProcessedClientEventRepository processed, ICatalogFacts catalog, ICurrentUser user, IClock clock)
     : IRequestHandler<IngestClientEvents, Result<IReadOnlyList<ClientEventResult>>>
@@ -45,7 +39,6 @@ internal sealed class IngestClientEventsHandler(
         => events.Select((e, index) => (Event: e, Index: index, OccurredAt: ClientTime.Clamp(e.OccurredAt, now)))
             .OrderBy(x => x.OccurredAt).ThenBy(x => x.Index);
 
-    /// <returns>Wynik zdarzenia albo <c>null</c>, gdy przegrało współbieżność przy każdej próbie.</returns>
     private async Task<ClientEventResult?> ApplyAsync(ClientEvent e, ExperienceCode experience, DateTimeOffset occurredAt, CancellationToken cancellationToken)
     {
         if (!ClientEventCommands.IsKnownType(e.Type)) return ClientEventResult.Ignored(e.ClientEventId, ClientEventResult.UnknownType);

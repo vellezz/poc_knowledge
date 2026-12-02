@@ -4,7 +4,6 @@ using Contract = Materials.Contracts;
 
 namespace Materials.Application.IntegrationEvents;
 
-/// <summary><see cref="ContentCompleted"/> → <see cref="Contract.ContentCompleted"/>.</summary>
 internal sealed class ContentCompletedTranslator(IIntegrationEventPublisher publisher) : IDomainEventHandler<ContentCompleted>
 {
     public Task HandleAsync(ContentCompleted e, CancellationToken ct)

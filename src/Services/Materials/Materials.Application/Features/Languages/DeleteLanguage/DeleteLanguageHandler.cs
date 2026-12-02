@@ -4,7 +4,6 @@ using Materials.Domain.Languages;
 
 namespace Materials.Application.Features.Languages.DeleteLanguage;
 
-/// <summary>Język używany przez wersje lub słowniki zostaje; regułę sprawdza odczyt repozytorium.</summary>
 internal sealed class DeleteLanguageHandler(ILanguageRepository languages) : ICommandHandler<DeleteLanguage>
 {
     public async Task<Result> Handle(DeleteLanguage command, CancellationToken cancellationToken)

@@ -4,7 +4,6 @@ using System.Text;
 
 namespace Fizjo.Bff.Tests.Infrastructure;
 
-/// <summary>Atrapa serwisu na poziomie transportu: zapamiętuje żądania BFF-a i odpowiada podanym JSON-em.</summary>
 public sealed class StubDownstream(HttpStatusCode status, string json, string mediaType = "application/json") : HttpMessageHandler
 {
     public ConcurrentQueue<RecordedRequest> Requests { get; } = new();

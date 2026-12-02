@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Materials.Infrastructure.Persistence.Write.Configurations;
 
-/// <summary>Pojęcia bez filtra miękkiego usunięcia: repozytorium mówi wprost, czy widzi usunięte.</summary>
 internal sealed class TermConfiguration : IEntityTypeConfiguration<Term>
 {
     public const string KeyIndex = "UQ_termx_termx_code_termx_language";

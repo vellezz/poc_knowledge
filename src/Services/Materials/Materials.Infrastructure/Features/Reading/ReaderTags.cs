@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>Tagi wersji z nazwami w języku żądania; tag bez wiersza w tym języku jest pomijany. Jedno zapytanie na stronę.</summary>
 internal static class ReaderTags
 {
     public static async Task<Dictionary<Guid, IReadOnlyList<TagDto>>> ForContentVersionsAsync(

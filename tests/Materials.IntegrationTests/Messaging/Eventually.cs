@@ -1,9 +1,5 @@
 namespace Materials.IntegrationTests.Messaging;
 
-/// <summary>
-/// Czekanie na warunek stanu zewnętrznego (broker, kolejka, sprawdzenie zdrowia), którego nie da się zasygnalizować:
-/// sprawdzanie co chwilę aż do skutku albo do limitu — nigdy stałe uśpienie zakładające, że coś już się stało.
-/// </summary>
 internal static class Eventually
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(100);

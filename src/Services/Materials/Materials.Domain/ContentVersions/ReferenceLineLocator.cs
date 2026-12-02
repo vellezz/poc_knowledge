@@ -2,11 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace Materials.Domain.ContentVersions;
 
-/// <summary>
-/// Numer linii (od 1) pierwszego wystąpienia odwołania w tekście treści: link <c>](rodzaj:kod)</c>
-/// albo — dla materiałów — blok <c>:::content{… code=kod …}</c>. Spis odwołań z procesora nie niesie pozycji,
-/// a linie potrzebne są tylko w komunikatach o nieistniejących kodach.
-/// </summary>
 public static class ReferenceLineLocator
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);

@@ -2,10 +2,6 @@ using Microsoft.Net.Http.Headers;
 
 namespace Materials.Api.Http;
 
-/// <summary>
-/// Nagłówek <c>If-Match</c> z <c>rowVersion</c> wersji w base64, z cudzysłowami ETag albo bez.
-/// Brak to 428, nieczytelna wartość to 400 (filtr <see cref="RequiresIfMatchAttribute"/>).
-/// </summary>
 public static class IfMatch
 {
     private static readonly object ItemKey = new();
@@ -39,7 +35,6 @@ public static class IfMatch
         return true;
     }
 
-    /// <summary>Czyta nagłówek i zapamiętuje <c>rowVersion</c> dla żądania albo zwraca problem (428/400).</summary>
     public static IResult? TryEstablish(HttpContext http)
     {
         if (!TryRead(http.Request, out var rowVersion, out var problem))
@@ -51,11 +46,9 @@ public static class IfMatch
         return null;
     }
 
-    /// <summary><c>rowVersion</c> z <c>If-Match</c> ustalony przez <see cref="TryEstablish"/> dla bieżącego żądania.</summary>
     public static byte[] RowVersion(HttpContext http)
         => http.Items[ItemKey] as byte[]
            ?? throw new InvalidOperationException("Akcja zapisu bez filtra RequiresIfMatch.");
 
-    /// <summary>Wartość nagłówka <c>ETag</c> dla <c>rowVersion</c>.</summary>
     public static string ETag(byte[] rowVersion) => $"\"{Convert.ToBase64String(rowVersion)}\"";
 }

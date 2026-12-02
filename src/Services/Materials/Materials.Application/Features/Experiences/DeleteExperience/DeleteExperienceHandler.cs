@@ -4,7 +4,6 @@ using Materials.Domain.Experiences;
 
 namespace Materials.Application.Features.Experiences.DeleteExperience;
 
-/// <summary>Experience używane przez wersje materiałów lub kursów zostaje; regułę sprawdza odczyt repozytorium.</summary>
 internal sealed class DeleteExperienceHandler(IExperienceRepository experiences) : ICommandHandler<DeleteExperience>
 {
     public async Task<Result> Handle(DeleteExperience command, CancellationToken cancellationToken)

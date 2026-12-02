@@ -4,7 +4,6 @@ using Materials.Domain.Markup;
 
 namespace Materials.Domain.Contents;
 
-/// <summary>Porażki materiału.</summary>
 public static class ContentErrors
 {
     public static Failure NotFound(Guid contentId) => Failure.NotFound($"Materiał {contentId} nie istnieje.");

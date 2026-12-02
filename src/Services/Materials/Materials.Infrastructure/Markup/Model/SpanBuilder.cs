@@ -3,10 +3,6 @@ using Markdig.Syntax.Inlines;
 
 namespace Materials.Infrastructure.Markup.Model;
 
-/// <summary>
-/// Tekst w drzewie Markdig → lista <see cref="Span"/>. Sąsiednie fragmenty o tym samym formatowaniu są łączone;
-/// twarde łamanie linii to <c>\n</c>, miękkie — spacja; obrazy (krok w <c>:::steps</c>) i pole <c>[ ]</c> są pomijane.
-/// </summary>
 internal static class SpanBuilder
 {
     private static readonly string[] CodeSchemes = ["content", "cite", "term"];
@@ -18,7 +14,6 @@ internal static class SpanBuilder
         return Trim(spans);
     }
 
-    /// <summary>Zwykły tekst (nagłówek, tekst alternatywny obrazu).</summary>
     public static string PlainText(ContainerInline? inlines) => string.Concat(Build(inlines).Select(span => span.Text));
 
     public static SpanLink LinkOf(string url)
@@ -30,7 +25,6 @@ internal static class SpanBuilder
             : new SpanLink(SpanLink.Url, url);
     }
 
-    /// <param name="style">Formatowanie bieżącego miejsca (tekst pusty).</param>
     private static void Append(ContainerInline? container, Span style, List<Span> spans)
     {
         if (container is null)
@@ -49,7 +43,6 @@ internal static class SpanBuilder
                     Add(lineBreak.IsHard ? "\n" : " ", style, spans);
                     break;
                 case LinkDelimiterInline unmatched:
-                    // Niesparowany „[”: zwykły tekst, a dalszy tekst jest jego dziećmi.
                     Add(unmatched.IsImage ? "![" : "[", style, spans);
                     Append(unmatched, style, spans);
                     break;
@@ -82,7 +75,6 @@ internal static class SpanBuilder
         }
     }
 
-    /// <summary>Bez białych znaków na początku i końcu całego tekstu (np. spacja za <c>[ ]</c> i przed <c>{#id}</c>).</summary>
     private static List<Span> Trim(List<Span> spans)
     {
         while (spans.Count > 0 && string.IsNullOrWhiteSpace(spans[0].Text))

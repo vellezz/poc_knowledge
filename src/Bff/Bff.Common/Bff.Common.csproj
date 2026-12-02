@@ -1,9 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!--
-    Wspólny kod techniczny BFF-ów (Mental.Bff, Fizjo.Bff, Admin.Bff): uwierzytelnienie, przekazywanie tokenu, rejestracja
-    klienta serwisu z odpornością, odpowiedź serwisu jako wynik akcji, ETag/304, język z Accept-Language, 503/504, OpenAPI.
-    Bez kontrolerów i bez wywołań serwisu — kontrolery i klienci Refit są w projektach BFF-ów.
-  -->
   <PropertyGroup>
     <RootNamespace>Bff.Common</RootNamespace>
     <IsPackable>false</IsPackable>

@@ -4,17 +4,8 @@ using Materials.Domain.Common;
 
 namespace Materials.Domain.ContentVersions;
 
-/// <summary>
-/// Odwołania zapisanej wersji, które przestały istnieć: słowniki i inne materiały mogły się zmienić od zapisu szkicu.
-/// Sprawdzane są materiały i pojęcia ze spisu odwołań treści oraz experience, tagi i osoby wersji (tagi, osoby i pojęcia
-/// w języku wersji). Kody porównywane bez rozróżniania wielkości liter, jak w bazie.
-/// </summary>
 public static class BrokenReferences
 {
-    /// <summary>
-    /// Lista braków w kształcie błędów zapisu: odwołania z treści z numerem linii pierwszego wystąpienia, pozostałe ze
-    /// ścieżką pola (<c>experiences[i]</c>, <c>tags[i]</c>, <c>persons[i].personCode</c>). Pusta, gdy wszystko istnieje.
-    /// </summary>
     public static async Task<IReadOnlyList<ValidationError>> FindAsync(ContentVersion version, IReferenceDirectory directory, CancellationToken ct)
     {
         var errors = new List<ValidationError>();

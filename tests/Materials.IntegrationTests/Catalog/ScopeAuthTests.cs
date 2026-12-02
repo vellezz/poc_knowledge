@@ -6,10 +6,6 @@ using static Materials.IntegrationTests.Catalog.AdminApi;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>
-/// Zestawy zakresów, których dawne role nie dawały: każde uprawnienie działa osobno, endpointy redakcji wymagają
-/// <c>materials.content.read</c>, porównanie zakresu jest dokładne.
-/// </summary>
 [Collection("app")]
 public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {

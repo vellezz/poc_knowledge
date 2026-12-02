@@ -16,11 +16,6 @@ using InboxRow = MassTransit.EntityFrameworkCoreIntegration.InboxState;
 
 namespace Materials.IntegrationTests.Messaging;
 
-/// <summary>
-/// Zdarzenia na kontenerach (SQL Server, RabbitMQ, Meilisearch): Api zapisuje outbox w transakcji zmiany, Worker dostarcza go
-/// na brokera i konsumuje (indeks wyszukiwania z własnych zdarzeń, <c>QuizCompleted</c> z inboxem). Broker i Meilisearch
-/// niedostępne, duplikaty, wiadomości wadliwe i błędy techniczne.
-/// </summary>
 [Collection("messaging")]
 public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
 {
@@ -36,7 +31,6 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         fixture.Quizzes.Fail = null;
-        // Worker kończy pracę poprzedniego testu (outbox wysłany, kolejki puste), zanim dane znikną spod niego.
         await Eventually.ThatAsync(async () => await fixture.App.OutboxCountAsync() == 0
                                                && await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), PublishedQueue) == 0
                                                && await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), WithdrawnQueue) == 0
@@ -115,7 +109,6 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         }
 
         await Eventually.ThatAsync(async () => (await _reader.SearchSlugsAsync("melatonina")).SequenceEqual(["sen"]), Patience, "materiał w indeksie po ponowieniu");
-        // Udana próba poprzedziła indeksację, więc wszystkie nieudane są już zapisane; czekamy na zapis udanej.
         await fixture.Search.WaitForAsync(contentId, fixture.Search.Failures(contentId) + 1, Patience);
         await Task.Delay(TimeSpan.FromSeconds(2), Ct);
         await probe.Invoking(p => p.NextAsync(TimeSpan.FromSeconds(3))).Should().ThrowAsync<TimeoutException>("ponowienia konsumenta nie publikują zdarzenia drugi raz");
@@ -153,7 +146,6 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         await user.PostAsync(Opened(content, T0));
         await using var completed = await BrokerProbe.BindAsync(fixture.App.BrokerConnection(), "Materials.Contracts:ContentCompleted");
 
-        // Ta sama wiadomość dostarczona dwa razy (ten sam MessageId — pomija ją inbox), potem to samo zaliczenie z innym EventId.
         var messageId = Guid.NewGuid();
         await PublishQuizAsync(new QuizCompleted(Guid.NewGuid(), T0.AddMinutes(1), "user-1", quiz), messageId);
         await PublishQuizAsync(new QuizCompleted(Guid.NewGuid(), T0.AddMinutes(1), "user-1", quiz), messageId);
@@ -180,7 +172,6 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         foreach (var minute in new[] { 1, 2, 3 })
             await PublishQuizAsync(new QuizCompleted(Guid.NewGuid(), T0.AddMinutes(minute), "user-4", quiz), Guid.NewGuid());
         await fixture.Quizzes.WaitForAsync(quiz, 3, Patience);
-        // Przegrany wyścig wstawień wycofuje wiadomość, a konsument ją ponawia: czekamy na zatwierdzenie wszystkich trzech.
         await Eventually.ThatAsync(async () => await ConsumedAsync() == 3, Patience, "trzy wiadomości zatwierdzone");
 
         gate.Opened.Should().BeTrue("trzy komendy były w handlerze jednocześnie");
@@ -242,7 +233,6 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         (user.IsAuthenticated, user.Subject, user.HasScope("materials.search.reindex")).Should().Be((true, (string?)null, true));
     }
 
-    /// <summary>Publikacja jak z serwisu testów: koperta MassTransit z zadanym <c>MessageId</c> na exchange kontraktu po jego nazwie.</summary>
     private Task PublishQuizAsync(object message, Guid messageId)
     {
         var envelope = new { messageId, messageType = new[] { "urn:message:Materials.Contracts:QuizCompleted" }, message };
@@ -250,7 +240,6 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         return BrokerProbe.PublishRawAsync(fixture.App.BrokerConnection(), QuizExchange, body, "application/vnd.masstransit+json");
     }
 
-    /// <summary>Wpisy inboxa przetworzone do końca (zatwierdzone razem z komendą).</summary>
     private Task<int> ConsumedAsync()
         => fixture.App.WithWriteModelAsync(db => db.Set<InboxRow>().CountAsync(i => i.Consumed != null, Ct));
 }

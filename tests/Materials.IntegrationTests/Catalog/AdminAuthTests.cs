@@ -10,7 +10,6 @@ using static Materials.IntegrationTests.Catalog.AdminApi;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>Macierz dawnych ról panelu (D5) przełożonych na zestawy zakresów oraz utwardzenie uwierzytelnienia.</summary>
 [Collection("app")]
 public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -38,7 +37,6 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await SaveAsync(client, versionId, rowVersion, Command("Akapit."))).StatusCode.Should().Be(saveDraft);
         (await client.PutAsJsonAsync($"{Routes.Editorial.Tags}/sen/pl", new { name = "Sen" }, Ct)).StatusCode.Should().Be(putTag);
 
-        // Odczyt panelu jest dla każdej roli, także recenzenta.
         (await client.GetAsync(Routes.Editorial.Contents, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await client.GetAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await client.GetAsync($"{Routes.Editorial.Versions}/{versionId}", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -136,7 +134,6 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Tokens_signed_with_another_algorithm_are_rejected()
     {
-        // Ten sam klucz i poprawne claimy, ale HS512 — dozwolony jest wyłącznie HS256.
         var token = new JwtSecurityToken(TestIdentity.Issuer, TestIdentity.Audience,
             [new Claim("sub", "panel-1"), TestIdentity.ScopeClaim(TestIdentity.RoleScopes("operator"))],
             expires: DateTime.UtcNow.AddHours(1),

@@ -3,12 +3,6 @@ using Materials.Api.Auth;
 
 namespace Materials.ArchitectureTests;
 
-/// <summary>
-/// Dokument OpenAPI serwisu (<c>src/Services/Materials/Materials.Api/openapi/Materials.Api.json</c>) jest zatwierdzony w repozytorium
-/// i musi być tym, który generuje build (<c>src/Services/Materials/Materials.Api/obj/openapi/Materials.Api.json</c>). Po zmianie API:
-/// <c>dotnet build src/Services/Materials/Materials.Api --no-incremental -p:UpdateOpenApiDocument=true</c> i zatwierdzić zmieniony plik.
-/// Pozostałe testy pilnują, że z dokumentu da się wygenerować typowanego klienta.
-/// </summary>
 public class OpenApiDocumentTests
 {
     private const string Regenerate = "dokument OpenAPI różni się od wygenerowanego — uruchom `dotnet build src/Services/Materials/Materials.Api --no-incremental -p:UpdateOpenApiDocument=true` i zatwierdź src/Services/Materials/Materials.Api/openapi/Materials.Api.json";
@@ -45,7 +39,6 @@ public class OpenApiDocumentTests
         File.Exists(GeneratedPath).Should().BeTrue("build projektu src/Services/Materials/Materials.Api generuje dokument do obj/openapi");
         File.Exists(CommittedPath).Should().BeTrue(Regenerate);
 
-        // Porównanie bajt w bajt: build pisze LF i opisy bez końców linii systemu (ten sam plik na Windows i Linux).
         File.ReadAllBytes(CommittedPath).Should().Equal(File.ReadAllBytes(GeneratedPath), Regenerate);
         File.ReadAllText(CommittedPath).Should().NotContain("\r\n").And.NotContain("\\r\\n");
     }
@@ -133,10 +126,6 @@ public class OpenApiDocumentTests
             .Select(o => $"{o.Method} {o.Path}")
             .Should().BeEmpty();
 
-    /// <summary>
-    /// Lista <c>required</c> mówi prawdę: serwis pomija pola <c>null</c> (odpowiedzi czytelnika, błędy), a w żądaniach brak
-    /// pola to <c>null</c> — pole nullowalne nie może więc być wymagane.
-    /// </summary>
     [Fact]
     public void No_property_is_both_required_and_nullable()
         => Schemas()
@@ -145,7 +134,6 @@ public class OpenApiDocumentTests
             .Select(x => $"{x.Name}.{x.Property}")
             .Should().BeEmpty();
 
-    /// <summary>Wymagane pola żądań to dokładnie te, których brak serwis odrzuca (422 albo 400 <c>invalid_batch</c>).</summary>
     [Theory]
     [InlineData("TransitionRequest", new[] { "to" })]
     [InlineData("EventRequest", new[] { "clientEventId", "type", "occurredAt" })]

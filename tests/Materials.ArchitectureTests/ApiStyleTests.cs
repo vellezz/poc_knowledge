@@ -4,15 +4,10 @@ using Microsoft.AspNetCore.Mvc.Routing;
 
 namespace Materials.ArchitectureTests;
 
-/// <summary>
-/// Styl API serwisu (R4): wyłącznie kontrolery MVC z trasami atrybutowymi pod <c>/v1/</c>; żadnych endpointów minimal API
-/// (poza sprawdzeniem zdrowia przez <c>MapHealthChecks</c>, które nie jest endpointem domeny).
-/// </summary>
 public class ApiStyleTests
 {
     private static Assembly Service => typeof(Program).Assembly;
 
-    /// <summary>Typy, których metody mapują endpointy minimal API (<c>MapGet</c>, <c>MapPost</c>, <c>MapGroup</c>, filtry endpointów …).</summary>
     private static readonly string[] MinimalApiTypes =
     [
         "Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions",
@@ -53,10 +48,6 @@ public class ApiStyleTests
                 .Select(m => $"{c.Name}.{m.Name}"))
             .Should().BeEmpty();
 
-    /// <summary>
-    /// <c>JsonBodyFilter</c> traktuje ciało jako wymagane, chyba że parametr ma jawne <c>EmptyBodyBehavior.Allow</c> —
-    /// nullowalność typu nie wystarcza. Nullowalny parametr ciała bez <c>Allow</c> byłby więc pułapką (wygląda na opcjonalny).
-    /// </summary>
     [Fact]
     public void Every_nullable_body_parameter_explicitly_allows_an_empty_body()
     {
@@ -74,7 +65,6 @@ public class ApiStyleTests
         offending.Should().BeEmpty();
     }
 
-    /// <summary>Parametr z jawnym źródłem innym niż ciało albo prosty typ (zapytanie, trasa) — nie jest ciałem.</summary>
     private static bool IsBoundOtherwise(ParameterInfo parameter)
         => parameter.GetCustomAttributes().OfType<Microsoft.AspNetCore.Mvc.ModelBinding.IBindingSourceMetadata>().Any()
            || parameter.ParameterType.IsValueType || parameter.ParameterType == typeof(string)
@@ -83,7 +73,6 @@ public class ApiStyleTests
     private static List<Type> Controllers()
         => [.. Service.GetTypes().Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract)];
 
-    /// <summary>Pełna trasa każdej akcji: prefiks kontrolera i szablon metody HTTP (albo sam szablon absolutny).</summary>
     private static IEnumerable<(string Action, string Route)> Actions(Type controller)
     {
         var prefixes = controller.GetCustomAttributes<RouteAttribute>(inherit: true).Select(r => r.Template).DefaultIfEmpty(string.Empty).ToList();

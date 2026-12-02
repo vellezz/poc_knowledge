@@ -3,7 +3,6 @@ using Materials.Domain.Contents;
 
 namespace Materials.Domain.ContentVersions;
 
-/// <summary>Pozycja listy „co dalej” wersji materiału, na pozycji <see cref="Order"/>.</summary>
 public sealed class VersionFollowUp
 {
     private VersionFollowUp()

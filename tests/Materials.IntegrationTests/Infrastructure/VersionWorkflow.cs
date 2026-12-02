@@ -3,10 +3,6 @@ using System.Text.Json;
 
 namespace Materials.IntegrationTests.Infrastructure;
 
-/// <summary>
-/// Operacje obiegu wersji materiału przez HTTP. Testy zachowania mówią „przenieś wersję do stanu X”; ta warstwa zamienia to
-/// na adres operacji nazwanej intencją (<see cref="Routes.Editorial.VersionActions"/>).
-/// </summary>
 public static class VersionWorkflow
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -14,10 +10,6 @@ public static class VersionWorkflow
     public static Task<HttpResponseMessage> PostAsync(HttpClient client, Guid versionId, string action, string? comment = null)
         => client.PostAsJsonAsync($"{Routes.Editorial.Versions}/{versionId}/{action}", new { comment }, Ct);
 
-    /// <summary>
-    /// Operacja prowadząca do stanu <paramref name="to"/>. Do szkicu prowadzą dwie: odrzucenie (wersja w recenzji) i cofnięcie
-    /// (każdy inny stan) — wybiera je bieżący stan wersji widziany przez tego samego klienta.
-    /// </summary>
     public static async Task<HttpResponseMessage> TransitionAsync(HttpClient client, Guid versionId, string to, string? comment = null)
     {
         var action = to switch

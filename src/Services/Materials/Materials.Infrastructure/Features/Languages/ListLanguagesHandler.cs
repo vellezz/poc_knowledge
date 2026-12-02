@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Languages;
 
-/// <summary>Słownik języków (krótki, bez stronicowania), po kodzie.</summary>
 internal sealed class ListLanguagesHandler(MaterialsReadDbContext db) : IRequestHandler<ListLanguages, Result<ItemList<LanguageDto>>>
 {
     public async Task<Result<ItemList<LanguageDto>>> Handle(ListLanguages query, CancellationToken cancellationToken)

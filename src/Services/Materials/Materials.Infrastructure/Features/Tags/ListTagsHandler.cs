@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Tags;
 
-/// <summary>Tagi (opcjonalnie jednego języka) stronicowane kursorem (kod, id).</summary>
 internal sealed class ListTagsHandler(MaterialsReadDbContext db) : IRequestHandler<ListTags, Result<Page<TagDto>>>
 {
     public async Task<Result<Page<TagDto>>> Handle(ListTags query, CancellationToken cancellationToken)

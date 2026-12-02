@@ -9,7 +9,6 @@ using Ratings = Materials.Domain.Library.Ratings.Events;
 
 namespace Materials.Application.Tests.IntegrationEvents;
 
-/// <summary>Tłumacze zdarzeń biblioteki publikują jeden kontrakt z polami i czasem zdarzenia domenowego oraz nowym identyfikatorem zdarzenia.</summary>
 public class LibraryTranslatorTests
 {
     private static readonly DateTimeOffset At = new(2026, 12, 2, 9, 0, 0, TimeSpan.Zero);

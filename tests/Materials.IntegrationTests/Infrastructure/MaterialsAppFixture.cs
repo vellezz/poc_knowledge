@@ -27,11 +27,6 @@ using OutboxRow = MassTransit.EntityFrameworkCoreIntegration.OutboxMessage;
 
 namespace Materials.IntegrationTests.Infrastructure;
 
-/// <summary>
-/// Prawdziwy SQL Server, Meilisearch i RabbitMQ (Testcontainers) oraz Api hostowane w pamięci. Api tylko zapisuje zdarzenia do
-/// outboxa MassTransit (dostarcza je Worker, którego ta fixture nie uruchamia), więc wiersze outboxa zostają do sprawdzenia;
-/// indeksowanie wyszukiwania test wywołuje sam (<see cref="IndexPendingAsync"/>). Jedna instancja na kolekcję "app".
-/// </summary>
 public sealed class MaterialsAppFixture : IAsyncLifetime
 {
     private const int MeilisearchPort = 7700;
@@ -39,7 +34,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     public const string BrokerUser = "materials";
     public const string BrokerPassword = "materials-tests";
 
-    /// <summary>Stały port hosta brokera: po zatrzymaniu i ponownym starcie broker jest pod tym samym adresem.</summary>
     private readonly int _brokerPort = FreePort();
     private readonly RabbitMqContainer _broker;
     private long _indexedThrough;
@@ -51,10 +45,8 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
             .WithPortBinding(_brokerPort, RabbitMqBuilder.RabbitMqPort)
             .Build();
 
-    /// <summary>Prefiks indeksów tego uruchomienia testów; <see cref="ResetAsync"/> czyści dokumenty indeksów z tym prefiksem.</summary>
     public string IndexPrefix { get; } = $"t{Guid.NewGuid():N}"[..9] + "_contents_";
 
-    /// <summary>Adres kontenera Meilisearch (do sprawdzania indeksu wprost w testach).</summary>
     public string MeilisearchUrl { get; private set; } = string.Empty;
 
     private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
@@ -74,10 +66,8 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     private WebApplicationFactory<Program> Factory
         => _factory ?? throw new InvalidOperationException("Fixture nie została zainicjalizowana.");
 
-    /// <summary>Łańcuch połączenia SQL Server (wspólna baza Api i Workera w testach komunikatów).</summary>
     public string SqlConnectionString => _sql.GetConnectionString();
 
-    /// <summary>Łańcuch połączenia RabbitMQ (<c>ConnectionStrings:RabbitMq</c>).</summary>
     public string BrokerConnectionString => $"amqp://{BrokerUser}:{BrokerPassword}@{_broker.Hostname}:{_brokerPort}/";
 
     public async ValueTask InitializeAsync()
@@ -94,7 +84,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
             builder.UseSetting("Auth:Authority", TestIdentity.Issuer);
             builder.UseSetting("Auth:Audiences:0", TestIdentity.Audience);
             builder.UseSetting("Auth:SigningKey", TestIdentity.SigningKey);
-            // Komendy systemowe (konsumenci Workera) test wysyła z zakresu Api, który przyjął tożsamość systemową.
             builder.ConfigureTestServices(services =>
             {
                 services.AddScoped<TestWorkerIdentity>();
@@ -109,7 +98,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         await WaitUntilHealthyAsync(Factory);
     }
 
-    /// <summary>Czeka, aż pełny raport <c>/health</c> hosta jest zdrowy (baza, Meilisearch, magistrala połączona z brokerem).</summary>
     public static Task WaitUntilHealthyAsync<TEntryPoint>(WebApplicationFactory<TEntryPoint> host) where TEntryPoint : class
         => Messaging.Eventually.ThatAsync(async () =>
         {
@@ -118,7 +106,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
             return response.IsSuccessStatusCode;
         }, TimeSpan.FromSeconds(90), "host zdrowy (/health)");
 
-    /// <summary>Połączenia z kontenerami tej fixture (baza, Meilisearch, broker) — te same dla Api i Workera.</summary>
     public void UseServiceSettings(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Materials", SqlConnectionString);
@@ -137,7 +124,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         await _sql.DisposeAsync();
     }
 
-    /// <summary>Połączenie z brokerem dla klientów testowych (sondy, publikacja jak z innego serwisu).</summary>
     public RabbitMQ.Client.ConnectionFactory BrokerConnection() => new()
     {
         HostName = _broker.Hostname, Port = _brokerPort, UserName = BrokerUser, Password = BrokerPassword,
@@ -156,8 +142,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     public HttpClient CreateClient(TestIdentity identity, WebApplicationFactory<Program>? factory = null)
     {
-        // Jak BFF: token użytkownika bez zmian, experience i język jako jawne parametry żądań czytelnika.
-        // Te same obsługi co CreateClient() (przekierowania buforują treść i ustawiają Content-Length), na końcu parametry czytelnika.
         var client = (factory ?? Factory).CreateDefaultClient(
             new RedirectHandler(), new CookieContainerHandler(), new ReaderParametersHandler(identity.Experience, identity.Language));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", identity.CreateToken());
@@ -166,39 +150,23 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     public HttpClient CreateAnonymousClient() => Factory.CreateClient();
 
-    /// <summary>
-    /// Osobny host aplikacji (ta sama baza) z podmienionymi usługami, np. interceptorem EF. Wywołujący go zwalnia;
-    /// klienta tworzy się przez <see cref="CreateClient(TestIdentity, WebApplicationFactory{Program}?)"/>.
-    /// </summary>
     public WebApplicationFactory<Program> WithServices(Action<IServiceCollection> configure)
         => Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(configure));
 
-    /// <summary>
-    /// Osobny host aplikacji na innej bazie (np. jednorazowej, tworzonej przez test). Wspólny host i jego konfiguracja
-    /// zostają nietknięte. Wywołujący go zwalnia.
-    /// </summary>
     public WebApplicationFactory<Program> WithConnectionString(string connectionString)
         => Factory.WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:Materials", connectionString));
 
-    /// <summary>Osobny host aplikacji z jednym ustawieniem konfiguracji nadpisanym (np. nieosiągalnym adresem silnika). Wywołujący go zwalnia.</summary>
     public WebApplicationFactory<Program> WithSetting(string key, string value)
         => Factory.WithWebHostBuilder(builder => builder.UseSetting(key, value));
 
-    /// <summary>Osobny host aplikacji (ta sama baza) z dowolną dodatkową konfiguracją hosta. Wywołujący go zwalnia.</summary>
     public WebApplicationFactory<Program> Derive(Action<Microsoft.AspNetCore.Hosting.IWebHostBuilder> configure)
         => Factory.WithWebHostBuilder(configure);
 
-    /// <summary>Osobny host aplikacji w innym środowisku (np. Production). Wywołujący go zwalnia.</summary>
     public WebApplicationFactory<Program> WithEnvironment(string environment)
         => Factory.WithWebHostBuilder(builder => Microsoft.AspNetCore.Hosting.HostingAbstractionsWebHostBuilderExtensions.UseEnvironment(builder, environment));
 
-    /// <summary>
-    /// Wstrzymuje kontener Meilisearch: adres zostaje ten sam (port nie zmienia się jak po zatrzymaniu i starcie), ale silnik
-    /// nie odpowiada, więc żądania kończą się po <c>Meilisearch:RequestTimeout</c>.
-    /// </summary>
     public Task PauseSearchEngineAsync() => _meilisearch.PauseAsync();
 
-    /// <summary>Wznawia wstrzymany Meilisearch i czeka, aż jego <c>/health</c> odpowiada.</summary>
     public async Task UnpauseSearchEngineAsync()
     {
         await _meilisearch.UnpauseAsync();
@@ -222,11 +190,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         }
     }
 
-    /// <summary>
-    /// Robi to, co konsumenci indeksowania w Workerze: dla każdego zdarzenia <c>ContentPublished</c>/<c>ContentWithdrawn</c>
-    /// z outboxa, którego ta fixture jeszcze nie obsłużyła, wysyła <see cref="RefreshSearchDocument"/> jako system (w kolejności
-    /// zapisu). Zwraca liczbę obsłużonych zdarzeń.
-    /// </summary>
     public async Task<int> IndexPendingAsync()
     {
         var rows = await WithWriteModelAsync(db => db.Set<OutboxRow>().AsNoTracking()
@@ -246,7 +209,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         return indexed;
     }
 
-    /// <summary>Wysyła komendę tak, jak konsument Workera: z zakresu z tożsamością systemową (domyślnie na wspólnym hoście).</summary>
     public async Task<T> SendAsSystemAsync<T>(IRequest<T> request, WebApplicationFactory<Program>? host = null)
     {
         await using var scope = (host ?? Factory).Services.CreateAsyncScope();
@@ -254,11 +216,9 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request, TestContext.Current.CancellationToken);
     }
 
-    /// <summary>Zdarzenia typu <typeparamref name="T"/> zapisane do outboxa, w kolejności zapisu.</summary>
     public async Task<List<T>> OutboxAsync<T>() where T : class
         => [.. (await OutboxAsync(typeof(T).Name)).Select(m => m.Deserialize<T>(JsonSerializerOptions.Web)!)];
 
-    /// <summary>Treść (JSON kontraktu) zdarzeń o nazwie typu <paramref name="type"/> zapisanych do outboxa, w kolejności zapisu.</summary>
     public async Task<List<JsonElement>> OutboxAsync(string type)
     {
         var rows = await WithWriteModelAsync(db => db.Set<OutboxRow>().AsNoTracking().OrderBy(m => m.SequenceNumber)
@@ -266,60 +226,42 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         return [.. rows.Where(r => TypeOf(r) == type).Select(Body)];
     }
 
-    /// <summary>Liczba wiadomości w outboxie.</summary>
     public Task<int> OutboxCountAsync() => WithWriteModelAsync(db => db.Set<OutboxRow>().CountAsync(TestContext.Current.CancellationToken));
 
-    /// <summary>Nazwa kontraktu z typu wiadomości koperty (<c>urn:message:Materials.Contracts:X</c>).</summary>
     private static string TypeOf(OutboxRow row) => row.MessageType.Split(';')[0].Split(':')[^1];
 
     private static JsonElement Body(OutboxRow row) => JsonDocument.Parse(row.Body).RootElement.GetProperty("message").Clone();
 
-    /// <summary>Usługa z głównego kontenera DI (nadaje się do usług singleton; zakresowe tworzy się przez własny scope).</summary>
     public T Service<T>() where T : notnull => Factory.Services.GetRequiredService<T>();
 
-    /// <summary>Tworzy zakres DI dla usług zakresowych (np. DbContext). Wywołujący go zwalnia.</summary>
     public AsyncServiceScope CreateScope() => Factory.Services.CreateAsyncScope();
 
-    /// <summary>
-    /// Wykonuje akcję na świeżym <see cref="TestDbContext"/> (zasiewanie i sprawdzanie wierszy wprost w bazie; model odczytu
-    /// serwisu niczego nie zapisuje).
-    /// </summary>
     internal async Task WithTestDbAsync(Func<TestDbContext, Task> action)
     {
         await using var db = CreateTestDb();
         await action(db);
     }
 
-    /// <summary>Jak <see cref="WithTestDbAsync(Func{TestDbContext, Task})"/>, ale zwraca wynik.</summary>
     internal async Task<T> WithTestDbAsync<T>(Func<TestDbContext, Task<T>> action)
     {
         await using var db = CreateTestDb();
         return await action(db);
     }
 
-    /// <summary>Nowy <see cref="TestDbContext"/> na bazie wspólnego hosta. Wywołujący go zwalnia.</summary>
     internal TestDbContext CreateTestDb() => TestDbContext.Create(Service<IConfiguration>().GetConnectionString("Materials")!);
 
-    /// <summary>Wykonuje akcję na świeżym <see cref="MaterialsWriteDbContext"/> z własnego zakresu DI (np. outbox).</summary>
     public async Task WithWriteModelAsync(Func<MaterialsWriteDbContext, Task> action)
     {
         await using var scope = CreateScope();
         await action(scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>());
     }
 
-    /// <summary>Jak <see cref="WithWriteModelAsync(Func{MaterialsWriteDbContext, Task})"/>, ale zwraca wynik.</summary>
     public async Task<T> WithWriteModelAsync<T>(Func<MaterialsWriteDbContext, Task<T>> action)
     {
         await using var scope = CreateScope();
         return await action(scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>());
     }
 
-    /// <summary>
-    /// Czyści tabele modelu zapisu (właściciela schematu), dzieci przed rodzicami. Wiersze z danych początkowych (słowniki,
-    /// HasData) zostają, reszta znika. Bez encji nic nie robi. Czyści też dokumenty indeksów wyszukiwania tego uruchomienia
-    /// (indeksy i ich ustawienia zostają). Czyszczenie przegrane w zakleszczeniu z pracującym Workerem (testy komunikatów)
-    /// jest powtarzane.
-    /// </summary>
     public async Task ResetAsync()
     {
         for (var attempt = 1; ; attempt++)
@@ -338,7 +280,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         await ClearSearchAsync();
     }
 
-    /// <summary>Usuwa wszystkie dokumenty z indeksów o prefiksie tego uruchomienia i czeka na zakończenie zadań silnika.</summary>
     public async Task ClearSearchAsync()
     {
         var client = _engine ?? throw new InvalidOperationException("Fixture nie została zainicjalizowana.");
@@ -353,7 +294,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     private static async Task ClearAsync(DbContext db)
     {
-        // Model projektowy zawiera dane początkowe (HasData), których model uruchomieniowy nie przechowuje.
         foreach (var entityType in DeletionOrder(db.GetService<IDesignTimeModel>().Model))
         {
             var table = entityType.GetTableName()!;
@@ -367,7 +307,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
             await RestoreSeedAsync(db, entityType);
     }
 
-    /// <summary>Przywraca wiersze HasData do wartości początkowych (UPDATE istniejących, INSERT brakujących); SQL z nazw kolumn modelu.</summary>
     private static async Task RestoreSeedAsync(DbContext db, IEntityType entityType)
     {
         var table = entityType.GetTableName()!;
@@ -409,7 +348,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         return $" WHERE [{column}] NOT IN ({string.Join(", ", ids)})";
     }
 
-    /// <summary>Tabele posortowane tak, by tabele zależne (z kluczem obcym) były czyszczone przed tabelami, na które wskazują.</summary>
     private static List<IEntityType> DeletionOrder(IModel model)
     {
         var entities = model.GetEntityTypes()

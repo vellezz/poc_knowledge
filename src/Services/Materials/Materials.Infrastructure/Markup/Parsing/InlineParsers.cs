@@ -6,11 +6,6 @@ using Markdig.Syntax.Inlines;
 
 namespace Materials.Infrastructure.Markup.Parsing;
 
-/// <summary>
-/// Id na końcu pozycji listy do odhaczania (<c>- [ ] tekst {#id}</c>; id trafia do akapitu pozycji)
-/// i nagłówka podkreślonego <c>---</c> (<c>Tytuł {#id}</c>; nagłówki <c>##</c> obsługuje hak w parserze nagłówków).
-/// Reguły nawiasu: <see cref="TrailingAttributes.TryFind"/>.
-/// </summary>
 internal sealed class TrailingIdParser : InlineParser
 {
     public TrailingIdParser() => OpeningCharacters = ['{'];
@@ -34,10 +29,6 @@ internal sealed class TrailingIdParser : InlineParser
         return TryMatchStrayGroup(processor, ref slice);
     }
 
-    /// <summary>
-    /// <c>{#…}</c> na końcu linii, która nie jest ostatnią linią pozycji (nagłówka): to nie jest id całości,
-    /// a jako zwykły tekst trafiłoby do treści. Staje się węzłem <see cref="StrayIdGroupInline"/>, który walidator odrzuca.
-    /// </summary>
     private static bool TryMatchStrayGroup(InlineProcessor processor, ref StringSlice slice)
     {
         var text = slice.AsSpan();
@@ -57,8 +48,6 @@ internal sealed class TrailingIdParser : InlineParser
         var position = processor.GetSourcePosition(start, out var line, out var column);
         if (processor.Block is HeadingBlock { IsSetext: true } heading)
         {
-            // W nagłówku podkreślonym Markdig podaje linie liczone od linii podkreślenia (Block.Line), więc linię
-            // wylicza się z tekstu nagłówka: pierwsza linia tekstu + liczba końców linii przed nawiasem.
             var content = slice.Text.AsSpan(0, slice.End + 1);
             line = heading.Line - (content.Count('\n') + 1) + content[..start].Count('\n');
         }
@@ -74,13 +63,8 @@ internal sealed class TrailingIdParser : InlineParser
     }
 }
 
-/// <summary>Nawias <c>{#…}</c> kończący linię, która nie jest ostatnią linią pozycji listy do odhaczania lub nagłówka.</summary>
 internal sealed class StrayIdGroupInline : LeafInline;
 
-/// <summary>
-/// Cel linku, którego Markdig nie uznał za link, bo ma spację lub inny błąd: <c>[x](content:Zły Kod)</c>.
-/// Bez tego taki zapis przeszedłby walidację jako zwykły tekst i trafił do czytelnika w surowej postaci.
-/// </summary>
 internal sealed class MalformedLinkInline : LeafInline
 {
     public required string Target { get; init; }
@@ -124,7 +108,6 @@ internal sealed class MalformedLinkParser : InlineParser
     {
         for (Inline? inline = literal; inline is not null; inline = inline.PreviousSibling)
         {
-            // Pomija znak \[ (pierwszy znak literału oznaczony jako poprzedzony ukośnikiem).
             if (inline is LiteralInline { Content: var content } bracket
                 && content.AsSpan()[(bracket.IsFirstCharacterEscaped ? 1 : 0)..].Contains('['))
             {

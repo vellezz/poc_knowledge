@@ -5,11 +5,6 @@ using Mental.Bff.Tests.Infrastructure;
 
 namespace Mental.Bff.Tests.Http;
 
-/// <summary>
-/// Żądanie, którego BFF nie umie przekazać dalej, kończy się w BFF-ie problemem w kształcie serwisu
-/// (<c>{ status, code: "bad_request" }</c>, bez słownika <c>errors</c>) i serwis nie jest wołany. Dotyczy zwłaszcza
-/// zdarzeń bez wymaganego pola: nie mogą dotrzeć do serwisu z wartością domyślną (np. <c>occurredAt</c> z roku 1).
-/// </summary>
 public class RequestBodyTests
 {
     private const string EventId = "6f9619ff-8b86-d011-b42d-00cf4fc964ff";

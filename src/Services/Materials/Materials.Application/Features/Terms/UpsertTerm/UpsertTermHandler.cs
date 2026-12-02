@@ -7,10 +7,6 @@ using Materials.Domain.Terms;
 
 namespace Materials.Application.Features.Terms.UpsertTerm;
 
-/// <summary>
-/// Pojęcie w języku ze słownika. Indeks unikalny obejmuje też usunięte pojęcia, więc usunięte jest przywracane (i liczy
-/// się jako utworzone), a nie wstawiane obok.
-/// </summary>
 internal sealed class UpsertTermHandler(ITermRepository terms, IReferenceDirectory directory, IClock clock)
     : ICommandHandler<UpsertTerm, Result<Upserted<TermDto>>>
 {

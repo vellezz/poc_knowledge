@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Materials.IntegrationTests;
 
-/// <summary>Konwencja nazewnictwa bazy: weryfikator czyta model zapisu — właściciela schematu (bez połączenia z bazą).</summary>
 public class NamingConventionTests
 {
     private const string FakeConnection = "Server=localhost;Database=naming-test;Trusted_Connection=True;TrustServerCertificate=True";
@@ -183,7 +182,6 @@ public class NamingConventionTests
 
     private sealed class ConfigurableContext(Action<ModelBuilder> configure) : DbContext
     {
-        // Bez własnego dostawcy usług EF buforowałby model po typie kontekstu i każdy test dostałby model pierwszego.
         protected override void OnConfiguring(DbContextOptionsBuilder options)
             => options.UseSqlServer(FakeConnection).EnableServiceProviderCaching(false);
 
@@ -205,7 +203,6 @@ public class NamingConventionTests
         public DateTimeOffset? SeenAt { get; set; }
     }
 
-    /// <summary>Model z kolumnami czasu: bez konwencji kolumny mają typ domyślny (datetimeoffset), z konwencją datetime2.</summary>
     private sealed class DateTimeOffsetContext(bool convention) : DbContext
     {
         protected override void OnConfiguring(DbContextOptionsBuilder options)
@@ -243,7 +240,6 @@ public class NamingConventionTests
         public Parent Parent { get; set; } = null!;
     }
 
-    /// <summary>Model z nazwami domyślnymi EF: weryfikator musi je odrzucić.</summary>
     private sealed class DefaultNamesContext : DbContext
     {
         protected override void OnConfiguring(DbContextOptionsBuilder options) => options.UseSqlServer(FakeConnection);
@@ -255,7 +251,6 @@ public class NamingConventionTests
         }
     }
 
-    /// <summary>Tabela nazwana jawnie poprawnie, reszta (kolumny, klucze, indeksy) domyślna.</summary>
     private sealed class ImplicitNamesContext : DbContext
     {
         protected override void OnConfiguring(DbContextOptionsBuilder options) => options.UseSqlServer(FakeConnection);
@@ -267,7 +262,6 @@ public class NamingConventionTests
         }
     }
 
-    /// <summary>Nazwy jawne, ale złe: weryfikator sprawdza też wzorce, nie tylko jawność.</summary>
     private sealed class WrongExplicitNamesContext : DbContext
     {
         protected override void OnConfiguring(DbContextOptionsBuilder options) => options.UseSqlServer(FakeConnection);

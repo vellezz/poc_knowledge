@@ -10,10 +10,6 @@ using static Materials.IntegrationTests.Catalog.CourseApi;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>
-/// Wyścigi zapisu, publikacji i usunięcia kursu jako niezmienniki przy współbieżności optymistycznej: jeden zwycięzca,
-/// jedno zdarzenie, żadnej odpowiedzi 5xx, nigdy dwóch opublikowanych wersji linii ani opublikowanej wersji usuniętego kursu.
-/// </summary>
 [Collection("app")]
 public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {

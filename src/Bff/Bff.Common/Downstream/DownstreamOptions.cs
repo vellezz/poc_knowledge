@@ -2,10 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Bff.Common.Downstream;
 
-/// <summary>
-/// Konfiguracja <c>Downstream:{Serwis}</c>: adres serwisu (bezwzględny URI http/https). Sprawdzana przy starcie hosta
-/// (<c>ValidateOnStart</c>) — host z pustym albo złym adresem nie wstaje, zamiast odpowiadać 500 na każde żądanie.
-/// </summary>
 public sealed class DownstreamOptions : IValidatableObject
 {
     public string? BaseAddress { get; set; }

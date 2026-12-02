@@ -19,7 +19,6 @@ internal sealed class ExperienceConfiguration : IEntityTypeConfiguration<Experie
         builder.Property(x => x.Code).HasColumnName("exper_code").HasMaxLength(64);
         builder.Property(x => x.Name).HasColumnName("exper_name").HasMaxLength(200);
 
-        // An alternate key, not just a unique index: dictionary foreign keys point at the code.
         builder.HasAlternateKey(x => x.Code).HasName(KeyIndex);
 
         builder.Ignore(x => x.DomainEvents);

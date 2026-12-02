@@ -9,10 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Courses;
 
-/// <summary>
-/// Kursy w panelu od ostatnio zmienionych (<c>UpdatedAt</c> malejąco, remis po <c>Id</c>), stronicowane kursorem.
-/// Filtry: stan i język (kurs ma wersję spełniającą oba), <c>q</c> w slugu albo w tytule którejkolwiek wersji.
-/// </summary>
 internal sealed class ListCoursesHandler(MaterialsReadDbContext db) : IRequestHandler<ListCourses, Result<Page<CourseListItem>>>
 {
     public async Task<Result<Page<CourseListItem>>> Handle(ListCourses query, CancellationToken cancellationToken)

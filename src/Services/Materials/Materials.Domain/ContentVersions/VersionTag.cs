@@ -1,7 +1,6 @@
 using Materials.Domain.Contents;
 namespace Materials.Domain.ContentVersions;
 
-/// <summary>Tag wersji materiału (kod ze słownika tagów w języku wersji).</summary>
 public sealed class VersionTag
 {
     private VersionTag()

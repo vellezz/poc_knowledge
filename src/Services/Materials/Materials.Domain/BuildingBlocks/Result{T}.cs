@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Materials.Domain.BuildingBlocks;
 
-/// <summary>Outcome with a value: the value or an expected failure. The value is read only through <see cref="TryGetValue"/>.</summary>
 public sealed record Result<T> : Result, IResultFactory<Result<T>>
 {
     private readonly T? _value;

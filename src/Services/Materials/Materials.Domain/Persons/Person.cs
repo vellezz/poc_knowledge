@@ -4,10 +4,6 @@ using Materials.Domain.Common;
 
 namespace Materials.Domain.Persons;
 
-/// <summary>
-/// Osoba z podpisu autora i recenzenta: wpis na kod i język. Zdjęcie to identyfikator z rejestru mediów. Usunięcie twarde,
-/// zablokowane, gdy osobę ma wersja nieusuniętego materiału.
-/// </summary>
 public sealed class Person : AggregateRoot<PersonId>
 {
     public const int NameMaxLength = 200;
@@ -45,7 +41,6 @@ public sealed class Person : AggregateRoot<PersonId>
         return person;
     }
 
-    /// <summary>Zastępuje wszystkie dane osoby (wpis „utwórz albo nadpisz”).</summary>
     public void Describe(string name, string? title, string? bio, Guid? photoMediaId)
     {
         Name = DictionaryText.Required(name, NameMaxLength);

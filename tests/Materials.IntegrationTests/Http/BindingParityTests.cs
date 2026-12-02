@@ -6,11 +6,6 @@ using static Materials.IntegrationTests.Catalog.AdminApi;
 
 namespace Materials.IntegrationTests.Http;
 
-/// <summary>
-/// Wiązanie żądania tak jak w pierwotnym API (minimal API): parametry zapytania jako tekst z połączonymi przecinkiem
-/// powtórzeniami, pusta wartość liczby lub identyfikatora to 400, błędy tożsamości, experience i języka wygrywają z błędem
-/// parametru zapytania, a błąd ciała jest pierwszy (pełna kolejność: <see cref="ErrorPrecedenceTests"/>); ciało JSON tylko z typem JSON, głębokość do 64.
-/// </summary>
 [Collection("app")]
 public class BindingParityTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -21,8 +16,6 @@ public class BindingParityTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private HttpClient Editor() => fixture.CreateClient(TestIdentity.Admin("operator"));
 
     private HttpClient Reader() => fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"));
-
-    // --- wartości parametrów zapytania ---
 
     [Theory]
     [InlineData(Routes.Editorial.Contents + "?limit=")]
@@ -62,8 +55,6 @@ public class BindingParityTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var client = Reader();
         await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
     }
-
-    // --- ciało JSON ---
 
     private static StringContent Nested(int depth, string mediaType = "application/json")
         => new($"{{\"slug\":\"gleboki\",\"type\":\"article\",\"extra\":{new string('[', depth)}{new string(']', depth)}}}", Encoding.UTF8, mediaType);

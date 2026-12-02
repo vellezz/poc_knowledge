@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Testy wspólnej biblioteki technicznej BFF-ów: reguły Accept-Language i granice biblioteki (bez kontrolerów i klientów serwisu). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>

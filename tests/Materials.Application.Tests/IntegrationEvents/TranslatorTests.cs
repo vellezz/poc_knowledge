@@ -11,10 +11,6 @@ using Materials.Domain.CourseVersions.Events;
 
 namespace Materials.Application.Tests.IntegrationEvents;
 
-/// <summary>
-/// Tłumacze zdarzeń katalogu (handlery zdarzeń domenowych) publikują jeden kontrakt: pola, posortowane kody i czas ze zdarzenia
-/// domenowego.
-/// </summary>
 public class TranslatorTests
 {
     private static readonly DateTimeOffset At = new(2026, 12, 2, 9, 0, 0, TimeSpan.Zero);

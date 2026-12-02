@@ -7,14 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>
-/// Streszczenia widocznych materiałów — projekcja wspólna dla handlerów, które pokazują materiały czytelnikowi (listy,
-/// odwołania, synchronizacja, wyszukiwanie, kursy, listy „moje”). Każdy zbiór zaczyna się od
-/// <see cref="Visibility.VisibleContentVersions"/>; tagi strony dochodzą jednym zapytaniem.
-/// </summary>
 internal sealed class ContentSummaryReader(MaterialsReadDbContext db)
 {
-    /// <summary>Strona widocznych wersji (już przefiltrowanych) w porządku i od pozycji z <paramref name="page"/>.</summary>
     public async Task<Page<ContentSummary>> PageAsync(
         IQueryable<ContentVersionRow> versions, ReaderPage page, ReaderContext reader, CancellationToken ct)
     {
@@ -30,7 +24,6 @@ internal sealed class ContentSummaryReader(MaterialsReadDbContext db)
         return new Page<ContentSummary>(summaries, next);
     }
 
-    /// <summary>Streszczenia widocznych materiałów o podanych identyfikatorach; niewidoczne i nieznane są pomijane.</summary>
     public async Task<IReadOnlyDictionary<Guid, ContentSummary>> ByIdsAsync(
         IReadOnlyCollection<Guid> ids, ReaderContext reader, CancellationToken ct)
     {
@@ -43,7 +36,6 @@ internal sealed class ContentSummaryReader(MaterialsReadDbContext db)
         return (await SummariesAsync(rows, reader.Language, ct)).ToDictionary(s => s.Id);
     }
 
-    /// <summary>Streszczenia wierszy w ich kolejności, z tagami w języku żądania pobranymi jednym zapytaniem dla wszystkich.</summary>
     public async Task<IReadOnlyList<ContentSummary>> SummariesAsync(IReadOnlyList<SummaryProjection> rows, LanguageCode language, CancellationToken ct)
     {
         if (rows.Count == 0) return [];

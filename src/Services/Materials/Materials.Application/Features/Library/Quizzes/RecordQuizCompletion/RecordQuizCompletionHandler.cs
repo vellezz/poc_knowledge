@@ -8,14 +8,6 @@ using Materials.Domain.Library.Quizzes;
 
 namespace Materials.Application.Features.Library.Quizzes.RecordQuizCompletion;
 
-/// <summary>
-/// Zapisuje pierwsze zaliczenie (<see cref="QuizCompletion.Record"/>) albo zostawia najwcześniejszy czas
-/// (<see cref="QuizCompletion.RecordAgain"/>). Po pierwszym zaliczeniu — jawny drugi krok, opisany wyjątek od „jedna komenda,
-/// jeden agregat”: wiersz <c>Learner</c> użytkownika jest dotykany (szeregowanie z równoległym postępem), a materiały, które
-/// wymagają quizu, rozstrzygają ukończenie (<see cref="ContentCompletionByQuiz"/>). Czas
-/// wiadomości z przyszłości jest przycinany do czasu serwera. W Workerze komenda działa w transakcji inboxa konsumenta:
-/// przegrana współbieżność jest wyjątkiem i cała wiadomość jest ponawiana.
-/// </summary>
 internal sealed class RecordQuizCompletionHandler(
     IQuizCompletionRepository quizzes, ILearnerRepository learners, ContentCompletionByQuiz contents, IClock clock)
     : ICommandHandler<RecordQuizCompletion>

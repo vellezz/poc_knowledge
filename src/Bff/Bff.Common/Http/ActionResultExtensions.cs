@@ -10,17 +10,6 @@ using Refit;
 
 namespace Bff.Common.Http;
 
-/// <summary>
-/// Odpowiedź wygenerowanego klienta Refit jako wynik akcji BFF-a:
-/// <list type="bullet">
-/// <item>sukces — status serwisu i typowana treść (204 bez treści);</item>
-/// <item>błąd serwisu — status, <c>Content-Type</c> i treść problemu <b>bez zmian</b>;</item>
-/// <item>brak odpowiedzi — przekroczony czas: 504 <c>downstream.timeout</c>, inna awaria (brak połączenia, otwarty
-/// wyłącznik): 503 <c>downstream.unavailable</c>.</item>
-/// </list>
-/// Nagłówki serwisu ważne dla klienta przechodzą: <c>ETag</c> (wersja przy zapisie redakcyjnym), <c>Retry-After</c>,
-/// <c>WWW-Authenticate</c>, a <c>Location</c> utworzonego zasobu — przetłumaczony na adres BFF-a.
-/// </summary>
 public static class ActionResultExtensions
 {
     private static readonly string[] RelayedHeaders = [HeaderNames.ETag, HeaderNames.RetryAfter, HeaderNames.WWWAuthenticate];
@@ -49,12 +38,6 @@ public static class ActionResultExtensions
         });
     }
 
-    /// <summary>
-    /// Szczegóły czytelnika z ETagiem BFF-a: silny tag z ciała odpowiedzi BFF-a (pierwsze 16 bajtów SHA-256, hex), 304 bez
-    /// ciała na pasujące <c>If-None-Match</c> (także <c>W/"…"</c>, lista, <c>*</c>), <c>Cache-Control: private, no-cache</c>
-    /// i <c>Vary: Accept-Language, Authorization</c> (experience nie zależy od żądania). Błąd serwisu jak w
-    /// <see cref="ToActionResult{T}"/>, bez nagłówków pamięci podręcznej.
-    /// </summary>
     public static IActionResult ToActionResultWithETag<T>(this ControllerBase controller, IApiResponse<T> response)
     {
         if (!response.IsSuccessful)
@@ -82,12 +65,6 @@ public static class ActionResultExtensions
         return result;
     }
 
-    /// <summary>
-    /// <c>Location</c> serwisu (np. <c>/v1/editorial/contents/{id}</c>) jako adres BFF-a
-    /// (<c>/v1/materials/editorial/contents/{id}</c>): ścieżki żądania BFF-a i serwisu różnią się tylko początkiem
-    /// (wspólna końcówka od granicy segmentu), więc początek serwisu zamienia się na początek BFF-a. Adres spoza tego
-    /// początku nie wychodzi do klienta.
-    /// </summary>
     private static string? BffLocation(string bffPath, IApiResponse response)
     {
         var location = response.Headers?.Location?.OriginalString;

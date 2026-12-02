@@ -1,9 +1,5 @@
 namespace Materials.Domain.Common;
 
-/// <summary>
-/// Strażnik tekstów wpisów słownikowych: wartości sprawdza wcześniej walidacja komendy (błędy pól), więc tu naruszenie
-/// to błąd programisty.
-/// </summary>
 public static class DictionaryText
 {
     public static string Required(string? value, int? maxLength = null)

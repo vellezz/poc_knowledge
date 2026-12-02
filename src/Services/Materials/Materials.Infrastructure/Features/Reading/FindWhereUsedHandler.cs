@@ -7,10 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>
-/// Zapytanie w drugą stronę dla panelu: wszystkie wersje (dowolny stan, język, experience) nieusuniętych materiałów, które
-/// wskazują kod — ze spisu odwołań albo, dla mediów, ze spisu mediów; po slugu, języku, numerze wersji i miejscu.
-/// </summary>
 internal sealed class FindWhereUsedHandler(MaterialsReadDbContext db) : IRequestHandler<FindWhereUsed, Result<IReadOnlyList<WhereUsedItem>>>
 {
     public async Task<Result<IReadOnlyList<WhereUsedItem>>> Handle(FindWhereUsed query, CancellationToken cancellationToken)

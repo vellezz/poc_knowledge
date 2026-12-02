@@ -10,11 +10,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.Search;
 
-/// <summary>
-/// Wyszukiwanie dla czytelnika: walidacja parametrów, zapytanie do <see cref="ISearchIndex"/> (experience żądania zawsze
-/// w filtrze), a potem ponowne sprawdzenie widoczności w Katalogu — trafienia, których Katalog nie pokazuje czytelnikowi
-/// (nieaktualny indeks), są pomijane, kolejność silnika zostaje. Krótsza strona po pominięciu jest dopuszczalna.
-/// </summary>
 internal sealed class SearchContentsHandler(ISearchIndex index, ReaderDictionary dictionary, ContentSummaryReader summaries)
     : IRequestHandler<SearchContents, Result<SearchPage>>
 {

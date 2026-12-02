@@ -6,7 +6,6 @@ using Materials.Infrastructure.Markup.Parsing;
 
 namespace Materials.Infrastructure.Markup.Ids;
 
-/// <summary>Tekst źródłowy z dopisanymi id i id każdego węzła, który go wymaga (zapisanego albo nadanego).</summary>
 internal sealed class IdAssignment(string markdown, IReadOnlyDictionary<MarkdownObject, string> ids)
 {
     public string Markdown { get; } = markdown;
@@ -14,20 +13,12 @@ internal sealed class IdAssignment(string markdown, IReadOnlyDictionary<Markdown
     public string IdOf(MarkdownObject node) => ids[node];
 }
 
-/// <summary>
-/// Nadaje brakujące id nagłówkom i pytaniom FAQ (<c>h{n}</c>), blokom specjalnym (<c>b{n}</c>) i pozycjom listy
-/// do odhaczania (<c>i{n}</c>), w kolejności dokumentu. <c>n</c> to najmniejsza liczba ≥ 1, której id z danym
-/// przedrostkiem nie ma w dokumencie (bez rozróżniania wielkości liter, jak przy sprawdzaniu powtórzeń).
-/// Id są dopisywane do tekstu źródłowego w pozycjach z drzewa; markdown nie jest renderowany ponownie,
-/// więc reszta tekstu (także końce linii CRLF) zostaje co do znaku.
-/// </summary>
 internal static class IdAssigner
 {
     private const string HeadingPrefix = "h";
     private const string BlockPrefix = "b";
     private const string ChecklistItemPrefix = "i";
 
-    /// <param name="document">Drzewo poprawnego (zwalidowanego) dokumentu <paramref name="source"/>.</param>
     public static IdAssignment Assign(string source, MarkdownDocument document)
     {
         var walk = new Walk(source);
@@ -67,10 +58,6 @@ internal static class IdAssigner
         return prefix + n;
     }
 
-    /// <summary>
-    /// Wstawia teksty w pozycjach liczonych w tekście wejściowym. Składanie fragmentów po kolei daje to samo co
-    /// wstawianie od końca dokumentu (pozycje się nie przesuwają), bez wielokrotnego przesuwania bufora.
-    /// </summary>
     private static string Insert(string source, List<(int Position, string Text)> insertions)
     {
         var builder = new StringBuilder(source.Length + insertions.Sum(i => i.Text.Length));
@@ -84,8 +71,6 @@ internal static class IdAssigner
         return builder.Append(source, copied, source.Length - copied).ToString();
     }
 
-    /// <summary>Miejsce w tekście źródłowym i postać wstawianego tekstu dla danego id.</summary>
-    /// <param name="EscapeAt">Pozycja znaku do poprzedzenia <c>\</c> w tej samej linii; -1, gdy nie trzeba.</param>
     private readonly record struct Insertion(int Position, Func<string, string> Format, int EscapeAt = -1);
 
     private sealed class Walk(string source)
@@ -142,7 +127,6 @@ internal static class IdAssigner
                 return new(container.NameEnd, id => $"{{#{id}}}");
             }
 
-            // :::callout{variant=info} → :::callout{#b1 variant=info}; :::faq{} → :::faq{#b1}
             var afterBrace = container.AttributesStart + 1;
             var separator = afterBrace < source.Length && source[afterBrace] is '}' or ' ' or '\t' ? "" : " ";
             return new(afterBrace, id => $"#{id}{separator}");
@@ -152,16 +136,13 @@ internal static class IdAssigner
         {
             if (heading.IsSetext)
             {
-                // Id na końcu ostatniej linii tekstu, przed linią podkreślenia (Span kończy się na podkreśleniu).
                 return AtContentEnd(source.LastIndexOf('\n', heading.Span.End), heading.Span.Start);
             }
 
-            // Koniec linii nagłówka ##, także za zamykającymi „##”: Markdig najpierw odcina nawias z id, potem je.
             var lineEnd = source.IndexOfAny(['\r', '\n'], heading.Span.Start);
             return AtContentEnd(lineEnd < 0 ? source.Length : lineEnd, heading.Span.Start);
         }
 
-        /// <summary>„ {#id}” za ostatnim niebiałym znakiem przed <paramref name="end"/> (nie wcześniej niż <paramref name="start"/>).</summary>
         private Insertion AtContentEnd(int end, int start)
         {
             var position = Math.Min(end, source.Length);
@@ -173,12 +154,6 @@ internal static class IdAssigner
             return new(position, id => $" {{#{id}}}", BareListMarkerEscape(position));
         }
 
-        /// <summary>
-        /// Linia kontynuacji akapitu złożona z samego znacznika listy (<c>*</c>, <c>+</c>, <c>-</c>, <c>1.</c>, <c>1)</c>)
-        /// nie przerywa akapitu, bo pusta pozycja listy nie może tego zrobić. Po dopisaniu „ {#id}” pozycja nie byłaby
-        /// pusta i zmieniłaby strukturę dokumentu, więc znacznik jest escapowany (wygląda tak samo).
-        /// </summary>
-        /// <returns>Pozycja, przed którą trzeba wstawić <c>\</c>; -1, gdy nie trzeba.</returns>
         private int BareListMarkerEscape(int contentEnd)
         {
             var lineStart = contentEnd == 0 ? 0 : source.LastIndexOf('\n', contentEnd - 1) + 1;

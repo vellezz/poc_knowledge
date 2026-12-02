@@ -7,7 +7,6 @@ using static Materials.IntegrationTests.Catalog.AdminApi;
 
 namespace Materials.IntegrationTests.Search;
 
-/// <summary>Pomocnicze wywołania wyszukiwania i wgląd w indeks Meilisearch wprost (z pominięciem aplikacji).</summary>
 internal static class SearchApi
 {
     public static async Task<JsonElement> SearchOkAsync(this HttpClient reader, string q, string? extra = null)
@@ -19,7 +18,6 @@ internal static class SearchApi
         return JsonDocument.Parse(text).RootElement;
     }
 
-    /// <summary>Slugi wyników wyszukiwania w kolejności trafności.</summary>
     public static async Task<List<string>> SearchSlugsAsync(this HttpClient reader, string q, string? extra = null)
         => [.. (await reader.SearchOkAsync(q, extra)).GetProperty("items").EnumerateArray()
             .Select(i => i.GetProperty("content").GetProperty("slug").GetString()!)];
@@ -32,7 +30,6 @@ internal static class SearchApi
         return [.. JsonDocument.Parse(text).RootElement.EnumerateArray()];
     }
 
-    /// <summary>Komenda publikowalna z treścią, tytułem i opcjonalnymi metadanymi filtrów.</summary>
     public static SaveVersionCommand Body(string title, string body, string[]? experiences = null, string[]? tags = null,
         string? level = null, string? ageBand = null)
         => Command(body, title) with
@@ -40,7 +37,6 @@ internal static class SearchApi
             Experiences = experiences ?? ["mental"], CompletionPercent = 100, Tags = tags ?? [], Level = level, AgeBand = ageBand,
         };
 
-    /// <summary>Klient HTTP API Meilisearch z kluczem głównym (tylko do sprawdzania i psucia stanu indeksu w testach).</summary>
     public static HttpClient Engine(this MaterialsAppFixture fixture)
     {
         var client = new HttpClient { BaseAddress = new Uri(fixture.MeilisearchUrl) };
@@ -48,7 +44,6 @@ internal static class SearchApi
         return client;
     }
 
-    /// <summary>Dokument z indeksu języka albo <c>null</c>, gdy go nie ma.</summary>
     public static async Task<JsonElement?> EngineDocumentAsync(this MaterialsAppFixture fixture, string language, Guid contentId)
     {
         using var engine = fixture.Engine();
@@ -59,7 +54,6 @@ internal static class SearchApi
         return JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement.Clone();
     }
 
-    /// <summary>Ustawienia indeksu języka.</summary>
     public static async Task<JsonElement> EngineSettingsAsync(this MaterialsAppFixture fixture, string language)
     {
         using var engine = fixture.Engine();
@@ -68,7 +62,6 @@ internal static class SearchApi
         return JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement.Clone();
     }
 
-    /// <summary>Wysyła żądanie zmieniające stan silnika i czeka na zakończenie jego zadania.</summary>
     public static async Task EngineChangeAsync(this MaterialsAppFixture fixture, HttpMethod method, string path, string? json = null)
     {
         using var engine = fixture.Engine();

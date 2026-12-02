@@ -7,10 +7,6 @@ using Materials.Domain.Markup;
 
 namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
-/// <summary>
-/// Pozycja „co dalej”: rodzaj <c>quiz|exercise|test|tool</c>, kod base62, etykieta do limitu, rola <c>checks|suggests</c>
-/// (opcjonalna), wymagane do ukończenia tylko dla quizu.
-/// </summary>
 internal sealed class FollowUpItemValidator : AbstractValidator<FollowUpItem>
 {
     public FollowUpItemValidator()
@@ -25,7 +21,6 @@ internal sealed class FollowUpItemValidator : AbstractValidator<FollowUpItem>
             .WithErrorCode(CatalogErrors.NotAllowed).WithMessage("Wymagane do ukończenia może być tylko odwołanie do quizu.");
     }
 
-    /// <summary>Klucz powtórzenia: ten sam rodzaj i ten sam identyfikator zewnętrzny; pozycja z błędem rodzaju lub kodu nie ma klucza.</summary>
     public static string? Key(FollowUpItem item)
         => IsFollowUpKind(item.Kind) && ExternalId.TryParse(item.Code, out var id) ? $"{EnumText.Parse<ReferenceKind>(item.Kind)}|{id}" : null;
 

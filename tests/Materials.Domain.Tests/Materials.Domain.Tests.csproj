@@ -11,11 +11,9 @@
     <ProjectReference Include="..\..\src\Services\Materials\Materials.Domain\Materials.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Testy integracyjne używają tych samych identyfikatorów i próbek znaczników (Markup/SampleIds, Markup/Samples). -->
     <InternalsVisibleTo Include="Materials.IntegrationTests" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Próbka ze specyfikacji: w katalogu testów Markup, w wyjściu jak dotąd pod Samples/. -->
     <None Remove="Markup\Samples\**" />
     <None Include="Markup\Samples\**" Link="Samples\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

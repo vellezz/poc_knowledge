@@ -5,7 +5,6 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Fizjo.Bff.Tests.Infrastructure;
 
-/// <summary>Tokeny użytkownika dla testów BFF-a: wystawca i klucz testowy (HS256) z konfiguracji hosta testowego.</summary>
 public static class TestTokens
 {
     public const string Issuer = "https://ciam.test";
@@ -13,7 +12,6 @@ public static class TestTokens
     public const string BffAudience = "fizjo-bff";
     public const string ServiceAudience = "materials-api";
 
-    /// <summary>Ważny token użytkownika dla podanych odbiorców (domyślnie BFF-a i serwisu).</summary>
     public static string For(params string[] audiences)
     {
         var credentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)), SecurityAlgorithms.HmacSha256);

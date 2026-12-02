@@ -5,10 +5,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Search.Indexing;
 
-/// <summary>
-/// Czyta obecny stan katalogu dla (materiał, język) i wstawia dokument, gdy materiał jest opublikowany w tym języku, a inaczej
-/// go usuwa. Błąd silnika (także niezastosowana zmiana) to wyjątek — konsument ponawia wiadomość.
-/// </summary>
 internal sealed class RefreshSearchDocumentHandler(SearchSourceService source, ISearchIndex index) : IRequestHandler<RefreshSearchDocument, Result>
 {
     public async Task<Result> Handle(RefreshSearchDocument request, CancellationToken ct)

@@ -8,10 +8,6 @@ using static Materials.IntegrationTests.Library.LibraryApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>
-/// Ukończenie materiału wg warunków wersji: próg czytania (procent, opcjonalnie minimalny czas) i wymagane quizy.
-/// <c>ContentCompleted</c> wychodzi raz na użytkownika i materiał; ukończenie jest wspólne dla języków i się nie cofa.
-/// </summary>
 [Collection("app")]
 public class CompletionTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {

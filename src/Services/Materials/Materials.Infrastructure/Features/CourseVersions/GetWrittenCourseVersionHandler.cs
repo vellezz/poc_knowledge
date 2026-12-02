@@ -9,7 +9,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.CourseVersions;
 
-/// <summary>Wersja kursu z jednostki pracy tego żądania (jak <c>GetWrittenVersionHandler</c>).</summary>
 internal sealed class GetWrittenCourseVersionHandler(MaterialsWriteDbContext written, MaterialsReadDbContext read)
     : IRequestHandler<GetWrittenCourseVersion, Result<WrittenCourseVersion>>
 {

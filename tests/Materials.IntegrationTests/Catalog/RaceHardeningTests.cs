@@ -11,10 +11,6 @@ using static Materials.IntegrationTests.Catalog.CourseApi;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>
-/// Wyścigi zapisu szkicu i nowej wersji z usunięciem rodzica (niezmienniki przy współbieżności optymistycznej: żadnej
-/// odpowiedzi 5xx, nic nie przemyka się obok usunięcia) i kolejność dziennika obiegu.
-/// </summary>
 [Collection("app")]
 public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -89,13 +85,11 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, contentVersion, _) = await CreateDraftAsync(_author);
         var (_, courseVersion, _) = await CreateCourseDraftAsync(_author);
         var at = DateTimeOffset.UtcNow.AddMinutes(1);
-        // Kolejność identyfikatorów w SQL Servera (uniqueidentifier porównuje bajty od końca) — taką ma mieć odpowiedź.
         var contentIds = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).OrderBy(g => new SqlGuid(g)).ToArray();
         var courseIds = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).OrderBy(g => new SqlGuid(g)).ToArray();
         string[] comments = ["pierwszy", "drugi", "trzeci"];
         await fixture.WithTestDbAsync(async db =>
         {
-            // Wstawiane od końca, żeby kolejność wstawienia nie pokrywała się z kolejnością identyfikatorów.
             foreach (var i in new[] { 2, 0, 1 })
             {
                 db.WorkflowLogs.Add(new WorkflowLogRow { Id = contentIds[i], VersionId = contentVersion, SubjectKind = SubjectKind.Content, FromState = VersionState.Draft, ToState = VersionState.InReview, UserId = "u", At = at, Comment = comments[i] });

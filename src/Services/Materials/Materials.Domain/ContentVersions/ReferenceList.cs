@@ -4,11 +4,6 @@ using Materials.Domain.Markup;
 
 namespace Materials.Domain.ContentVersions;
 
-/// <summary>
-/// Spis odwołań wersji, liczony w całości przy każdym zapisie: odwołania z treści (bez <c>cite</c>, które dotyczy
-/// tylko bibliografii) z miejscem <c>body</c> oraz pozycje „co dalej” z miejscem <c>follow_up</c>.
-/// Quiz z listy wymaganych jest wymagany do ukończenia we wszystkich swoich wierszach.
-/// </summary>
 internal static class ReferenceList
 {
     private const string CiteKind = "cite";
@@ -23,7 +18,6 @@ internal static class ReferenceList
             var kind = EnumText.Parse<ReferenceKind>(reference.Kind);
             if (ReferenceDefaults.IsExternal(kind))
             {
-                // Procesor treści przepuszcza tylko poprawne kody zewnętrzne.
                 ExternalId.TryParse(reference.Code, out var externalId);
                 result.Add(External(kind, externalId, ReferencePlacement.Body, ReferenceDefaults.RoleFor(kind), requiredQuizIds));
             }

@@ -6,10 +6,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.Search;
 
-/// <summary>
-/// Podpowiedzi w trakcie pisania: najwyżej <see cref="SuggestLimit"/> trafień indeksu, które Katalog nadal pokazuje
-/// czytelnikowi (experience i język żądania), jako slug i tytuł.
-/// </summary>
 internal sealed class SuggestContentsHandler(ISearchIndex index, ReaderDictionary dictionary, ContentSummaryReader summaries)
     : IRequestHandler<SuggestContents, Result<IReadOnlyList<Suggestion>>>
 {

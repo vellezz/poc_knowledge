@@ -10,10 +10,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Materials.IntegrationTests;
 
-/// <summary>
-/// Jednostka pracy jak we wzorcu: zdarzenia domenowe → handlery → jeden zapis. Handler, który podniósłby nowe zdarzenie domenowe
-/// (zmieniłby agregat), kończy zapis wyjątkiem — zdarzenie zagnieżdżone nie ginie po cichu.
-/// </summary>
 [Collection("app")]
 public class UnitOfWorkDispatchTests(MaterialsAppFixture fixture)
 {
@@ -54,7 +50,6 @@ public class UnitOfWorkDispatchTests(MaterialsAppFixture fixture)
         return progress;
     }
 
-    /// <summary>Zapis nowego postępu w transakcji, której test nie zatwierdza (nie zostawia danych).</summary>
     private static async Task SaveAsync(WebApplicationFactory<Program> host, ContentProgress progress)
     {
         await using var scope = host.Services.CreateAsyncScope();
@@ -64,7 +59,6 @@ public class UnitOfWorkDispatchTests(MaterialsAppFixture fixture)
         await unitOfWork.SaveChangesAsync(Ct);
     }
 
-    /// <summary>Handler otwarcia, który (gdy <paramref name="reopen"/>) zmienia agregat — otwiera materiał ponownie.</summary>
     private sealed class Reopen(ContentProgress progress, bool reopen) : IDomainEventHandler<ContentOpened>
     {
         public int Seen { get; private set; }

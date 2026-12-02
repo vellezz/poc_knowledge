@@ -5,7 +5,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>Szczegóły materiału widocznego dla czytelnika; niewidoczny to 404.</summary>
 internal sealed class GetPublishedContentHandler(ReaderDictionary dictionary, ContentDetailReader details)
     : IRequestHandler<GetPublishedContent, Result<ContentDetail>>
 {

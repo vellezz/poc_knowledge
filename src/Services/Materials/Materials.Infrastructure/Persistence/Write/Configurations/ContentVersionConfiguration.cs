@@ -64,7 +64,6 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
         builder.HasMany(x => x.References).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvref_covex_id").OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(x => x.Media).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvmed_covex_id").OnDelete(DeleteBehavior.Cascade);
 
-        // Odwołania do innych agregatów: tylko klucz obcy schematu, bez nawigacji.
         builder.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).HasConstraintName("FK_covex_contx_id").OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ContentVersion>().WithMany().HasForeignKey(x => x.SourceVersionId).HasConstraintName("FK_covex_covex_id_source").OnDelete(DeleteBehavior.Restrict);
 
@@ -75,9 +74,6 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
         builder.HasIndex(x => x.Language).HasDatabaseName("IX_covex_covex_language");
         builder.HasIndex(x => new { x.ContentId, x.Language, x.VersionNo }).IsUnique().HasDatabaseName(VersionNoIndex);
 
-        // Ostateczny arbiter wyścigu publikacji: najwyżej jedna opublikowana wersja w linii języka. Stan jest w kluczu indeksu
-        // (nie tylko w filtrze), żeby zapis, który zdejmuje poprzednią wersję i publikuje nową, wykonał zmiany w tej kolejności:
-        // unikalność jest sprawdzana po każdej instrukcji.
         builder.HasIndex(x => new { x.ContentId, x.Language, x.State }).IsUnique().HasDatabaseName(PublishedIndex).HasFilter("[covex_state] = 'published'");
 
         builder.Ignore(x => x.DomainEvents);

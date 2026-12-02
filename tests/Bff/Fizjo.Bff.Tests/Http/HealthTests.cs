@@ -3,7 +3,6 @@ using Fizjo.Bff.Tests.Infrastructure;
 
 namespace Fizjo.Bff.Tests.Http;
 
-/// <summary>Sondy Kubernetes BFF-a fizjo: bez tokenu i niezależne od serwisu.</summary>
 public class HealthTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

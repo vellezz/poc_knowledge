@@ -9,11 +9,6 @@ using static Materials.IntegrationTests.Library.LibraryApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>
-/// Review Focus 4: ulubione, historia, „kontynuuj” i stan pomijają materiały niewidoczne dla (experience, język)
-/// żądania — wycofane, z innym experience, bez wersji w języku, usunięte — a wiersze Aktywności zostają w bazie.
-/// Po ponownej publikacji materiał wraca na listy.
-/// </summary>
 [Collection("app")]
 public class MyLibraryVisibilityTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {

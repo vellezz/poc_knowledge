@@ -119,7 +119,7 @@ namespace Mental.Bff.Clients.Materials
         /// <remarks>Wymagane zakresy: materials.catalog.read.</remarks>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
-        /// <param name="body">Kod języka ze słownika (np. `pl`); brak albo nieznany to 400 `invalid_language`.</param>
+        /// <param name="body">Experience i język żądania (wymagane).</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
@@ -221,7 +221,7 @@ namespace Mental.Bff.Clients.Materials
         /// <summary>Zapisuje partię zdarzeń; zdarzenie powtórzone albo odrzucone ma swój wynik, partia nie przerywa się.</summary>
         /// <remarks>Wymagane zakresy: materials.activity.</remarks>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="body">Kod experience ze słownika (np. `mental`); brak albo nieznany to 400 `invalid_experience`.</param>
+        /// <param name="body">Partia zdarzeń.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
@@ -261,9 +261,6 @@ namespace Mental.Bff.Clients.Materials
 
     
 
-    /// <summary>
-    /// Pozycja listy `errors` w problemie 422: kod, linia treści albo pole komendy, opis.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ApiError
     {
@@ -316,9 +313,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Wynik jednego zdarzenia partii: string ClientEventResult.Status z ClientEventStatus, string? ClientEventResult.Reason tylko dla `ignored`.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ClientEventResult
     {
@@ -345,9 +339,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Warunek ukończenia: próg czytania, minimalny czas i wymagane quizy (base62).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CompletionDto
     {
@@ -403,11 +394,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Stan materiału użytkownika dla języka żądania. string? ContentStateDto.Status to `started|completed` albo `null`
-    /// <br/>(materiał nigdy nie otwarty — zawsze w odpowiedzi, także jako `null`); int ContentStateDto.Position to pozycja
-    /// <br/>w języku żądania (D9), 0 gdy jej nie ma; IReadOnlyList&amp;lt;ChecklistItemDone&amp;gt; ContentStateDto.ChecklistDone — tylko odhaczone pozycje.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContentStateDto
     {
@@ -448,9 +434,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Materiał na liście: dane opublikowanej wersji w języku żądania (identyfikatory zewnętrzne jako base62, D19).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContentSummary
     {
@@ -516,9 +499,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Lekcja: stały identyfikator `Lesson.Id` i materiał.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CourseLessonDto
     {
@@ -542,9 +522,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Kurs na liście; int CourseSummary.LessonCount liczy tylko lekcje widoczne dla czytelnika.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CourseSummary
     {
@@ -765,9 +742,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Pozycja list „moje”: streszczenie materiału (widocznego dla żądania) i stan użytkownika.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class MyContentItem
     {
@@ -832,11 +806,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Zapis na kurs z postępem. IReadOnlyList&amp;lt;MyLessonDto&amp;gt; MyCourseDto.Lessons to lekcje wersji zapisu, których materiał jest widoczny;
-    /// <br/>int MyCourseDto.TotalLessons i int MyCourseDto.CompletedLessons liczą tylko je, Guid? MyCourseDto.LastLessonId jest podany tylko,
-    /// <br/>gdy jest wśród nich. CourseSummary MyCourseDto.Course to streszczenie obecnie widocznej wersji kursu (tytuł do ekranu).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class MyCourseDto
     {
@@ -903,9 +872,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Lekcja kursu użytkownika: materiał i to, czy użytkownik go ukończył.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class MyLessonDto
     {
@@ -932,9 +898,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Paczka offline: szczegóły, wszystkie pliki do pobrania (treść i zdjęcia osób) i rozmiar podany przez panel.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class OfflinePackage
     {
@@ -961,9 +924,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PageOfContentSummary
     {
@@ -986,9 +946,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PageOfCourseSummary
     {
@@ -1011,60 +968,32 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Kształt każdej odpowiedzi błędu (`application/problem+json`, RFC 7807) — tylko do opisu kontraktu w OpenAPI;
-    /// <br/>odpowiedzi buduje ApiProblems. Odpowiedź może nieść inne pola dodatkowe (np. kody blokujące usunięcie).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ProblemResponse
     {
 
-        /// <summary>
-        /// Adres opisu typu problemu.
-        /// </summary>
         [JsonPropertyName("type")]
         public string Type { get; set; }
 
-        /// <summary>
-        /// Krótki opis statusu.
-        /// </summary>
         [JsonPropertyName("title")]
         public string Title { get; set; }
 
-        /// <summary>
-        /// Status HTTP.
-        /// </summary>
         [JsonPropertyName("status")]
         public int Status { get; set; }
 
-        /// <summary>
-        /// Opis dla człowieka (nie do rozgałęziania logiki).
-        /// </summary>
         [JsonPropertyName("detail")]
         public string Detail { get; set; }
 
-        /// <summary>
-        /// Adres żądania, jeśli podany.
-        /// </summary>
         [JsonPropertyName("instance")]
         public string Instance { get; set; }
 
-        /// <summary>
-        /// Stały kod maszynowy błędu (np. `invalid_language`, `validation_failed`).
-        /// </summary>
         [JsonPropertyName("code")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Code { get; set; }
 
-        /// <summary>
-        /// Identyfikator śladu żądania.
-        /// </summary>
         [JsonPropertyName("traceId")]
         public string TraceId { get; set; }
 
-        /// <summary>
-        /// Lista błędów: zawsze przy 422 `validation_failed`, czasem przy 409.
-        /// </summary>
         [JsonPropertyName("errors")]
         public ICollection<ApiError> Errors { get; set; }
 
@@ -1079,9 +1008,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Szczegóły materiału: bloki (`BodyJson`, nigdy markdown) i wszystko, co ekran składa wokół nich.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ReadingContentDetail
     {
@@ -1132,9 +1058,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Szczegóły kursu: moduły w kolejności, w nich widoczne lekcje (moduł bez widocznych lekcji jest pomijany).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ReadingCourseDetail
     {
@@ -1185,9 +1108,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Pozycja „co dalej”: string FollowUpDto.Kind to `quiz|exercise|test|tool`, string FollowUpDto.Code to base62.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ReadingFollowUpDto
     {
@@ -1218,9 +1138,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Osoba z podpisu w języku żądania; string PersonDto.Role to `author|reviewer`.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ReadingPersonDto
     {
@@ -1280,9 +1197,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Pojęcie użyte w treści, z definicją w języku żądania.
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ReadingTermDto
     {
@@ -1310,9 +1224,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Pozycja wyniku: streszczenie materiału (jak na listach) i fragment z `&amp;lt;em&amp;gt;` (albo brak).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SearchItem
     {
@@ -1409,10 +1320,6 @@ namespace Mental.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Synchronizacja różnicowa: materiały widoczne teraz i opublikowane po tokenie, identyfikatory tych, które przestały
-    /// <br/>być widoczne, oraz token następnego wywołania (kontynuacja albo nowy punkt odniesienia).
-    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SyncResult
     {

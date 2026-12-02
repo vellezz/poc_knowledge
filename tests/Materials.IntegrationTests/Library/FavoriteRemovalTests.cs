@@ -5,10 +5,6 @@ using static Materials.IntegrationTests.Library.ActivityApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>
-/// <c>favorite_removed</c> usuwa wiersz użytkownika bez pytania Katalogu: działa także po usunięciu materiału albo
-/// po wyjściu materiału z experience; brak wiersza to też <c>applied</c>.
-/// </summary>
 [Collection("app")]
 public class FavoriteRemovalTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {

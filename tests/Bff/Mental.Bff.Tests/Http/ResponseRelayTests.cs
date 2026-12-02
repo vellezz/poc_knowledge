@@ -4,10 +4,6 @@ using Mental.Bff.Tests.Infrastructure;
 
 namespace Mental.Bff.Tests.Http;
 
-/// <summary>
-/// Co BFF oddaje klientowi: typowaną odpowiedź serwisu (nieznane pola zostają), problem serwisu bez zmian (status, typ
-/// treści, bajty) i nagłówki <c>Retry-After</c> i <c>WWW-Authenticate</c>.
-/// </summary>
 public class ResponseRelayTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

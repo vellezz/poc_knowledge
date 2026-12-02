@@ -1,13 +1,7 @@
 namespace Materials.Infrastructure.Markup.Parsing;
 
-/// <summary>
-/// Parser nawiasu klamrowego z id i polami: <c>{#id pole=wartość pole2="wartość ze spacją"}</c>.
-/// Nigdy nie odrzuca wejścia: to, czego nie rozumie, odkłada w <see cref="MarkupAttributes.Problems"/>,
-/// żeby walidator zgłosił błąd z numerem linii zamiast zostawiać nawias jako zwykły tekst.
-/// </summary>
 internal static class AttributeSyntax
 {
-    /// <param name="text">Tekst zaczynający się od <c>{</c>, do końca linii.</param>
     public static MarkupAttributes Parse(ReadOnlySpan<char> text)
     {
         var result = new MarkupAttributes();

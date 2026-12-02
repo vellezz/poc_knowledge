@@ -16,9 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Services\Materials\Materials.Api\Materials.Api.csproj" />
-    <!-- Worker ma własną klasę Program (jak Api) — alias rozróżnia punkty wejścia. -->
     <ProjectReference Include="..\..\src\Services\Materials\Materials.Worker\Materials.Worker.csproj" Aliases="worker" />
-    <!-- Identyfikatory i próbki znaczników z testów domeny (bez kopiowania). -->
     <ProjectReference Include="..\Materials.Domain.Tests\Materials.Domain.Tests.csproj" />
   </ItemGroup>
 </Project>

@@ -2,7 +2,6 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Domain.Persons;
 
-/// <summary>Identyfikator osoby.</summary>
 public readonly record struct PersonId(Guid Value) : IStronglyTypedId
 {
     public static PersonId New() => new(Guid.CreateVersion7());

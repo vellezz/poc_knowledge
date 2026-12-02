@@ -8,10 +8,6 @@ using Materials.Domain.CourseVersions;
 
 namespace Materials.Application.Features.Courses.DeleteCourse;
 
-/// <summary>
-/// Wczytuje żywy kurs i jego opublikowane wersje i woła <see cref="Course.Delete"/> — udokumentowany przypadek użycia
-/// zmieniający kilka agregatów: opublikowane wersje schodzą razem z kursem w tej samej transakcji.
-/// </summary>
 internal sealed class DeleteCourseHandler(ICourseRepository courses, ICourseVersionRepository versions, ICurrentUser user, IClock clock)
     : ICommandHandler<DeleteCourse>
 {

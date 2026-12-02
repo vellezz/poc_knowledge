@@ -4,10 +4,6 @@ using Materials.Domain.Common;
 
 namespace Materials.Domain.Terms;
 
-/// <summary>
-/// Pojęcie słowniczka: wpis na kod i język z definicją, usuwany miękko. Pojęcia, na które wskazuje opublikowana wersja
-/// w tym języku, nie da się usunąć. Zmiana usuniętego pojęcia przywraca ten sam wpis.
-/// </summary>
 public sealed class Term : AggregateRoot<TermId>
 {
     public const int NameMaxLength = 300;
@@ -46,7 +42,6 @@ public sealed class Term : AggregateRoot<TermId>
         return term;
     }
 
-    /// <summary>Nowa nazwa i definicja; pojęcie usunięte wraca.</summary>
     public void Revise(string name, string definition, DateTimeOffset now)
     {
         Name = DictionaryText.Required(name, NameMaxLength);
@@ -55,7 +50,6 @@ public sealed class Term : AggregateRoot<TermId>
         UpdatedAt = now;
     }
 
-    /// <summary>Miękkie usunięcie; odmowa, gdy pojęcie wskazuje opublikowana wersja nieusuniętego materiału w tym języku.</summary>
     public Result Delete(bool usedByPublishedVersion, DateTimeOffset now)
     {
         if (usedByPublishedVersion) return TermErrors.InUse(Code, Language);

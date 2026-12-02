@@ -4,11 +4,6 @@ using Materials.Infrastructure.Markup;
 
 namespace Materials.IntegrationTests.Markup;
 
-/// <summary>
-/// Dokumenty składane losowo (stałe ziarna) z fragmentów dialektu: przetwarzanie nigdy nie rzuca wyjątku,
-/// walidator i budowa modelu się zgadzają (brak <c>internal_error</c>), nadawanie id jest idempotentne,
-/// a składnia nie przecieka do <c>BodyText</c>.
-/// </summary>
 public class ProcessingPropertyTests
 {
     private const int DocumentsPerSeed = 1000;

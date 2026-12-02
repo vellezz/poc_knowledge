@@ -5,10 +5,6 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace Mental.Bff.Tests.Http;
 
-/// <summary>
-/// Co BFF wysyła serwisowi: ścieżkę serwisu, stały <c>experience=mental</c> (parametry klienta <c>experience</c> i
-/// <c>language</c> są ignorowane), <c>language</c> z <c>Accept-Language</c>, wartości zapytania klienta i token bez zmian.
-/// </summary>
 public class RequestForwardingTests
 {
     private const string Page = """{"items":[],"nextCursor":null}""";

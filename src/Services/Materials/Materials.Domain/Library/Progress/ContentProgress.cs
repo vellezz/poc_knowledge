@@ -7,27 +7,10 @@ using Materials.Domain.Library.Quizzes;
 
 namespace Materials.Domain.Library.Progress;
 
-/// <summary>
-/// Postęp użytkownika w materiale: jeden na użytkownika i materiał, wspólny dla języków, z najdalszą pozycją czytania w każdym
-/// języku (<see cref="ReadingPosition"/>). Reguła „tylko wyższa wartość” sprawia, że powtórki i zdarzenia spóźnione są
-/// bezpieczne: procent bierze maksimum, czas się sumuje, pierwsze otwarcie bierze minimum, ostatnia aktywność i czas klienta —
-/// maksimum. Wersja i <see cref="MaxPosition"/> (D9) idą za najpóźniejszym (wg czasu klienta) zdarzeniem.
-/// <para>
-/// Ukończenie (<see cref="CompletionPolicy"/> wersji) rozstrzyga ten agregat przy każdym zdarzeniu i przy każdym nowym
-/// zaliczeniu wymaganego quizu, z zaliczeń podanych przez wywołującego. Ustawia się raz, nie cofa się, a jego czas wynika z faktów:
-/// późniejszy z czasu spełnienia progu czytania (<see cref="ReadingThresholdMetAt"/>) i ostatniego wymaganego zaliczenia.
-/// </para>
-/// </summary>
-/// <remarks>
-/// Równoległe zdarzenia tego materiału rozstrzyga wersja wiersza; zdarzenie postępu i zaliczenie quizu tego użytkownika szereguje
-/// ponadto jego wiersz <c>Learner</c>, czytany w komendzie przed faktami.
-/// </remarks>
 public sealed class ContentProgress : AggregateRoot<ContentProgressId>
 {
-    /// <summary>Najwyższy procent postępu czytania.</summary>
     public const int MaxPercent = 100;
 
-    /// <summary>Najwyższy przyrost czasu czytania jednego zdarzenia (doba).</summary>
     public const int MaxSecondsPerReport = 86_400;
 
     private readonly List<ReadingPosition> _positions = [];
@@ -36,7 +19,6 @@ public sealed class ContentProgress : AggregateRoot<ContentProgressId>
     {
     }
 
-    /// <summary>Postęp bez żadnego zdarzenia: pierwsze zdarzenie ustawia każdą wartość tą samą regułą co kolejne.</summary>
     private ContentProgress(ContentProgressId id, UserId userId, Guid contentId)
         : base(id)
     {
@@ -52,15 +34,12 @@ public sealed class ContentProgress : AggregateRoot<ContentProgressId>
 
     public Guid ContentId { get; private set; }
 
-    /// <summary>Wersja z najpóźniejszego (wg czasu klienta) przyjętego zdarzenia.</summary>
     public Guid LastVersionId { get; private set; }
 
     public int ProgressPercent { get; private set; }
 
-    /// <summary>Najdalsza pozycja w języku <see cref="LastVersionId"/>.</summary>
     public int MaxPosition { get; private set; }
 
-    /// <summary>Suma czasu czytania ze wszystkich języków.</summary>
     public long TimeSpentSec { get; private set; }
 
     public UserContentStatus Status { get; private set; }
@@ -69,20 +48,16 @@ public sealed class ContentProgress : AggregateRoot<ContentProgressId>
 
     public DateTimeOffset LastActivityAt { get; private set; }
 
-    /// <summary>Czas klienta zdarzenia, przy którym pierwszy raz spełniony był próg czytania (bez progu — pierwsze zdarzenie).</summary>
     public DateTimeOffset? ReadingThresholdMetAt { get; private set; }
 
     public DateTimeOffset? CompletedAt { get; private set; }
 
-    /// <summary>Najpóźniejszy czas klienta spośród przyjętych zdarzeń.</summary>
     public DateTimeOffset ClientUpdatedAt { get; private set; }
 
     public IReadOnlyList<ReadingPosition> Positions => _positions;
 
-    /// <summary>Postęp materiału, którego użytkownik jeszcze nie ruszał (pierwsze zdarzenie ustawi wartości).</summary>
     public static ContentProgress NotStarted(UserId userId, Guid contentId) => new(ContentProgressId.New(), userId, contentId);
 
-    /// <summary>Otwarcie materiału w wersji: bez wartości postępu, <see cref="ContentOpened"/> przy każdym otwarciu, potem warunek ukończenia.</summary>
     public Result Open(VersionFacts version, ProgressReport opening, PassedQuizzes passed)
     {
         Merge(version, opening);
@@ -91,10 +66,6 @@ public sealed class ContentProgress : AggregateRoot<ContentProgressId>
         return Result.Success();
     }
 
-    /// <summary>
-    /// Zgłoszony postęp w wersji: procent, pozycja w języku wersji i przyrost czasu łączone regułą „tylko wyższa wartość”, potem
-    /// warunek ukończenia. Postęp materiału, którego użytkownik nie otworzył, nie jest otwarciem — bez <see cref="ContentOpened"/>.
-    /// </summary>
     public Result Report(VersionFacts version, ProgressReport report, PassedQuizzes passed)
     {
         Merge(version, report);
@@ -102,13 +73,8 @@ public sealed class ContentProgress : AggregateRoot<ContentProgressId>
         return Result.Success();
     }
 
-    /// <summary>Nowe zaliczenie quizu wymaganego przez <paramref name="version"/> (wersję najpóźniejszego zdarzenia): warunek ukończenia.</summary>
     public void NoteQuizPassed(VersionFacts version, PassedQuizzes passed) => CompleteWhenSatisfied(version, passed);
 
-    /// <summary>
-    /// Reguła łączenia. Warunki liczone są z wartości sprzed zdarzenia: „najpóźniejsze” porównuje z dotychczasową ostatnią
-    /// aktywnością, a <see cref="MaxPosition"/> sprawdza dotychczasową wersję, zanim zmieni się <see cref="LastVersionId"/>.
-    /// </summary>
     private void Merge(VersionFacts version, ProgressReport report)
     {
         var languagePosition = MovePosition(version.Language, report);
@@ -123,7 +89,6 @@ public sealed class ContentProgress : AggregateRoot<ContentProgressId>
         if (ReadingThresholdMetAt is null && version.Completion.ReadingSatisfiedBy(ProgressPercent, TimeSpentSec)) ReadingThresholdMetAt = report.At;
     }
 
-    /// <summary>Pozycja języka po zdarzeniu (0, gdy w tym języku jeszcze jej nie ma).</summary>
     private int MovePosition(LanguageCode language, ProgressReport report)
     {
         var stored = _positions.SingleOrDefault(p => p.Language == language);
@@ -133,9 +98,6 @@ public sealed class ContentProgress : AggregateRoot<ContentProgressId>
         return Math.Max(stored?.Position ?? 0, position);
     }
 
-    /// <summary>
-    /// Ukończenie, gdy warunek wersji jest spełniony: jedno <see cref="ContentCompleted"/> z wersją zdarzenia i czasem z faktów.
-    /// </summary>
     private void CompleteWhenSatisfied(VersionFacts version, PassedQuizzes passed)
     {
         var policy = version.Completion;

@@ -1,7 +1,6 @@
 using Materials.Domain.Contents;
 namespace Materials.Domain.ContentVersions;
 
-/// <summary>Pozycja bibliografii wersji materiału, na pozycji <see cref="Order"/>.</summary>
 public sealed class VersionSource
 {
     private VersionSource()

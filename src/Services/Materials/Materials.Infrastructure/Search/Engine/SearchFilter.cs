@@ -2,11 +2,6 @@ using Materials.Application.Search;
 
 namespace Materials.Infrastructure.Search.Engine;
 
-/// <summary>
-/// Filtr silnika: zawsze experience czytelnika, opcjonalnie typ, tag (kod), poziom i przedział wiekowy, łączone AND.
-/// Każda wartość jest cytowanym literałem z escapowaniem (<c>\</c> i <c>"</c>); surowe wejście nigdy nie trafia do
-/// składni filtra.
-/// </summary>
 internal static class SearchFilter
 {
     public static string For(SearchQuery query)

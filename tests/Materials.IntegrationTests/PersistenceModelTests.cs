@@ -7,10 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Materials.IntegrationTests;
 
-/// <summary>
-/// Modele EF bez połączenia z bazą: zbiór encji modelu zapisu i modelu odczytu (konfiguracja w złym folderze nie może po
-/// cichu dołączyć do kontekstu ani z niego wypaść).
-/// </summary>
 public class PersistenceModelTests
 {
     private const string FakeConnection = "Server=localhost;Database=model-test;Trusted_Connection=True;TrustServerCertificate=True";

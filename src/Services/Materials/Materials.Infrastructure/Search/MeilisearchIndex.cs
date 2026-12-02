@@ -13,21 +13,6 @@ using SearchQuery = Materials.Application.Search.SearchQuery;
 
 namespace Materials.Infrastructure.Search;
 
-/// <summary>
-/// <see cref="ISearchIndex"/> na Meilisearch: indeks na język (<c>{IndexPrefix}{język}</c>, klucz <c>contentId</c>).
-/// </summary>
-/// <remarks>
-/// <para>Ustawienia indeksu: brakujący indeks jest zakładany, ustawienia różne od oczekiwanych są poprawiane (także po
-/// zmianie ustawień w nowym wdrożeniu). Zapisy i operacje utrzymaniowe sprawdzają to za każdym razem, więc indeks
-/// utracony w silniku nigdy nie powstaje od nowa z domyślnymi ustawieniami przez sam zapis dokumentów. Wyszukiwanie
-/// pamięta wynik sprawdzenia w procesie; gdy silnik odpowie, że indeksu nie ma albo filtr jest nieprawidłowy (np. indeks
-/// założony przez silnik z domyślnymi ustawieniami), wpis jest zapominany, indeks sprawdzany i naprawiany, a zapytanie
-/// ponawiane raz. Każdy inny błąd silnika na ścieżce zapytania to <see cref="SearchUnavailableException"/>.</para>
-/// <para>Zmiany w indeksie czekają na zakończenie zadania silnika (najwyżej <see cref="MeilisearchOptions.TaskTimeout"/>)
-/// i rzucają <see cref="SearchIndexingException"/>, gdy zadanie lub żądanie się nie powiodło — outbox ponawia zdarzenie.</para>
-/// <para>Wyszukiwanie to jedno wywołanie multi-search z federacją (<see cref="QueryVariants"/>): wyniki scalone przez
-/// silnik według trafności, bez powtórzeń materiału.</para>
-/// </remarks>
 public sealed class MeilisearchIndex(
     IHttpClientFactory httpClients, IOptions<MeilisearchOptions> options, LemmatizerRegistry lemmatizers,
     ILogger<MeilisearchIndex> logger)
@@ -40,7 +25,6 @@ public sealed class MeilisearchIndex(
     private const int CropWords = 30;
     private const int DocumentPage = 1000;
 
-    /// <summary>Kody błędów silnika oznaczające brak indeksu albo ustawienia niezgodne z zapytaniem.</summary>
     private static readonly HashSet<string> SettingsProblems = new(StringComparer.Ordinal)
     {
         IndexNotFound, "invalid_search_filter", "invalid_search_sort", "invalid_search_attributes_to_search_on",
@@ -94,7 +78,6 @@ public sealed class MeilisearchIndex(
 
         await WriteAsync(uid, async client =>
         {
-            // Zawsze pełne sprawdzenie: zapis do utraconego indeksu założyłby go z domyślnymi ustawieniami.
             await EnsureIndexAsync(client, uid, ct);
             var lemmatizer = lemmatizers.For(language);
             var task = await client.Index(uid).AddDocumentsAsync(
@@ -205,7 +188,6 @@ public sealed class MeilisearchIndex(
         HighlightPostTag = suggest ? null : Highlight.PostTag,
     };
 
-    /// <summary>Przycięcie silnika, jeśli podświetla trafienie; inaczej fragment z lematów; inaczej brak.</summary>
     private static string? Snippet(IndexedHit hit, IReadOnlyCollection<string> queryLemmas, ILemmatizer? lemmatizer)
     {
         if (hit.Formatted?.BodyText is { } formatted && Highlight.HasMatch(formatted))
@@ -218,10 +200,6 @@ public sealed class MeilisearchIndex(
             : SnippetBuilder.Build(hit.BodyText, queryLemmas, lemmatizer ?? NoLemmatizer.Instance);
     }
 
-    /// <summary>
-    /// Pełne sprawdzenie indeksu (bez pamięci): załóż brakujący, popraw różne od oczekiwanych ustawienia. Po sukcesie
-    /// wynik jest zapamiętany dla wyszukiwania.
-    /// </summary>
     private async Task EnsureIndexAsync(MeilisearchClient client, string uid, CancellationToken ct)
     {
         Settings? current = null;
@@ -244,7 +222,6 @@ public sealed class MeilisearchIndex(
         _ensured[uid] = true;
     }
 
-    /// <summary>Operacja zapisu: błąd API silnika (4xx) staje się <see cref="SearchIndexingException"/>.</summary>
     private async Task WriteAsync(string uid, Func<MeilisearchClient, Task> write)
     {
         try

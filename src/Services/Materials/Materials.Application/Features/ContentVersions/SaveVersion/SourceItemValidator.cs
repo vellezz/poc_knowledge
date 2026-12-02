@@ -5,10 +5,6 @@ using Materials.Domain.ContentVersions;
 
 namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
-/// <summary>
-/// Pozycja bibliografii: kod i tekst wymagane, limity długości; kod poprawnej pozycji nie powtarza kodu wcześniejszej
-/// poprawnej pozycji tej samej listy (błąd na <c>sources[i].code</c>).
-/// </summary>
 internal sealed class SourceItemValidator : AbstractValidator<SourceItem>
 {
     public SourceItemValidator(IReadOnlyList<SourceItem> sources)

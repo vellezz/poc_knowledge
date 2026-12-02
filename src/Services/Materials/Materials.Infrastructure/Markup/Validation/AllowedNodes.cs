@@ -9,11 +9,6 @@ using static Materials.Infrastructure.Markup.MarkupErrorCodes;
 
 namespace Materials.Infrastructure.Markup.Validation;
 
-/// <summary>
-/// Biała lista typów węzłów drzewa Markdig (tabele „Formatowanie w tekście” i „Bloki w zwykłym markdownie”
-/// oraz bloki specjalne). Węzeł spoza listy jest błędem; <see cref="Reject"/> dobiera mu kod.
-/// To, czy dozwolony węzeł stoi w dozwolonym miejscu, sprawdza <see cref="SyntaxValidator"/>.
-/// </summary>
 internal static class AllowedNodes
 {
     public static FrozenSet<Type> Blocks { get; } = new[]

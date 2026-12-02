@@ -9,11 +9,6 @@ using Actions = Materials.IntegrationTests.Infrastructure.Routes.Editorial.Versi
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>
-/// Odpowiedź zapisu opisuje TEN zapis: ETag i treść pochodzą z agregatu zapisanego w żądaniu, nie z ponownego odczytu bazy.
-/// Drugi piszący, który zdąży zatwierdzić swoją zmianę (albo usunąć materiał) między zatwierdzeniem a odpowiedzią, nie zmienia
-/// odpowiedzi pierwszego, a zatwierdzony zapis nigdy nie odpowiada 404.
-/// </summary>
 [Collection("app")]
 public class WriteResponseTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {

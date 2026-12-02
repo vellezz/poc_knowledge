@@ -4,11 +4,6 @@ using Microsoft.OpenApi;
 
 namespace Bff.Common.Hosting;
 
-/// <summary>
-/// Publiczny dokument OpenAPI BFF-a (<c>public</c>, OpenAPI 3.0), generowany przy budowaniu do
-/// <c>openapi/{Projekt}_public.json</c> (<c>src/Bff/OpenApiDocument.targets</c>): <c>operationId</c> =
-/// <c>{Kontroler}_{Akcja}</c>, schemat <c>Bearer</c> na każdej operacji, opisy z końcami linii LF.
-/// </summary>
 public static class BffOpenApiExtensions
 {
     public const string DocumentName = "public";
@@ -51,6 +46,5 @@ public static class BffOpenApiExtensions
             });
         });
 
-    /// <summary>Opisy z komentarzy XML bez końców linii systemu, na którym zbudowano (ten sam dokument na Windows i Linux).</summary>
     private static string? Lf(string? text) => text?.Replace("\r\n", "\n", StringComparison.Ordinal);
 }

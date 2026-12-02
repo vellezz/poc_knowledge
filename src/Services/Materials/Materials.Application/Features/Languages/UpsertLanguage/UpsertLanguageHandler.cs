@@ -4,7 +4,6 @@ using Materials.Domain.Languages;
 
 namespace Materials.Application.Features.Languages.UpsertLanguage;
 
-/// <summary>Język z kolacją, którą zna SQL Server (kolacja porządkuje teksty w tym języku).</summary>
 internal sealed class UpsertLanguageHandler(ILanguageRepository languages) : ICommandHandler<UpsertLanguage, Result<Upserted<LanguageDto>>>
 {
     public async Task<Result<Upserted<LanguageDto>>> Handle(UpsertLanguage command, CancellationToken cancellationToken)

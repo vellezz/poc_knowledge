@@ -2,10 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Materials.Domain.BuildingBlocks;
 
-/// <summary>
-/// Outcome without a value: success or an expected failure. A failure converts implicitly, so a guard is one line:
-/// <c>if (…) return XErrors.Y;</c>.
-/// </summary>
 public record Result : IResultFactory<Result>
 {
     protected Result(Failure? failure) => Failure = failure;

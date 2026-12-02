@@ -4,7 +4,6 @@ using static Materials.Domain.Tests.Library.ActivitySamples;
 
 namespace Materials.Domain.Tests.Library.Learners;
 
-/// <summary>Wiersz szeregujący użytkownika i zaliczone quizy jako fakty ukończenia.</summary>
 public class LearnerTests
 {
     [Fact]

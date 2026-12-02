@@ -118,7 +118,6 @@ public class IdAssignmentTests
     [Fact]
     public void Numbers_are_counted_per_prefix_and_skip_ids_used_anywhere_in_the_document()
     {
-        // h1 i h2 są zajęte (h2 przez blok specjalny), I1 też — porównanie bez rozróżniania wielkości liter.
         const string markdown = "## A\n\n## B {#h1}\n\n:::checklist{#h2}\n- [ ] X\n:::\n\n## C {#I1}\n\n:::faq\n### P\nO\n:::";
 
         var result = MarkupProcessor.Process(markdown);
@@ -141,7 +140,6 @@ public class IdAssignmentTests
     [InlineData(":::checklist{#l}\n- [ ] Długa\n  pozycja\n:::", ":::checklist{#l}\n- [ ] Długa\n  pozycja {#i1}\n:::")]
     [InlineData(":::checklist{#l}\n- [ ] a {x}\n  b\n:::", ":::checklist{#l}\n- [ ] a {x}\n  b {#i1}\n:::")]
     [InlineData(":::expandable{#x title=T}\n## W środku\n\nTekst\n:::",":::expandable{#x title=T}\n## W środku {#h1}\n\nTekst\n:::")]
-    // Ostatnia linia, która jest samym znacznikiem listy, po dopisaniu tekstu zaczęłaby listę — znacznik jest escapowany.
     [InlineData("Tekst\n*\n---", "Tekst\n\\* {#h1}\n---")]
     [InlineData("Tekst\n 1.\n---", "Tekst\n 1\\. {#h1}\n---")]
     [InlineData(":::checklist{#l}\n- [ ] A\n  +\n:::", ":::checklist{#l}\n- [ ] A\n  \\+ {#i1}\n:::")]

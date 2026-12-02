@@ -9,10 +9,6 @@ using static Materials.IntegrationTests.Catalog.AdminApi;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>
-/// Every column holding an experience or language code references the dictionary code (<c>ON DELETE NO ACTION</c>), so the
-/// database refuses to remove an entry in use even when the handler's "in use" guard is bypassed.
-/// </summary>
 [Collection("app")]
 public class DictionaryForeignKeyTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -82,7 +78,6 @@ public class DictionaryForeignKeyTests(MaterialsAppFixture fixture) : IAsyncLife
         (await DeleteRawAsync("DELETE FROM [materials].[exper_experience] WHERE [exper_code] = 'fizjo'")).Should().BeNull();
     }
 
-    /// <returns>The SQL error number, or <c>null</c> when the delete succeeded.</returns>
     private Task<int?> DeleteRawAsync(string sql)
         => fixture.WithTestDbAsync<int?>(async db =>
         {

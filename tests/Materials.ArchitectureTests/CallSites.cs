@@ -4,7 +4,6 @@ using Mono.Cecil;
 
 namespace Materials.ArchitectureTests;
 
-/// <summary>Wywołania metod w ciałach metod zestawu (z IL): kto (typ najwyższego poziomu) woła którą metodę którego typu.</summary>
 internal static class CallSites
 {
     private static readonly ConcurrentDictionary<string, IReadOnlyList<CallSite>> Cache = new();

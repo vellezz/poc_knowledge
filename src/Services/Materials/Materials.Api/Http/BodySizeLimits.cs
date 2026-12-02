@@ -4,11 +4,6 @@ namespace Materials.Api.Http;
 
 public static class BodySizeLimits
 {
-    /// <summary>
-    /// Egzekwuje <see cref="BodySizeLimitAttribute"/> przed wiązaniem ciała: zadeklarowany <c>Content-Length</c> ponad
-    /// limit to od razu 413 (problem <c>payload_too_large</c>); dla ciała bez długości limit przejmuje serwer
-    /// (<see cref="IHttpMaxRequestBodySizeFeature"/>), a przekroczenie kończy się 413 przy odczycie.
-    /// </summary>
     public static IApplicationBuilder UseBodySizeLimits(this IApplicationBuilder app)
         => app.Use(async (context, next) =>
         {

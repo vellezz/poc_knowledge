@@ -12,13 +12,6 @@ using Materials.Domain.Library.Quizzes;
 
 namespace Materials.Application.Features.Library.Progress.RecordProgress;
 
-/// <summary>
-/// Sprawdza wersję w Katalogu, dotyka wiersza <see cref="Learner"/> użytkownika (szeregowanie rozstrzygnięć o ukończeniu),
-/// czyta zaliczone wymagane quizy (tylko odczyt) i woła <see cref="ContentProgress.Report"/>, które samo rozstrzyga ukończenie
-/// materiału. Wyjątki od „jedna komenda, jeden agregat”, opisane: znacznik zdarzenia (<see cref="ProcessedClientEvent"/>),
-/// wiersz szeregujący i jawny krok kursów po ukończeniu materiału (<see cref="CourseCompletion"/>, ten sam request widzi
-/// <c>CourseCompleted</c>).
-/// </summary>
 internal sealed class RecordProgressHandler(
     IProcessedClientEventRepository processed, ILearnerRepository learners, IContentProgressRepository progresses,
     IQuizCompletionRepository quizzes, ICatalogFacts catalog, CourseCompletion courses, ICurrentUser user, IClock clock)

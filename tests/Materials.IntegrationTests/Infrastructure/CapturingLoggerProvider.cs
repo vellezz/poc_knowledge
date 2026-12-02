@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Materials.IntegrationTests.Infrastructure;
 
-/// <summary>Zbiera wpisy logu (poziom, sformatowany tekst) z całego hosta.</summary>
 internal sealed class CapturingLoggerProvider : ILoggerProvider
 {
     private readonly ConcurrentQueue<(LogLevel Level, string Category, string Message)> _entries = new();

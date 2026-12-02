@@ -26,10 +26,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Materials.Application.Tests.Fakes;
 
-/// <summary>
-/// Prawdziwy potok MediatR warstwy aplikacji (Logging → Authorization → Validation → Transaction i handlery komend) na
-/// atrapach repozytoriów, jednostki pracy, użytkownika i zegara.
-/// </summary>
 internal sealed class PipelineHarness
 {
     public FakeUnitOfWork UnitOfWork { get; } = new();
@@ -74,7 +70,6 @@ internal sealed class PipelineHarness
 
     public FakeCatalogFacts Catalog { get; } = new();
 
-    /// <summary>Agregaty biblioteki dodane przez komendę są zapisane dopiero przy zapisie jednostki pracy (porzucenie je usuwa).</summary>
     public PipelineHarness()
     {
         UnitOfWork.Saving.AddRange([Processed.Store.Commit, Progresses.Store.Commit, Enrollments.Store.Commit, Favorites.Store.Commit,
@@ -83,7 +78,6 @@ internal sealed class PipelineHarness
             Ratings.Store.Discard, Checklists.Store.Discard, Quizzes.Store.Discard, Learners.Store.Discard]);
     }
 
-    /// <summary>Użytkownik z podanymi zakresami (poprzednie zakresy zostają).</summary>
     public PipelineHarness WithScopes(params string[] scopes)
     {
         User.Scopes.UnionWith(scopes);

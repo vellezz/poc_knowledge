@@ -7,10 +7,6 @@ using static Materials.IntegrationTests.Library.LibraryApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>
-/// <c>GET /v1/me/courses</c> i <c>/v1/me/courses/{courseId}</c>: zapisy na kursy widoczne dla (experience, język);
-/// lekcje wersji zapisu z widocznym materiałem, każda z informacją o ukończeniu.
-/// </summary>
 [Collection("app")]
 public class MyCoursesTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {

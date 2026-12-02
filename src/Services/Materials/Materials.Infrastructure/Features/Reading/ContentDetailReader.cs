@@ -8,13 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>
-/// Szczegóły opublikowanej wersji widocznego materiału — projekcja wspólna dla szczegółów i paczki offline. Niewidoczny
-/// materiał to <c>null</c> (404 w handlerze).
-/// </summary>
 internal sealed class ContentDetailReader(MaterialsReadDbContext db, ContentSummaryReader summaries)
 {
-    /// <summary>Wiersz widocznej wersji materiału o slugu albo <c>null</c>.</summary>
     public Task<PublishedContentRow?> FindAsync(ReaderContext reader, string slug, CancellationToken ct)
         => (from v in db.VisibleContentVersions(reader)
             join c in db.Contents on v.ContentId equals c.Id
@@ -25,7 +20,6 @@ internal sealed class ContentDetailReader(MaterialsReadDbContext db, ContentSumm
                 v.BodySchemaVersion, v.BodyJson, v.CompletionPercent, v.CompletionMinSec, v.OfflineSizeBytes))
             .SingleOrDefaultAsync(ct);
 
-    /// <summary>Szczegóły opublikowanej wersji; zwraca też zdjęcia osób z podpisu (do paczki offline).</summary>
     public async Task<(ContentDetail Detail, IReadOnlyList<Guid> PhotoMediaIds)> DetailAsync(PublishedContentRow row, LanguageCode language, CancellationToken ct)
     {
         var versionId = row.Summary.VersionId;

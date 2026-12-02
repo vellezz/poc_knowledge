@@ -9,11 +9,6 @@ using static Materials.IntegrationTests.Catalog.RaceHarness;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>
-/// Deterministyczne przeploty obiegu wersji kursu (bramka wstrzymuje jedno żądanie przed zapisem albo przed zatwierdzeniem,
-/// drugie przechodzi w całości): te same niezmienniki co dla materiałów — jedna publikacja w linii, żadnej opublikowanej
-/// wersji usuniętego kursu, jedno zdarzenie na faktyczną zmianę stanu, nigdy 5xx.
-/// </summary>
 [Collection("app")]
 public class CourseWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -27,7 +22,6 @@ public class CourseWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsyn
         return ValueTask.CompletedTask;
     }
 
-    /// <summary>Kurs z wersją z jedną opublikowaną lekcją, doprowadzoną do <paramref name="target"/>.</summary>
     private async Task<(Guid CourseId, Guid VersionId, Guid Lesson)> CourseVersionAsync(string target)
     {
         var lesson = await PublishedContentAsync(_operator, "lekcja");
@@ -46,8 +40,6 @@ public class CourseWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsyn
         => fixture.WithTestDbAsync(db => db.Courses.IgnoreQueryFilters().Where(c => c.Id == courseId).Select(c => c.IsDeleted).SingleAsync(Ct));
 
     private Task<HttpResponseMessage> DeleteAsync(Guid courseId) => _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct);
-
-    // --- wycofanie a równoległe usunięcie kursu ---
 
     [Fact]
     public async Task A_withdrawal_decided_before_a_committed_deletion_announces_the_withdrawal_once()
@@ -88,8 +80,6 @@ public class CourseWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsyn
         (await CourseLogsAsync(fixture, versionId)).Count(l => l.ToState == VersionState.Withdrawn).Should().Be(1);
     }
 
-    // --- publikacja a równoległe usunięcie kursu ---
-
     [Fact]
     public async Task A_deletion_committed_while_a_publication_was_deciding_wins_and_nothing_is_published()
     {
@@ -127,8 +117,6 @@ public class CourseWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsyn
         (await OutboxAsync<CoursePublished>(fixture)).Select(e => e.CourseVersionId).Should().Equal(versionId);
         (await OutboxAsync<CourseWithdrawn>(fixture)).Select(e => e.CourseVersionId).Should().Equal(versionId);
     }
-
-    // --- przegrana rozstrzygana na świeżym stanie ---
 
     [Fact]
     public async Task A_publication_that_lost_the_line_to_a_competing_publication_is_decided_again_and_supersedes_it()

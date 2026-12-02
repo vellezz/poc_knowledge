@@ -20,7 +20,6 @@ internal sealed class LanguageConfiguration : IEntityTypeConfiguration<Language>
         builder.Property(x => x.Name).HasColumnName("langu_name").HasMaxLength(100);
         builder.Property(x => x.Collation).HasColumnName("langu_collation").HasMaxLength(128).HasConversion(IdConversions.Collation);
 
-        // An alternate key, not just a unique index: dictionary foreign keys point at the code.
         builder.HasAlternateKey(x => x.Code).HasName(KeyIndex);
 
         builder.Ignore(x => x.DomainEvents);

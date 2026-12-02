@@ -1,12 +1,7 @@
 namespace Materials.IntegrationTests.Infrastructure;
 
-/// <summary>
-/// Ścieżki API serwisu w jednym miejscu: testy budują adresy od tych zasobów (podścieżki i parametry dopisują same).
-/// Stałe, żeby nadawały się do atrybutów <c>InlineData</c>.
-/// </summary>
 public static class Routes
 {
-    /// <summary>Odczyty czytelnika (<c>/v1/catalog</c>).</summary>
     public static class Catalog
     {
         public const string Root = "/v1/catalog";
@@ -19,14 +14,12 @@ public static class Routes
         public const string Suggest = Search + "/suggest";
     }
 
-    /// <summary>Redakcja (<c>/v1/editorial</c>).</summary>
     public static class Editorial
     {
         public const string Root = "/v1/editorial";
         public const string Contents = Root + "/contents";
         public const string Versions = Root + "/versions";
 
-        /// <summary>Operacje obiegu wersji materiału: <c>POST {Versions}/{id}/{operacja}</c>.</summary>
         public static class VersionActions
         {
             public const string Submit = "submit";
@@ -49,17 +42,12 @@ public static class Routes
         public const string Languages = Root + "/languages";
     }
 
-    /// <summary>
-    /// Wymagane parametry zapytania czytelnika. Klient testowy dopisuje je z tożsamości (<see cref="ReaderParametersHandler"/>);
-    /// test, który sprawdza ich brak albo złą wartość, buduje tożsamość bez nich albo podaje je w adresie sam.
-    /// </summary>
     public static class Parameters
     {
         public const string Experience = "experience";
         public const string Language = "language";
     }
 
-    /// <summary>Dane użytkownika (<c>/v1/me</c>).</summary>
     public static class Me
     {
         public const string Root = "/v1/me";

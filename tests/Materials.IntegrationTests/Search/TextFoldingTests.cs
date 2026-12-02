@@ -2,7 +2,6 @@ using Materials.Infrastructure.Search.Text;
 
 namespace Materials.IntegrationTests.Search;
 
-/// <summary>Sprowadzenie tekstu do postaci bez znaków diakrytycznych (pola <c>*Folded</c> i zapytanie złożone) — bez kontenerów.</summary>
 public class TextFoldingTests
 {
     [Theory]

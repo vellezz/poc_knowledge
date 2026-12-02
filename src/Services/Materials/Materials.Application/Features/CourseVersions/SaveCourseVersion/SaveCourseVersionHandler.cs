@@ -9,10 +9,6 @@ using Materials.Domain.CourseVersions;
 
 namespace Materials.Application.Features.CourseVersions.SaveCourseVersion;
 
-/// <summary>
-/// Wczytuje wersję i jej żywy kurs, odszukuje experience, tagi i lekcje, których nie ma, i woła
-/// <see cref="CourseVersion.Revise"/>.
-/// </summary>
 internal sealed class SaveCourseVersionHandler(
     ICourseVersionRepository versions, ICourseRepository courses, IReferenceDirectory directory, ICurrentUser user, IClock clock)
     : ICommandHandler<SaveCourseVersion>

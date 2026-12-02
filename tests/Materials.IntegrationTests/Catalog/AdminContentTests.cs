@@ -25,8 +25,6 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    // --- POST /admin/contents ---
-
     [Fact]
     public async Task Creating_a_content_returns_201_with_id_and_location()
     {
@@ -63,8 +61,6 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await (await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "usuniety", type = "article" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Conflict, "slug_taken");
     }
-
-    // --- POST /admin/contents/{id}/versions ---
 
     [Fact]
     public async Task A_new_version_is_an_empty_draft_numbered_per_language_and_logged()
@@ -142,7 +138,6 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .ShouldBeValidationErrorAsync("unknown_version", field: "fromVersionId");
     }
 
-    /// <summary>Wersja pl 1 z pełnym kompletem danych, opublikowana.</summary>
     private async Task<(Guid ContentId, Guid VersionId)> ArrangeFullPublishedVersionAsync()
     {
         await AddTermAsync(fixture, "melatonina");
@@ -215,7 +210,6 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         translation.VersionNo.Should().Be(1);
         translation.SourceVersionId.Should().Be(sourceId);
 
-        // Następny zapis waliduje kody już w języku tłumaczenia.
         var response = await SaveAsync(_author, translationId, rowVersion, Command(translation.BodyMarkdown, "Good sleep") with
         {
             Tags = ["sen"], Sources = [new SourceItem("z1", "Walker", null, null)],
@@ -235,8 +229,6 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await LoadVersionAsync(fixture, en2)).SourceVersionId.Should().Be(plId);
     }
-
-    // --- GET /admin/contents/{id} i lista ---
 
     [Fact]
     public async Task Get_content_lists_its_versions()
@@ -266,7 +258,6 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var ids = new List<Guid>();
         foreach (var slug in new[] { "a", "b", "c", "d", "e" })
             ids.Add(await CreateContentAsync(_author, slug));
-        // Ten sam znacznik czasu dla dwóch pozycji: remis rozstrzyga Id.
         var tie = DateTimeOffset.UtcNow.AddMinutes(5);
         await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Slug == "b" || c.Slug == "d")
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.UpdatedAt, tie), Ct));

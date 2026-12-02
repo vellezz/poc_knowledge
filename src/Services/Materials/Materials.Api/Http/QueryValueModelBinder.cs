@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Materials.Api.Http;
 
-/// <summary>Wiąże jeden parametr zapytania lub trasy (<see cref="QueryValueModelBinderProvider"/>).</summary>
 public sealed class QueryValueModelBinder(MethodInfo? tryParse) : IModelBinder
 {
     public Task BindModelAsync(ModelBindingContext bindingContext)

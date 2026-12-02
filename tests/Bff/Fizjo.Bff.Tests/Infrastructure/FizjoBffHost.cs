@@ -6,10 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Fizjo.Bff.Tests.Infrastructure;
 
-/// <summary>Host BFF-a fizjo w pamięci (środowisko <c>Testing</c>, klucz testowy tokenów) z atrapą serwisu.</summary>
 public sealed class FizjoBffHost(StubDownstream downstream) : WebApplicationFactory<Program>
 {
-    /// <summary>Klient z podanym tokenem i nagłówkiem <c>Accept-Language</c>.</summary>
     public HttpClient Client(string token, string acceptLanguage = "pl")
     {
         var client = CreateClient();

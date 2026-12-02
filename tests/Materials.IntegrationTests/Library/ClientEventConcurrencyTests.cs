@@ -9,7 +9,6 @@ using static Materials.IntegrationTests.Library.ActivityApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>Równoległe partie tego samego użytkownika: każde zdarzenie zastosowane dokładnie raz, bez wyjątku na zewnątrz.</summary>
 [Collection("app")]
 public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -26,8 +25,6 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
     [Fact]
     public async Task An_insert_conflict_on_the_state_row_is_retried_and_both_batches_are_counted()
     {
-        // A (bez pozycji) zatrzymuje się tuż przed wstawieniem stanu (jego UPDATE nie znalazł wiersza); B w tym czasie wstawia stan
-        // i zatwierdza. Wstawienie A narusza indeks unikalny, więc A ponawia zdarzenie, które staje się aktualizacją.
         var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         var inserts = new MatchingCommands(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         var updates = new MatchingCommands(sql => sql.Contains("UPDATE [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
@@ -64,8 +61,6 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
     [Fact]
     public async Task The_same_event_sent_by_two_parallel_requests_is_applied_once()
     {
-        // A sprawdził znacznik (brak) i stoi przed zapisem; B z tym samym clientEventId zapisuje skutek i znacznik pierwszy.
-        // Zapis A przegrywa na indeksie unikalnym, a ponowione wykonanie widzi znacznik B: duplicate, skutek raz.
         var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         await using var gatedHost = fixture.WithDbInterceptor(gate);
         using var first = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), gatedHost);
@@ -120,7 +115,6 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
     [Fact]
     public async Task Exhausted_retries_are_503_retry_later_without_leaking_the_sql_message_and_committed_events_stay()
     {
-        // Każda próba zapisu stanu przegrywa naruszeniem indeksu, którego komunikat zawiera wartości klucza.
         var losing = new FailingCommands(
             () => SqlExceptionFactory.Create(2627, "Violation of UNIQUE KEY constraint 'UQ_ucsta_ucsta_user_id_ucsta_content_id'. "
                 + "The duplicate key value is (user-1, 0198a5c2-0000-0000-0000-000000000001)."),
@@ -144,7 +138,6 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
         logs.Entries.Where(e => e.Level >= LogLevel.Information)
             .Should().NotContain(e => e.Message.Contains("user-1") || e.Message.Contains("duplicate key"));
 
-        // Ulubione zostało zatwierdzone przed postępem; ponowienie partii daje dla niego duplicate.
         (await fixture.WithTestDbAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(1);
         using var normal = fixture.User("user-1");
         (await normal.PostAsync(favorite, progress)).Should().Equal(
@@ -152,13 +145,11 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
         (await StateAsync(fixture, "user-1", _content.ContentId)).TimeSpentSec.Should().Be(5);
     }
 
-    /// <summary>Zapis wiersza postępu (pierwszy albo kolejny), nie odczyt.</summary>
     private static bool IsStateWrite(string sql)
         => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal)
            || sql.Contains("UPDATE [materials].[ucsta_user_content_state]", StringComparison.Ordinal);
 }
 
-/// <summary>Liczy polecenia hosta pasujące do warunku i te z nich, które zakończyły się błędem.</summary>
 internal sealed class MatchingCommands(Func<string, bool> matches) : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
 {
     private int _count;

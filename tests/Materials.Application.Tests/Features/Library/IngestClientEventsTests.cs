@@ -6,10 +6,6 @@ using Materials.Domain.Library.Common;
 
 namespace Materials.Application.Tests.Features.Library;
 
-/// <summary>
-/// Partia zdarzeń: każde zdarzenie to komenda swojego typu; wyniki w kolejności żądania, zastosowanie w kolejności czasu;
-/// duplikat bez komendy, brak pola i wartość spoza zakresu to <c>invalid_value</c>, przegrana współbieżność przerywa partię.
-/// </summary>
 public class IngestClientEventsTests
 {
     private static readonly DateTimeOffset At = FakeClock.T0.AddMinutes(-30);
@@ -113,7 +109,6 @@ public class IngestClientEventsTests
         _app.Catalog.Version(ContentId);
         var first = Event(ClientEventTypes.FavoriteAdded, At, ContentId);
         var second = Event(ClientEventTypes.Rating, At.AddMinutes(1), ContentId, rating: 3);
-        // Po zapisie pierwszego zdarzenia każda próba zapisu drugiego przegrywa (wiersz zmieniony od odczytu).
         _app.UnitOfWork.Saving.Add(() =>
         {
             for (var attempt = 0; attempt < 10; attempt++)

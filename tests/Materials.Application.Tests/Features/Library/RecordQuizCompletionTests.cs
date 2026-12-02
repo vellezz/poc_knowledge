@@ -7,10 +7,6 @@ using Materials.Domain.Library.Quizzes;
 
 namespace Materials.Application.Tests.Features.Library;
 
-/// <summary>
-/// Zaliczenie quizu z wiadomości serwisu testów: wiadomość bez pól odrzucona, pierwsze zaliczenie zapisane i jawnie odnotowane
-/// w postępie materiałów, które go wymagają; kolejne dostarczenie — najwcześniejszy czas, bez dalszych kroków.
-/// </summary>
 public class RecordQuizCompletionTests
 {
     private static readonly Guid Quiz = Guid.NewGuid();
@@ -18,7 +14,6 @@ public class RecordQuizCompletionTests
 
     private readonly PipelineHarness _app = new();
 
-    /// <summary>Jak konsument w Workerze: tożsamość systemowa bez <c>sub</c>, z zakresem przypadku użycia.</summary>
     public RecordQuizCompletionTests() => _app.WithScopes(MaterialsScopes.Activity).User.Subject = null;
 
     [Fact]

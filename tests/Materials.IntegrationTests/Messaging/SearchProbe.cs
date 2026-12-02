@@ -5,11 +5,6 @@ using MediatR;
 
 namespace Materials.IntegrationTests.Messaging;
 
-/// <summary>
-/// Sonda w potoku komendy <see cref="RefreshSearchDocument"/> Workera: liczy próby i nieudane próby (wyjątek) na materiał
-/// i sygnalizuje zapis każdej próby. Próba jest zapisana dopiero po powrocie handlera, a dokument bywa widoczny w silniku
-/// wcześniej — test czeka więc na sondę (<see cref="WaitForAsync"/>), nie na skutek w silniku.
-/// </summary>
 public sealed class SearchProbe : IPipelineBehavior<RefreshSearchDocument, Result>
 {
     private readonly ConcurrentQueue<(Guid ContentId, bool Failed)> _attempts = new();
@@ -34,7 +29,6 @@ public sealed class SearchProbe : IPipelineBehavior<RefreshSearchDocument, Resul
         }
     }
 
-    /// <summary>Czeka, aż sonda zapisze dla materiału co najmniej <paramref name="attempts"/> prób (udanych i nieudanych).</summary>
     public async Task WaitForAsync(Guid contentId, int attempts, TimeSpan timeout)
     {
         var deadline = DateTimeOffset.UtcNow + timeout;

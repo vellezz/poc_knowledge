@@ -1,10 +1,5 @@
 namespace Materials.IntegrationTests.Infrastructure;
 
-/// <summary>
-/// Dopisuje do żądań czytelnika (<c>/v1/catalog/…</c>, <c>/v1/me/…</c>) parametry <c>experience</c> i <c>language</c>
-/// tożsamości testowej — tak jak zrobi to BFF. Parametr podany już w adresie (także pusty) zostaje bez zmian; zapis
-/// zdarzeń (<c>POST /v1/me/events</c>) dostaje samo <c>experience</c>. Wartość <c>null</c> w tożsamości: bez parametru.
-/// </summary>
 internal sealed class ReaderParametersHandler(string? experience, string? language) : DelegatingHandler
 {
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

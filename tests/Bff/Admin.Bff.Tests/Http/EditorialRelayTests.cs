@@ -4,11 +4,6 @@ using Admin.Bff.Tests.Infrastructure;
 
 namespace Admin.Bff.Tests.Http;
 
-/// <summary>
-/// BFF panelu: <c>/v1/materials/editorial/…</c> odwzorowuje <c>/v1/editorial/…</c> serwisu bez experience i bez języka
-/// z nagłówka (<c>language</c> listy to zwykły filtr). <c>ETag</c> i <c>If-Match</c> wersji przechodzą bez zmian, statusy
-/// 201/204 i problemy serwisu też; zapis nie jest ponawiany.
-/// </summary>
 public class EditorialRelayTests
 {
     private const string VersionId = "6f9619ff-8b86-d011-b42d-00cf4fc964ff";

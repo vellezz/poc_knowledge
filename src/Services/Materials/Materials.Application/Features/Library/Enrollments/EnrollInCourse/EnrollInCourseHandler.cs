@@ -11,12 +11,6 @@ using Materials.Domain.Library.Learners;
 
 namespace Materials.Application.Features.Library.Enrollments.EnrollInCourse;
 
-/// <summary>
-/// Sprawdza wersję kursu w Katalogu, dotyka wiersza <see cref="Learner"/> użytkownika, zapisuje na kurs
-/// (<see cref="Enrollment.Enroll"/>) albo przenosi istniejący zapis (<see cref="Enrollment.MoveTo"/>; dla nowego zapisu nic nie
-/// zmienia). Wyjątki od „jedna komenda, jeden agregat”, opisane: znacznik zdarzenia, wiersz szeregujący i jawny krok kursów
-/// (<see cref="CourseCompletion"/>: lekcje ukończone przed zapisem się liczą, <c>CourseCompleted</c> w tym samym żądaniu).
-/// </summary>
 internal sealed class EnrollInCourseHandler(
     IProcessedClientEventRepository processed, ILearnerRepository learners, IEnrollmentRepository enrollments, ICatalogFacts catalog,
     CourseCompletion courses, ICurrentUser user, IClock clock)

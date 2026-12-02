@@ -6,7 +6,6 @@ using static Materials.IntegrationTests.Library.ActivityApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary><c>POST /v1/me/events</c>: stan materiału, pozycja per język, idempotencja, listy, ocena, ulubione, outbox.</summary>
 [Collection("app")]
 public class ClientEventTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -94,7 +93,6 @@ public class ClientEventTests(MaterialsAppFixture fixture) : IAsyncLifetime
         state.LastVersionId.Should().Be(en.VersionId, "wersja z najpóźniejszego zdarzenia");
         state.MaxPosition.Should().Be(120, "D9: najwyższa pozycja języka ostatnio czytanej wersji");
 
-        // Starsze zdarzenie pl przychodzi później: podnosi pozycję pl, ale nie przełącza języka.
         await _user.PostAsync(Progress(_content, T0.AddSeconds(30), position: 700));
 
         (await Positions()).Should().BeEquivalentTo([("pl", 700), ("en", 120)]);
@@ -102,7 +100,6 @@ public class ClientEventTests(MaterialsAppFixture fixture) : IAsyncLifetime
         state.LastVersionId.Should().Be(en.VersionId);
         state.MaxPosition.Should().Be(120);
 
-        // Nowsze otwarcie wersji pl (bez pozycji) wraca do najwyższej pozycji pl.
         await _user.PostAsync(Opened(_content, T0.AddMinutes(2)));
 
         state = await StateAsync(fixture, "user-1", _content.ContentId);

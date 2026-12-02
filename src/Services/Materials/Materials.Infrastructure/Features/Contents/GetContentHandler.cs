@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Contents;
 
-/// <summary>Materiał w panelu z listą wersji (od języka, potem od najnowszej) i nieaktualnością tłumaczeń.</summary>
 internal sealed class GetContentHandler(MaterialsReadDbContext db) : IRequestHandler<GetContent, Result<ContentDetail>>
 {
     public async Task<Result<ContentDetail>> Handle(GetContent query, CancellationToken cancellationToken)

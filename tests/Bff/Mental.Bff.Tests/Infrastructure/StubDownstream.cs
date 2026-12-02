@@ -4,10 +4,6 @@ using System.Text;
 
 namespace Mental.Bff.Tests.Infrastructure;
 
-/// <summary>
-/// Atrapa serwisu na poziomie transportu (główna obsługa HTTP klienta serwisu w BFF-ie): liczy wywołania, zapamiętuje
-/// żądania i odpowiada tym, co poda test — odpowiedzią, wyjątkiem albo opóźnieniem.
-/// </summary>
 public sealed class StubDownstream(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond) : HttpMessageHandler
 {
     private int _calls;
@@ -29,7 +25,6 @@ public sealed class StubDownstream(Func<HttpRequestMessage, CancellationToken, T
         return response;
     }
 
-    /// <summary>Odpowiedź o podanym statusie i ciele (bajty dokładnie te z tekstu, UTF-8).</summary>
     public static StubDownstream Json(HttpStatusCode status, string json, string mediaType = "application/json")
         => new((_, _) => Task.FromResult(Response(status, json, mediaType)));
 

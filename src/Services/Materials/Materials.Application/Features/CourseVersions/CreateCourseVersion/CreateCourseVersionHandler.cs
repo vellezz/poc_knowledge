@@ -10,10 +10,6 @@ using Materials.Domain.CourseVersions;
 
 namespace Materials.Application.Features.CourseVersions.CreateCourseVersion;
 
-/// <summary>
-/// Wczytuje żywy kurs, język ze słownika, wersję źródłową i stan linii i woła <see cref="Course.StartVersion"/>; nowy
-/// agregat trafia do repozytorium.
-/// </summary>
 internal sealed class CreateCourseVersionHandler(
     ICourseRepository courses, ICourseVersionRepository versions, IReferenceDirectory directory, ICurrentUser user, IClock clock)
     : ICommandHandler<CreateCourseVersion, Result<Guid>>

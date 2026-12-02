@@ -1,8 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <!--
-    Proces w tle serwisu materiałów: dostarcza outbox na RabbitMQ i hostuje konsumentów (Consumers/) z inboxem. Poza
-    sprawdzeniami zdrowia nie wystawia HTTP. Infrastrukturę zna tylko Program.cs (składanie).
-  -->
   <ItemGroup>
     <ProjectReference Include="..\Materials.Contracts\Materials.Contracts.csproj" />
     <ProjectReference Include="..\Materials.Application\Materials.Application.csproj" />

@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Terms;
 
-/// <summary>Nieusunięte pojęcia (opcjonalnie jednego języka) stronicowane kursorem (kod, id).</summary>
 internal sealed class ListTermsHandler(MaterialsReadDbContext db) : IRequestHandler<ListTerms, Result<Page<TermDto>>>
 {
     public async Task<Result<Page<TermDto>>> Handle(ListTerms query, CancellationToken cancellationToken)

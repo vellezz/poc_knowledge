@@ -5,13 +5,6 @@ using MediatR;
 
 namespace Materials.Worker.Consumers;
 
-/// <summary>
-/// Odbiór <see cref="QuizCompleted"/> z serwisu testów (D10, D17): jedna komenda <see cref="RecordQuizCompletion"/> jako
-/// system — użytkownik pochodzi z wiadomości. Ta sama wiadomość dostarczona ponownie jest pomijana przez inbox; inna wiadomość
-/// o tym samym zaliczeniu nie zmienia nic, bo komenda jest idempotentna (najwcześniejsze zaliczenie zostaje, ukończenie
-/// materiału przechodzi raz). Wadliwa wiadomość (porażka komendy) jest logowana i potwierdzana; błąd techniczny
-/// (wyjątek) jest ponawiany, potem trafia do <c>materials-quiz-completed_error</c>.
-/// </summary>
 public sealed partial class QuizCompletedConsumer(ISender sender, ILogger<QuizCompletedConsumer> logger) : IConsumer<QuizCompleted>
 {
     public async Task Consume(ConsumeContext<QuizCompleted> context)

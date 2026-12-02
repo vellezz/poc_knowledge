@@ -4,7 +4,6 @@ using Materials.Application.Features.Library.Ratings.RateContent;
 
 namespace Materials.Application.Tests.Validation;
 
-/// <summary>Walidatory komend zdarzeń klienta: zakresy wartości (porażka walidacji to w partii <c>invalid_value</c>).</summary>
 public class LibraryValidatorTests
 {
     private static readonly DateTimeOffset At = new(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);

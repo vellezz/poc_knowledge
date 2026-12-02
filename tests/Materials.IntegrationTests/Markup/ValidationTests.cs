@@ -162,7 +162,6 @@ public class ValidationTests
 
     public static TheoryData<string, int> ListItemShapeCases() => new()
     {
-        // Pozycja to tekst (akapity), potem najwyżej jedna lista zagnieżdżona i nic po niej.
         { "- a\n  1. b\n  - c", 3 },
         { "- a\n  - b\n  1. c", 3 },
         { "- a\n\n  - b\n\n  tail", 5 },

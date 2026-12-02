@@ -8,15 +8,9 @@ using static Materials.IntegrationTests.Library.ActivityApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>
-/// Reguła łączenia postępu istnieje raz, w agregacie <see cref="ContentProgress"/>. Te same zdarzenia wysłane przez API
-/// (każde w osobnej partii, w kolejności scenariusza) zostawiają w bazie dokładnie stan, który agregat liczy w pamięci —
-/// razem z pozycjami w językach.
-/// </summary>
 [Collection("app")]
 public class ActivityRuleParityTests(MaterialsAppFixture fixture)
 {
-    /// <summary>Zdarzenie scenariusza: wersja (pl/en), przesunięcie czasu w minutach, procent, pozycja, przyrost czasu.</summary>
     public sealed record Step(string Language, int Minutes, int? Percent = null, int? Position = null, int? Seconds = null)
     {
         public override string ToString() => $"{Language}@{Minutes}:{Percent?.ToString() ?? "-"}/{Position?.ToString() ?? "-"}/{Seconds?.ToString() ?? "-"}";

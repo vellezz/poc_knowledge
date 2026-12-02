@@ -8,13 +8,6 @@ internal sealed record CollectedReferences(
     IReadOnlyList<string> MediaCodes,
     IReadOnlyList<ChecklistItemRef> ChecklistItems);
 
-/// <summary>
-/// Spis odwołań (linki <c>content:</c>/<c>cite:</c>/<c>term:</c>, bloki <c>:::content</c> i <c>:::embed</c>)
-/// w kolejności pierwszego wystąpienia, spis kodów mediów (posortowany) i pozycji list do odhaczania.
-/// Odwołania zewnętrzne (<c>quiz|exercise|test|tool</c>) i media to <see cref="ExternalId"/>: zapis kanoniczny jest jeden
-/// na GUID, więc porównanie tekstu z rozróżnieniem wielkości liter jest porównaniem zdekodowanych GUID-ów.
-/// Własne kody (<c>content|term|cite</c>) są porównywane bez rozróżniania wielkości liter, jak w bazie (kolacje CI).
-/// </summary>
 internal sealed class ReferenceCollector
 {
     private const string ContentKind = "content";

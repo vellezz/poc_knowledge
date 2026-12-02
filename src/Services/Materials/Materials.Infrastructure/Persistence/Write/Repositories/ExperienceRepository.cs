@@ -16,7 +16,6 @@ internal sealed class ExperienceRepository(MaterialsWriteDbContext db) : IExperi
 
     public void Remove(Experience experience) => db.Experiences.Remove(experience);
 
-    /// <summary>Wiersze experience wersji materiałów, potem kursów — bez względu na stan i usunięcie rodzica.</summary>
     public async Task<bool> IsUsedByVersionsAsync(Experience experience, CancellationToken ct)
     {
         var code = experience.Code;

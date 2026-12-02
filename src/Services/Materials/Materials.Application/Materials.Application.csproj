@@ -1,7 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Przypadki użycia (Features/), potok komend, porty i tłumacze zdarzeń integracyjnych. Bez EF Core, ASP.NET Core i MassTransit. -->
   <PropertyGroup>
-    <!-- Komentarze XML typów zapytań i DTO trafiają do opisów schematów OpenAPI (Materials.Api). -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
@@ -13,7 +11,6 @@
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
-    <!-- Polly v8 pipelines registered in DI (rerun of a command that lost an optimistic-concurrency race). -->
     <PackageReference Include="Microsoft.Extensions.Resilience" />
   </ItemGroup>
   <ItemGroup>

@@ -9,11 +9,6 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Materials.IntegrationTests.Infrastructure;
 
-/// <summary>
-/// Kontekst tylko dla testów: zasiewanie i sprawdzanie wierszy wprost w bazie. Ma mapowania modelu odczytu
-/// (<c>Read.Configurations</c>), ale — w odróżnieniu od <see cref="MaterialsReadDbContext"/>, który zapis odrzuca — śledzi
-/// zmiany i zapisuje. Kod serwisu go nie zna.
-/// </summary>
 internal sealed class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(options)
 {
     public DbSet<ContentRow> Contents => Set<ContentRow>();
@@ -65,8 +60,6 @@ internal sealed class TestDbContext(DbContextOptions<TestDbContext> options) : D
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MaterialsReadDbContext).Assembly,
             type => type.Namespace == typeof(MaterialsReadDbContext).Namespace + ".Configurations");
 
-        // Wiersze modelu odczytu nie mają nawigacji; klucze obce (bez nawigacji) mówią EF, w jakiej kolejności wstawić
-        // rodzica i dzieci zasiane jednym SaveChanges.
         modelBuilder.Entity<ContentVersionRow>().HasOne<ContentRow>().WithMany().HasForeignKey(x => x.ContentId);
         modelBuilder.Entity<ContentVersionRow>().HasOne<ContentVersionRow>().WithMany().HasForeignKey(x => x.SourceVersionId);
         modelBuilder.Entity<ContentVersionExperienceRow>().HasOne<ContentVersionRow>().WithMany().HasForeignKey(x => x.VersionId);

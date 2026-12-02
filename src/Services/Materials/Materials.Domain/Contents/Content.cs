@@ -9,11 +9,6 @@ using Materials.Domain.Workflow.Events;
 
 namespace Materials.Domain.Contents;
 
-/// <summary>
-/// Materiał: tożsamość, slug (unikalny także wśród usuniętych), typ i miękkie usunięcie. Wersje w liniach języków są
-/// osobnymi agregatami (<see cref="ContentVersion"/>), wskazującymi materiał identyfikatorem. Wiersz materiału rozstrzyga
-/// wyścigi publikacji, zapisu szkicu i usunięcia: każda z tych operacji zmienia go, więc z dwóch równoległych wygrywa jedna.
-/// </summary>
 public sealed class Content : AggregateRoot<ContentId>
 {
     private Content()
@@ -35,22 +30,14 @@ public sealed class Content : AggregateRoot<ContentId>
 
     public DateTimeOffset CreatedAt { get; private set; }
 
-    /// <summary>Ostatnia zmiana redakcyjna: utworzenie, nowa wersja, zapis szkicu, usunięcie.</summary>
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    /// <summary>Ostatnia publikacja którejkolwiek wersji materiału.</summary>
     public DateTimeOffset? LastPublishedAt { get; private set; }
 
     public bool IsDeleted { get; private set; }
 
     public static Content Create(Slug slug, ContentType type, DateTimeOffset now) => new(ContentId.New(), slug, type, now);
 
-    /// <summary>
-    /// Nowy szkic w linii języka: <c>VersionNo</c> o jeden większy od najwyższego w linii, pusty albo kopia
-    /// <paramref name="source"/> (wersji tego materiału; kopia w innym języku jest tłumaczeniem). W linii może być najwyżej
-    /// jedna otwarta wersja; wyścig dwóch utworzeń rozstrzyga indeks unikalny numeru wersji.
-    /// </summary>
-    /// <param name="body">Treść szkicu po przetworzeniu: pusta albo treść źródła.</param>
     public Result<ContentVersion> StartVersion(
         LanguageCode language, VersionLine line, ContentVersion? source, MarkupResult body, EditorialActor actor, DateTimeOffset now)
     {
@@ -61,11 +48,6 @@ public sealed class Content : AggregateRoot<ContentId>
         return ContentVersion.StartDraft(Id, language, VersionNo.After(line.HighestVersionNo), source, body, actor.UserId, now);
     }
 
-    /// <summary>
-    /// Miękkie usunięcie (D11): blokowane, dopóki quiz sprawdza materiał albo materiał jest lekcją w żywym kursie (w tej
-    /// kolejności). Opublikowane wersje schodzą razem z materiałem: wpis dziennika i <c>ContentWithdrawn</c> dla każdego
-    /// języka, w kolejności języków; wersje nieopublikowane zostają bez zmian.
-    /// </summary>
     public Result Delete(EditorialActor actor, ContentUsage usage, IReadOnlyList<ContentVersion> publishedVersions, DateTimeOffset now)
     {
         if (!actor.Can(EditorialPermission.Delete)) return EditorialVersionErrors.DeleteRequired;
@@ -83,9 +65,7 @@ public sealed class Content : AggregateRoot<ContentId>
         return Result.Success();
     }
 
-    /// <summary>Zapis szkicu którejś wersji jest zmianą redakcyjną materiału.</summary>
     internal void RecordDraftChange(DateTimeOffset now) => UpdatedAt = now;
 
-    /// <summary>Publikacja wersji jest możliwa tylko dla żywego materiału; zapis tego faktu rozstrzyga wyścig z usunięciem.</summary>
     internal void RecordPublication(DateTimeOffset now) => LastPublishedAt = now;
 }

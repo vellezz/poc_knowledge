@@ -3,10 +3,6 @@ using Mental.Bff.Tests.Infrastructure;
 
 namespace Mental.Bff.Tests.Http;
 
-/// <summary>
-/// Sondy Kubernetes BFF-a: bez tokenu i niezależne od serwisu — chwilowa niedostępność serwisu nie może wyłączyć podów BFF-a
-/// z rotacji (obsługuje ją wyłącznik klienta serwisu).
-/// </summary>
 public class HealthTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

@@ -9,7 +9,6 @@ using static Materials.Domain.Tests.Library.ActivitySamples;
 
 namespace Materials.Domain.Tests.Library.Engagement;
 
-/// <summary>Ulubione, oceny, listy do odhaczania, zaliczenia quizów i znacznik zastosowanego zdarzenia.</summary>
 public class EngagementTests
 {
     [Fact]

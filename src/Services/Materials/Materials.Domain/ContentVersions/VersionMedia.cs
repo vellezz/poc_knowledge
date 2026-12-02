@@ -1,7 +1,6 @@
 using Materials.Domain.Contents;
 namespace Materials.Domain.ContentVersions;
 
-/// <summary>Medium z rejestru mediów użyte w treści wersji (spis liczony przy każdym zapisie).</summary>
 public sealed class VersionMedia
 {
     private VersionMedia()

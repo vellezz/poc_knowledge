@@ -35,8 +35,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    // --- pomocnicy ---
-
     private static SaveVersionCommand Publishable(string body = "Treść.", string title = "Sen")
         => Command(body, title) with { Experiences = ["mental"], CompletionPercent = 100 };
 
@@ -59,7 +57,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
     }
 
-    /// <summary>Szkic zapisany tak, że da się go opublikować.</summary>
     private async Task<(Guid ContentId, Guid VersionId)> DraftAsync(string slug = "sen", string language = "pl", SaveVersionCommand? command = null)
     {
         var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author, slug, language);
@@ -100,7 +97,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return (contentId, versionId);
     }
 
-    /// <summary>Wersja wprost w bazie (do układów, których API nie pozwala zbudować, np. dwie zatwierdzone w jednym języku).</summary>
     private Task<Guid> InsertVersionAsync(
         Guid contentId, string language, int versionNo, VersionState state, bool major = false, DateOnly? reviewDueAt = null)
         => fixture.WithTestDbAsync(async db =>
@@ -128,8 +124,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     private Task<VersionState> StateAsync(Guid versionId)
         => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
-
-    // --- ścieżka i dziennik ---
 
     [Fact]
     public async Task The_full_path_writes_three_log_rows_and_sets_PublishedAt()
@@ -190,8 +184,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task The_workflow_log_of_an_unknown_version_is_404()
         => await (await _author.GetAsync($"{Routes.Editorial.Versions}/{Guid.NewGuid()}/workflow-log", Ct))
             .ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-
-    // --- role i dozwolone przejścia ---
 
     [Theory]
     [InlineData("draft", "in_review", "author", 200)]
@@ -288,8 +280,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await TransitionAsync(anonymous, versionId, "in_review")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
-    // --- komentarze ---
-
     [Fact]
     public async Task Rejecting_requires_a_comment_and_stores_it_in_ReviewComment_and_the_log()
     {
@@ -348,8 +338,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await StateAsync(versionId)).Should().Be(VersionState.Draft);
         (await TransitionLogsAsync(versionId)).Last().Comment.Should().Be("Jeszcze poprawka.");
     }
-
-    // --- publikacja i zdarzenia ---
 
     [Fact]
     public async Task Publishing_writes_ContentPublished_to_the_outbox_with_language_experiences_tags_and_major_flag()
@@ -457,8 +445,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await (await TransitionAsync(_editor, versionId, "published")).ShouldBeProblemAsync(HttpStatusCode.Conflict, "invalid_transition");
     }
 
-    // --- blokady publikacji ---
-
     [Fact]
     public async Task Publishing_without_an_experience_is_409_experience_required()
     {
@@ -544,7 +530,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         });
         var (_, versionId) = await ApprovedAsync("sen", "pl", Publishable() with { Experiences = ["chwilowe"] });
 
-        // The dictionary foreign key makes a removed experience under a draft impossible.
         var remove = () => fixture.WithTestDbAsync(db => db.Experiences.Where(e => e.Code == Exp("chwilowe")).ExecuteDeleteAsync(Ct));
         (await remove.Should().ThrowAsync<Microsoft.Data.SqlClient.SqlException>()).Which.Number.Should().Be(547);
 
@@ -557,8 +542,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await TransitionLogsAsync(versionId)).Select(l => l.ToState).Should().Equal(VersionState.InReview, VersionState.Approved);
         (await OutboxCountAsync()).Should().Be(0);
     }
-
-    // --- wyścigi ---
 
     [Fact]
     public async Task Two_parallel_publications_of_the_same_content_and_language_never_leave_two_published_versions()
@@ -588,8 +571,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await responses.Single(r => r.StatusCode == HttpStatusCode.Conflict).ShouldBeProblemAsync(HttpStatusCode.Conflict, "invalid_transition");
         (await TransitionLogsAsync(versionId)).Where(l => l.ToState == VersionState.Approved).Should().ContainSingle();
     }
-
-    // --- pełny cykl i nieaktualne tłumaczenia ---
 
     [Theory]
     [InlineData(true)]
@@ -628,8 +609,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "version_not_editable");
     }
-
-    // --- review-due ---
 
     [Fact]
     public async Task Review_due_lists_only_published_versions_of_live_contents_up_to_the_date_ordered_by_due_date()
@@ -716,8 +695,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Review_due_rejects_malformed_parameters_with_400(string url, string code)
         => await (await _author.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
 
-    // --- compare ---
-
     [Fact]
     public async Task Compare_returns_both_versions_in_the_shape_of_the_version_endpoint()
     {
@@ -755,8 +732,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await (await _author.GetAsync($"{Routes.Editorial.Versions}/compare?left={a}&right={b}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         await (await _author.GetAsync($"{Routes.Editorial.Versions}/compare?left={a}", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
     }
-
-    // --- miękkie usuwanie ---
 
     [Fact]
     public async Task Deleting_a_content_with_a_quiz_check_is_409_quiz_reference_exists_with_the_quiz_ids()

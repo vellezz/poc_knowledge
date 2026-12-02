@@ -8,11 +8,6 @@ using MdInlines = Markdig.Syntax.Inlines;
 
 namespace Materials.Infrastructure.Markup.Model;
 
-/// <summary>
-/// Jedyne miejsce, które czyta drzewo Markdig na potrzeby wyjścia: zamienia poprawny dokument na listę
-/// <see cref="Block"/>. Zapis JSON, tekst zastępczy, tekst do wyszukiwania i spis odwołań czytają już tylko model.
-/// Zakłada drzewo po walidacji (wymagane pola są, typy węzłów są z białej listy).
-/// </summary>
 internal sealed class BlockModelBuilder(IdAssignment ids)
 {
     private const string MediaPrefix = "media:";
@@ -66,7 +61,6 @@ internal sealed class BlockModelBuilder(IdAssignment ids)
     private static Md.ListBlock SingleList(MarkupContainer container) =>
         container.Count == 1 && container[0] is Md.ListBlock list ? list : throw Unexpected(container);
 
-    /// <summary>Pozycje listy; w <c>:::steps</c> obraz pozycji (walidator dopuszcza jeden) trafia do <see cref="ListItem.Image"/>.</summary>
     private static List<ListItem> Items(Md.ListBlock list) =>
     [
         .. list.OfType<Md.ListItemBlock>().Select(item =>
@@ -85,7 +79,6 @@ internal sealed class BlockModelBuilder(IdAssignment ids)
         }),
     ];
 
-    /// <summary>Numer pierwszej pozycji listy numerowanej; <c>null</c> dla 1 i dla listy punktowanej.</summary>
     private static int? StartOf(Md.ListBlock list) =>
         list.IsOrdered && int.TryParse(list.OrderedStart, out var start) && start != 1 ? start : null;
 
@@ -145,7 +138,6 @@ internal sealed class BlockModelBuilder(IdAssignment ids)
             [.. row.OfType<TableCell>().Select(cell => JoinParagraphs(cell.OfType<Md.ParagraphBlock>()))];
     }
 
-    /// <summary>Akapity cytatu jako jeden tekst; kolejne akapity oddziela pusta linia.</summary>
     private static IReadOnlyList<Span> Paragraphs(Md.ContainerBlock container) => JoinParagraphs(container.OfType<Md.ParagraphBlock>());
 
     private static IReadOnlyList<Span> JoinParagraphs(IEnumerable<Md.ParagraphBlock> paragraphs)

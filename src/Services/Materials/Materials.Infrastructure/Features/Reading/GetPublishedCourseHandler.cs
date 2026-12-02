@@ -7,10 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>
-/// Szczegóły kursu widocznego dla czytelnika z modułami i lekcjami. Niewidoczna lekcja jest pomijana, kurs zostaje; moduł
-/// bez widocznych lekcji też jest pomijany. Niewidoczny kurs to 404.
-/// </summary>
 internal sealed class GetPublishedCourseHandler(MaterialsReadDbContext db, ReaderDictionary dictionary, ContentSummaryReader contents)
     : IRequestHandler<GetPublishedCourse, Result<CourseDetail>>
 {
@@ -32,7 +28,6 @@ internal sealed class GetPublishedCourseHandler(MaterialsReadDbContext db, Reade
             .ToListAsync(cancellationToken);
         var lessonContents = await contents.ByIdsAsync([.. lessons.Select(l => l.ContentId)], reader, cancellationToken);
 
-        // Materiał wycofany między zapytaniami nie ma streszczenia: lekcja znika tak samo jak niewidoczna.
         var visibleLessons = lessons.Where(l => lessonContents.ContainsKey(l.ContentId)).ToList();
         var modules = visibleLessons
             .GroupBy(l => (l.CourseModuleId, l.ModuleOrder, l.ModuleTitle))

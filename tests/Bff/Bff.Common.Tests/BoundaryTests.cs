@@ -4,10 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Bff.Common.Tests;
 
-/// <summary>
-/// <c>Bff.Common</c> to mała biblioteka techniczna: bez kontrolerów, bez klientów serwisu (interfejsów Refit) i bez
-/// referencji do projektów serwisu, EF Core czy MediatR.
-/// </summary>
 public class BoundaryTests
 {
     private static readonly Assembly Common = typeof(ActionResultExtensions).Assembly;
@@ -16,7 +12,6 @@ public class BoundaryTests
     public void It_has_no_controllers()
         => Common.GetTypes().Where(t => typeof(ControllerBase).IsAssignableFrom(t)).Should().BeEmpty();
 
-    /// <summary>Klient serwisu to interfejs Refit wygenerowany w projekcie BFF-a — biblioteka nie ma żadnego interfejsu.</summary>
     [Fact]
     public void It_has_no_service_client()
         => Common.GetTypes().Where(t => t.IsInterface).Should().BeEmpty();

@@ -4,10 +4,8 @@ using Materials.Domain.Common;
 
 namespace Materials.Domain.CourseVersions;
 
-/// <summary>Porażki wersji kursu (pozostałe operacje obiegu: <see cref="Workflow.EditorialVersionErrors"/>).</summary>
 public static class CourseVersionErrors
 {
-    /// <summary>Zapis wskazuje kody albo lekcje, których nie ma: pozycje listy błędów 422.</summary>
     public static Failure InvalidDraft(IReadOnlyList<ValidationError> unknownCodes) => Failure.Validation(unknownCodes);
 
     public static readonly Failure ExperienceRequired =
@@ -16,7 +14,6 @@ public static class CourseVersionErrors
     public static readonly Failure LessonsRequired =
         Failure.Conflict(CatalogErrorCodes.LessonsRequired, "Publikacja wymaga co najmniej jednej lekcji w każdym module.");
 
-    /// <summary>Wersja nie istnieje — także wtedy, gdy jej kurs został usunięty.</summary>
     public static Failure NotFound(Guid versionId) => Failure.NotFound($"Wersja {versionId} nie istnieje.");
 
     public static Failure OpenVersionExists(LanguageCode language) => Workflow.EditorialVersionErrors.OpenVersionExists("Kurs", language);

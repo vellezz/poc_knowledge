@@ -7,7 +7,6 @@ using static Materials.IntegrationTests.Reader.ReaderApi;
 
 namespace Materials.IntegrationTests.Reader;
 
-/// <summary>Synchronizacja różnicowa materiałów: pełny stan, zmiany i usunięcia od tokenu, kontynuacja dużych zmian.</summary>
 [Collection("app")]
 public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -142,7 +141,6 @@ public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var since = Next(await SyncAsync());
         var (removedId, removedVersion) = await PublishAsync(_operator, "wycofany", Publishable("Wycofany"));
         await WithdrawAsync(_operator, removedVersion);
-        // Wstawione po `since`, więc ich rowversion jest w oknie; czas publikacji nie ma znaczenia dla synchronizacji.
         var ids = await InsertManyPublishedAsync(fixture, "m", 1203);
 
         var first = await SyncAsync(since);
@@ -153,7 +151,6 @@ public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
         Changed(second).Should().HaveCount(500);
         Removed(second).Should().BeEmpty("usunięcia przychodzą w pierwszej części");
 
-        // Materiał opublikowany w trakcie pobierania części przyjdzie w kolejnej synchronizacji, nie w tej.
         var (late, _) = await PublishAsync(_operator, "pozny", Publishable("Późny"));
 
         var third = await SyncAsync(Next(second));

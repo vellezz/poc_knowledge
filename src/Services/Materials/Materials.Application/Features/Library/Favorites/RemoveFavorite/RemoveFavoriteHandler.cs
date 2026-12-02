@@ -7,10 +7,6 @@ using Materials.Domain.Library.Favorites;
 
 namespace Materials.Application.Features.Library.Favorites.RemoveFavorite;
 
-/// <summary>
-/// Usuwa wpis ulubionych użytkownika (twardo, dane osobowe; bez zdarzenia). Brak wpisu to też sukces. Razem ze skutkiem
-/// zapisuje znacznik zdarzenia (<see cref="ProcessedClientEvent"/>).
-/// </summary>
 internal sealed class RemoveFavoriteHandler(IProcessedClientEventRepository processed, IFavoriteRepository favorites, ICurrentUser user, IClock clock)
     : ICommandHandler<RemoveFavorite>
 {

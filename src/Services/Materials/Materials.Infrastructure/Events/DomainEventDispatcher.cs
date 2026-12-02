@@ -6,10 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Materials.Infrastructure.Events;
 
-/// <summary>
-/// <see cref="IDomainEventDispatcher"/> wzorca: handlery zdarzenia bierze z zakresu dopiero przy dostarczeniu (handler może
-/// zależeć od kontekstu zapisu, który właśnie zapisuje), w kolejności rejestracji.
-/// </summary>
 internal sealed class DomainEventDispatcher(IServiceProvider services) : IDomainEventDispatcher
 {
     private static readonly MethodInfo HandleMethod =

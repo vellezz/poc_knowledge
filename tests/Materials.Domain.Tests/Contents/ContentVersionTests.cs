@@ -30,7 +30,6 @@ public class ContentVersionTests
         :::
         """;
 
-    /// <summary>Spisy, które procesor treści wylicza z <see cref="Body"/> (odwołania w kolejności wystąpienia i media).</summary>
     private static MarkupResult ProcessedBody => Processed(Body,
         [new MarkupReference("term", "melatonina"), new MarkupReference("content", "drzemki"), new MarkupReference("cite", "z1"), new MarkupReference("quiz", QuizCode)],
         [MediaCode]);

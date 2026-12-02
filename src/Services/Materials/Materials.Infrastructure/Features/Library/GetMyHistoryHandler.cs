@@ -10,10 +10,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.Library;
 
-/// <summary>
-/// Historia użytkownika żądania od najnowszej aktywności (opcjonalnie tylko rozpoczęte albo ukończone), tylko materiały
-/// widoczne teraz (<see cref="MyContentListing"/>).
-/// </summary>
 internal sealed class GetMyHistoryHandler(ICurrentUser user, ReaderDictionary dictionary, ActivityReader activity, MyContentListing listing)
     : IRequestHandler<GetMyHistory, Result<MyContentPage>>
 {
@@ -27,7 +23,6 @@ internal sealed class GetMyHistoryHandler(ICurrentUser user, ReaderDictionary di
             (position, take) => activity.HistoryAsync(userId.Value, status, position, take, cancellationToken), cancellationToken);
     }
 
-    /// <summary>Filtr historii: brak (oba stany), <c>started</c> albo <c>completed</c>; inna wartość jest błędem.</summary>
     private static bool TryParseStatus(string? text, out UserContentStatus? status)
     {
         status = text switch

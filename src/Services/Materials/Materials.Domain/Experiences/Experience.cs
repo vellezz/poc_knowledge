@@ -4,10 +4,6 @@ using Materials.Domain.Common;
 
 namespace Materials.Domain.Experiences;
 
-/// <summary>
-/// Experience (D8): wpis słownika z nazwą; nowy wpis bez migracji. Usunięcie twarde, zablokowane, gdy kodu używa
-/// jakakolwiek wersja materiału albo kursu.
-/// </summary>
 public sealed class Experience : AggregateRoot<ExperienceId>
 {
     public const int NameMaxLength = 200;

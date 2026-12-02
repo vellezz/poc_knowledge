@@ -1,20 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
-    <!-- Dokumentacja XML: opisy operacji i schematów w OpenAPI. Brak komentarza (CS1591) jest błędem tylko w kontrolerach (.editorconfig). -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
-  <!--
-    Dokument OpenAPI generowany przy każdym buildzie (Microsoft.Extensions.ApiDescription.Server) do obj/openapi;
-    zatwierdzona kopia: openapi/Materials.Api.json (test OpenApiDocumentTests pilnuje zgodności).
-    Odświeżenie zatwierdzonej kopii: pełny (nieprzyrostowy) build z właściwością UpdateOpenApiDocument=true —
-    dokładne polecenie w docs/contracts/bff-materials.md (komentarz XML nie może zawierać podwójnego myślnika).
-  -->
   <PropertyGroup>
-    <!-- Dokument v1 (domyślny) trafia do pliku nazwanego jak projekt: Materials.Api.json. -->
     <OpenApiGenerateDocumentsOptions>--openapi-version OpenApi3_0</OpenApiGenerateDocumentsOptions>
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/obj/openapi</OpenApiDocumentsDirectory>
   </PropertyGroup>
-  <!-- Ten sam plik na każdym systemie: końce linii LF (generator pisze Environment.NewLine). -->
   <UsingTask TaskName="NormalizeLineEndings" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <File ParameterType="System.String" Required="true" />
@@ -50,7 +41,6 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <!-- Host narzędzi EF (dotnet ef … -s Materials.Api): kontekst i migracje są w Materials.Infrastructure. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>

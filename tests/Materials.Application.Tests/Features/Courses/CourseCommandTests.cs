@@ -9,7 +9,6 @@ using Materials.Domain.CourseVersions.Events;
 
 namespace Materials.Application.Tests.Features.Courses;
 
-/// <summary>Handlery przypadków użycia kursów i wersji kursów na atrapach.</summary>
 public class CourseCommandTests
 {
     private readonly PipelineHarness _app = new PipelineHarness().WithScopes(MaterialsScopes.ContentRead, MaterialsScopes.ContentWrite);

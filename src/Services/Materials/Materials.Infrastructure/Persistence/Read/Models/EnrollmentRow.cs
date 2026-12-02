@@ -1,6 +1,5 @@
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
-/// <summary>Zapis użytkownika na kurs.</summary>
 internal sealed class EnrollmentRow
 {
     public Guid Id { get; set; }

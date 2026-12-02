@@ -12,7 +12,6 @@ internal sealed class LanguageRepository(MaterialsWriteDbContext db) : ILanguage
 
     public void Remove(Language language) => db.Languages.Remove(language);
 
-    /// <summary>Kolejno: wersje materiałów, wersje kursów, tagi, osoby, nieusunięte pojęcia; pierwsze trafienie kończy sprawdzanie.</summary>
     public async Task<bool> IsInUseAsync(Language language, CancellationToken ct)
     {
         var lang = language.Code;

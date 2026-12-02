@@ -2,7 +2,6 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Materials.Infrastructure.Search;
 
-/// <summary>Silnik wyszukiwania odpowiada (<c>GET /health</c> Meilisearch przez klienta indeksu, z jego limitem czasu).</summary>
 public sealed class MeilisearchHealthCheck(IHttpClientFactory httpClients) : IHealthCheck
 {
     public const string Name = "meilisearch";

@@ -7,7 +7,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.Library;
 
-/// <summary>Kursy użytkownika żądania z postępem, od najnowszego zapisu; tylko kursy widoczne teraz.</summary>
 internal sealed class GetMyCoursesHandler(ICurrentUser user, ReaderDictionary dictionary, MyCourseComposer composer)
     : IRequestHandler<GetMyCourses, Result<MyCourseList>>
 {

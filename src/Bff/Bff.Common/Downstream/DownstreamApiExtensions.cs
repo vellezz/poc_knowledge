@@ -10,13 +10,6 @@ using Refit;
 
 namespace Bff.Common.Downstream;
 
-/// <summary>
-/// Rejestracja wygenerowanego klienta Refit serwisu: adres z <c>Downstream:{Serwis}:BaseAddress</c> (sprawdzany przy
-/// starcie), standardowa odporność z <c>Microsoft.Extensions.Http.Resilience</c> (limit czasu próby i całości, wyłącznik,
-/// ponowienia tylko bezpiecznych odczytów: GET, HEAD, OPTIONS) i — po <see cref="AddUserTokenForwarding"/> — token
-/// użytkownika przekazywany bez zmian. Opcjonalna sekcja <c>Downstream:{Serwis}:Resilience</c> (kształt
-/// <see cref="HttpStandardResilienceOptions"/>) nadpisuje wartości domyślne.
-/// </summary>
 public static class DownstreamApiExtensions
 {
     public static IHttpClientBuilder AddDownstreamApi<TApi>(this IServiceCollection services, IConfiguration configuration, string name)
@@ -42,11 +35,6 @@ public static class DownstreamApiExtensions
         return client;
     }
 
-    /// <summary>
-    /// Co otwiera wyłącznik: brak połączenia, przekroczony czas próby i 500/502/504. Nie liczy się 503, którym serwis
-    /// odpowiada sam (<c>retry_later</c>, <c>search_unavailable</c>) — niedostępna wyszukiwarka nie może odciąć odczytów
-    /// z bazy — ani inne odpowiedzi serwisu, ani żądanie przerwane przez klienta.
-    /// </summary>
     private static bool IsServiceFailure(Outcome<HttpResponseMessage> outcome) => outcome switch
     {
         { Exception: HttpRequestException or TimeoutRejectedException } => true,

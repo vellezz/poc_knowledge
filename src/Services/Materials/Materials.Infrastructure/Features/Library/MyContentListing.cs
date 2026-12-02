@@ -8,18 +8,6 @@ using Materials.Infrastructure.Features.Reading;
 
 namespace Materials.Infrastructure.Features.Library;
 
-/// <summary>
-/// Listy „moje” (ulubione, historia, „kontynuuj”) składane z dwóch odczytów: strona identyfikatorów z biblioteki
-/// użytkownika (keyset po czasie malejąco i materiale) → <see cref="ContentSummaryReader.ByIdsAsync"/> (widoczność dla
-/// experience i języka żądania) → stany pozycji jednym odczytem na tabelę. Wspólne dla handlerów tych list.
-/// </summary>
-/// <remarks>
-/// Materiał niewidoczny teraz (wycofany, inne experience, brak wersji w języku, usunięty) jest pomijany, wiersze
-/// biblioteki zostają. Żeby strona w środku listy nie była pusta ani krótka, kolejne strony biblioteki są czytane, aż
-/// zbierze się <c>limit</c> widocznych pozycji albo skończą się dane — najwyżej <see cref="MaxUnderlyingPages"/> stron
-/// na żądanie. Kursor wskazuje ostatni zużyty wiersz biblioteki (także niewidoczny, pominięty po ostatniej pozycji),
-/// więc następna strona niczego nie pomija ani nie powtarza.
-/// </remarks>
 internal sealed class MyContentListing(ActivityReader activity, ContentSummaryReader contents)
 {
     public const int DefaultLimit = 20;
@@ -29,7 +17,6 @@ internal sealed class MyContentListing(ActivityReader activity, ContentSummaryRe
     public const string FavoritesCursor = "fav|";
     public const string HistoryCursor = "hist|";
 
-    /// <summary>Parametry listy: <c>limit</c> 1–50 i kursor tej listy (<paramref name="cursorPrefix"/>).</summary>
     public static Result<(int Limit, ActivityKey? After)> Parse(int? requestedLimit, int defaultLimit, string? cursor, string cursorPrefix)
     {
         var limit = requestedLimit ?? defaultLimit;
@@ -40,7 +27,6 @@ internal sealed class MyContentListing(ActivityReader activity, ContentSummaryRe
         return (limit, after);
     }
 
-    /// <summary>Widoczne pozycje od <paramref name="after"/>: kolejne strony biblioteki, aż zbierze się <paramref name="limit"/>.</summary>
     public async Task<MyContentPage> PageAsync(
         ReaderContext reader, string userId, ActivityKey? after, int limit, string cursorPrefix,
         Func<ActivityKey?, int, Task<IReadOnlyList<ActivityEntry>>> read, CancellationToken ct)

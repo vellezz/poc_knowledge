@@ -2,7 +2,6 @@ using Materials.Application.BuildingBlocks;
 
 namespace Materials.Application.Tests.Fakes;
 
-/// <summary>Wydawca zdarzeń integracyjnych zapamiętujący opublikowane kontrakty.</summary>
 internal sealed class FakeIntegrationEventPublisher : IIntegrationEventPublisher
 {
     public List<object> Published { get; } = [];

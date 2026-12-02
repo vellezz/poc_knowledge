@@ -44,7 +44,6 @@ internal sealed class CourseVersionConfiguration : IEntityTypeConfiguration<Cour
         builder.HasMany(x => x.Tags).WithOne().HasForeignKey(CourseVersionChildren.VersionId).HasConstraintName("FK_cutag_cuvex_id").OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(x => x.Modules).WithOne().HasForeignKey(CourseVersionChildren.VersionId).HasConstraintName("FK_cumod_cuvex_id").OnDelete(DeleteBehavior.Cascade);
 
-        // Odwołania do innych agregatów: tylko klucz obcy schematu, bez nawigacji.
         builder.HasOne<Course>().WithMany().HasForeignKey(x => x.CourseId).HasConstraintName("FK_cuvex_courx_id").OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<CourseVersion>().WithMany().HasForeignKey(x => x.SourceVersionId).HasConstraintName("FK_cuvex_cuvex_id_source").OnDelete(DeleteBehavior.Restrict);
 
@@ -55,7 +54,6 @@ internal sealed class CourseVersionConfiguration : IEntityTypeConfiguration<Cour
         builder.HasIndex(x => x.Language).HasDatabaseName("IX_cuvex_cuvex_language");
         builder.HasIndex(x => new { x.CourseId, x.Language, x.VersionNo }).IsUnique().HasDatabaseName(VersionNoIndex);
 
-        // Ostateczny arbiter wyścigu publikacji: najwyżej jedna opublikowana wersja w linii języka.
         builder.HasIndex(x => new { x.CourseId, x.Language }).IsUnique().HasDatabaseName(PublishedIndex).HasFilter("[cuvex_state] = 'published'");
 
         builder.Ignore(x => x.DomainEvents);

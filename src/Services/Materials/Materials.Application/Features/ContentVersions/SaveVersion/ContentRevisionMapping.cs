@@ -5,10 +5,6 @@ using Materials.Domain.Markup;
 
 namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
-/// <summary>
-/// Komenda zapisu po walidacji (<see cref="SaveVersionValidator"/>) jako dane szkicu dla domeny: pozycje „co dalej” z rolą
-/// domyślną wg rodzaju, quizy wymagane do ukończenia z listy i z pozycji „co dalej” oznaczonych jako wymagane.
-/// </summary>
 internal static class ContentRevisionMapping
 {
     public static ContentRevision ToRevision(this SaveVersionCommand command)

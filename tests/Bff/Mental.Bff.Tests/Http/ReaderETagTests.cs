@@ -5,11 +5,6 @@ using Mental.Bff.Tests.Infrastructure;
 
 namespace Mental.Bff.Tests.Http;
 
-/// <summary>
-/// ETag szczegółów materiału i kursu liczony z odpowiedzi BFF-a: silny tag (16 bajtów SHA-256 ciała, hex), 304 bez ciała
-/// na pasujące <c>If-None-Match</c> (także <c>W/"…"</c> i <c>*</c>), <c>Cache-Control: private, no-cache</c> i
-/// <c>Vary: Accept-Language, Authorization</c>. Listy i problemy nie mają ETagu.
-/// </summary>
 public class ReaderETagTests
 {
     private const string Detail = """{"summary":{"slug":"sen"},"bodySchemaVersion":1,"body":{"blocks":[{"type":"p","text":"x"}]},"persons":[],"sources":[],"followUps":[],"terms":[],"completion":{},"mediaCodes":[]}""";

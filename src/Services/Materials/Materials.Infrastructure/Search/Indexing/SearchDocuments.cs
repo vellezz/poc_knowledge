@@ -2,7 +2,6 @@ using Materials.Application.Search;
 
 namespace Materials.Infrastructure.Search.Indexing;
 
-/// <summary>Dokument wyszukiwania z opublikowanego stanu Katalogu (moduł wyszukiwania nie zna typów Katalogu).</summary>
 internal static class SearchDocuments
 {
     public static SearchDocument From(IndexableContent content) => new(

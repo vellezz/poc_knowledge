@@ -4,7 +4,6 @@ using Contract = Materials.Contracts;
 
 namespace Materials.Application.IntegrationEvents;
 
-/// <summary><see cref="ContentRated"/> → <see cref="Contract.ContentRated"/>.</summary>
 internal sealed class ContentRatedTranslator(IIntegrationEventPublisher publisher) : IDomainEventHandler<ContentRated>
 {
     public Task HandleAsync(ContentRated e, CancellationToken ct)

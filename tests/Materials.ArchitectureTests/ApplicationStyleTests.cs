@@ -3,30 +3,18 @@ using System.Text.RegularExpressions;
 
 namespace Materials.ArchitectureTests;
 
-/// <summary>
-/// Styl warstwy aplikacji według wzorca organizacji: przypadki użycia w <c>Features/{Agregat}/{PrzypadekUżycia}</c>
-/// z przestrzenią nazw równą folderowi, każde żądanie z oznaczeniem uprawnień, a kod aplikacji, handlerów zapytań i API nie
-/// rozpakowuje wyników (<c>Value</c>, <c>Failure</c>, <c>IsSuccess</c>) — wynik metody agregatu wraca do potoku bez zmian;
-/// wynik czyta się tylko <c>TryGetValue</c> albo <c>TryGetFailure</c>. Zachowania potoku czytają wynik z definicji.
-/// </summary>
 public partial class ApplicationStyleTests
 {
     private static Assembly Application => typeof(Materials.Application.MaterialsApplication).Assembly;
 
-    /// <summary>Zachowania potoku (logowanie kodu porażki, zapis tylko po sukcesie) — jedyny kod, który czyta wynik wprost.</summary>
     private const string PipelineRoot = "Materials.Application.BuildingBlocks.Pipeline.";
 
     private static readonly string[] ResultMembers = ["get_Value", "get_Failure", "get_IsSuccess"];
 
-    /// <summary>Zestawy, których kod czyta wyniki przypadków użycia: aplikacja, handlery zapytań (infrastruktura) i API.</summary>
     public static TheoryData<string> ResultReadingAssemblies =>
         [typeof(Materials.Application.MaterialsApplication).Assembly.Location, typeof(Materials.Infrastructure.DependencyInjection).Assembly.Location,
             typeof(Program).Assembly.Location];
 
-    /// <summary>
-    /// Wynik czyta się jednolinijkowym strażnikiem (<c>if (!x.TryGetValue(out var v, out var failure)) return failure;</c>),
-    /// nigdy blokiem z <c>IsSuccess</c>, <c>Value</c> i <c>Failure!</c> — w aplikacji, w handlerach zapytań i w API.
-    /// </summary>
     [Theory]
     [MemberData(nameof(ResultReadingAssemblies))]
     public void Code_does_not_unpack_results(string assembly)
@@ -38,10 +26,6 @@ public partial class ApplicationStyleTests
             .Distinct()
             .Should().BeEmpty();
 
-    /// <summary>
-    /// Każda komenda i każde zapytanie mówi, kto może je wykonać: <c>[RequiresScope]</c> (zakres tokenu) albo
-    /// <c>[AllowAnonymousRequest]</c> (żądanie otwarte) — potok sprawdza to przed walidacją i handlerem, kimkolwiek jest wołający.
-    /// </summary>
     [Fact]
     public void Every_request_requires_a_scope_or_is_marked_anonymous()
         => Application.GetTypes()
@@ -51,7 +35,6 @@ public partial class ApplicationStyleTests
             .Select(t => t.FullName)
             .Should().BeEmpty();
 
-    /// <summary>Jedyne miejsce, które tłumaczy wynik komendy na coś innego: partia zdarzeń klienta (status każdego zdarzenia).</summary>
     private const string ResultTranslationRoot = "Materials.Application.Features.Library.ClientEvents.IngestClientEvents.";
 
     [Fact]

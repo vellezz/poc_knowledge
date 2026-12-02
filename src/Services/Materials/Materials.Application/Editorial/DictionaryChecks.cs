@@ -5,11 +5,6 @@ using Materials.Domain.Common;
 
 namespace Materials.Application.Editorial;
 
-/// <summary>
-/// Istnienie kodów słownikowych wskazanych przez wersję: experience (bez języka) i tagi (w języku wersji).
-/// Wspólne dla zapisu wersji materiału i wersji kursu. Tagi porównywane bez rozróżniania wielkości liter, jak w bazie;
-/// experience w złym formacie nie może być w słowniku, więc też jest zgłaszane jako nieznane.
-/// </summary>
 internal static class DictionaryChecks
 {
     public static async Task ExperiencesAndTagsAsync(
@@ -31,10 +26,6 @@ internal static class DictionaryChecks
         ReportMissing(errors, language, tags, existingTags, i => $"tags[{i}]", CatalogErrors.UnknownTag, "Tag");
     }
 
-    /// <summary>
-    /// Experience codes of the command list that are well formed. The rest are reported by <see cref="ExperiencesAndTagsAsync"/>
-    /// (blank ones by field validation), so the domain refuses the save before their absence from the draft matters.
-    /// </summary>
     public static IReadOnlyList<ExperienceCode> WellFormedExperiences(IReadOnlyList<string?>? experiences)
         => [.. (experiences ?? []).Select(c => ExperienceCode.Create(c).TryGetValue(out var code, out _) ? code : (ExperienceCode?)null).OfType<ExperienceCode>()];
 

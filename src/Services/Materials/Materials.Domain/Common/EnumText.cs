@@ -2,7 +2,6 @@ using System.Collections.Frozen;
 
 namespace Materials.Domain.Common;
 
-/// <summary>Zapis enumów jako małe litery z podkreślnikami (<c>InReview</c> to <c>in_review</c>).</summary>
 public static class EnumText
 {
     public static string ToText<TEnum>(TEnum value) where TEnum : struct, Enum

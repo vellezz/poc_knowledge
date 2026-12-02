@@ -11,10 +11,6 @@ using Materials.Domain.Markup;
 
 namespace Materials.Application.Features.ContentVersions.CreateVersion;
 
-/// <summary>
-/// Wczytuje żywy materiał, język ze słownika, wersję źródłową i stan linii, przetwarza treść szkicu (pustą albo źródła)
-/// i woła <see cref="Content.StartVersion"/>; nowy agregat trafia do repozytorium.
-/// </summary>
 internal sealed class CreateVersionHandler(
     IContentRepository contents, IContentVersionRepository versions, IReferenceDirectory directory, IMarkupProcessor markup,
     ICurrentUser user, IClock clock)

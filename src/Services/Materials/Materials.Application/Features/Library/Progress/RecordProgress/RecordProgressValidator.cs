@@ -3,7 +3,6 @@ using Materials.Domain.Library.Progress;
 
 namespace Materials.Application.Features.Library.Progress.RecordProgress;
 
-/// <summary>Zakresy zgłoszonych wartości (każda opcjonalna): procent 0–100, pozycja nieujemna, przyrost czasu 0 – doba.</summary>
 internal sealed class RecordProgressValidator : AbstractValidator<RecordProgress>
 {
     public RecordProgressValidator()

@@ -11,31 +11,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>
-/// Synchronizacja różnicowa materiałów (<c>GET /v1/catalog/sync?since</c>) ze znakiem wodnym <c>rowversion</c>.
-/// <para>
-/// Na początku żądania <c>upper = MIN_ACTIVE_ROWVERSION()</c>: najniższa wartość <c>rowversion</c> trzymana jeszcze
-/// przez otwartą transakcję, więc każdy wiersz wersji poniżej niej jest zatwierdzony, a każda transakcja otwarta w tej
-/// chwili zapisze wartość ≥ <c>upper</c>. Okno to wiersze <c>ContentVersion</c> z <c>since ≤ RowVersion &lt; upper</c>
-/// (bez <c>since</c> — bez dolnej granicy). Żadnego zegara; działa tak samo przy blokującym READ COMMITTED
-/// i przy <c>READ_COMMITTED_SNAPSHOT</c>.
-/// </para>
-/// <para>
-/// <c>changed</c>: materiały widoczne teraz, których obecnie opublikowana wersja (w języku żądania) ma
-/// <c>RowVersion</c> w oknie, rosnąco po (<c>RowVersion</c>, <c>Id</c> wersji), najwyżej <see cref="MaxChanged"/>.
-/// <c>removed</c>: materiały niewidoczne teraz, które mają w oknie wersję, przez którą mogły być widoczne
-/// (<see cref="Visibility.OnceVisibleContentVersions"/>: ten język, to experience, kiedyś opublikowana). Każda zmiana, po której
-/// materiał przestaje być widoczny, aktualizuje taki wiersz (wycofanie, wyparcie, usunięcie — opublikowane wersje
-/// usuwanego materiału przechodzą do <c>withdrawn</c>), więc trafia do okna. Ograniczenie do takich wersji (zamiast
-/// „dowolna wersja w języku”) nie gubi usunięć i nie zdradza materiałów innego experience przez zapis ich szkiców.
-/// </para>
-/// <para>
-/// Token to <see cref="Cursor"/>: <c>k = "rv|&lt;upper hex&gt;"</c> (punkt odniesienia) albo, gdy zmian jest więcej
-/// niż <see cref="MaxChanged"/>, <c>k = "rvpage|&lt;since hex lub pusty&gt;|&lt;upper hex&gt;|&lt;ostatni RowVersion hex&gt;"</c>
-/// z <c>id</c> ostatniej wersji — kontynuacja w tym samym oknie. <c>removed</c> przychodzi w pierwszej części okna;
-/// <c>upper</c> jako <c>next</c> pada dopiero po wyczerpaniu okna.
-/// </para>
-/// </summary>
 internal sealed class SyncContentsHandler(MaterialsReadDbContext db, ReaderDictionary dictionary, ContentSummaryReader summaries)
     : IRequestHandler<SyncContents, Result<SyncResult>>
 {
@@ -49,7 +24,6 @@ internal sealed class SyncContentsHandler(MaterialsReadDbContext db, ReaderDicti
 
     private sealed record SyncToken(byte[]? Since, byte[]? Upper, byte[]? LastRowVersion, Guid LastVersionId);
 
-    /// <summary>Wiersz okna: wersja i jej <c>rowversion</c> (wynik zapytania z parametrami binarnymi).</summary>
     internal sealed class SyncWindow
     {
         public Guid VersionId { get; set; }
@@ -66,7 +40,6 @@ internal sealed class SyncContentsHandler(MaterialsReadDbContext db, ReaderDicti
         var upper = token.Upper ?? await MinActiveRowVersionAsync(ct);
         var visible = db.VisibleContentVersions(reader);
 
-        // Strona okna: identyfikatory i rowversion w kolejności, potem streszczenia tych wersji (z tagami) w tej kolejności.
         var window = Window(token.Since, upper, token.LastRowVersion, token.LastVersionId);
         var page = await visible
             .Join(window, v => v.Id, w => w.VersionId, (v, w) => w)
@@ -78,7 +51,6 @@ internal sealed class SyncContentsHandler(MaterialsReadDbContext db, ReaderDicti
         var rows = shownIds.Count == 0
             ? []
             : await visible.Where(v => shownIds.Contains(v.Id)).Join(db.Contents, v => v.ContentId, c => c.Id, SummaryProjection.Projection).ToListAsync(ct);
-        // Wersja wycofana między zapytaniami (już poza oknem) wypada tu i przyjdzie w removed następnej synchronizacji.
         var byVersion = rows.ToDictionary(r => r.VersionId);
         var changed = await summaries.SummariesAsync([.. shownIds.Where(byVersion.ContainsKey).Select(id => byVersion[id])], reader.Language, ct);
 
@@ -105,11 +77,6 @@ internal sealed class SyncContentsHandler(MaterialsReadDbContext db, ReaderDicti
         return [.. ids.Order()];
     }
 
-    /// <summary>
-    /// Wiersze wersji z <c>RowVersion</c> w [<paramref name="since"/>, <paramref name="upper"/>) i — przy kontynuacji —
-    /// po pozycji (<paramref name="lastRowVersion"/>, <paramref name="lastVersionId"/>). Porównanie wartości
-    /// <c>rowversion</c> nie ma odpowiednika w LINQ, więc to stałe zapytanie z parametrami binarnymi.
-    /// </summary>
     private IQueryable<SyncWindow> Window(byte[]? since, byte[] upper, byte[]? lastRowVersion, Guid lastVersionId)
         => db.Database.SqlQueryRaw<SyncWindow>(
             "SELECT [covex_id] AS [VersionId], [covex_row_version] AS [RowVersion] FROM [materials].[covex_content_version] "
@@ -169,7 +136,6 @@ internal sealed class SyncContentsHandler(MaterialsReadDbContext db, ReaderDicti
         return false;
     }
 
-    /// <summary>8 bajtów <c>rowversion</c> w hex; pusty tekst to brak wartości (pełna synchronizacja).</summary>
     private static bool TryRowVersion(string text, out byte[]? value)
     {
         value = null;

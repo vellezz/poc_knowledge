@@ -11,7 +11,6 @@ using static Materials.IntegrationTests.Reader.ReaderApi;
 
 namespace Materials.IntegrationTests.Reader;
 
-/// <summary>Materiały dla czytelnika: lista z filtrami i kursorem, sortowanie po tytule, szczegóły, batch, offline.</summary>
 [Collection("app")]
 public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -26,8 +25,6 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         _reader.Dispose();
         return ValueTask.CompletedTask;
     }
-
-    // --- lista ---
 
     [Fact]
     public async Task The_list_returns_summaries_of_published_versions_without_null_fields()
@@ -144,7 +141,6 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         {
             if (page == 1)
             {
-                // Nowy materiał w trakcie przeglądania: najnowszy i pierwszy alfabetycznie, więc przed kursorem w obu porządkach.
                 var (newId, _) = await PublishAsync(_operator, "nowy", Publishable("Aaa nowy"));
                 newId.Should().NotBeEmpty();
             }
@@ -171,7 +167,6 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var pages = await _reader.WalkAsync($"{Routes.Catalog.Contents}?sort=title&limit=7");
         var seen = pages.SelectMany(p => p).ToList();
         seen.Ids().Should().OnlyHaveUniqueItems().And.BeEquivalentTo(ids);
-        // Po polsku Ł jest po L, a przed S.
         seen.Take(15).Select(s => s.GetProperty("title").GetString()).Should().AllBe("Łąka");
         seen.Skip(15).Select(s => s.GetProperty("title").GetString()!.ToLowerInvariant()).Should().AllBe("sen");
     }
@@ -188,12 +183,9 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?sort=title")).Items().Select(i => i.GetProperty("title").GetString())
             .Should().Equal(expected);
 
-        // Keyset na granicach stron z polskimi literami daje ten sam porządek.
         var pages = await _reader.WalkAsync($"{Routes.Catalog.Contents}?sort=title&limit=2");
         pages.SelectMany(p => p).Select(i => i.GetProperty("title").GetString()).Should().Equal(expected);
     }
-
-    // --- szczegóły ---
 
     private const string DetailBody = """
         ## Sen {#s1}
@@ -335,8 +327,6 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         republished.GetProperty("summary").GetProperty("title").GetString().Should().Be("Sen, wydanie 2");
     }
 
-    // --- bez ETagu (liczy go BFF) ---
-
     [Fact]
     public async Task The_detail_has_no_etag_or_cache_headers_and_ignores_if_none_match()
     {
@@ -354,8 +344,6 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await response.Content.ReadAsByteArrayAsync(Ct)).Should().NotBeEmpty();
     }
-
-    // --- batch ---
 
     [Fact]
     public async Task Batch_returns_visible_summaries_in_request_order_ids_first_then_slugs_without_duplicates()
@@ -397,8 +385,6 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
         (await _reader.BatchOkAsync(new { ids, slugs = slugs.Take(40) })).GetArrayLength().Should().Be(0);
     }
-
-    // --- offline ---
 
     [Fact]
     public async Task The_offline_package_has_the_detail_media_codes_and_size()

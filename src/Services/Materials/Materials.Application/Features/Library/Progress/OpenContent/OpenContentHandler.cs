@@ -12,12 +12,6 @@ using Materials.Domain.Library.Quizzes;
 
 namespace Materials.Application.Features.Library.Progress.OpenContent;
 
-/// <summary>
-/// Sprawdza wersję w Katalogu, dotyka wiersza <see cref="Learner"/> użytkownika, czyta zaliczone wymagane quizy (tylko odczyt)
-/// i woła <see cref="ContentProgress.Open"/>, które samo rozstrzyga ukończenie (np. quiz zaliczony, zanim użytkownik otworzył
-/// materiał). Wyjątki od „jedna komenda, jeden agregat”, opisane: znacznik zdarzenia, wiersz szeregujący i jawny krok kursów
-/// (<see cref="CourseCompletion"/>).
-/// </summary>
 internal sealed class OpenContentHandler(
     IProcessedClientEventRepository processed, ILearnerRepository learners, IContentProgressRepository progresses,
     IQuizCompletionRepository quizzes, ICatalogFacts catalog, CourseCompletion courses, ICurrentUser user, IClock clock)

@@ -2,7 +2,6 @@ using Materials.Infrastructure.Search.Lemmas;
 
 namespace Materials.IntegrationTests.Search;
 
-/// <summary>Lematyzator słownikowy (D14), rejestr lematyzatorów i budowanie fragmentu — bez kontenerów.</summary>
 public class LemmatizerTests
 {
     private static readonly ILemmatizer Polish = new LemmatizerRegistry().For(Lang("pl"))!;

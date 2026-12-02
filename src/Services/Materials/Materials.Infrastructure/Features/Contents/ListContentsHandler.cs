@@ -9,10 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Contents;
 
-/// <summary>
-/// Materiały w panelu od ostatnio zmienionych (<c>UpdatedAt</c> malejąco, remis po <c>Id</c>), stronicowane kursorem.
-/// Filtry: stan i język (materiał ma wersję spełniającą oba), <c>q</c> w slugu albo w tytule którejkolwiek wersji.
-/// </summary>
 internal sealed class ListContentsHandler(MaterialsReadDbContext db) : IRequestHandler<ListContents, Result<Page<ContentListItem>>>
 {
     public async Task<Result<Page<ContentListItem>>> Handle(ListContents query, CancellationToken cancellationToken)

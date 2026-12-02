@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Materials.Infrastructure.Persistence.Write.Configurations;
 
-/// <summary>Klucz obcy wersji kursu w wierszach podrzędnych: właściwość cieniowa (domena go nie widzi).</summary>
 internal static class CourseVersionChildren
 {
     public const string Id = "Id";

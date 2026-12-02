@@ -6,10 +6,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Admin.Bff.Tests.Architecture;
 
-/// <summary>
-/// Granice BFF-a: bezstanowy host MVC bez bazy, bez referencji do projektów serwisu (także <c>Materials.Contracts</c>),
-/// EF Core i MediatR — zależy najwyżej od <c>Bff.Common</c>; kontrolery są w tym projekcie, pod <c>v1/materials/editorial</c>.
-/// </summary>
 public class BoundaryTests
 {
     private const string Project = "Admin.Bff";

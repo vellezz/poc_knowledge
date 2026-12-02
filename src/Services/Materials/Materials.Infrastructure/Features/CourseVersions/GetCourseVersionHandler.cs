@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.CourseVersions;
 
-/// <summary>Wersja kursu dla panelu ze wszystkimi polami, modułami i lekcjami; wersja usuniętego kursu to 404.</summary>
 internal sealed class GetCourseVersionHandler(MaterialsReadDbContext db) : IRequestHandler<GetCourseVersion, Result<CourseVersionDetail>>
 {
     public async Task<Result<CourseVersionDetail>> Handle(GetCourseVersion query, CancellationToken cancellationToken)
@@ -18,7 +17,6 @@ internal sealed class GetCourseVersionHandler(MaterialsReadDbContext db) : IRequ
         return VersionDetails.From(loaded, isStale);
     }
 
-    /// <summary>Wersja, jej experience, tagi, moduły i lekcje: zapytanie dzielone, osobne polecenie na każdą kolekcję.</summary>
     private Task<CourseVersionWithChildren?> LoadAsync(Guid versionId, CancellationToken ct)
         => db.CourseVersions
             .Where(v => v.Id == versionId)
@@ -32,9 +30,5 @@ internal sealed class GetCourseVersionHandler(MaterialsReadDbContext db) : IRequ
             .AsSplitQuery()
             .SingleOrDefaultAsync(ct);
 
-    /// <summary>
-    /// Odczyt wersji i żywości rodzica to osobne polecenia, nie złączenie: odczyt wersji nie trzyma blokady, gdy czeka na
-    /// wiersz rodzica zajęty przez zapis (rodzic -> wersja), więc nie wchodzi z nim w zakleszczenie.
-    /// </summary>
     private Task<bool> ParentAliveAsync(Guid courseId, CancellationToken ct) => db.Courses.AnyAsync(c => c.Id == courseId, ct);
 }

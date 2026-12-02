@@ -5,11 +5,6 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace Fizjo.Bff.Tests.Http;
 
-/// <summary>
-/// BFF fizjo podaje serwisowi zawsze <c>experience=fizjo</c> (parametr klienta jest ignorowany) i przyjmuje tylko tokeny
-/// ze swoim odbiorcą <c>fizjo-bff</c>; wszystkie 17 ścieżek trafia do właściwej ścieżki serwisu. Odpowiedzi, ETag i
-/// awarie obsługuje <c>Bff.Common</c>, sprawdzany szczegółowo w <c>Mental.Bff.Tests</c>.
-/// </summary>
 public class ExperienceTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -19,7 +14,6 @@ public class ExperienceTests
 
     private const string Id = "6f9619ff-8b86-d011-b42d-00cf4fc964ff";
 
-    /// <summary>Wszystkie 16 odczytów i batch czytelnika BFF-a fizjo (kontrolery są kopiami, więc każda ścieżka jest sprawdzana).</summary>
     [Theory]
     [InlineData("GET", "/v1/materials/contents", "/v1/catalog/contents")]
     [InlineData("GET", "/v1/materials/contents/sen", "/v1/catalog/contents/sen")]

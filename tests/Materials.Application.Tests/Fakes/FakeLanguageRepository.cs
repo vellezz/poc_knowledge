@@ -9,7 +9,6 @@ internal sealed class FakeLanguageRepository : ILanguageRepository
 
     public HashSet<Language> InUse { get; } = [];
 
-    /// <summary>Kolacje, które „zna serwer”.</summary>
     public HashSet<string> Collations { get; } = ["Polish_100_CI_AS"];
 
     public Task<Language?> FindAsync(LanguageCode code, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(l => l.Code == code));

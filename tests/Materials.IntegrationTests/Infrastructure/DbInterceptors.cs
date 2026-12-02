@@ -13,11 +13,9 @@ namespace Materials.IntegrationTests.Infrastructure;
 
 internal static class DbInterception
 {
-    /// <summary>Osobny host aplikacji, którego konteksty EF (zapisu i odczytu) mają dodatkowy interceptor.</summary>
     public static WebApplicationFactory<Program> WithDbInterceptor(this MaterialsAppFixture fixture, IInterceptor interceptor)
         => fixture.WithServices(services => AddInterceptor(services, interceptor));
 
-    /// <summary>Jak wyżej, ale na bazie podanego hosta (np. <see cref="MaterialsAppFixture.WithConnectionString"/>).</summary>
     public static WebApplicationFactory<Program> WithDbInterceptor(this WebApplicationFactory<Program> host, IInterceptor interceptor)
         => host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => AddInterceptor(services, interceptor)));
 
@@ -28,7 +26,6 @@ internal static class DbInterception
     }
 }
 
-/// <summary>Polecenia SQL na tabelach biblioteki użytkownika — żeby liczyć osobno odczyty biblioteki i katalogu jednego żądania.</summary>
 internal static class LibraryTables
 {
     private static readonly string[] Names =
@@ -40,10 +37,6 @@ internal static class LibraryTables
     public static bool Touches(string sql) => Names.Any(name => sql.Contains(name, StringComparison.Ordinal));
 }
 
-/// <summary>
-/// Liczy polecenia SQL wykonane przez konteksty EF hosta (szukanie zapytań per pozycja, N+1); z <paramref name="matches"/>
-/// tylko polecenia, których tekst spełnia warunek.
-/// </summary>
 internal sealed class CommandCounter(Func<string, bool>? matches = null) : DbCommandInterceptor
 {
     private int _count;
@@ -85,10 +78,6 @@ internal sealed class CommandCounter(Func<string, bool>? matches = null) : DbCom
         return ValueTask.FromResult(result);
     }
 
-    /// <summary>
-    /// Wykonuje akcję w osobnym hoście z licznikiem (klient czytelnika mental/pl): raz na rozgrzewkę, raz liczoną.
-    /// Zwraca wynik drugiego wykonania i liczbę jego poleceń.
-    /// </summary>
     public static async Task<(T Result, int Commands)> CountAsync<T>(MaterialsAppFixture fixture, Func<HttpClient, Task<T>> action)
     {
         var counter = new CommandCounter();
@@ -102,8 +91,6 @@ internal sealed class CommandCounter(Func<string, bool>? matches = null) : DbCom
     }
 }
 
-/// <summary>Po uzbrojeniu rzuca wyjątek z fabryki przy każdym kolejnym poleceniu SQL hosta (szew testowy dla obsługi błędów).</summary>
-/// <remarks>Z <paramref name="matches"/> rzuca tylko dla poleceń, których tekst spełnia warunek.</remarks>
 internal sealed class FailingCommands(Func<Exception> exception, Func<string, bool>? matches = null) : DbCommandInterceptor
 {
     private volatile bool _armed;
@@ -127,10 +114,6 @@ internal sealed class FailingCommands(Func<Exception> exception, Func<string, bo
         => Fails(command) ? throw exception() : ValueTask.FromResult(result);
 }
 
-/// <summary>
-/// <see cref="SqlException"/> z zadanym numerem błędu. Klasa nie ma publicznego konstruktora, więc wyjątek powstaje
-/// przez refleksję: <c>SqlError</c> (konstruktor wewnętrzny), <c>SqlErrorCollection.Add</c> i <c>SqlException.CreateException</c>.
-/// </summary>
 internal static class SqlExceptionFactory
 {
     public const int Deadlock = 1205;
@@ -164,7 +147,6 @@ internal static class SqlExceptionFactory
     }
 }
 
-/// <summary>Wstrzymuje pierwsze polecenie, którego tekst spełnia warunek, do zwolnienia bramki (transakcja zostaje otwarta).</summary>
 internal sealed class PauseBeforeCommand(Func<string, bool> matches) : DbCommandInterceptor
 {
     private int _paused;
@@ -197,10 +179,6 @@ internal sealed class PauseBeforeCommand(Func<string, bool> matches) : DbCommand
     }
 }
 
-/// <summary>
-/// Wstrzymuje żądanie tuż po pierwszym zapytaniu, którego tekst spełnia warunek, do zwolnienia bramki: odczyt jest już
-/// wykonany (transakcja otwarta), a to, co komenda robi dalej, jeszcze nie.
-/// </summary>
 internal sealed class PauseAfterCommand(Func<string, bool> matches) : DbCommandInterceptor
 {
     private int _paused;
@@ -222,10 +200,6 @@ internal sealed class PauseAfterCommand(Func<string, bool> matches) : DbCommandI
     }
 }
 
-/// <summary>
-/// Zapisuje teksty poleceń SQL wykonanych przez konteksty EF hosta; z <paramref name="matches"/> tylko polecenia, których
-/// tekst spełnia warunek.
-/// </summary>
 internal sealed class CommandLog(Func<string, bool>? matches = null) : DbCommandInterceptor
 {
     private readonly System.Collections.Concurrent.ConcurrentQueue<string> _commands = new();
@@ -260,7 +234,6 @@ internal sealed class CommandLog(Func<string, bool>? matches = null) : DbCommand
     }
 }
 
-/// <summary>Sygnalizuje wykonanie pierwszego polecenia, którego tekst spełnia warunek (nie wstrzymuje go).</summary>
 internal sealed class SignalAfterCommand(Func<string, bool> matches) : DbCommandInterceptor
 {
     public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -274,10 +247,6 @@ internal sealed class SignalAfterCommand(Func<string, bool> matches) : DbCommand
     }
 }
 
-/// <summary>
-/// Wstrzymuje pierwszy zapis jednostki pracy hosta do zwolnienia bramki: komenda odczytała stan i podjęła decyzję, ale nic
-/// jeszcze nie zapisała — tu mieści się zmiana wykonana przez kogoś innego.
-/// </summary>
 internal sealed class PauseBeforeSave : SaveChangesInterceptor
 {
     private int _paused;
@@ -299,10 +268,6 @@ internal sealed class PauseBeforeSave : SaveChangesInterceptor
     }
 }
 
-/// <summary>
-/// Wstrzymuje żądanie tuż po pierwszym zatwierdzeniu transakcji hosta do zwolnienia bramki: zapis jest już widoczny dla
-/// innych, a odpowiedź jeszcze nie powstała.
-/// </summary>
 internal sealed class PauseAfterCommit : DbTransactionInterceptor
 {
     private int _paused;
@@ -321,7 +286,6 @@ internal sealed class PauseAfterCommit : DbTransactionInterceptor
     }
 }
 
-/// <summary>Wstrzymuje pierwsze zatwierdzenie transakcji hosta do zwolnienia bramki: zapisy są wykonane, transakcja otwarta.</summary>
 internal sealed class PauseBeforeCommit : DbTransactionInterceptor
 {
     private int _paused;
@@ -343,7 +307,6 @@ internal sealed class PauseBeforeCommit : DbTransactionInterceptor
     }
 }
 
-/// <summary>Każdy zapis jednostki pracy hosta przegrywa współbieżność (jak wiersz zmieniony od odczytu); liczy próby.</summary>
 internal sealed class StaleSaves : SaveChangesInterceptor
 {
     private int _attempts;

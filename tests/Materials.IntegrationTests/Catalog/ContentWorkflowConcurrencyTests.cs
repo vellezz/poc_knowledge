@@ -15,12 +15,6 @@ using Actions = Materials.IntegrationTests.Infrastructure.Routes.Editorial.Versi
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>
-/// Niezmienniki obiegu wersji materiału pod współbieżnością, na prawdziwej bazie (domyślny READ COMMITTED) i przez HTTP:
-/// najwyżej jedna opublikowana wersja w linii języka, żadnej opublikowanej wersji usuniętego materiału, dokładnie jeden
-/// zwycięzca wyścigu operacji na tej samej wersji, dokładnie jedno zdarzenie i jeden wpis dziennika na faktyczną zmianę
-/// stanu, przegrani dostają 409 (albo 404 po usunięciu), nigdy 5xx. Testy nie zakładają, jak baza to rozstrzyga.
-/// </summary>
 [Collection("app")]
 public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -40,9 +34,6 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         return ValueTask.CompletedTask;
     }
 
-    // --- pomocnicy ---
-
-    /// <summary>Materiał z wersją doprowadzoną ścieżką <paramref name="path"/> (stany docelowe kolejnych operacji).</summary>
     private async Task<(Guid ContentId, Guid VersionId)> VersionAsync(string slug, params string[] path)
     {
         var (contentId, versionId, rowVersion) = await CreateDraftAsync(_operator, slug);
@@ -57,7 +48,6 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
 
     private Task<(Guid ContentId, Guid VersionId)> ApprovedAsync(string slug = "sen") => VersionAsync(slug, "in_review", "approved");
 
-    /// <summary>Kolejna wersja linii wprost w bazie: API pozwala na jedną otwartą wersję, a wyścig publikacji potrzebuje kilku zatwierdzonych.</summary>
     private Task<Guid> InsertVersionAsync(Guid contentId, int versionNo, VersionState state, Guid? id = null)
         => fixture.WithTestDbAsync(async db =>
         {
@@ -81,7 +71,6 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         => fixture.WithTestDbAsync(db => db.ContentVersions
             .Where(v => v.ContentId == contentId && v.State == VersionState.Published).Select(v => v.Id).ToListAsync(Ct));
 
-    /// <summary>Wpisy dziennika wersji o przejściach (bez utworzenia szkicu), w kolejności zapisu.</summary>
     private Task<List<WorkflowLogRow>> LogsAsync(Guid versionId)
         => fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking()
             .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ThenBy(l => l.Id).ToListAsync(Ct));
@@ -91,7 +80,6 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     private Task<bool> IsDeletedAsync(Guid contentId)
         => fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == contentId).Select(c => c.IsDeleted).SingleAsync(Ct));
 
-    /// <summary>Równoległe wywołania startujące razem (osobne wątki, wspólny sygnał).</summary>
     private static async Task<HttpResponseMessage[]> TogetherAsync(params Func<Task<HttpResponseMessage>>[] calls)
     {
         var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -104,15 +92,12 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         return await Task.WhenAll(running);
     }
 
-    /// <summary>Przegrany wyścigu: 409 z kodem błędu stanu albo konfliktu współbieżności.</summary>
     private static async Task ShouldHaveLostAsync(HttpResponseMessage response)
     {
         var text = await response.Content.ReadAsStringAsync(Ct);
         response.StatusCode.Should().Be(HttpStatusCode.Conflict, text);
         LostRace.Should().Contain(JsonDocument.Parse(text).RootElement.GetProperty("code").GetString());
     }
-
-    // --- (1) najwyżej jedna opublikowana wersja w linii języka ---
 
     [Fact]
     public async Task Parallel_publications_of_different_versions_of_one_line_leave_exactly_one_published()
@@ -162,7 +147,6 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     [Fact]
     public async Task Superseding_does_not_depend_on_the_order_of_version_identifiers()
     {
-        // Poprzednia opublikowana wersja ma największy możliwy identyfikator, nowa — mniejszy; drugi materiał odwrotnie.
         var (olderFirst, approvedLate) = await ApprovedAsync("a");
         var publishedEarly = await InsertVersionAsync(olderFirst, 2, VersionState.Published, Guid.Parse("00000000-0000-0000-0000-000000000001"));
         var (newerFirst, approvedEarly) = await ApprovedAsync("b");
@@ -175,8 +159,6 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         (await PublishedAsync(newerFirst)).Should().Equal(approvedEarly);
         (await StateAsync(publishedEarly), await StateAsync(publishedLate)).Should().Be((VersionState.Withdrawn, VersionState.Withdrawn));
     }
-
-    // --- (3) i (4) wyścig operacji na tej samej wersji: jeden zwycięzca, jedno zdarzenie ---
 
     public static TheoryData<string, string[], VersionState> SameOperation() => new()
     {
@@ -241,8 +223,6 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         (await OutboxAsync<ContentPublished>()).Should().HaveCount(winner == Actions.Publish ? 1 : 0);
         (await PublishedAsync(contentId)).Should().HaveCount(winner == Actions.Publish ? 1 : 0);
     }
-
-    // --- (2) publikacja a równoległe usunięcie materiału ---
 
     [Fact]
     public async Task A_publication_racing_a_deletion_never_leaves_a_published_version_of_a_deleted_content()
@@ -320,8 +300,6 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         (await OutboxAsync<ContentWithdrawn>()).Select(e => e.VersionId).Should().Equal(versionId);
     }
 
-    // --- wycofanie a równoległe usunięcie materiału: jedno zdarzenie wycofania ---
-
     [Fact]
     public async Task A_withdrawal_decided_before_a_committed_deletion_announces_the_withdrawal_once()
     {
@@ -362,8 +340,6 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         (await LogsAsync(versionId)).Count(l => l.ToState == VersionState.Withdrawn).Should().Be(1);
     }
 
-    // --- przegrana rozstrzygana na świeżym stanie: zmiana między decyzją a zapisem ---
-
     [Fact]
     public async Task A_publication_that_lost_the_line_to_a_competing_publication_is_decided_again_and_supersedes_it()
     {
@@ -373,7 +349,6 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         await using var host = fixture.WithDbInterceptor(gate);
         using var other = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-b"), host);
 
-        // B zdecydował, że w linii nic nie jest opublikowane, i stoi tuż przed zapisem; A publikuje w całości.
         var publishB = Task.Run(() => VersionWorkflow.PostAsync(other, second, Actions.Publish), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
         (await VersionWorkflow.PostAsync(_editor, first, Actions.Publish)).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -397,7 +372,6 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         await using var host = fixture.WithDbInterceptor(gate);
         using var other = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-b"), host);
 
-        // B widział pierwszą wersję jako opublikowaną (do zastąpienia) i stoi tuż przed zapisem; A ją wycofuje.
         var publishB = Task.Run(() => VersionWorkflow.PostAsync(other, second, Actions.Publish), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
         (await VersionWorkflow.PostAsync(_editor, first, Actions.Withdraw)).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -436,7 +410,6 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         await using var host = fixture.WithDbInterceptor(gate);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
 
-        // Publikacja policzyła blokady i zdarzenie z odczytanej wersji; zanim zapisała, wersja się zmieniła.
         var publish = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Publish), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
         await fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
@@ -448,8 +421,6 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
             .Which.IsMajorChange.Should().BeTrue("zdarzenie opisuje wersję, która została opublikowana");
         (await LogsAsync(versionId)).Count(l => l.ToState == VersionState.Published).Should().Be(1);
     }
-
-    // --- granice potoku ---
 
     [Fact]
     public async Task A_command_that_keeps_losing_is_given_up_after_a_bounded_number_of_attempts_with_409_concurrency_conflict()

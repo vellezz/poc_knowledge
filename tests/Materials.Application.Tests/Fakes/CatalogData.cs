@@ -8,7 +8,6 @@ using Materials.Domain.Workflow;
 
 namespace Materials.Application.Tests.Fakes;
 
-/// <summary>Agregaty katalogu w atrapach repozytoriów, budowane metodami domeny (stan wyjściowy testów handlerów).</summary>
 internal static class CatalogData
 {
     public static readonly LanguageCode Pl = LanguageCode.FromTrusted("pl");
@@ -22,7 +21,6 @@ internal static class CatalogData
         return content;
     }
 
-    /// <summary>Szkic wersji materiału; z <paramref name="publishable"/> ma experience i próg ukończenia (spełnia blokady publikacji).</summary>
     public static ContentVersion Draft(this PipelineHarness app, Content content, bool publishable = true)
     {
         content.StartVersion(Pl, new VersionLine(null, false), null, new FakeMarkupProcessor().Process("x"), Editor, FakeClock.T0)
@@ -38,7 +36,6 @@ internal static class CatalogData
         return version;
     }
 
-    /// <summary>Przeprowadza wersję materiału redaktorem przez obieg do <paramref name="target"/>.</summary>
     public static ContentVersion In(this ContentVersion version, Content content, VersionState target)
     {
         while (version.State != target)
@@ -63,7 +60,6 @@ internal static class CatalogData
         return course;
     }
 
-    /// <summary>Szkic wersji kursu z experience i jednym modułem z lekcją <paramref name="lesson"/>.</summary>
     public static CourseVersion CourseDraft(this PipelineHarness app, Course course, Guid lesson)
     {
         course.StartVersion(Pl, new VersionLine(null, false), null, Editor, FakeClock.T0).TryGetValue(out var version, out _).Should().BeTrue();

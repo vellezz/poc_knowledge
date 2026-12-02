@@ -10,7 +10,6 @@ internal sealed class ContentConfiguration : IEntityTypeConfiguration<Content>
 {
     public const string SlugIndex = "UQ_contx_contx_slug";
 
-    /// <summary>Znacznik współbieżności wiersza materiału: właściwość cieniowa, domena jej nie widzi.</summary>
     public const string RowVersion = "RowVersion";
 
     public void Configure(EntityTypeBuilder<Content> builder)

@@ -4,7 +4,6 @@ using Materials.Domain.Library.CatalogView;
 
 namespace Materials.Application.Tests.Fakes;
 
-/// <summary>Fakty Katalogu podane wprost; liczy wywołania portu dla wielu wersji naraz.</summary>
 internal sealed class FakeCatalogFacts : ICatalogFacts
 {
     public Dictionary<Guid, VersionFacts> Versions { get; } = [];

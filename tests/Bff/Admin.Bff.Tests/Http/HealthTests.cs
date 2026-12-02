@@ -3,7 +3,6 @@ using Admin.Bff.Tests.Infrastructure;
 
 namespace Admin.Bff.Tests.Http;
 
-/// <summary>Sondy Kubernetes BFF-a panelu: bez tokenu i niezależne od serwisu.</summary>
 public class HealthTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

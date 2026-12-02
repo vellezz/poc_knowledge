@@ -1,11 +1,4 @@
 <Project>
-  <!--
-    Publiczny dokument OpenAPI BFF-a (dokument "public" z Bff.Common, BffOpenApiExtensions), generowany przy każdym buildzie
-    (Microsoft.Extensions.ApiDescription.Server) do obj/openapi/{Projekt}_public.json; zatwierdzona kopia:
-    openapi/{Projekt}_public.json (test OpenApiDocumentTests projektu testów BFF-a pilnuje zgodności).
-    Odświeżenie zatwierdzonej kopii: dotnet build src/Bff/{Projekt} -no-incremental -p:UpdateOpenApiDocument=true
-    (opcja z dwoma myślnikami; komentarz XML nie może zawierać podwójnego myślnika).
-  -->
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <OpenApiGenerateDocumentsOptions>--openapi-version OpenApi3_0</OpenApiGenerateDocumentsOptions>
@@ -19,7 +12,6 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
   </ItemGroup>
-  <!-- Ten sam plik na każdym systemie: końce linii LF (generator pisze Environment.NewLine). -->
   <UsingTask TaskName="NormalizeLineEndings" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <File ParameterType="System.String" Required="true" />

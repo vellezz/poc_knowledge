@@ -1,6 +1,5 @@
 namespace Materials.Domain.BuildingBlocks;
 
-/// <summary>Korzeń agregatu: jedyne wejście do zmian stanu; zbiera zdarzenia domenowe do zapisu przez jednostkę pracy.</summary>
 public abstract class AggregateRoot<TId> : Entity<TId>, IHasDomainEvents
     where TId : struct, IEquatable<TId>
 {

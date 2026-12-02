@@ -8,10 +8,6 @@ using static Materials.IntegrationTests.Library.ActivityApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>
-/// Złe wartości, nieznane materiały i obce experience dają <c>ignored</c> z kodem (nigdy 500), a reszta partii jest
-/// stosowana; zła partia jako całość to 400; uwierzytelnienie; zegar klienta.
-/// </summary>
 [Collection("app")]
 public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -84,7 +80,6 @@ public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLif
     [Fact]
     public async Task Long_checklist_ids_up_to_200_characters_are_stored_and_longer_ones_are_invalid()
     {
-        // Markdown nie ogranicza długości id; kolumna ma 200 znaków, dłuższe id nie może skończyć się błędem 500.
         var block = new string('b', 200);
         var item = new string('i', 150);
         var tooLong = new string('x', 201);
@@ -143,7 +138,6 @@ public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLif
     [Fact]
     public async Task Course_events_for_unknown_courses_and_unknown_types_are_ignored_and_neither_is_recorded()
     {
-        // Task 12: typy kursów są obsługiwane (wcześniej unsupported_type); nieznany kurs i brak zapisu to ignored.
         var enrolled = new Ev(Guid.NewGuid(), "course_enrolled", T0, CourseId: Guid.NewGuid(), CourseVersionId: Guid.NewGuid());
         var lesson = new Ev(Guid.NewGuid(), "lesson_opened", T0, CourseId: Guid.NewGuid(), LessonId: Guid.NewGuid());
         var unknown = new Ev(Guid.NewGuid(), "teleported", T0, _content.ContentId);

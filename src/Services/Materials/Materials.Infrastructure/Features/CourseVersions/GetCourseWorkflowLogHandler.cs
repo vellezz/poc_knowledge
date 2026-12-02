@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.CourseVersions;
 
-/// <summary>Dziennik obiegu wersji kursu; wersja usuniętego kursu to 404.</summary>
 internal sealed class GetCourseWorkflowLogHandler(MaterialsReadDbContext db)
     : IRequestHandler<GetCourseWorkflowLog, Result<IReadOnlyList<WorkflowLogItem>>>
 {

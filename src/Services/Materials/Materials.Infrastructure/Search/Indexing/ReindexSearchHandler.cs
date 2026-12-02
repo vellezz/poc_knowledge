@@ -6,19 +6,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Search.Indexing;
 
-/// <summary>
-/// Nieniszcząca przebudowa indeksu języka (naprawa utraconego indeksu, zmiana nazw tagów). Wyniki pozostają
-/// kompletne w jej trakcie, bo nic nie jest czyszczone z góry:
-/// <list type="number">
-/// <item>sprawdzenie indeksu i ustawień z pominięciem pamięci procesu (założenie, poprawa);</item>
-/// <item>wstawienie dokumentów wszystkich materiałów opublikowanych teraz w języku, partiami po <see cref="ReindexBatchSize"/>
-/// (zapamiętując, którą wersję każdego zaindeksowano) — ich liczba to wynik <c>indexed</c>;</item>
-/// <item>usunięcie dokumentów, których silnik ma więcej niż ta przebudowa wstawiła;</item>
-/// <item>dogonienie zmian z czasu przebudowy: ponowny odczyt opublikowanych wersji i uzgodnienie (jak subskrybent)
-/// każdego materiału, którego opublikowana wersja jest inna niż zaindeksowana albo którego już nie ma.</item>
-/// </list>
-/// Krok 4 naprawia także dokument usunięty w kroku 3, gdy materiał opublikowano (i zaindeksowano zdarzeniem) w trakcie.
-/// </summary>
 internal sealed class ReindexSearchHandler(ISearchIndexMaintenance maintenance, SearchSourceService source)
     : IRequestHandler<ReindexSearch, Result<ReindexResult>>
 {
@@ -51,10 +38,6 @@ internal sealed class ReindexSearchHandler(ISearchIndexMaintenance maintenance, 
         return new ReindexResult(indexed);
     }
 
-    /// <summary>
-    /// Wstawia obecny stan wskazanych materiałów partiami; materiał, który w międzyczasie przestał być opublikowany,
-    /// jest usuwany z indeksu. Zapisuje zaindeksowane wersje.
-    /// </summary>
     private async Task UpsertAsync(LanguageCode language, IReadOnlyList<Guid> contentIds, Dictionary<Guid, Guid> indexedVersions, CancellationToken ct)
     {
         foreach (var batch in contentIds.Chunk(ReindexBatchSize))

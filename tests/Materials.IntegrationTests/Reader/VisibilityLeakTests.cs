@@ -10,11 +10,6 @@ using static Materials.IntegrationTests.Reader.ReaderApi;
 
 namespace Materials.IntegrationTests.Reader;
 
-/// <summary>
-/// Review Focus 4: materiał niewidoczny dla (experience, język) żądania — inne experience, inny język, szkic,
-/// wycofany, usunięty — nie wycieka przez żaden endpoint czytelnika: listy, szczegóły, offline, batch,
-/// odwołania, synchronizację i kursy.
-/// </summary>
 [Collection("app")]
 public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -37,16 +32,11 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     public static TheoryData<string> Scenarios => ["other_experience", "other_language", "draft", "in_review", "withdrawn", "deleted"];
 
-    /// <summary>Język czytelnika w scenariuszu: przy „innym języku” czyta po angielsku materiał wydany tylko po polsku.</summary>
     private static string ReaderLanguage(string scenario) => scenario == "other_language" ? "en" : "pl";
 
     private static SaveVersionCommand Command(string title, params string[] experiences)
         => Publishable(title, QuizBody, experiences) with { Tags = ["sen"], AllowOffline = true };
 
-    /// <summary>
-    /// Materiału, który quiz sprawdza (rola <c>checks</c>), nie da się usunąć (D11), więc usuwany materiał wskazuje
-    /// ten sam quiz z listy „co dalej” z rolą <c>suggests</c>.
-    /// </summary>
     private static SaveVersionCommand Deletable(string title)
         => Publishable(title) with
         {
@@ -54,7 +44,6 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
             FollowUps = [new FollowUpItem("quiz", SampleIds.SenQuiz1, "Quiz", "suggests", false)],
         };
 
-    /// <summary>Materiał ukryty dla czytelnika (mental, język scenariusza) oraz materiał kontrolny, który ten czytelnik widzi.</summary>
     private async Task<(Guid Hidden, Guid Visible)> ArrangeAsync(string scenario)
     {
         var language = ReaderLanguage(scenario);
@@ -144,7 +133,6 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var removed = delta.GetProperty("removed").EnumerateArray().Select(e => e.GetGuid()).ToList();
         if (scenario is "withdrawn" or "deleted")
         {
-            // Materiał był widoczny po `since` i przestał: musi trafić do removed (klient mógł go mieć).
             removed.Should().Equal(hidden);
         }
         else

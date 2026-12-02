@@ -11,11 +11,6 @@ using VersionState = Materials.Domain.Common.VersionState;
 
 namespace Materials.Domain.Tests.Contents;
 
-/// <summary>
-/// Operacje obiegu wersji materiału jako niezmienniki: każda operacja ma jeden stan wyjściowy i jedno wymagane uprawnienie;
-/// w innym stanie to <c>invalid_transition</c> (przed sprawdzeniem uprawnienia), bez uprawnienia — <c>forbidden</c>, a
-/// odmowa niczego nie zmienia i nie podnosi zdarzeń. Udana operacja zmienia stan dokładnie raz i podnosi jeden wpis dziennika.
-/// </summary>
 public class ContentVersionWorkflowTests
 {
     public enum Operation

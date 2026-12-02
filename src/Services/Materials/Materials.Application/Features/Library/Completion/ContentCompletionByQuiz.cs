@@ -4,13 +4,6 @@ using Materials.Domain.Library.Quizzes;
 
 namespace Materials.Application.Features.Library.Completion;
 
-/// <summary>
-/// Drugi krok zapisu nowego zaliczenia quizu — wołany jawnie w handlerze, w tej samej transakcji (opisany wyjątek od „jedna
-/// komenda, jeden agregat”): nieukończone materiały użytkownika, których wersja najpóźniejszego zdarzenia wymaga tego quizu,
-/// rozstrzygają ukończenie (<see cref="ContentProgress.NoteQuizPassed"/>), a ukończone przechodzą do kroku kursów. Fakty
-/// wszystkich wersji — jednym wywołaniem portu; wersja niedostępna (np. materiał usunięty) jest pomijana. Wołający dotknął już
-/// wiersza <c>Learner</c> użytkownika (szeregowanie z równoległym postępem).
-/// </summary>
 internal sealed class ContentCompletionByQuiz(
     IContentProgressRepository progresses, IQuizCompletionRepository quizzes, ICatalogFacts catalog, CourseCompletion courses)
 {

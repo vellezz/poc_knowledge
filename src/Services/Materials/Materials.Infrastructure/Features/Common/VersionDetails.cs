@@ -10,7 +10,6 @@ using Materials.Infrastructure.Persistence.Read.Models;
 
 namespace Materials.Infrastructure.Features.Common;
 
-/// <summary>Szczegóły wersji dla panelu z wierszy modelu odczytu: enumy jako tekst, identyfikatory zewnętrzne jako base62 (D19).</summary>
 internal static class VersionDetails
 {
     public static VersionDetail From(ContentVersionWithChildren loaded, bool isStale)

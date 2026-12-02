@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Persons;
 
-/// <summary>Osoby (opcjonalnie jednego języka) stronicowane kursorem (kod, id).</summary>
 internal sealed class ListPersonsHandler(MaterialsReadDbContext db) : IRequestHandler<ListPersons, Result<Page<PersonDto>>>
 {
     public async Task<Result<Page<PersonDto>>> Handle(ListPersons query, CancellationToken cancellationToken)

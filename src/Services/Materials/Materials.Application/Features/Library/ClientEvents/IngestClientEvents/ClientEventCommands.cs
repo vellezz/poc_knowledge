@@ -11,18 +11,12 @@ using Materials.Domain.Codes;
 
 namespace Materials.Application.Features.Library.ClientEvents.IngestClientEvents;
 
-/// <summary>Zdarzenie klienta jako komenda jego przypadku użycia: jeden typ zdarzenia — jedna komenda.</summary>
 internal static class ClientEventCommands
 {
     public static bool IsKnownType(string type) => type is ClientEventTypes.ContentOpened or ClientEventTypes.Progress
         or ClientEventTypes.ChecklistItem or ClientEventTypes.Rating or ClientEventTypes.FavoriteAdded or ClientEventTypes.FavoriteRemoved
         or ClientEventTypes.CourseEnrolled or ClientEventTypes.LessonOpened;
 
-    /// <summary>
-    /// Komenda zdarzenia znanego typu albo <c>null</c>, gdy brakuje pola, którego typ wymaga (<c>invalid_value</c>). Pól, których
-    /// typ nie używa, się nie sprawdza; zakresy wartości sprawdzają walidatory komend.
-    /// </summary>
-    /// <param name="occurredAt">Czas zdarzenia przycięty do czasu serwera.</param>
     public static ICommand? From(ClientEvent e, ExperienceCode experience, DateTimeOffset occurredAt) => e.Type switch
     {
         ClientEventTypes.ContentOpened => e is { ContentId: { } c, VersionId: { } v }

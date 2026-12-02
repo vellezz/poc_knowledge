@@ -45,7 +45,6 @@ internal sealed class ReferenceDirectory(MaterialsWriteDbContext db) : IReferenc
         return found.Select(id => id.Value).ToHashSet();
     }
 
-    /// <summary>Kody do porównania w bazie; pusty kod nie może istnieć w słowniku.</summary>
     private static List<DictionaryCode> Keys(IReadOnlyCollection<string> codes)
         => [.. codes.Where(c => !string.IsNullOrEmpty(c)).Select(DictionaryCode.FromTrusted)];
 

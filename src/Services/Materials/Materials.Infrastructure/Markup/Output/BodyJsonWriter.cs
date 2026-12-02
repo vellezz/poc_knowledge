@@ -7,10 +7,6 @@ using Materials.Infrastructure.Markup.Model;
 
 namespace Materials.Infrastructure.Markup.Output;
 
-/// <summary>
-/// <c>BodyJson</c>: <c>{"schemaVersion":1,"blocks":[…]}</c>, camelCase, bez pól <c>null</c>, bez wcięć,
-/// polskie litery bez escapowania. Każdy blok (także w środku bloków specjalnych) dostaje na końcu <c>fallbackText</c>.
-/// </summary>
 internal static class BodyJsonWriter
 {
     private static readonly JsonSerializerOptions Options = new()

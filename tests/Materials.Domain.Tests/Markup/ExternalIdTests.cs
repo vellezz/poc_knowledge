@@ -6,10 +6,8 @@ public class ExternalIdTests
 {
     private const string Alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
-    // Największa wartość 2^128 − 1; policzona niezależnie (System.Numerics.BigInteger, skrypt poza repozytorium).
     private const string MaxId = "7n42DGM5Tflk9n8mt7Fhc7";
 
-    // Pierwsza wartość ponad maksimum: 2^128.
     private const string FirstTooBig = "7n42DGM5Tflk9n8mt7Fhc8";
 
     [Theory]
@@ -67,7 +65,6 @@ public class ExternalIdTests
     [Fact]
     public void Encoding_uses_big_endian_bytes_of_the_guid()
     {
-        // Pierwszy bajt tekstowego zapisu GUID-a jest najstarszym bajtem liczby (2^120 i 255, policzone BigIntegerem).
         ExternalId.Format(Guid.Parse("01000000-0000-0000-0000-000000000000")).Should().Be("01szWVIyZES2MJoAMUmjwW");
         ExternalId.Format(Guid.Parse("00000000-0000-0000-0000-0000000000ff")).Should().Be("0000000000000000000047");
     }

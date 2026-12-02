@@ -5,7 +5,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.ContentVersions;
 
-/// <summary>Dwie wersje tego samego materiału w pełnym kształcie <c>GET /v1/editorial/versions/{id}</c>.</summary>
 internal sealed class CompareVersionsHandler(ContentVersionReader versions) : IRequestHandler<CompareVersions, Result<VersionComparison>>
 {
     public async Task<Result<VersionComparison>> Handle(CompareVersions query, CancellationToken cancellationToken)

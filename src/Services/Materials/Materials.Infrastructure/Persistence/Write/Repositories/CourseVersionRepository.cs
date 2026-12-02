@@ -11,7 +11,6 @@ internal sealed class CourseVersionRepository(MaterialsWriteDbContext db) : ICou
 {
     public async Task<CourseVersion?> GetAsync(CourseVersionId id, CancellationToken ct)
     {
-        // Wersja i żywość kursu to dwa odczyty, nie złączenie.
         var version = await WithModules().SingleOrDefaultAsync(v => v.Id == id, ct);
         return version is not null && await db.Courses.AnyAsync(c => c.Id == version.CourseId && !c.IsDeleted, ct) ? version : null;
     }

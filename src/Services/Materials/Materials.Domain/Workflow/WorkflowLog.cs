@@ -3,10 +3,6 @@ using Materials.Domain.Workflow.Events;
 
 namespace Materials.Domain.Workflow;
 
-/// <summary>
-/// Wpis dziennika obiegu: jedna zmiana stanu wersji materiału albo kursu (<see cref="VersionStateChanged"/>). Wpis tylko
-/// przybywa — nie zmienia się i nie znika; wersję wskazuje kolumnami własnymi, bez klucza obcego.
-/// </summary>
 public sealed class WorkflowLog
 {
     private WorkflowLog()
@@ -42,6 +38,5 @@ public sealed class WorkflowLog
 
     public string? Comment { get; private set; }
 
-    /// <summary>Wpis zmiany stanu wersji.</summary>
     public static WorkflowLog Of(VersionStateChanged change) => new(change);
 }

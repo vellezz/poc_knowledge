@@ -11,14 +11,8 @@ using WorkerProgram = worker::Program;
 
 namespace Materials.IntegrationTests.Messaging;
 
-/// <summary>
-/// Kolekcja „messaging”: pełny przepływ zdarzeń na kontenerach — własna aplikacja testowa (<see cref="App"/>: Api na SQL
-/// Server, Meilisearch i RabbitMQ) i <see cref="Worker"/> na tych samych kontenerach (dostarczanie outboxa, konsumenci z
-/// inboxem). Worker ma sondy w potoku komend konsumentów i krótki limit żądań do Meilisearch (szybkie ponowienia w testach).
-/// </summary>
 public sealed class MessagingFixture : IAsyncLifetime
 {
-    /// <summary>Hojny limit oczekiwania na zdarzenie asynchroniczne (dostarczenie, zmiana stanu brokera).</summary>
     public static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);
 
     private WebApplicationFactory<WorkerProgram>? _worker;

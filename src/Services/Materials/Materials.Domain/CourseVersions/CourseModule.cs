@@ -4,7 +4,6 @@ using Materials.Domain.Courses;
 
 namespace Materials.Domain.CourseVersions;
 
-/// <summary>Moduł kursu na pozycji <see cref="Order"/>: tytuł i lekcje w kolejności.</summary>
 public sealed class CourseModule
 {
     private readonly List<Lesson> _lessons = [];
@@ -31,7 +30,6 @@ public sealed class CourseModule
 
     internal static CourseModule Create(int order, string title) => new(order, title);
 
-    /// <summary>Kopia do nowej wersji: nowe identyfikatory modułu i lekcji, te same pozycje.</summary>
     internal CourseModule Copy()
     {
         var copy = new CourseModule(Order, Title);
@@ -44,7 +42,6 @@ public sealed class CourseModule
         Order = order;
         Title = title;
 
-        // Lekcja, która zostaje w module, zachowuje identyfikator; nowa dostaje nowy.
         var kept = _lessons.ToDictionary(l => l.ContentId);
         for (var j = 0; j < contentIds.Count; j++)
         {

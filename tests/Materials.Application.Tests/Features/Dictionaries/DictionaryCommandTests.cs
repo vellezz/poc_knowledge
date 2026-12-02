@@ -23,7 +23,6 @@ using Materials.Domain.Terms;
 
 namespace Materials.Application.Tests.Features.Dictionaries;
 
-/// <summary>Handlery słowników: utworzenie albo zmiana (upsert) i usunięcie z regułą „w użyciu” sprawdzaną odczytem repozytorium.</summary>
 public class DictionaryCommandTests
 {
     private static readonly DictionaryCode Sen = DictionaryCode.FromTrusted("sen");

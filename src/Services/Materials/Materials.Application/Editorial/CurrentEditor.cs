@@ -3,12 +3,6 @@ using Materials.Domain.Workflow;
 
 namespace Materials.Application.Editorial;
 
-/// <summary>
-/// Bieżący użytkownik jako wykonawca operacji redakcyjnej — jedyne miejsce, które tłumaczy zakresy tokenu na uprawnienia
-/// redakcyjne: <c>materials.content.write</c> → zapis i wysłanie do recenzji, <c>materials.content.review</c> →
-/// zatwierdzenie i odrzucenie, <c>materials.content.publish</c> → publikacja, cofnięcie do szkicu i wycofanie,
-/// <c>materials.content.delete</c> → usunięcie materiału albo kursu. Czy uprawnienie wystarcza, rozstrzyga agregat.
-/// </summary>
 public static class CurrentEditor
 {
     public static EditorialActor AsEditor(this ICurrentUser user)

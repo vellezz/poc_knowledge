@@ -8,7 +8,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.Library;
 
-/// <summary>„Kontynuuj”: rozpoczęte, nieukończone materiały użytkownika żądania od najnowszej aktywności; bez kursora.</summary>
 internal sealed class GetMyContinueHandler(ICurrentUser user, ReaderDictionary dictionary, ActivityReader activity, MyContentListing listing)
     : IRequestHandler<GetMyContinue, Result<MyContentList>>
 {

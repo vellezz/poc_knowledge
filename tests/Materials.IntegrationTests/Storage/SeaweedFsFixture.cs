@@ -11,11 +11,6 @@ using Polly.Retry;
 
 namespace Materials.IntegrationTests.Storage;
 
-/// <summary>
-/// Kontener SeaweedFS z bramką S3 i jedną tożsamością (bez niej bramka przyjmuje żądania anonimowe, a testy adresów
-/// podpisanych nie miałyby sensu). Adres wewnętrzny to nazwa hosta kontenera, publiczny — adres IP pętli zwrotnej, więc
-/// podpis liczony dla złego adresu zostałby odrzucony.
-/// </summary>
 public sealed class SeaweedFsFixture : IAsyncLifetime
 {
     private const string AccessKey = "materials-test";
@@ -66,7 +61,6 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _container.DisposeAsync();
 
-    // The S3 port opens before the identities are loaded, so the first requests may fail.
     private Task WaitUntilS3IsReadyAsync()
         => new ResiliencePipelineBuilder()
             .AddRetry(new RetryStrategyOptions { MaxRetryAttempts = 60, Delay = TimeSpan.FromSeconds(1) })

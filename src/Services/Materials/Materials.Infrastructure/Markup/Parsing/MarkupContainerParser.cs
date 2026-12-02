@@ -4,11 +4,6 @@ using Markdig.Syntax;
 
 namespace Materials.Infrastructure.Markup.Parsing;
 
-/// <summary>
-/// Blok specjalny <c>:::nazwa{#id pole=wartość}</c> … <c>:::</c>.
-/// Linia <c>:::</c> zamyka najgłębszy otwarty blok (gotowe rozszerzenie Markdig zamyka najbardziej zewnętrzny).
-/// Samotne <c>:::</c> bez otwartego bloku daje <see cref="StrayClosingFence"/>, żeby walidator mógł je zgłosić.
-/// </summary>
 internal sealed class MarkupContainerParser : BlockParser
 {
     private const int FenceLength = 3;
@@ -78,7 +73,6 @@ internal sealed class MarkupContainerParser : BlockParser
             return BlockState.BreakDiscard;
         }
 
-        // Jak w FencedBlockParserBase: oddaj wcięcie blokom wewnętrznym (bez tego listy w bloku się nie zagnieżdżają).
         processor.GoToColumn(processor.ColumnBeforeIndent);
         return BlockState.Continue;
     }
@@ -109,7 +103,6 @@ internal sealed class MarkupContainerParser : BlockParser
 
     private static bool HasOpenInnerContainer(ContainerBlock container)
     {
-        // Block.IsOpen nie nadaje się: Markdig zeruje je wszystkim blokom przed wołaniem TryContinue dla linii.
         for (var child = container.LastChild; child is ContainerBlock inner; child = inner.LastChild)
         {
             if (inner is MarkupContainer { IsFinished: false })
@@ -122,5 +115,4 @@ internal sealed class MarkupContainerParser : BlockParser
     }
 }
 
-/// <summary>Linia <c>:::</c>, która nie zamyka żadnego otwartego bloku.</summary>
 internal sealed class StrayClosingFence(BlockParser parser) : LeafBlock(parser);

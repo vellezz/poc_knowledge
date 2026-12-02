@@ -4,13 +4,11 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Infrastructure.Features.Common;
 
-/// <summary>Wspólne parametry list słownikowych „kod + język” (tag, osoba, pojęcie): limit i kursor (kod, id ostatniej pozycji).</summary>
 internal static class DictionaryPaging
 {
     public const int DefaultLimit = 50;
     public const int MaxLimit = 200;
 
-    /// <summary>Parametry strony listy: rozmiar i pozycja po kursorze (kod, id ostatniej pozycji).</summary>
     public static Result<(int Take, string? AfterCode, Guid AfterId)> Parse(string? cursor, int? limit)
     {
         if (!PageLimit.TryResolve(limit, DefaultLimit, MaxLimit, out var take))
@@ -31,7 +29,6 @@ internal static class DictionaryPaging
         return Result<(int, string?, Guid)>.Success((take, code, id));
     }
 
-    /// <summary>Strona z <paramref name="take"/> + 1 wierszy: nadmiarowy wiersz oznacza, że jest następna strona.</summary>
     public static Page<TDto> ToPage<TRow, TDto>(List<TRow> rows, int take, Func<TRow, string> code, Func<TRow, Guid> id, Func<TRow, TDto> map)
     {
         var page = rows.Take(take).ToList();

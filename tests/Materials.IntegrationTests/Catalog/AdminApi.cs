@@ -10,7 +10,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>Wywołania API panelu i przygotowanie danych redakcyjnych wspólne dla testów katalogu.</summary>
 internal static class AdminApi
 {
     public static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -43,7 +42,6 @@ internal static class AdminApi
         return (json.GetProperty("id").GetGuid(), json.GetProperty("rowVersion").GetString()!);
     }
 
-    /// <summary>Materiał z jednym szkicem w danym języku.</summary>
     public static async Task<(Guid ContentId, Guid VersionId, string RowVersion)> CreateDraftAsync(
         HttpClient client, string slug = "sen", string language = "pl")
     {
@@ -63,7 +61,6 @@ internal static class AdminApi
         return client.SendAsync(request, Ct);
     }
 
-    /// <summary>Zapis, który musi się udać; zwraca nowy <c>rowVersion</c>.</summary>
     public static async Task<string> SaveOkAsync(HttpClient client, Guid versionId, string rowVersion, SaveVersionCommand command)
     {
         var response = await SaveAsync(client, versionId, rowVersion, command);
@@ -78,7 +75,6 @@ internal static class AdminApi
         return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
     }
 
-    /// <summary>Sprawdza kontrakt błędu: <c>application/problem+json</c>, status i kod; zwraca treść.</summary>
     public static async Task<JsonElement> ShouldBeProblemAsync(this HttpResponseMessage response, HttpStatusCode status, string code)
     {
         var text = await response.Content.ReadAsStringAsync(Ct);
@@ -90,7 +86,6 @@ internal static class AdminApi
         return json;
     }
 
-    /// <summary>422 z błędem o danym kodzie i linii albo polu.</summary>
     public static async Task<JsonElement> ShouldBeValidationErrorAsync(
         this HttpResponseMessage response, string code, int? line = null, string? field = null)
     {
@@ -108,8 +103,6 @@ internal static class AdminApi
             return false;
         return field is null || (error.TryGetProperty("field", out var f) && f.GetString() == field);
     }
-
-    // --- dane redakcyjne wprost w bazie ---
 
     public static Task AddTermAsync(MaterialsAppFixture fixture, string code, string language = "pl", bool deleted = false)
         => fixture.WithTestDbAsync(async db =>
@@ -136,7 +129,6 @@ internal static class AdminApi
             await db.SaveChangesAsync(Ct);
         });
 
-    /// <summary>Materiał wprost w bazie (np. cel linku <c>content:</c>).</summary>
     public static Task<Guid> AddContentAsync(MaterialsAppFixture fixture, string slug, bool deleted = false)
         => fixture.WithTestDbAsync(async db =>
         {
@@ -169,7 +161,6 @@ internal static class AdminApi
             .AsSplitQuery()
             .SingleAsync(Ct));
 
-    /// <summary>Migawka wersji i jej kolekcji podrzędnych do porównania „przed i po” nieudanym zapisie.</summary>
     public static async Task<string> SnapshotAsync(MaterialsAppFixture fixture, Guid versionId)
     {
         var v = await LoadVersionAsync(fixture, versionId);

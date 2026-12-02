@@ -14,12 +14,6 @@ using Microsoft.OpenApi;
 
 namespace Materials.Api.Http;
 
-/// <summary>
-/// Jeden dokument OpenAPI serwisu (<c>v1</c>, OpenAPI 3.0), generowany przy budowaniu do
-/// <c>src/Services/Materials/Materials.Api/openapi/Materials.Api.json</c>; z niego BFF generuje klienta. Ustala: stabilne <c>operationId</c>
-/// (<c>{Kontroler}_{Akcja}</c>), schemat <c>Bearer</c> na każdej operacji z wymaganymi zakresami
-/// (<c>x-required-scopes</c>), wymagane parametry <c>experience</c>/<c>language</c> i jednoznaczne nazwy schematów.
-/// </summary>
 public static class OpenApiSetup
 {
     public const string DocumentName = "v1";
@@ -28,7 +22,6 @@ public static class OpenApiSetup
 
     public static IServiceCollection AddMaterialsOpenApi(this IServiceCollection services)
     {
-        // Nazwy publicznych typów serwisu powtarzające się w różnych przestrzeniach (wszystkie warstwy, bez kontraktów zdarzeń).
         Assembly[] service =
             [typeof(MaterialsDomain).Assembly, typeof(MaterialsApplication).Assembly, typeof(DependencyInjection).Assembly, typeof(OpenApiSetup).Assembly];
         var duplicateNames = service.SelectMany(a => a.GetExportedTypes())
@@ -42,7 +35,6 @@ public static class OpenApiSetup
         {
             options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
             options.CreateSchemaReferenceId = type => SchemaId(type, duplicateNames);
-            // Liczby są w kontrakcie liczbami (serializator przyjmuje też tekst, ale klient ma wysyłać liczby).
             options.AddSchemaTransformer((schema, _, _) =>
             {
                 if (schema.Type is { } type && type.HasFlag(JsonSchemaType.String)
@@ -133,16 +125,6 @@ public static class OpenApiSetup
         });
     }
 
-    /// <summary>
-    /// Lista <c>required</c> mówi prawdę.
-    /// <list type="bullet">
-    /// <item>Typy ciał żądań (<see cref="RequestBodyTypes"/>): wymagane jest wyłącznie pole z
-    /// <see cref="ContractRequiredAttribute"/> (jego brak serwis odrzuca) — wymagane i nienullowalne. Nienullowalność w C#
-    /// nic nie znaczy: MVC nie wymaga pól (brak listy to pusta lista, brak flagi to <c>false</c>, o resztę dba walidacja).</item>
-    /// <item>Typy odpowiedzi: pole jest wymagane, gdy serwis zawsze je zapisuje — czyli gdy nie jest nullowalne
-    /// (odpowiedzi czytelnika i błędy pomijają wartości <c>null</c>).</item>
-    /// </list>
-    /// </summary>
     private static void ApplyRequired(
         OpenApiSchema schema, System.Text.Json.Serialization.Metadata.JsonTypeInfo typeInfo, HashSet<Type> requestTypes)
     {
@@ -191,10 +173,6 @@ public static class OpenApiSetup
         schema.Required = required;
     }
 
-    /// <summary>
-    /// Typy czytane z ciała żądania przez akcje kontrolerów serwisu (parametr z <c>[FromBody]</c> albo złożony bez innego
-    /// źródła — tak wiąże je <c>[ApiController]</c>) i wszystkie typy w nich zagnieżdżone (właściwości, elementy list).
-    /// </summary>
     internal static HashSet<Type> RequestBodyTypes()
     {
         var result = new HashSet<Type>();
@@ -236,10 +214,6 @@ public static class OpenApiSetup
         }
     }
 
-    /// <summary>
-    /// Ochrona przed równoczesną edycją w kontrakcie: zapis z <see cref="RequiresIfMatchAttribute"/> ma wymagany nagłówek
-    /// <c>If-Match</c>, a odpowiedzi 2xx akcji z <see cref="RowVersionETagAttribute"/> — nagłówek <c>ETag</c>.
-    /// </summary>
     private static void DescribeRowVersion(OpenApiOperation operation, IList<object> metadata)
     {
         if (metadata.OfType<RequiresIfMatchAttribute>().Any())
@@ -272,20 +246,14 @@ public static class OpenApiSetup
         }
     }
 
-    /// <summary>Opisy z komentarzy XML bez końców linii systemu, na którym zbudowano (plik CRLF albo LF daje ten sam dokument).</summary>
     private static string? Lf(string? text) => text?.Replace("\r\n", "\n", StringComparison.Ordinal);
 
-    /// <summary>Parametry z <c>[Required]</c> w typach parametrów czytelnika (MVC ich nie waliduje, kontrakt — tak).</summary>
     private static bool IsRequiredByContract(OpenApiOperationTransformerContext context, string? name)
         => context.Description.ParameterDescriptions.Any(p =>
             string.Equals(p.Name, name, StringComparison.Ordinal)
             && p.ModelMetadata?.ContainerType is { } container
             && (container == typeof(ReaderParameters) || container == typeof(ExperienceParameter)));
 
-    /// <summary>
-    /// Domyślna nazwa schematu. Typ o nazwie powtórzonej w serwisie musi mieć jawną nazwę kontraktu
-    /// (<see cref="ContractNameAttribute"/>), żeby dokument nie zależał od przestrzeni nazw.
-    /// </summary>
     private static string? SchemaId(System.Text.Json.Serialization.Metadata.JsonTypeInfo type, HashSet<string> duplicateNames)
     {
         var id = OpenApiOptions.CreateDefaultSchemaReferenceId(type);

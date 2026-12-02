@@ -4,12 +4,6 @@ using Mental.Bff.Tests.Infrastructure;
 
 namespace Mental.Bff.Tests.Architecture;
 
-/// <summary>
-/// Zgodność klienta serwisu z zatwierdzonym OpenAPI: test uruchamia Refitter (narzędzie lokalne z <c>dotnet-tools.json</c>)
-/// z zatwierdzonymi ustawieniami <c>materials.refitter</c> na zatwierdzonym <c>Materials.Api.json</c> i porównuje wynik
-/// z zatwierdzonym <c>Generated/IMaterialsApi.cs</c>. Odświeżenie:
-/// <c>dotnet refitter --settings-file src/Bff/Mental.Bff/Clients/Materials/materials.refitter</c>.
-/// </summary>
 public class GeneratedClientTests
 {
     private const string ClientDirectory = "src/Bff/Mental.Bff/Clients/Materials";
@@ -21,7 +15,6 @@ public class GeneratedClientTests
         var clientDirectory = Path.Combine(root, ClientDirectory);
         var settings = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(clientDirectory, "materials.refitter"), Ct))!.AsObject();
 
-        // Te same ustawienia, tylko ścieżki bezwzględne: wejście to zatwierdzony dokument, wynik idzie do katalogu tymczasowego.
         var output = Directory.CreateTempSubdirectory("bff-refitter-");
         try
         {

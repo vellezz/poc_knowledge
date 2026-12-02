@@ -9,7 +9,6 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
 {
     public const string SlugIndex = "UQ_courx_courx_slug";
 
-    /// <summary>Właściwość cienia ze znacznikiem współbieżności wiersza kursu.</summary>
     public const string RowVersion = "RowVersion";
 
     public void Configure(EntityTypeBuilder<Course> builder)
@@ -24,7 +23,6 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.Property(x => x.UpdatedAt).HasColumnName("courx_updated_at");
         builder.Property(x => x.IsDeleted).HasColumnName("courx_is_deleted").HasDefaultValue(false, "DF_courx_courx_is_deleted");
         builder.Property(x => x.LastPublishedAt).HasColumnName("courx_last_published_at");
-        // Wiersz kursu rozstrzyga wyścigi publikacji, zapisu szkicu i usunięcia (współbieżność optymistyczna).
         builder.Property<byte[]>(RowVersion).HasColumnName("courx_row_version").IsRowVersion().IsRequired();
 
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);

@@ -3,18 +3,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Http;
 
-/// <summary>
-/// Jedyny kontrakt błędu API: każda odpowiedź spoza 2xx to <c>application/problem+json</c> (RFC 7807) z członem
-/// <c>code</c> (stały kod maszynowy); 422 ma dodatkowo <c>errors</c>. Statusy: 400 źle zbudowane żądanie,
-/// 401/403 uwierzytelnienie i uprawnienia, 404 nieznany identyfikator, 409 konflikt stanu lub współbieżności,
-/// 422 walidacja, 428 brak <c>If-Match</c>.
-/// </summary>
 public static class ApiProblems
 {
     public const string CodeKey = "code";
     public const string ErrorsKey = "errors";
 
-    // Kody nadawane przez sam host (pozostałe pochodzą z modułów).
     public const string BadRequest = "bad_request";
     public const string Unauthorized = "unauthorized";
     public const string Forbidden = "forbidden";
@@ -49,7 +42,6 @@ public static class ApiProblems
         FailureKind.Validation => Problem(StatusCodes.Status422UnprocessableEntity, failure.Code, failure.Message,
             failure.Errors.Select(e => new ApiError(e.Code, e.Line, e.Field, e.Message))),
         FailureKind.NotFound => Problem(StatusCodes.Status404NotFound, failure.Code, failure.Message),
-        // Konflikt może nieść błędy (np. zepsute odwołania przy publikacji) i pola dodatkowe (np. kody blokujące usunięcie).
         FailureKind.Conflict => Problem(StatusCodes.Status409Conflict, failure.Code, failure.Message,
             failure.Errors.Count > 0 ? failure.Errors.Select(e => new ApiError(e.Code, e.Line, e.Field, e.Message)) : null,
             failure.Details),
@@ -60,15 +52,12 @@ public static class ApiProblems
         _ => throw new ArgumentOutOfRangeException(nameof(failure), failure.Kind, "Nieznany rodzaj porażki."),
     };
 
-    /// <summary>Wynik przypadku użycia jako odpowiedź HTTP: sukces przez <paramref name="onSuccess"/>, porażka jako problem.</summary>
     public static IResult ToHttp<T>(this Result<T> result, Func<T, IResult> onSuccess)
         => result.TryGetValue(out var value, out var failure) ? onSuccess(value) : From(failure);
 
-    /// <summary>Wynik komendy bez wartości jako odpowiedź HTTP.</summary>
     public static IResult ToHttp(this Result result, Func<IResult> onSuccess)
         => result.TryGetFailure(out var failure) ? From(failure) : onSuccess();
 
-    /// <summary>Domyślny kod problemu dla statusu, gdy odpowiedź nie niesie własnego (np. 401/403 z middleware).</summary>
     public static string DefaultCode(int status) => status switch
     {
         StatusCodes.Status400BadRequest => BadRequest,
@@ -84,7 +73,6 @@ public static class ApiProblems
         _ => "http_" + status,
     };
 
-    /// <summary>Rejestracja: każdy problem (także z middleware) dostaje <c>code</c>.</summary>
     public static IServiceCollection AddApiProblems(this IServiceCollection services)
         => services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
         {
@@ -93,7 +81,6 @@ public static class ApiProblems
             problem.Extensions.TryAdd(CodeKey, DefaultCode(status));
         });
 
-    /// <summary>Odpowiedź z nagłówkiem <c>Retry-After: 1</c> (503: klient ma ponowić żądanie).</summary>
     private sealed class RetryAfter(IResult inner) : IResult
     {
         public Task ExecuteAsync(HttpContext httpContext)

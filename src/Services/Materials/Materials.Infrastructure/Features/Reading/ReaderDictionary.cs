@@ -6,16 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>
-/// Experience i język żądania czytelnika ze słowników (bez wartości zastępczych) — pierwszy strażnik każdego handlera
-/// odczytu czytelnika.
-/// </summary>
 internal sealed class ReaderDictionary(MaterialsReadDbContext db)
 {
-    /// <summary>
-    /// Kolejność: experience (brak albo zły format — <c>null</c>, potem słownik) → 400 <c>invalid_experience</c>, potem język
-    /// (tak samo) → 400 <c>invalid_language</c>. Oba słowniki czyta jedno zapytanie; wynik niesie kolację języka.
-    /// </summary>
     public async Task<Result<ReaderContext>> CheckAsync(ExperienceCode? experience, LanguageCode? language, CancellationToken ct)
     {
         if (experience is not { } experienceCode) return RequestCodeErrors.InvalidExperience(experience);

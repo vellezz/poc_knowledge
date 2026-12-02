@@ -6,15 +6,8 @@ using Materials.Domain.Library.Progress;
 
 namespace Materials.Application.Features.Library.Completion;
 
-/// <summary>
-/// Drugi krok komend, po których kurs może się ukończyć — wołany jawnie w handlerze, w tej samej transakcji. To opisany wyjątek
-/// od „jedna komenda, jeden agregat”: ukończenie kursu (<c>CourseCompleted</c>) zostaje widoczne w tym samym żądaniu co
-/// ukończenie ostatniej lekcji albo zapis na kurs. Ukończenia lekcji to zapisane ukończenia z postępu plus te, które komenda
-/// właśnie rozstrzygnęła w pamięci. Wołający dotknął już wiersza <c>Learner</c> użytkownika (szeregowanie).
-/// </summary>
 internal sealed class CourseCompletion(IEnrollmentRepository enrollments, IContentProgressRepository progresses, ICatalogFacts catalog)
 {
-    /// <summary>Postęp zmieniony przez komendę: otwarte zapisy, których wersja uczy ukończonego materiału, rozstrzygają ukończenie kursu.</summary>
     public async Task NoteContentsCompletedAsync(UserId userId, IReadOnlyCollection<ContentProgress> changed, CancellationToken ct)
     {
         var completedNow = changed.Where(p => p.CompletedAt is not null).ToList();
@@ -26,7 +19,6 @@ internal sealed class CourseCompletion(IEnrollmentRepository enrollments, IConte
                 enrollment.CompleteWhenLessonsCompleted(course, await LessonsCompletedAsync(userId, course, completedNow, ct));
     }
 
-    /// <summary>Zapis na kurs albo przeniesienie zapisu: zapis rozstrzyga ukończenie (lekcje ukończone wcześniej się liczą).</summary>
     public async Task NoteEnrollmentAsync(Enrollment enrollment, CourseFacts course, CancellationToken ct)
         => enrollment.CompleteWhenLessonsCompleted(course, await LessonsCompletedAsync(enrollment.UserId, course, [], ct));
 

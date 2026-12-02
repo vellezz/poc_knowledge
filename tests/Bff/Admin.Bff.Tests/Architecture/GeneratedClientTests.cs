@@ -4,11 +4,6 @@ using Admin.Bff.Tests.Infrastructure;
 
 namespace Admin.Bff.Tests.Architecture;
 
-/// <summary>
-/// Zgodność klienta serwisu z zatwierdzonym OpenAPI: Refitter z zatwierdzonymi ustawieniami <c>materials.refitter</c>
-/// na zatwierdzonym <c>Materials.Api.json</c> daje dokładnie zatwierdzony <c>Generated/IMaterialsApi.cs</c>. Odświeżenie:
-/// <c>dotnet refitter --settings-file src/Bff/Admin.Bff/Clients/Materials/materials.refitter</c>.
-/// </summary>
 public class GeneratedClientTests
 {
     private const string ClientDirectory = "src/Bff/Admin.Bff/Clients/Materials";

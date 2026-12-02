@@ -6,13 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Admin.Bff.Tests.Infrastructure;
 
-/// <summary>
-/// Host BFF-a panelu w pamięci (środowisko <c>Testing</c>, klucz testowy tokenów) z atrapą serwisu jako główną obsługą
-/// klienta serwisu; odstęp ponowień skrócony do 10 ms.
-/// </summary>
 public sealed class AdminBffHost(StubDownstream downstream) : WebApplicationFactory<Program>
 {
-    /// <summary>Klient z ważnym tokenem redaktora.</summary>
     public HttpClient Client()
     {
         var client = CreateClient();

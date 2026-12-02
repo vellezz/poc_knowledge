@@ -6,10 +6,6 @@ using static Materials.IntegrationTests.Library.LibraryApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>
-/// Zapis na kurs (<c>course_enrolled</c>), ostatnia lekcja (<c>lesson_opened</c>) i ukończenie kursu po ukończeniu
-/// wszystkich lekcji wersji, na którą użytkownik jest zapisany. <c>CourseEnrolled</c> i <c>CourseCompleted</c> raz.
-/// </summary>
 [Collection("app")]
 public class CourseProgressTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -230,7 +226,6 @@ public class CourseProgressTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task The_last_lesson_of_a_superseded_version_completes_the_course_even_if_the_new_version_lacks_it()
     {
-        // Zapis na v1 {A, B}; autor publikuje v2 {A, C}. Ukończenie B (już nie w opublikowanej wersji) kończy kurs zapisu.
         await _user.PostAsync(Enroll(_course, T0), Finish(_first, T0.AddMinutes(1)));
         await SetCourseVersionStateAsync(fixture, _course.CourseVersionId, VersionState.Withdrawn);
         var third = await SeedContentAsync(fixture, "lekcja-3");

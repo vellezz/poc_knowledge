@@ -12,7 +12,6 @@ using VersionState = Materials.Domain.Common.VersionState;
 
 namespace Materials.Domain.Tests;
 
-/// <summary>Agregaty katalogu w stanach potrzebnych testom domeny, budowane wyłącznie metodami domeny.</summary>
 internal static class CatalogSamples
 {
     public static readonly DateTimeOffset T0 = new(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
@@ -30,15 +29,12 @@ internal static class CatalogSamples
 
     public static Course NewCourse(string slug = "kurs") => Course.Create(SlugOf(slug), T0);
 
-    /// <summary>Nowy szkic materiału w pustej linii (pusty albo kopia <paramref name="source"/>).</summary>
     public static ContentVersion Draft(Content content, LanguageCode? language = null, ContentVersion? source = null)
         => Succeeded(content.StartVersion(language ?? Pl, new VersionLine(null, false), source, Processed(source?.Body.Markdown ?? string.Empty), Operator, T0));
 
-    /// <summary>Nowy szkic kursu w pustej linii (pusty albo kopia <paramref name="source"/>).</summary>
     public static CourseVersion Draft(Course course, CourseVersion? source = null, LanguageCode? language = null)
         => Succeeded(course.StartVersion(language ?? Pl, new VersionLine(null, false), source, Operator, T0));
 
-    /// <summary>Dane szkicu spełniające blokady publikacji (experience i próg ukończenia).</summary>
     public static ContentRevision Publishable(string title = "Tytuł") => ContentRevision.Empty with
     {
         Title = title,
@@ -47,32 +43,24 @@ internal static class CatalogSamples
         Completion = Succeeded(CompletionRule.Create(90, 60)),
     };
 
-    /// <summary>
-    /// Wynik procesora treści (portu <see cref="IMarkupProcessor"/>) dla poprawnej treści: domena dostaje go gotowy, więc
-    /// testy domeny podają spisy odwołań i mediów wprost (sam parser testują testy infrastruktury).
-    /// </summary>
     public static MarkupResult Processed(string markdown, IReadOnlyList<MarkupReference>? references = null, IReadOnlyList<string>? media = null)
         => new(true, [], markdown, "{\"blocks\":[]}", markdown, references ?? [], media ?? [], []);
 
-    /// <summary>Wynik procesora dla treści z błędem składni w pierwszej linii.</summary>
     public static MarkupResult Invalid(string markdown)
         => new(false, [new MarkupError("unknown_block", 1, "Nieznany blok.")], markdown, string.Empty, string.Empty, [], [], []);
 
-    /// <summary>Zapis szkicu operatorem przy bieżącej wersji wiersza, bez nieznanych kodów.</summary>
     public static ContentVersion Revised(this ContentVersion version, Content content, ContentRevision revision, MarkupResult markup)
     {
         ShouldSucceed(version.Revise(content, Operator, version.RowVersion, revision, markup, [], T0));
         return version;
     }
 
-    /// <summary>Zapis szkicu kursu operatorem przy bieżącej wersji wiersza, bez nieznanych kodów.</summary>
     public static CourseVersion Revised(this CourseVersion version, Course course, CourseRevision revision)
     {
         ShouldSucceed(version.Revise(course, Operator, version.RowVersion, revision, [], T0));
         return version;
     }
 
-    /// <summary>Przeprowadza wersję materiału operatorem do stanu <paramref name="target"/> ścieżką draft → … → withdrawn.</summary>
     public static ContentVersion MoveTo(this ContentVersion version, Content content, VersionState target)
     {
         while (version.State != target)
@@ -90,7 +78,6 @@ internal static class CatalogSamples
         return version;
     }
 
-    /// <summary>Przeprowadza wersję kursu operatorem do stanu <paramref name="target"/> ścieżką draft → … → withdrawn.</summary>
     public static CourseVersion MoveTo(this CourseVersion version, Course course, VersionState target)
     {
         while (version.State != target)

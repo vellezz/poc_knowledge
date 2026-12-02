@@ -3,7 +3,6 @@ using VersionState = Materials.Domain.Common.VersionState;
 
 namespace Materials.Domain.Tests.Common;
 
-/// <summary>D7: tłumaczenie jest nieaktualne, gdy w linii źródła jest późniejsza opublikowana (lub wycofana) zmiana istotna.</summary>
 public class TranslationStalenessTests
 {
     private static readonly Guid Source = Guid.NewGuid();

@@ -4,10 +4,6 @@ using System.Text.Json.Serialization;
 
 namespace Materials.Application.Paging;
 
-/// <summary>
-/// Kursor stronicowania keyset: base64url z JSON-a <c>{"k":…,"id":…}</c>, gdzie <c>k</c> to wartość klucza sortowania
-/// ostatniej pozycji strony (jako tekst), a <c>id</c> rozstrzyga remisy.
-/// </summary>
 public static class Cursor
 {
     public static string Encode(string key, Guid id)

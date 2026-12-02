@@ -13,11 +13,6 @@ using static Materials.IntegrationTests.Reader.ReaderApi;
 
 namespace Materials.IntegrationTests.Reader;
 
-/// <summary>
-/// Synchronizacja a transakcje w toku: publikacja, której transakcja jest otwarta podczas synchronizacji, nie trafia do
-/// niej, a trafia do następnej (od zwróconego tokenu). Na wspólnej bazie (domyślny, blokujący READ COMMITTED) oraz —
-/// tylko ten test — na jednorazowej bazie z <c>READ_COMMITTED_SNAPSHOT ON</c>, tworzonej i usuwanej przez test.
-/// </summary>
 [Collection("app")]
 public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -78,7 +73,6 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await TransitionOkAsync(op, versionId, "approved");
         var before = await reader.ReadOkAsync(Routes.Catalog.Sync);
 
-        // Publikacja zatrzymana po wykonaniu zapisów, przed zatwierdzeniem — transakcja otwarta.
         var gate = new PauseBeforeCommit();
         await using var publishHost = host is null ? fixture.WithDbInterceptor(gate) : host.WithDbInterceptor(gate);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), publishHost);
@@ -87,7 +81,6 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         try
         {
-            // Synchronizacja w trakcie: publikacja zostaje zwolniona dopiero, gdy synchronizacja ustaliła swój zakres.
             var watermark = new SignalAfterCommand(sql => sql.Contains("MIN_ACTIVE_ROWVERSION", StringComparison.Ordinal));
             await using var syncHost = host is null ? fixture.WithDbInterceptor(watermark) : host.WithDbInterceptor(watermark);
             using var syncReader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), syncHost);
@@ -107,16 +100,10 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
         }
         finally
         {
-            // Wstrzymana publikacja nie może zostać zaparkowana, gdy asercja przed zwolnieniem bramki się nie powiedzie.
             gate.Release.TrySetResult();
         }
     }
 
-    /// <summary>
-    /// Jednorazowa baza w tym samym kontenerze (unikalna nazwa), zmigrowana, z <c>READ_COMMITTED_SNAPSHOT ON</c> tylko
-    /// dla niej, z własnym hostem aplikacji; po teście host jest zwalniany, a baza usuwana. Wspólna baza i wspólny host
-    /// zostają w domyślnym READ COMMITTED.
-    /// </summary>
     private sealed class SnapshotDatabase : IAsyncDisposable
     {
         private readonly string _masterConnectionString;
@@ -150,7 +137,6 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
                     await scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>().Database.MigrateAsync(Ct);
                 }
 
-                // Z połączenia do master: ROLLBACK IMMEDIATE zrywa sesje tej bazy pozostawione w puli po migracji.
                 var enabled = await database.ExecuteOnMasterAsync(
                     "ALTER DATABASE [" + name + "] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE; "
                     + "SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = '" + name + "';");

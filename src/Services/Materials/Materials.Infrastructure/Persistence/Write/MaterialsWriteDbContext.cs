@@ -28,17 +28,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Materials.Infrastructure.Persistence.Write;
 
-/// <summary>
-/// Model zapisu serwisu: agregaty (materiały, kursy, ich wersje, słowniki, biblioteka użytkownika), dziennik obiegu oraz tabele
-/// outboxa i inboxa MassTransit (<c>OutboxMessage</c>, <c>OutboxState</c>, <c>InboxState</c> — nazwy biblioteki) w schemacie
-/// <see cref="Schema"/>. Jedyny właściciel schematu i migracji.
-/// <para>
-/// Jednostka pracy (<see cref="IUnitOfWork"/>) jak we wzorcu: zbiera zdarzenia domenowe śledzonych agregatów, przekazuje je
-/// handlerom (<see cref="IDomainEventDispatcher"/>, w kolejności podniesienia) — tłumacze publikują kontrakty do outboxa tego
-/// kontekstu, dziennik obiegu dopisuje wiersz — i zapisuje wszystko jednym <c>SaveChanges</c> w tej samej transakcji. Handler
-/// nie zmienia agregatów: zdarzenie podniesione w trakcie przekazywania kończy zapis wyjątkiem, zamiast po cichu przepaść.
-/// </para>
-/// </summary>
 public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbContext> options, IDomainEventDispatcher dispatcher)
     : DbContext(options), IUnitOfWork
 {
@@ -63,11 +52,6 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
     internal DbSet<ContentProgress> ContentProgresses => Set<ContentProgress>();
     internal DbSet<Learner> Learners => Set<Learner>();
 
-    /// <summary>
-    /// SQL Server z tabelą historii migracji w schemacie serwisu. Błędy poleceń i zapisu EF logowane są na poziomie Debug:
-    /// naruszenie indeksu unikalnego jest tu oczekiwanym wynikiem (duplikat, wyścig wstawień), a komunikat SQL Servera zawiera
-    /// wartości klucza (np. identyfikator użytkownika — dane osobowe). Błąd, który nie jest obsłużony, i tak trafia do hosta jako wyjątek.
-    /// </summary>
     public static void Configure(DbContextOptionsBuilder options, string connectionString)
         => options
             .UseSqlServer(connectionString, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema))
@@ -77,11 +61,6 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
 
     bool IUnitOfWork.HasActiveTransaction => Database.CurrentTransaction is not null;
 
-    /// <summary>
-    /// Własna transakcja (READ COMMITTED) zaczyna się na czystym stanie: kontekst zapomina agregaty śledzone przez poprzednie komendy
-    /// zakresu (partia zdarzeń klienta wysyła ich wiele), więc komenda czyta je od nowa. W transakcji, którą otworzył już ktoś inny
-    /// — konsument z inboxem MassTransit — udział w niej: zatwierdza ją jej właściciel razem ze stanem inboxa i outboxa konsumenta.
-    /// </summary>
     async Task<IUnitOfWorkTransaction> IUnitOfWork.BeginTransactionAsync(CancellationToken ct)
     {
         if (Database.CurrentTransaction is not null)
@@ -91,7 +70,6 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
         return new Transaction(await Database.BeginTransactionAsync(ct));
     }
 
-    /// <summary>Zdarzenia domenowe → handlery → jeden zapis. Zdarzenie podniesione przez handler to błąd programu (wyjątek).</summary>
     async Task IUnitOfWork.SaveChangesAsync(CancellationToken ct)
     {
         foreach (var domainEvent in TakeDomainEvents())
@@ -107,11 +85,6 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
 
     void IUnitOfWork.DiscardChanges() => ForgetTrackedChanges();
 
-    /// <summary>
-    /// Porzuca śledzone zmiany i agregaty. Wiersze stanu MassTransit zostają śledzone w swoim stanie: stan inboxa konsumenta
-    /// zapisuje i zatwierdza potok konsumenta po zakończeniu komendy, a stan outboxa zakresu MassTransit zakłada raz i używa go
-    /// dla każdej następnej wiadomości (także w ponownym wykonaniu komendy).
-    /// </summary>
     private void ForgetTrackedChanges()
     {
         var bookkeeping = ChangeTracker.Entries().Where(e => e.Entity is InboxState or OutboxState).Select(e => (e.Entity, e.State)).ToList();
@@ -122,7 +95,6 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
         }
     }
 
-    /// <summary>Zdarzenia śledzonych agregatów w kolejności ich podniesienia w każdym agregacie; agregaty zapominają je.</summary>
     private List<IDomainEvent> TakeDomainEvents()
     {
         var sources = ChangeTracker.Entries<IHasDomainEvents>().Select(e => e.Entity).Where(s => s.DomainEvents.Count > 0).ToList();
@@ -131,7 +103,6 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
         return raised;
     }
 
-    /// <summary>Znaczniki czasu: <see cref="DateTimeOffset"/> w C#, <c>datetime2</c> z wartością w UTC w bazie (decyzja D20); kody słowników jako obiekty wartości.</summary>
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>().HaveColumnType("datetime2");
@@ -141,10 +112,8 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
-        // Kontekst odczytu jest w tym samym zestawie: tylko konfiguracje modelu zapisu.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MaterialsWriteDbContext).Assembly,
             type => type.Namespace == typeof(MaterialsWriteDbContext).Namespace + ".Configurations");
-        // Outbox i inbox MassTransit: nazwy tabel i kolumn biblioteki (wyjątek od konwencji nazw bazy).
         modelBuilder.AddInboxStateEntity();
         modelBuilder.AddOutboxMessageEntity();
         modelBuilder.AddOutboxStateEntity();
@@ -157,12 +126,6 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
         public ValueTask DisposeAsync() => transaction.DisposeAsync();
     }
 
-    /// <summary>
-    /// Udział w cudzej transakcji: zatwierdzenie i wycofanie należą do jej właściciela (potok konsumenta). Krok porzucony bez
-    /// zatwierdzenia (wyjątek) przegrywa całą wiadomość: właściciel wycofa transakcję, także swój wpis inboxa, i ponowi ją na tym
-    /// samym kontekście — dlatego kontekst zapomina śledzone zmiany i agregaty wycofanego zapisu, a wiersze stanu inboxa
-    /// i outboxa MassTransit zostawia w ich stanie (<see cref="ForgetTrackedChanges"/>), bo zarządza nimi potok konsumenta.
-    /// </summary>
     private sealed class JoinedTransaction(MaterialsWriteDbContext context) : IUnitOfWorkTransaction
     {
         private bool _committed;

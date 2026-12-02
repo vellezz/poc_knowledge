@@ -1002,7 +1002,7 @@
           }
         ],
         "requestBody": {
-          "description": "Kod języka ze słownika (np. `pl`); brak albo nieznany to 400 `invalid_language`.",
+          "description": "Experience i język żądania (wymagane).",
           "content": {
             "application/json": {
               "schema": {
@@ -7521,7 +7521,7 @@
           }
         ],
         "requestBody": {
-          "description": "Kod experience ze słownika (np. `mental`); brak albo nieznany to 400 `invalid_experience`.",
+          "description": "Partia zdarzeń.",
           "content": {
             "application/json": {
               "schema": {
@@ -7687,8 +7687,7 @@
           "message": {
             "type": "string"
           }
-        },
-        "description": "Pozycja listy `errors` w problemie 422: kod, linia treści albo pole komendy, opis."
+        }
       },
       "ChecklistItemDone": {
         "required": [
@@ -7723,8 +7722,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "description": "Wynik jednego zdarzenia partii: string ClientEventResult.Status z ClientEventStatus, string? ClientEventResult.Reason tylko dla `ignored`."
+        }
       },
       "CompletionDto": {
         "required": [
@@ -7748,8 +7746,7 @@
               "type": "string"
             }
           }
-        },
-        "description": "Warunek ukończenia: próg czytania, minimalny czas i wymagane quizy (base62)."
+        }
       },
       "ContentBatchRequest": {
         "type": "object",
@@ -7922,8 +7919,7 @@
               "$ref": "#/components/schemas/ChecklistItemDone"
             }
           }
-        },
-        "description": "Stan materiału użytkownika dla języka żądania. string? ContentStateDto.Status to `started|completed` albo `null`\n(materiał nigdy nie otwarty — zawsze w odpowiedzi, także jako `null`); int ContentStateDto.Position to pozycja\nw języku żądania (D9), 0 gdy jej nie ma; IReadOnlyList&lt;ChecklistItemDone&gt; ContentStateDto.ChecklistDone — tylko odhaczone pozycje."
+        }
       },
       "ContentSummary": {
         "required": [
@@ -7993,8 +7989,7 @@
           "allowOffline": {
             "type": "boolean"
           }
-        },
-        "description": "Materiał na liście: dane opublikowanej wersji w języku żądania (identyfikatory zewnętrzne jako base62, D19)."
+        }
       },
       "ContentVersionSummary": {
         "required": [
@@ -8062,8 +8057,7 @@
           "content": {
             "$ref": "#/components/schemas/ContentSummary"
           }
-        },
-        "description": "Lekcja: stały identyfikator `Lesson.Id` i materiał."
+        }
       },
       "CourseListItem": {
         "required": [
@@ -8143,8 +8137,7 @@
               "format": "uuid"
             }
           }
-        },
-        "description": "Moduł kursu: tytuł i lekcje jako identyfikatory materiałów (IReadOnlyList&lt;Guid&gt; CourseModuleItem.Lessons)."
+        }
       },
       "CoursesCourseDetail": {
         "required": [
@@ -8268,8 +8261,7 @@
             "type": "integer",
             "format": "int32"
           }
-        },
-        "description": "Kurs na liście; int CourseSummary.LessonCount liczy tylko lekcje widoczne dla czytelnika."
+        }
       },
       "CourseVersionDetail": {
         "required": [
@@ -8372,8 +8364,7 @@
               "$ref": "#/components/schemas/CoursesCourseModuleDto"
             }
           }
-        },
-        "description": "Wersja kursu dla panelu: pola, experience, tagi, moduły z lekcjami w kolejności, `rowVersion` (base64) i `isStale`."
+        }
       },
       "CourseVersionSummary": {
         "required": [
@@ -8539,8 +8530,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "description": "Osoba; string? PersonDto.PhotoMediaCode to base62 identyfikatora z rejestru mediów (D19)."
+        }
       },
       "DictionariesTagDto": {
         "required": [
@@ -8765,8 +8755,7 @@
           "requiredForCompletion": {
             "type": "boolean"
           }
-        },
-        "description": "Pozycja listy „co dalej”: string FollowUpItem.Kind to `quiz|exercise|test|tool`, string FollowUpItem.Code to base62,\nstring? FollowUpItem.Role to `checks|suggests` albo brak (domyślna wg rodzaju).\nbool FollowUpItem.RequiredForCompletion wolno ustawić tylko dla quizu."
+        }
       },
       "ItemListOfExperienceDto": {
         "required": [
@@ -8780,8 +8769,7 @@
               "$ref": "#/components/schemas/ExperienceDto"
             }
           }
-        },
-        "description": "Lista słownika bez stronicowania (słowniki experience i języków są krótkie)."
+        }
       },
       "ItemListOfLanguageDto": {
         "required": [
@@ -8795,8 +8783,7 @@
               "$ref": "#/components/schemas/LanguageDto"
             }
           }
-        },
-        "description": "Lista słownika bez stronicowania (słowniki experience i języków są krótkie)."
+        }
       },
       "ItemListOfWhereUsedItem": {
         "required": [
@@ -8810,8 +8797,7 @@
               "$ref": "#/components/schemas/WhereUsedItem"
             }
           }
-        },
-        "description": "Lista słownika bez stronicowania (słowniki experience i języków są krótkie)."
+        }
       },
       "ItemListOfWorkflowLogItem": {
         "required": [
@@ -8825,8 +8811,7 @@
               "$ref": "#/components/schemas/WorkflowLogItem"
             }
           }
-        },
-        "description": "Lista słownika bez stronicowania (słowniki experience i języków są krótkie)."
+        }
       },
       "JsonElement": { },
       "LanguageDto": {
@@ -8898,8 +8883,7 @@
           "state": {
             "$ref": "#/components/schemas/ContentStateDto"
           }
-        },
-        "description": "Pozycja list „moje”: streszczenie materiału (widocznego dla żądania) i stan użytkownika."
+        }
       },
       "MyContentList": {
         "required": [
@@ -8984,8 +8968,7 @@
           "course": {
             "$ref": "#/components/schemas/CourseSummary"
           }
-        },
-        "description": "Zapis na kurs z postępem. IReadOnlyList&lt;MyLessonDto&gt; MyCourseDto.Lessons to lekcje wersji zapisu, których materiał jest widoczny;\nint MyCourseDto.TotalLessons i int MyCourseDto.CompletedLessons liczą tylko je, Guid? MyCourseDto.LastLessonId jest podany tylko,\ngdy jest wśród nich. CourseSummary MyCourseDto.Course to streszczenie obecnie widocznej wersji kursu (tytuł do ekranu)."
+        }
       },
       "MyCourseList": {
         "required": [
@@ -9020,8 +9003,7 @@
           "completed": {
             "type": "boolean"
           }
-        },
-        "description": "Lekcja kursu użytkownika: materiał i to, czy użytkownik go ukończył."
+        }
       },
       "OfflinePackage": {
         "required": [
@@ -9044,8 +9026,7 @@
             "type": "integer",
             "format": "int64"
           }
-        },
-        "description": "Paczka offline: szczegóły, wszystkie pliki do pobrania (treść i zdjęcia osób) i rozmiar podany przez panel."
+        }
       },
       "PageOfContentListItem": {
         "required": [
@@ -9063,8 +9044,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "description": "Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia)."
+        }
       },
       "PageOfContentSummary": {
         "required": [
@@ -9082,8 +9062,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "description": "Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia)."
+        }
       },
       "PageOfCourseListItem": {
         "required": [
@@ -9101,8 +9080,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "description": "Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia)."
+        }
       },
       "PageOfCourseSummary": {
         "required": [
@@ -9120,8 +9098,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "description": "Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia)."
+        }
       },
       "PageOfPersonDto": {
         "required": [
@@ -9139,8 +9116,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "description": "Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia)."
+        }
       },
       "PageOfReviewDueItem": {
         "required": [
@@ -9158,8 +9134,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "description": "Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia)."
+        }
       },
       "PageOfTagDto": {
         "required": [
@@ -9177,8 +9152,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "description": "Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia)."
+        }
       },
       "PageOfTermDto": {
         "required": [
@@ -9196,8 +9170,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "description": "Strona listy: pozycje i kursor następnej strony (`null`, gdy to ostatnia)."
+        }
       },
       "PersonInput": {
         "required": [
@@ -9235,8 +9208,7 @@
           "role": {
             "type": "string"
           }
-        },
-        "description": "Osoba w podpisie wersji; string PersonRef.Role to `author|reviewer`."
+        }
       },
       "ProblemResponse": {
         "required": [
@@ -9247,36 +9219,29 @@
         "properties": {
           "type": {
             "type": "string",
-            "description": "Adres opisu typu problemu.",
             "nullable": true
           },
           "title": {
             "type": "string",
-            "description": "Krótki opis statusu.",
             "nullable": true
           },
           "status": {
             "type": "integer",
-            "description": "Status HTTP.",
             "format": "int32"
           },
           "detail": {
             "type": "string",
-            "description": "Opis dla człowieka (nie do rozgałęziania logiki).",
             "nullable": true
           },
           "instance": {
             "type": "string",
-            "description": "Adres żądania, jeśli podany.",
             "nullable": true
           },
           "code": {
-            "type": "string",
-            "description": "Stały kod maszynowy błędu (np. `invalid_language`, `validation_failed`)."
+            "type": "string"
           },
           "traceId": {
             "type": "string",
-            "description": "Identyfikator śladu żądania.",
             "nullable": true
           },
           "errors": {
@@ -9284,11 +9249,9 @@
             "items": {
               "$ref": "#/components/schemas/ApiError"
             },
-            "description": "Lista błędów: zawsze przy 422 `validation_failed`, czasem przy 409.",
             "nullable": true
           }
-        },
-        "description": "Kształt każdej odpowiedzi błędu (`application/problem+json`, RFC 7807) — tylko do opisu kontraktu w OpenAPI;\nodpowiedzi buduje ApiProblems. Odpowiedź może nieść inne pola dodatkowe (np. kody blokujące usunięcie)."
+        }
       },
       "ReadingContentDetail": {
         "required": [
@@ -9347,8 +9310,7 @@
               "type": "string"
             }
           }
-        },
-        "description": "Szczegóły materiału: bloki (`BodyJson`, nigdy markdown) i wszystko, co ekran składa wokół nich."
+        }
       },
       "ReadingCourseDetail": {
         "required": [
@@ -9366,8 +9328,7 @@
               "$ref": "#/components/schemas/ReadingCourseModuleDto"
             }
           }
-        },
-        "description": "Szczegóły kursu: moduły w kolejności, w nich widoczne lekcje (moduł bez widocznych lekcji jest pomijany)."
+        }
       },
       "ReadingCourseModuleDto": {
         "required": [
@@ -9413,8 +9374,7 @@
           "role": {
             "type": "string"
           }
-        },
-        "description": "Pozycja „co dalej”: string FollowUpDto.Kind to `quiz|exercise|test|tool`, string FollowUpDto.Code to base62."
+        }
       },
       "ReadingPersonDto": {
         "required": [
@@ -9445,8 +9405,7 @@
           "role": {
             "type": "string"
           }
-        },
-        "description": "Osoba z podpisu w języku żądania; string PersonDto.Role to `author|reviewer`."
+        }
       },
       "ReadingTagDto": {
         "required": [
@@ -9480,8 +9439,7 @@
           "definition": {
             "type": "string"
           }
-        },
-        "description": "Pojęcie użyte w treści, z definicją w języku żądania."
+        }
       },
       "ReferenceDto": {
         "required": [
@@ -9508,8 +9466,7 @@
           "requiredForCompletion": {
             "type": "boolean"
           }
-        },
-        "description": "Wiersz spisu odwołań; string ReferenceDto.Code to base62 dla rodzajów zewnętrznych, kod własny dla `content|term`."
+        }
       },
       "ReindexResult": {
         "required": [
@@ -9622,8 +9579,7 @@
               "$ref": "#/components/schemas/CourseModuleItem"
             }
           }
-        },
-        "description": "Pełny stan szkicu wersji kursu wysyłany przez panel. Kolejność tablic to `Order`:\nmodułów w kursie i lekcji w module."
+        }
       },
       "SavedCourseVersionResponse": {
         "required": [
@@ -9762,8 +9718,7 @@
             },
             "nullable": true
           }
-        },
-        "description": "Pełny stan szkicu wysyłany przez panel. Kolekcje zastępują poprzednie w całości; kolejność list\n(IReadOnlyList&lt;PersonRef&gt; SaveVersionCommand.Persons, IReadOnlyList&lt;SourceItem&gt; SaveVersionCommand.Sources, IReadOnlyList&lt;FollowUpItem&gt; SaveVersionCommand.FollowUps) to ich `Order`.\nKody zewnętrzne (string FollowUpItem.Code, IReadOnlyList&lt;string&gt;? SaveVersionCommand.RequiredQuizCodes) to GUID-y w base62 (D19)."
+        }
       },
       "SearchItem": {
         "required": [
@@ -9778,8 +9733,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "description": "Pozycja wyniku: streszczenie materiału (jak na listach) i fragment z `&lt;em&gt;` (albo brak)."
+        }
       },
       "SearchPage": {
         "required": [
@@ -9843,8 +9797,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "description": "Pozycja bibliografii; string SourceItem.Code to cel odnośnika `cite:`."
+        }
       },
       "Suggestion": {
         "required": [
@@ -9885,8 +9838,7 @@
           "next": {
             "type": "string"
           }
-        },
-        "description": "Synchronizacja różnicowa: materiały widoczne teraz i opublikowane po tokenie, identyfikatory tych, które przestały\nbyć widoczne, oraz token następnego wywołania (kontynuacja albo nowy punkt odniesienia)."
+        }
       },
       "TagInput": {
         "required": [
@@ -9955,8 +9907,7 @@
           "rowVersion": {
             "type": "string"
           }
-        },
-        "description": "Wynik operacji obiegu: nowy stan, `PublishedAt` i `rowVersion` wersji."
+        }
       },
       "VersionComparison": {
         "required": [
@@ -10179,8 +10130,7 @@
               "type": "string"
             }
           }
-        },
-        "description": "Wersja dla panelu: wszystkie pola z markdownem, kolekcje, spisy odwołań i mediów, `rowVersion` (base64)\ni `isStale` (D7). Enumy jako tekst, identyfikatory zewnętrzne jako base62 (D19)."
+        }
       },
       "VersionPersonDto": {
         "required": [
@@ -10265,8 +10215,7 @@
           "placement": {
             "type": "string"
           }
-        },
-        "description": "Wersja używająca kodu (panel): dowolny stan, język i experience; string WhereUsedItem.Placement to `body|follow_up`."
+        }
       },
       "WorkflowLogItem": {
         "required": [

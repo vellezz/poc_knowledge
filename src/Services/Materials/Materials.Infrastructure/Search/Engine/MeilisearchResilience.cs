@@ -5,16 +5,6 @@ using Polly;
 
 namespace Materials.Infrastructure.Search.Engine;
 
-/// <summary>
-/// Polly v8 pipeline of the Meilisearch HTTP client (outermost first): total timeout, retry, circuit breaker, attempt
-/// timeout. The attempt timeout is <see cref="MeilisearchOptions.RequestTimeout"/>, the total one twice that.
-/// </summary>
-/// <remarks>
-/// Only idempotent reads are retried: <c>GET</c> and the federated <c>POST /multi-search</c>. Index writes are not retried
-/// here because the message consumer that issued them already retries the whole reconciliation. The breaker counts
-/// transient failures (network, timeouts, 5xx, 408, 429) of every request, so an outage makes searches and indexing fail
-/// fast instead of waiting for timeouts.
-/// </remarks>
 public static class MeilisearchResilience
 {
     public const string PipelineName = "meilisearch";

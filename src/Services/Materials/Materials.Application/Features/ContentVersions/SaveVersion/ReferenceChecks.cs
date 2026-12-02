@@ -10,19 +10,12 @@ using ReferenceKind = Materials.Domain.Common.ReferenceKind;
 
 namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
-/// <summary>
-/// Sprawdzenie istnienia kodów, na które wskazuje zapisywana (albo publikowana) wersja: materiały i pojęcia z treści,
-/// źródła z bibliografii komendy, experience, tagi i osoby (tagi, osoby i pojęcia w języku wersji), quizy wymagane do
-/// ukończenia. Kody porównywane bez rozróżniania wielkości liter, jak w bazie. Błędy niosą ścieżki pól komendy.
-/// </summary>
 internal sealed class ReferenceChecks(IReferenceDirectory directory)
 {
     private const string ContentKind = "content";
     private const string TermKind = "term";
     private const string CiteKind = "cite";
 
-    /// <summary>Kody wskazane przez zapis, których nie ma — pozycje listy błędów 422 (puste, gdy wszystkie istnieją).</summary>
-    /// <param name="revision">Dane komendy po walidacji pól.</param>
     public async Task<IReadOnlyList<ValidationError>> FindUnknownAsync(
         LanguageCode language, SaveVersionCommand cmd, MarkupResult markup, ContentRevision revision, CancellationToken ct)
     {
@@ -61,7 +54,6 @@ internal sealed class ReferenceChecks(IReferenceDirectory directory)
         }
     }
 
-    /// <summary>Indeksy w błędach odnoszą się do list komendy (pozycje puste i powtórzone zgłasza walidacja pól).</summary>
     private async Task CheckDictionariesAsync(LanguageCode language, SaveVersionCommand cmd, List<ValidationError> errors, CancellationToken ct)
     {
         await DictionaryChecks.ExperiencesAndTagsAsync(directory, language, cmd.Experiences, cmd.Tags, errors, ct);
@@ -71,7 +63,6 @@ internal sealed class ReferenceChecks(IReferenceDirectory directory)
         DictionaryChecks.ReportMissing(errors, language, personCodes, existingPersons, i => $"persons[{i}].personCode", CatalogErrors.UnknownPerson, "Osoba");
     }
 
-    /// <summary>Każdy quiz wymagany z komendy musi być quizem, na który wersja wskazuje (w treści albo w „co dalej”).</summary>
     private static void CheckRequiredQuizzes(MarkupResult markup, ContentRevision revision, IReadOnlyList<string> requiredQuizCodes, List<ValidationError> errors)
     {
         var quizzes = markup.References.Where(r => r.Kind == "quiz")

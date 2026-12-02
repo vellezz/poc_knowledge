@@ -8,7 +8,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.Library;
 
-/// <summary>Ulubione użytkownika żądania od najnowszego dodania, tylko materiały widoczne teraz (<see cref="MyContentListing"/>).</summary>
 internal sealed class GetMyFavoritesHandler(ICurrentUser user, ReaderDictionary dictionary, ActivityReader activity, MyContentListing listing)
     : IRequestHandler<GetMyFavorites, Result<MyContentPage>>
 {

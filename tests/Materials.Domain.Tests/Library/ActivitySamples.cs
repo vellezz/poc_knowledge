@@ -3,7 +3,6 @@ using Materials.Domain.Library.Common;
 
 namespace Materials.Domain.Tests.Library;
 
-/// <summary>Wspólne dane testów domeny Aktywności.</summary>
 internal static class ActivitySamples
 {
     public static readonly DateTimeOffset T0 = new(2026, 11, 1, 10, 0, 0, TimeSpan.Zero);

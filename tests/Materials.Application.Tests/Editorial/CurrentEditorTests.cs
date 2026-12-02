@@ -4,7 +4,6 @@ using Materials.Domain.Workflow;
 
 namespace Materials.Application.Tests.Editorial;
 
-/// <summary>Zakresy tokenu → uprawnienia redakcyjne wykonawcy domeny (wcześniej mapowane w API).</summary>
 public class CurrentEditorTests
 {
     private static EditorialActor EditorWith(params string[] scopes)

@@ -3,14 +3,8 @@ using Mono.Cecil.Cil;
 
 namespace Materials.ArchitectureTests;
 
-/// <summary>
-/// Granica BFF ↔ serwis (R4): uprawnienia wyłącznie z zakresów, język wyłącznie z parametru. Żaden kod serwisu nie
-/// czyta ról (claim <c>role</c>, <c>IsInRole</c>, polityki ról), claimu <c>experience</c>, zakresu <c>materials.internal</c>
-/// ani nagłówków <c>Accept-Language</c> i <c>If-None-Match</c> (ETag odczytów liczy BFF).
-/// </summary>
 public class IdentitySourceTests
 {
-    /// <summary>Zestawy z kodem serwisu (worker nie ma jeszcze własnego kodu poza hostem).</summary>
     private static readonly string[] ServicePaths =
     [
         typeof(Materials.Domain.MaterialsDomain).Assembly.Location,
@@ -19,7 +13,6 @@ public class IdentitySourceTests
         typeof(Program).Assembly.Location,
     ];
 
-    /// <summary>Metody, przez które kod czytałby role albo <c>Accept-Language</c>.</summary>
     private static readonly (string Type, string Method)[] ForbiddenCalls =
     [
         ("System.Security.Claims.ClaimsPrincipal", "IsInRole"),
@@ -34,16 +27,11 @@ public class IdentitySourceTests
         ("Microsoft.AspNetCore.Localization.RequestLocalizationOptions", ".ctor"),
     ];
 
-    /// <summary>
-    /// Teksty, którymi kod sięgałby po claim roli albo nagłówek języka. Nazwa claimu porównywana dokładnie (właściwość EF
-    /// <c>Role</c> osoby w materiale to co innego), nagłówek bez wielkości liter.
-    /// </summary>
     private static bool IsForbiddenLiteral(string text)
         => text is "role" or "roles" or "http://schemas.microsoft.com/ws/2008/06/identity/claims/role" or "materials.internal"
            || string.Equals(text, "Accept-Language", StringComparison.OrdinalIgnoreCase)
            || string.Equals(text, "If-None-Match", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Metody, którymi kod czyta claimy tokenu (z nazwą claimu jako argumentem).</summary>
     private static readonly string[] ClaimReaders = ["FindFirst", "FindAll", "FindFirstValue", "HasClaim", "RequireClaim"];
 
     [Fact]
@@ -55,7 +43,6 @@ public class IdentitySourceTests
             .Distinct()
             .Should().BeEmpty();
 
-    /// <summary>Experience to parametr żądania, nie claim: żadna metoda nie czyta claimu o nazwie <c>experience</c>.</summary>
     [Fact]
     public void No_service_code_reads_an_experience_claim()
         => Instructions()
@@ -85,7 +72,6 @@ public class IdentitySourceTests
     [Fact]
     public void The_check_finds_a_forbidden_literal_and_call()
     {
-        // Samokontrola: zestaw testów (ten sam skaner) zawiera zakazane wywołanie i tekst w metodzie poniżej.
         using var module = ModuleDefinition.ReadModule(typeof(IdentitySourceTests).Assembly.Location);
         var probe = module.Types.Single(t => t.Name == nameof(IdentitySourceTests)).NestedTypes.Single(t => t.Name == nameof(Probe));
         var instructions = probe.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions).ToList();
@@ -100,9 +86,7 @@ public class IdentitySourceTests
 
     private static List<(string Method, Instruction Instruction)> ReadInstructions(string path)
     {
-        // Moduł czytany w całości od razu, więc instrukcje i ich operandy są dostępne po zamknięciu pliku.
         using var module = ModuleDefinition.ReadModule(path, new ReaderParameters { ReadingMode = ReadingMode.Immediate });
-        // Tylko kod serwisu: bez typów generowanych do zestawu przez generatory frameworka (np. pamięć komentarzy XML dla OpenAPI).
         return [.. module.GetTypes()
             .Where(t => Outermost(t).Namespace.StartsWith("Materials", StringComparison.Ordinal) || Outermost(t).Namespace.Length == 0)
             .SelectMany(t => t.Methods.Where(m => m.HasBody))

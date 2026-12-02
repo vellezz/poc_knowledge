@@ -4,7 +4,6 @@ using Contract = Materials.Contracts;
 
 namespace Materials.Application.IntegrationEvents;
 
-/// <summary><see cref="FavoriteAdded"/> → <see cref="Contract.FavoriteAdded"/>.</summary>
 internal sealed class FavoriteAddedTranslator(IIntegrationEventPublisher publisher) : IDomainEventHandler<FavoriteAdded>
 {
     public Task HandleAsync(FavoriteAdded e, CancellationToken ct)

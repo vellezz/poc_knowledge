@@ -5,7 +5,6 @@ using Materials.Domain.ContentVersions.Events;
 
 namespace Materials.Application.IntegrationEvents;
 
-/// <summary><see cref="ContentVersionPublished"/> → <see cref="ContentPublished"/> (experience i tagi w porządku porządkowym).</summary>
 internal sealed class ContentVersionPublishedTranslator(IIntegrationEventPublisher publisher) : IDomainEventHandler<ContentVersionPublished>
 {
     public Task HandleAsync(ContentVersionPublished e, CancellationToken ct) => publisher.PublishAsync(new ContentPublished(

@@ -1,10 +1,5 @@
 namespace Materials.Domain.BuildingBlocks;
 
-/// <summary>
-/// Oczekiwana porażka: rodzaj, stały kod maszynowy, opis, lista błędów (walidacja albo konflikt wynikający z danych)
-/// i dodatkowe pola odpowiedzi (np. lista kodów, które blokują operację). Odpowiednik <c>Error</c> wzorca; lista błędów
-/// zostaje, bo kontrakt 422 serwisu niesie <c>errors[]</c>.
-/// </summary>
 public sealed record Failure(
     FailureKind Kind, string Code, string Message, IReadOnlyList<ValidationError> Errors,
     IReadOnlyDictionary<string, object>? Details = null)

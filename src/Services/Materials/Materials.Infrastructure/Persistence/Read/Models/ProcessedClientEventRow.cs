@@ -1,6 +1,5 @@
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
-/// <summary>Zastosowane zdarzenie klienta (znacznik idempotencji zdarzeń offline).</summary>
 internal sealed class ProcessedClientEventRow
 {
     public Guid Id { get; set; }

@@ -3,10 +3,6 @@ using Materials.Domain.Contents;
 
 namespace Materials.Domain.ContentVersions;
 
-/// <summary>
-/// Wiersz spisu odwołań wersji (liczonego przy każdym zapisie): rodzaj, identyfikator zewnętrzny albo kod własny,
-/// miejsce (treść albo „co dalej”), rola i wymaganie do ukończenia.
-/// </summary>
 public sealed class VersionReference
 {
     private VersionReference()

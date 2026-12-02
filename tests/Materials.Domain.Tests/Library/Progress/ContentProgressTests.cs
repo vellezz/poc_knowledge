@@ -6,10 +6,6 @@ using static Materials.Domain.Tests.Library.ActivitySamples;
 
 namespace Materials.Domain.Tests.Library.Progress;
 
-/// <summary>
-/// Postęp w materiale: reguła „tylko wyższa wartość”, D9 dla pozycji, ukończenie raz — rozstrzygane w agregacie z podanych
-/// zaliczeń, z czasem z faktów (później z: progu czytania, ostatniego wymaganego quizu).
-/// </summary>
 public class ContentProgressTests
 {
     private static readonly VersionFacts Pl = Version("pl");

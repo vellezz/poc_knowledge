@@ -3,7 +3,6 @@ using Materials.Domain.Courses;
 
 namespace Materials.Domain.CourseVersions;
 
-/// <summary>Identyfikator wersji kursu.</summary>
 public readonly record struct CourseVersionId(Guid Value) : IStronglyTypedId
 {
     public static CourseVersionId New() => new(Guid.CreateVersion7());

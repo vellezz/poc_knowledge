@@ -3,10 +3,6 @@ using Materials.Domain.Markup;
 
 namespace Materials.Domain.ContentVersions;
 
-/// <summary>
-/// Treść wersji: markdown z dopisanymi id oraz pola wyliczone przez procesor treści (JSON bloków, czysty tekst)
-/// i wersje formatu, którym je wyliczono. Powstaje tylko z poprawnego wyniku procesora albo jako kopia zapisanej treści.
-/// </summary>
 public sealed record Body
 {
     private Body(string markdown, string json, string text, int formatVersion, int schemaVersion)
@@ -28,7 +24,6 @@ public sealed record Body
 
     public int SchemaVersion { get; }
 
-    /// <param name="markup">Wynik procesora treści; musi być poprawny.</param>
     public static Body From(MarkupResult markup)
     {
         if (!markup.IsValid)
@@ -39,9 +34,5 @@ public sealed record Body
         return new Body(markup.Markdown, markup.BodyJson, markup.BodyText, MarkupFormat.FormatVersion, MarkupFormat.SchemaVersion);
     }
 
-    /// <summary>
-    /// Kopia zapisanej treści bez ponownego przetwarzania — tylko dla treści, której bieżący procesor już nie przyjmuje
-    /// (np. po zmianie formatu).
-    /// </summary>
     public Body Copy() => new(Markdown, Json, Text, FormatVersion, SchemaVersion);
 }

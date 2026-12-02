@@ -9,12 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Library;
 
-/// <summary>
-/// Fakty o materiałach i kursach dla przypadków użycia biblioteki, czytane z modelu odczytu serwisu. Wersja „dostępna” to
-/// wersja nieusuniętego materiału (kursu) w stanie <c>published</c> albo <c>withdrawn</c> z niepustym <c>PublishedAt</c>.
-/// Fakty pojedynczych wersji, materiałów i kursów są zapamiętywane na czas zakresu: partia wielu zdarzeń tej samej wersji
-/// (osobne komendy w jednym żądaniu) pyta Katalog raz.
-/// </summary>
 internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogFacts
 {
     private readonly Dictionary<(string Kind, Guid Id), object?> _remembered = [];
@@ -36,7 +30,6 @@ internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogF
 
     public Task<bool> ExperienceExistsAsync(ExperienceCode code, CancellationToken ct) => db.Experiences.AsNoTracking().AnyAsync(e => e.Code == code, ct);
 
-    /// <summary>Fakt zapamiętany w tym zakresie albo odczytany i zapamiętany (także brak).</summary>
     private async Task<T?> RememberedAsync<T>(string kind, Guid id, Func<Task<T?>> read)
         where T : class
     {
@@ -64,7 +57,6 @@ internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogF
     public async Task<IReadOnlyDictionary<Guid, CourseFacts>> GetCourseVersionsAsync(IReadOnlyCollection<Guid> courseVersionIds, CancellationToken ct)
         => await CourseVersionsAsync(courseVersionIds, ct);
 
-    /// <summary>Jedno zapytanie (bez treści wersji); kolekcje quizów i experience są małe, więc bez dzielenia zapytania.</summary>
     private async Task<Dictionary<Guid, VersionFacts>> VersionsAsync(IReadOnlyCollection<Guid> versionIds, CancellationToken ct)
     {
         if (versionIds.Count == 0)
@@ -117,17 +109,12 @@ internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogF
             row.Experiences));
     }
 
-    /// <summary>Wersje nieusuniętych materiałów, które są albo były opublikowane.</summary>
     private IQueryable<ContentVersionRow> AvailableContentVersions()
         => from v in db.ContentVersions
            join c in db.Contents on v.ContentId equals c.Id
            where v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null)
            select v;
 
-    /// <summary>
-    /// Pozycje bloków <c>checklist</c> z <c>BodyJson</c> (także zagnieżdżonych). Model nie ma dla nich tabeli; JSON
-    /// jest czytany ostrożnie: niepoprawny dokument albo blok o innym kształcie daje pustą listę / jest pomijany.
-    /// </summary>
     private static List<ChecklistItemRef> ChecklistItems(string bodyJson)
     {
         try

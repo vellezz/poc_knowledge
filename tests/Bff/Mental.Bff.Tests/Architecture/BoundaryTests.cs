@@ -6,16 +6,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Mental.Bff.Tests.Architecture;
 
-/// <summary>
-/// Granice BFF-a: bezstanowy host MVC bez bazy, bez referencji do projektów serwisu (także <c>Materials.Contracts</c>),
-/// EF Core i MediatR — zależy najwyżej od <c>Bff.Common</c>; kontrolery są w tym projekcie, pod <c>v1/materials</c>.
-/// </summary>
 public class BoundaryTests
 {
     private const string Project = "Mental.Bff";
     private static readonly Assembly Bff = typeof(Program).Assembly;
 
-    /// <summary>Projekty serwisu (<c>Materials.*</c>, w tym kontrakty), EF Core, klient SQL i MediatR.</summary>
     private static bool Forbidden(string name)
         => name.StartsWith("Materials.", StringComparison.OrdinalIgnoreCase)
            || name.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.OrdinalIgnoreCase)

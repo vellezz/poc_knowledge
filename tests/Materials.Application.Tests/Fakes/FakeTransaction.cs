@@ -2,7 +2,6 @@ using Materials.Application.BuildingBlocks;
 
 namespace Materials.Application.Tests.Fakes;
 
-/// <summary>Transakcja zapisująca zatwierdzenie albo wycofanie (zwolnienie bez zatwierdzenia) do dziennika.</summary>
 internal sealed class FakeTransaction(List<string> log) : IUnitOfWorkTransaction
 {
     private bool _committed;

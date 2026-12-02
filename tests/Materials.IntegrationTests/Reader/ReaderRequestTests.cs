@@ -6,7 +6,6 @@ using static Materials.IntegrationTests.Reader.ReaderApi;
 
 namespace Materials.IntegrationTests.Reader;
 
-/// <summary>Parametry żądania czytelnika (experience, język), obsługa błędów bazy i liczba poleceń SQL na listę.</summary>
 [Collection("app")]
 public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -97,7 +96,6 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         await (await client.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
     }
-    // --- obsługa błędów bazy ---
 
     [Fact]
     public async Task A_deadlock_victim_on_a_reader_or_admin_endpoint_is_503_retry_later()
@@ -112,7 +110,6 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
                  {
                      await reader.GetAsync(Routes.Catalog.Contents, Ct),
                      await admin.GetAsync(Routes.Editorial.Contents, Ct),
-                     // SaveChanges opakowuje SqlException w DbUpdateException.
                      await admin.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "sen", type = "article" }, Ct),
                  })
         {
@@ -144,8 +141,6 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
         otherSql.Arm();
         await (await reader2.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.InternalServerError, "internal_error");
     }
-
-    // --- liczba poleceń (bez N+1) ---
 
     [Fact]
     public async Task A_20_item_list_and_a_20_item_batch_use_a_constant_number_of_commands()

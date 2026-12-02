@@ -6,17 +6,11 @@ using Materials.Infrastructure.Persistence.Read.Models;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>
-/// Cel zapytania „kto wskazuje kod” — wspólny dla czytelnika (<c>/v1/catalog/references</c>) i panelu
-/// (<c>/v1/editorial/where-used</c>): rodzaj i GUID (rodzaje zewnętrzne i media, base62 — D19) albo kod tekstowy
-/// (<c>content|term</c>). <see cref="Kind"/> = <c>null</c> to medium.
-/// </summary>
 internal sealed record ReferenceTarget(ReferenceKind? Kind, Guid? ExternalId, string? Code)
 {
     public const string MediaKind = "media";
     private const int MaxTextCodeLength = 200;
 
-    /// <summary>Rodzaj i kod z parametrów zapytania; <paramref name="allowMedia"/> dopuszcza rodzaj <c>media</c> (tylko panel).</summary>
     public static Result<ReferenceTarget> Parse(string? kind, string? code, bool allowMedia)
     {
         var isMedia = allowMedia && kind == MediaKind;
@@ -40,7 +34,6 @@ internal sealed record ReferenceTarget(ReferenceKind? Kind, Guid? ExternalId, st
             : Failure.BadRequest(CatalogErrors.InvalidCode, $"Kod '{code}' nie jest identyfikatorem base62 ({Domain.Markup.ExternalId.Length} znaki).");
     }
 
-    /// <summary>Wiersz spisu odwołań wskazujący cel (rodzaj odwołania, nie medium).</summary>
     public Expression<Func<ContentVersionReferenceRow, bool>> Matches()
     {
         var kind = Kind!.Value;

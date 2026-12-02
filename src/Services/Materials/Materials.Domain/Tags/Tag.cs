@@ -4,7 +4,6 @@ using Materials.Domain.Common;
 
 namespace Materials.Domain.Tags;
 
-/// <summary>Tag: wpis słownika na kod i język z nazwą. Usunięcie twarde, zablokowane, gdy tag ma wersja nieusuniętego materiału.</summary>
 public sealed class Tag : AggregateRoot<TagId>
 {
     public const int NameMaxLength = 200;

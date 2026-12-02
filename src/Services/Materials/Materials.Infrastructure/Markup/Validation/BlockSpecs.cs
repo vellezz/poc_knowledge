@@ -4,50 +4,35 @@ namespace Materials.Infrastructure.Markup.Validation;
 
 internal enum FieldKind
 {
-    /// <summary>Zwykły tekst, niepusty.</summary>
     Text,
 
-    /// <summary>Własny kod serwisu (np. materiału): wzorzec <see cref="SyntaxValidator.IsCode"/>.</summary>
     Code,
 
-    /// <summary>Identyfikator rzeczy z innego serwisu (plik z rejestru mediów, quiz…): GUID jako base62, <see cref="ExternalId"/>.</summary>
     ExternalId,
 
-    /// <summary>Bezwzględny adres <c>https:</c>.</summary>
     HttpsUrl,
 
-    /// <summary>Jedna z wartości <see cref="FieldSpec.AllowedValues"/>.</summary>
     Choice,
 }
 
-/// <summary>Kolumna „Zawartość” tabeli „Bloki specjalne”.</summary>
 internal enum BlockContent
 {
-    /// <summary>Akapity i listy.</summary>
     ParagraphsAndLists,
 
-    /// <summary>Akapit.</summary>
     Paragraphs,
 
-    /// <summary>Lista numerowana; krok może zawierać obraz.</summary>
     OrderedListWithImages,
 
-    /// <summary>Lista punktowana.</summary>
     BulletList,
 
-    /// <summary>Pozycje <c>- [ ] tekst {#id}</c>.</summary>
     ChecklistItems,
 
-    /// <summary>Bloki zwykłego markdownu.</summary>
     PlainMarkdown,
 
-    /// <summary>Pytania jako <c>### Pytanie</c>, pod każdym odpowiedź.</summary>
     FaqQuestions,
 
-    /// <summary>Od <see cref="BlockSpecs.GalleryMinImages"/> do <see cref="BlockSpecs.GalleryMaxImages"/> obrazów.</summary>
     Images,
 
-    /// <summary>Pusta.</summary>
     Empty,
 }
 
@@ -55,7 +40,6 @@ internal sealed record FieldSpec(string Name, bool Required, FieldKind Kind, par
 
 internal sealed record BlockSpec(string Name, BlockContent Content, params FieldSpec[] Fields);
 
-/// <summary>Tabela „Bloki specjalne” ze specyfikacji formatu (docs/spec/materials-domain.md, „Dozwolone elementy składni”).</summary>
 internal static class BlockSpecs
 {
     public const int GalleryMinImages = 2;

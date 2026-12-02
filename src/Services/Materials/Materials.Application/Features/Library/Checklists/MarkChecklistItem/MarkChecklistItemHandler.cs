@@ -10,10 +10,6 @@ using Materials.Domain.Library.ClientEvents;
 
 namespace Materials.Application.Features.Library.Checklists.MarkChecklistItem;
 
-/// <summary>
-/// Sprawdza wersję i jej listy do odhaczania w Katalogu i woła <see cref="ChecklistState.MarkAgain"/> albo zapisuje pierwszy stan
-/// pozycji (<see cref="ChecklistState.Mark"/>). Razem ze skutkiem zapisuje znacznik zdarzenia (<see cref="ProcessedClientEvent"/>).
-/// </summary>
 internal sealed class MarkChecklistItemHandler(
     IProcessedClientEventRepository processed, IChecklistStateRepository checklists, ICatalogFacts catalog, ICurrentUser user, IClock clock)
     : ICommandHandler<MarkChecklistItem>

@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Materials.Infrastructure.Persistence.Write.Configurations;
 
-/// <summary>Wiersz szeregujący rozstrzygnięcia o ukończeniu jednego użytkownika (<c>lrner_learner</c>): jeden na użytkownika.</summary>
 internal sealed class LearnerConfiguration : IEntityTypeConfiguration<Learner>
 {
     public void Configure(EntityTypeBuilder<Learner> builder)

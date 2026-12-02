@@ -6,10 +6,6 @@ using MediatR;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-/// <summary>
-/// Paczka offline: szczegóły i wszystkie media (treść i zdjęcia osób). Niewidoczny materiał to 404 (przed sprawdzeniem
-/// zgody); bez <c>AllowOffline</c> — 409.
-/// </summary>
 internal sealed class GetOfflinePackageHandler(ReaderDictionary dictionary, ContentDetailReader details)
     : IRequestHandler<GetOfflinePackage, Result<OfflinePackage>>
 {
