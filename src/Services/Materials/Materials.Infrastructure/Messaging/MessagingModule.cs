@@ -34,7 +34,7 @@ public static class MessagingModule
     /// <summary>Prefiks kolejek konsumentów serwisu (nazwa schematu).</summary>
     public const string QueuePrefix = MaterialsWriteDbContext.Schema;
 
-    /// <summary>Nazwa sprawdzenia zdrowia połączenia magistrali (tylko raport <c>/health</c>).</summary>
+    /// <summary>Nazwa sprawdzenia zdrowia połączenia magistrali (gotowość Workera, w Api tylko raport <c>/health</c>).</summary>
     public const string HealthCheckName = "rabbitmq";
 
     /// <summary>
@@ -87,8 +87,9 @@ public static class MessagingModule
             {
                 health.Name = HealthCheckName;
                 health.MinimalFailureStatus = HealthStatus.Unhealthy;
-                // Tylko raport /health (monitoring): proces pracuje bez brokera, więc broker nie wpływa na /health/ready.
+                // The Api works without the broker (writes go to the outbox); the Worker, which delivers and consumes, does not.
                 health.Tags.Clear();
+                if (outboxDelivery == OutboxDelivery.Enabled) health.Tags.Add(HealthTags.Ready);
             });
 
             bus.UsingRabbitMq((context, rabbitMq) =>

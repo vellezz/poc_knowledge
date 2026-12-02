@@ -246,7 +246,8 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
 
         (await client.GetAsync("/health/live", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await client.GetAsync("/health/ready", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        await MaterialsAppFixture.WaitUntilHealthyAsync(fixture.Worker); // pełny raport: baza, Meilisearch, magistrala
+        (await client.GetAsync("/health/startup", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        await MaterialsAppFixture.WaitUntilHealthyAsync(fixture.Worker); // pełny raport: baza, migracje, Meilisearch, magistrala
     }
 
     [Fact]

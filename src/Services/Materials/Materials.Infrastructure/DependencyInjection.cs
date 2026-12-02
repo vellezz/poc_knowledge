@@ -111,8 +111,11 @@ public static class DependencyInjection
         services.AddMessaging(configuration, outboxDelivery, configureConsumers);
         services.AddSearch(configuration);
         services.AddStorage(configuration);
-        // /health/ready: SQL Server i, gdy skonfigurowano, magazyn plików (AddStorage). Raport /health dodaje Meilisearch (AddSearch) i RabbitMQ (AddMessaging).
-        services.AddHealthChecks().AddDbContextCheck<MaterialsWriteDbContext>("sqlserver", tags: [HealthTags.Ready]);
+        // /health/ready: SQL Server, storage when configured (AddStorage) and, in the Worker, the bus (AddMessaging).
+        // /health/startup: migrations applied. The /health report adds Meilisearch (AddSearch) and the bus in the Api.
+        services.AddHealthChecks()
+            .AddDbContextCheck<MaterialsWriteDbContext>("sqlserver", tags: [HealthTags.Ready])
+            .AddCheck<MigrationsAppliedHealthCheck>(MigrationsAppliedHealthCheck.Name, tags: [HealthTags.Startup]);
         return services;
     }
 

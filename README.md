@@ -49,7 +49,7 @@ dotnet run --project src/Bff/Mental.Bff      # i/lub Fizjo.Bff, Admin.Bff
 
 Serwis nie migruje bazy przy starcie. Compose jest tylko do pracy lokalnej (domyślne hasła, SeaweedFS bez ograniczeń dostępu).
 Domyślne dane z compose: SQL Server `sa` / `Materials_Dev_1!` na `localhost,1433`, RabbitMQ `guest` / `guest`, klucz główny
-Meilisearch `materials-dev-master-key`. Kubełek w SeaweedFS trzeba założyć albo włączyć `Storage:CreateBucketIfMissing`.
+Meilisearch `materials-dev-master-key`. Kubełek w SeaweedFS trzeba założyć ręcznie (serwis go nie zakłada).
 
 ## Konfiguracja hostów
 
@@ -64,7 +64,6 @@ Sekrety (hasła, klucze) tylko ze zmiennych środowiskowych albo magazynu sekret
 | `Auth:SigningKey` | tylko testy i praca lokalna | nie | klucz symetryczny HS256; poza środowiskami `Development` i `Testing` serwis z nim nie wystartuje |
 | `Storage:ServiceUrl`, `Bucket`, `AccessKey`, `SecretKey` | opcjonalnie | nie | magazyn plików S3 (SeaweedFS). Brak sekcji `Storage` wyłącza magazyn (serwis startuje) |
 | `Storage:PublicEndpoint` | opcjonalnie | nie | adres S3 widoczny dla aplikacji (podpis adresów tymczasowych); pusty = `ServiceUrl` |
-| `Storage:CreateBucketIfMissing` | opcjonalnie | nie | domyślnie `false`; `true`: usługa startowa zakłada kubełek (z ponawianiem) |
 
 BFF-y (`Mental.Bff`, `Fizjo.Bff`, `Admin.Bff`):
 
@@ -111,16 +110,64 @@ Zatwierdzić zmienione pliki; różnica jest częścią przeglądu zmiany kontra
 - **Zmienione klucze konfiguracji.** Zniknęły `Events:Transport` i `RabbitMq:*`; w Api i Workerze wymagane jest
   `ConnectionStrings__RabbitMq`. Manifesty wdrożeniowe trzeba zaktualizować.
 - **Procesy.** Api tylko zapisuje zdarzenia do outboxa (w transakcji zmiany); na brokera wysyła je i konsumuje `Materials.Worker`.
-  Bez Workera wiadomości czekają w bazie. Szczegóły, topologia kolejek, ponowienia wyszukiwarki (ok. 14 min) i
-  `consumer_timeout` RabbitMQ: `docs/contracts/events.md`.
-- **Zdrowie.** Wszystkie adresy poza `/v1`: `/health/live` (proces), `/health/ready` (SQL Server i, gdy skonfigurowano, magazyn
-  plików `storage`), `/health` (monitoring: dodatkowo Meilisearch i RabbitMQ). Klucz sprawdzenia bazy to `sqlserver` (dawniej
-  `sqlserver-catalog` i `sqlserver-activity`) — zaktualizować monitoring. Awaria magazynu albo brak kubełka wyłącza gotowość;
-  broker i Meilisearch nie wpływają na gotowość.
+  Bez Workera wiadomości czekają w bazie. Szczegóły, topologia kolejek, ponowienia wyszukiwarki (ok. 13 min, potem kill
+  switch) i `consumer_timeout` RabbitMQ: `docs/contracts/events.md`.
+- **Zdrowie.** Sondy opisuje sekcja „Sondy Kubernetes” niżej. Klucz sprawdzenia bazy to `sqlserver` (dawniej
+  `sqlserver-catalog` i `sqlserver-activity`), doszło `migrations` — zaktualizować monitoring.
 - **Migracja `Initial` została wygenerowana na nowo** (jeden kontekst, jeden schemat `materials`). Wolno ją stosować tylko na
   świeżej bazie, przed pierwszym wdrożeniem; istniejących baz sprzed wyrównania nie da się nią uaktualnić.
 - **Izolacja.** Domyślny READ COMMITTED, bez RCSI. Współbieżność optymistyczna (`rowversion`) i unikalne indeksy mapowane na
   konflikty; ofiara zakleszczenia to 503 `retry_later` (`Retry-After: 1`).
-- **Magazyn plików.** Kubełek zakłada wdrożenie albo `Storage:CreateBucketIfMissing=true`. Obraz SeaweedFS jest przypięty
-  (`chrislusf/seaweedfs:4.53`); compose nie włącza uwierzytelniania S3, więc nadaje się tylko lokalnie.
-- **Odporność BFF-ów.** Ponowienia tylko bezpiecznych odczytów (GET, HEAD, OPTIONS); wyłącznik nie liczy odpowiedzi 503 serwisu.
+- **Magazyn plików.** Kubełek zakłada wdrożenie (np. Job Kubernetes albo hook Helm przed instalacją), nigdy serwis. Obraz
+  SeaweedFS jest przypięty (`chrislusf/seaweedfs:4.53`); compose nie włącza uwierzytelniania S3, więc nadaje się tylko lokalnie.
+- **Odporność.** Wyłącznie mechanizmy bibliotek: komenda przegrywająca wyścig współbieżności — potok Polly v8
+  (`AddResiliencePipeline`, 3 próby); Meilisearch — `AddResilienceHandler` (limity czasu, ponowienia odczytów, wyłącznik);
+  konsumenci — `UseMessageRetry` i kill switch MassTransit; S3 — ponowienia SDK AWS (tryb `Standard`); BFF-y —
+  `AddStandardResilienceHandler`, ponowienia tylko bezpiecznych odczytów (GET, HEAD, OPTIONS), wyłącznik nie liczy
+  odpowiedzi 503 serwisu.
+
+## Sondy Kubernetes
+
+Te same adresy w każdym hoście (stałe: `HealthTags` w serwisie, `BffHealth` w BFF-ach); bez tokenu, bez limitów żądań, poza
+OpenAPI. Liveness nie sprawdza zależności, więc awaria bazy czy brokera nie restartuje podów. Co wchodzi w gotowość i
+dlaczego: `docs/contracts/events.md` („Zdrowie”).
+
+| Host | `livenessProbe` | `readinessProbe` | `startupProbe` |
+|---|---|---|---|
+| Api | `/health/live` | `/health/ready`: SQL Server, magazyn (gdy skonfigurowany) | `/health/startup`: migracje zastosowane |
+| Worker | `/health/live` | `/health/ready`: SQL Server, RabbitMQ | `/health/startup`: migracje zastosowane |
+| BFF-y | `/health/live` | `/health/ready`: bez zależności (serwis obsługuje wyłącznik) | brak — gotowość obejmuje start |
+
+Api i Worker (port kontenera `8080`):
+
+```yaml
+startupProbe:
+  httpGet: { path: /health/startup, port: 8080 }
+  periodSeconds: 5
+  failureThreshold: 60        # do 5 min na zastosowanie migracji przez wdrożenie
+livenessProbe:
+  httpGet: { path: /health/live, port: 8080 }
+  periodSeconds: 10
+  timeoutSeconds: 2
+  failureThreshold: 3
+readinessProbe:
+  httpGet: { path: /health/ready, port: 8080 }
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+```
+
+BFF-y (`Mental.Bff`, `Fizjo.Bff`, `Admin.Bff`):
+
+```yaml
+livenessProbe:
+  httpGet: { path: /health/live, port: 8080 }
+  periodSeconds: 10
+  timeoutSeconds: 2
+  failureThreshold: 3
+readinessProbe:
+  httpGet: { path: /health/ready, port: 8080 }
+  periodSeconds: 5
+  timeoutSeconds: 2
+  failureThreshold: 3
+```

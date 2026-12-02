@@ -1,6 +1,7 @@
 using Bff.Common.Authentication;
 using Bff.Common.Http;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +10,7 @@ namespace Bff.Common.Hosting;
 
 /// <summary>
 /// Wspólne ustawienia hosta BFF-a: uwierzytelnienie własnym odbiorcą (<see cref="BffAuthentication"/>), problemy z
-/// <c>code</c> (<see cref="BffProblems"/>), liveness <c>/health/live</c> i kontrolery MVC projektu BFF-a.
+/// <c>code</c> (<see cref="BffProblems"/>), sondy <see cref="BffHealth"/> i kontrolery MVC projektu BFF-a.
 /// </summary>
 public static class BffHostingExtensions
 {
@@ -40,8 +41,11 @@ public static class BffHostingExtensions
         app.UseAuthentication();
         app.UseAuthorization();
 
-        // Liveness dla platformy (sam proces BFF-a, bez serwisu), poza /v1.
-        app.MapHealthChecks("/health/live").AllowAnonymous();
+        // Probes outside /v1 and OpenAPI; they must answer without a token or a rate-limit permit.
+        app.MapHealthChecks(BffHealth.LivePath, new HealthCheckOptions { Predicate = _ => false })
+            .AllowAnonymous().DisableRateLimiting();
+        app.MapHealthChecks(BffHealth.ReadyPath, new HealthCheckOptions { Predicate = check => check.Tags.Contains(BffHealth.Ready) })
+            .AllowAnonymous().DisableRateLimiting();
         app.MapControllers();
         return app;
     }

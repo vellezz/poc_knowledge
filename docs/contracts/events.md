@@ -124,19 +124,29 @@ QuizCompleted(Guid EventId, DateTimeOffset CompletedAt, string UserId, Guid Quiz
 
 ## Zdrowie
 
-Api: wszystkie poza `/v1`, bez uwierzytelnienia, poza OpenAPI; odpowiedź `{"status": …, "checks": {nazwa: stan}}` bez opisów
-i wyjątków. Worker wystawia te same adresy (odpowiedź tekstowa z samym stanem).
+Sondy Kubernetes: adresy i znaczniki w jednym miejscu na rodzinę hostów — `Materials.Infrastructure.HealthTags` (Api i
+Worker) i `Bff.Common.Hosting.BffHealth` (BFF-y). Wszystkie poza `/v1`, bez uwierzytelnienia, bez limitów żądań, poza
+OpenAPI. Api odpowiada `{"status": …, "checks": {nazwa: stan}}` bez opisów i wyjątków; Worker i BFF-y — tekstem z samym
+stanem.
 
-| Adres | Przeznaczenie | Sprawdza | Kod |
-|---|---|---|---|
-| `/health/live` | liveness | nic (proces) | 200, dopóki proces odpowiada |
-| `/health/ready` | readiness | SQL Server (`sqlserver`) i, gdy skonfigurowano sekcję `Storage`, magazyn plików (`storage`) | 200 / 503 |
-| `/health` | monitoring | SQL Server, magazyn plików (gdy skonfigurowany), Meilisearch (`meilisearch`), RabbitMQ (`rabbitmq` — połączenie magistrali) | Api: 503, gdy którekolwiek jest niezdrowe albo zdegradowane; Worker: 503, gdy niezdrowe |
+| Adres | Sonda | Api | Worker | BFF-y |
+|---|---|---|---|---|
+| `/health/live` | liveness | nic (proces) | nic (proces) | nic (proces) |
+| `/health/ready` | readiness | `sqlserver`, `storage` (gdy skonfigurowany) | `sqlserver`, `rabbitmq` (magistrala), `storage` (gdy skonfigurowany) | nic (żadnego serwisu) |
+| `/health/startup` | startup | `migrations` (schemat zmigrowany) | `migrations` | brak — gotowość obejmuje start |
+| `/health` | monitoring | `sqlserver`, `migrations`, `storage`, `meilisearch`, `rabbitmq` | to samo | — |
 
-Broker i Meilisearch nie wpływają na gotowość: zapisy idą do outboxa, a bez silnika nie działa tylko wyszukiwanie.
-Magazyn plików wpływa: sprawdzenie `storage` przy każdym wywołaniu listuje kubełek, więc awaria magazynu albo brak kubełka
-wyłącza gotowość (pod wypada z rotacji). Kubełek zakłada wdrożenie; przy `Storage:CreateBucketIfMissing=true` zakłada go
-usługa startowa hosta (z ponawianiem).
+Kod: 200 albo 503 (Api: 503 także przy stanie zdegradowanym).
+
+- **Api** nie czeka na brokera (zapisy idą do outboxa) ani na Meilisearch (bez silnika nie działa tylko wyszukiwanie: 503
+  `search_unavailable`). Magazyn plików wpływa: `storage` przy każdym wywołaniu listuje kubełek, więc awaria magazynu albo
+  brak kubełka wyłącza gotowość. Kubełek zakłada wdrożenie (np. Job Kubernetes albo hook Helm), nie serwis.
+- **Worker** bez brokera nie ma czego robić (dostarcza outbox i konsumuje), więc magistrala jest w jego gotowości.
+- **Startup:** serwis nigdy nie migruje bazy sam (Migrator albo skrypt DBA), więc pod nie dostaje ruchu, dopóki schemat nie
+  ma wszystkich migracji jego wersji; liveness w tym czasie nie restartuje poda.
+- **BFF-y** nie sprawdzają serwisu w gotowości: chwilowa niedostępność serwisu wyłączyłaby z rotacji wszystkie pody BFF-a
+  naraz i klient dostałby błąd bramy zamiast 503 `downstream.unavailable`. Awarię serwisu obsługuje wyłącznik klienta serwisu
+  (`docs/contracts/bff-materials.md`). BFF nic nie robi przy starcie poza walidacją opcji, więc nie ma sondy startup.
 
 ## Znane ograniczenia
 

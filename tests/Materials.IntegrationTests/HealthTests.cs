@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Materials.IntegrationTests.Infrastructure;
+using Microsoft.Data.SqlClient;
 
 namespace Materials.IntegrationTests;
 
@@ -43,7 +44,34 @@ public class HealthTests(MaterialsAppFixture fixture)
 
         report.GetProperty("status").GetString().Should().Be("Healthy");
         report.GetProperty("checks").EnumerateObject().Select(c => (c.Name, c.Value.GetString()))
-            .Should().BeEquivalentTo([("sqlserver", "Healthy"), ("meilisearch", "Healthy"), ("rabbitmq", "Healthy")]);
+            .Should().BeEquivalentTo([("sqlserver", "Healthy"), ("migrations", "Healthy"), ("meilisearch", "Healthy"), ("rabbitmq", "Healthy")]);
+    }
+
+    [Fact]
+    public async Task Startup_checks_only_that_the_schema_is_migrated()
+    {
+        var report = await ReportAsync("/health/startup");
+
+        report.GetProperty("checks").EnumerateObject().Select(c => (c.Name, c.Value.GetString()))
+            .Should().BeEquivalentTo([("migrations", "Healthy")]);
+    }
+
+    [Fact]
+    public async Task Without_a_usable_database_the_pod_is_live_but_neither_started_nor_ready()
+    {
+        // A database that does not exist: unmigrated for the startup probe, unreachable for readiness.
+        var connection = new SqlConnectionStringBuilder(fixture.SqlConnectionString)
+        {
+            InitialCatalog = "materials_missing_" + Guid.NewGuid().ToString("N")[..12],
+            ConnectTimeout = 2,
+        };
+        await using var host = fixture.WithConnectionString(connection.ConnectionString);
+        using var client = host.CreateClient();
+        var ct = TestContext.Current.CancellationToken;
+
+        (await client.GetAsync("/health/live", ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync("/health/ready", ct)).StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        (await client.GetAsync("/health/startup", ct)).StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
     }
 
     [Fact]
