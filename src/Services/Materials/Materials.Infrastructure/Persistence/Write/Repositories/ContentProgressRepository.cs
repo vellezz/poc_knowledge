@@ -20,4 +20,16 @@ internal sealed class ContentProgressRepository(MaterialsWriteDbContext db) : IC
         => await db.ContentProgresses.AsSplitQuery()
             .Where(p => p.UserId == userId && p.Status != UserContentStatus.Completed)
             .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<CompletedContent>> CompletedAmongAsync(UserId userId, IReadOnlyCollection<Guid> contentIds, CancellationToken ct)
+    {
+        if (contentIds.Count == 0)
+            return [];
+
+        var ids = contentIds.ToList();
+        return await db.ContentProgresses.AsNoTracking().IgnoreAutoIncludes()
+            .Where(p => p.UserId == userId && ids.Contains(p.ContentId) && p.CompletedAt != null)
+            .Select(p => new CompletedContent(p.ContentId, p.CompletedAt!.Value))
+            .ToListAsync(ct);
+    }
 }

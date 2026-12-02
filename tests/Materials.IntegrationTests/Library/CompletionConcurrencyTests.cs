@@ -78,8 +78,8 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
     [Fact]
     public async Task A_quiz_completion_racing_with_the_progress_that_meets_the_threshold_completes_once_when_progress_checks_late()
     {
-        // P przeczytał zaliczenia (brak) i stoi przed zapisem postępu. Q zapisuje zaliczenie i odnotowuje je w wierszu postępu.
-        // Zapis P przegrywa na wersji wiersza; ponowione P widzi zaliczenie i kończy — czas z faktów: później z progu (P) i quizu (Q).
+        // P przeczytał zaliczenia (brak) i stoi przed zapisem postępu. Q zapisuje zaliczenie i dotyka wiersza szeregującego.
+        // Zapis P przegrywa na jego wersji; ponowione P widzi zaliczenie i kończy — czas z faktów: później z progu (P) i quizu (Q).
         var content = await SeedRuleAsync(fixture, "oba", percent: 80, minSec: null, quizzes: [Quiz]);
         using var user = fixture.User("user-1");
         await user.PostAsync(Opened(content, T0));
@@ -100,8 +100,8 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
     [Fact]
     public async Task A_quiz_completion_racing_with_the_progress_that_meets_the_threshold_completes_once_when_the_quiz_checks_late()
     {
-        // Q odczytał postęp (próg niespełniony) i stoi przed zapisem zaliczenia i odnotowaniem w wierszu postępu. P zapisuje próg
-        // (bez quizu: nie kończy). Zapis Q przegrywa na wersji wiersza; ponowione Q widzi próg i kończy — ten sam czas z faktów.
+        // Q odczytał postęp (próg niespełniony) i stoi przed zapisem zaliczenia (i wiersza szeregującego). P zapisuje próg (bez
+        // quizu: nie kończy). Zapis Q przegrywa na wersji wiersza szeregującego; ponowione Q widzi próg i kończy — ten sam czas.
         var content = await SeedRuleAsync(fixture, "oba", percent: 80, minSec: null, quizzes: [Quiz]);
         using var user = fixture.User("user-1");
         await user.PostAsync(Opened(content, T0));
@@ -117,6 +117,52 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
 
         await quiz;
         await ShouldBeCompletedOnceAtAsync(content, T0.AddMinutes(2));
+    }
+
+    [Fact]
+    public async Task A_quiz_completion_racing_with_the_first_progress_event_of_the_content_completes_once()
+    {
+        // P (pierwsze zdarzenie materiału: wiersza postępu jeszcze nie ma) przeczytał zaliczenia (brak) i stoi przed zapisem. Q nie
+        // widzi żadnego postępu, zapisuje zaliczenie i dotyka wiersza szeregującego. Zapis P przegrywa na jego wersji; ponowione P
+        // widzi zaliczenie i kończy.
+        var content = await SeedRuleAsync(fixture, "pierwsze", percent: 80, minSec: null, quizzes: [Quiz]);
+        var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
+        await using var gated = fixture.WithDbInterceptor(gate);
+        using var progressClient = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), gated);
+        var progress = Progress(content, T0.AddMinutes(1), percent: 90);
+
+        var progressBatch = progressClient.PostAsync(progress);
+        await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+        await CompleteQuizAsync(fixture, "user-1", Quiz, T0.AddMinutes(2));
+        gate.Release.SetResult();
+
+        (await progressBatch).Should().Equal(EventResult.Applied(progress.ClientEventId!.Value));
+        await ShouldBeCompletedOnceAtAsync(content, T0.AddMinutes(2));
+    }
+
+    [Fact]
+    public async Task A_quiz_completion_racing_with_an_event_that_switches_to_a_version_requiring_the_quiz_completes_once()
+    {
+        // Najpóźniejsza wersja to pl (bez quizu). P przełącza na en (wymaga quizu, próg spełniony) i stoi przed zapisem. Q szuka
+        // materiałów wymagających quizu po starej wersji — nie znajduje, ale dotyka wiersza szeregującego. Zapis P przegrywa;
+        // ponowione P widzi zaliczenie i kończy w wersji en.
+        var en = await SeedRuleAsync(fixture, "wersje", percent: 80, minSec: null, quizzes: [Quiz], language: "en");
+        var pl = await AddLanguageAsync(fixture, en.ContentId, "pl", percent: 80);
+        using var user = fixture.User("user-1");
+        await user.PostAsync(Opened(pl, T0));
+        var gate = new PauseBeforeCommand(IsProgressUpdate);
+        await using var gated = fixture.WithDbInterceptor(gate);
+        using var progressClient = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), gated);
+        var progress = Progress(en, T0.AddMinutes(1), percent: 90);
+
+        var progressBatch = progressClient.PostAsync(progress);
+        await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+        await CompleteQuizAsync(fixture, "user-1", Quiz, T0.AddMinutes(2));
+        gate.Release.SetResult();
+
+        (await progressBatch).Should().Equal(EventResult.Applied(progress.ClientEventId!.Value));
+        await ShouldBeCompletedOnceAtAsync(en, T0.AddMinutes(2));
+        (await OutboxAsync(fixture, "ContentCompleted")).Single().GetProperty("versionId").GetGuid().Should().Be(en.VersionId);
     }
 
     private async Task ShouldBeCompletedOnceAtAsync(SeededContent content, DateTimeOffset completedAt)

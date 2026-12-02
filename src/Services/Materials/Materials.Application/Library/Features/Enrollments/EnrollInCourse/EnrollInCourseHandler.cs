@@ -7,18 +7,19 @@ using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Enrollments;
+using Materials.Domain.Library.Learners;
 
 namespace Materials.Application.Library.Features.Enrollments.EnrollInCourse;
 
 /// <summary>
-/// Sprawdza wersję kursu w Katalogu, zapisuje na kurs (<see cref="Enrollment.Enroll"/>) albo przenosi istniejący zapis
-/// (<see cref="Enrollment.MoveTo"/>; dla nowego zapisu nic nie zmienia). Wyjątki od „jedna komenda, jeden agregat”, opisane:
-/// znacznik zdarzenia (<see cref="ProcessedClientEvent"/>) i jawny krok kursów (<see cref="CourseCompletion"/>: lekcje
-/// ukończone przed zapisem się liczą, <c>CourseCompleted</c> w tym samym żądaniu).
+/// Sprawdza wersję kursu w Katalogu, dotyka wiersza <see cref="Learner"/> użytkownika, zapisuje na kurs
+/// (<see cref="Enrollment.Enroll"/>) albo przenosi istniejący zapis (<see cref="Enrollment.MoveTo"/>; dla nowego zapisu nic nie
+/// zmienia). Wyjątki od „jedna komenda, jeden agregat”, opisane: znacznik zdarzenia, wiersz szeregujący i jawny krok kursów
+/// (<see cref="CourseCompletion"/>: lekcje ukończone przed zapisem się liczą, <c>CourseCompleted</c> w tym samym żądaniu).
 /// </summary>
 internal sealed class EnrollInCourseHandler(
-    IProcessedClientEventRepository processed, IEnrollmentRepository enrollments, ICatalogFacts catalog, CourseCompletion courses,
-    ICurrentUser user, IClock clock)
+    IProcessedClientEventRepository processed, ILearnerRepository learners, IEnrollmentRepository enrollments, ICatalogFacts catalog,
+    CourseCompletion courses, ICurrentUser user, IClock clock)
     : ICommandHandler<EnrollInCourse>
 {
     public async Task<Result> Handle(EnrollInCourse command, CancellationToken cancellationToken)
@@ -29,6 +30,7 @@ internal sealed class EnrollInCourseHandler(
         if (course is null || course.CourseId != command.CourseId) return EnrollmentErrors.UnknownCourse;
         if (!course.Serves(command.Experience)) return LibraryErrors.NotInExperience;
         processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.UtcNow));
+        (await learners.GetForUpdateAsync(userId, cancellationToken)).Touch(clock.UtcNow);
         var enrollment = await enrollments.FindAsync(userId, command.CourseId, cancellationToken) ?? enrollments.Add(Enrollment.Enroll(userId, course, command.OccurredAt));
         var result = enrollment.MoveTo(course, command.OccurredAt);
         await courses.NoteEnrollmentAsync(enrollment, course, cancellationToken);

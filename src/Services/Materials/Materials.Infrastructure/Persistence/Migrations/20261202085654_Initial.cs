@@ -9,9 +9,9 @@ namespace Materials.Infrastructure.Persistence.Migrations
 {
     /// <summary>
     /// Schemat <c>materials</c> serwisu od zera: materiały, kursy i ich wersje, słowniki (z językami i experience
-    /// początkowymi), dziennik obiegu, biblioteka użytkownika (postęp z pozycjami w językach, uczestnik kursów, ulubione, oceny,
-    /// listy, zapisy, quizy, znaczniki zdarzeń klienta) oraz outbox i inbox MassTransit (<c>OutboxMessage</c>, <c>OutboxState</c>,
-    /// <c>InboxState</c>).
+    /// początkowymi), dziennik obiegu, biblioteka użytkownika (postęp z pozycjami w językach, wiersz szeregujący użytkownika,
+    /// ulubione, oceny, listy, zapisy, quizy, znaczniki zdarzeń klienta) oraz outbox i inbox MassTransit (<c>OutboxMessage</c>,
+    /// <c>OutboxState</c>, <c>InboxState</c>).
     /// </summary>
     public partial class Initial : Migration
     {
@@ -193,9 +193,8 @@ namespace Materials.Infrastructure.Persistence.Migrations
                 {
                     lrner_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     lrner_user_id = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    lrner_row_version = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: false),
-                    lrner_completed_contents = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    lrner_followed_courses = table.Column<string>(type: "nvarchar(max)", nullable: false)
+                    lrner_last_touched_at = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    lrner_row_version = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -302,8 +301,6 @@ namespace Materials.Infrastructure.Persistence.Migrations
                     ucsta_first_opened_at = table.Column<DateTime>(type: "datetime2", nullable: false),
                     ucsta_last_activity_at = table.Column<DateTime>(type: "datetime2", nullable: false),
                     ucsta_reading_threshold_met_at = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ucsta_required_quizzes_passed = table.Column<int>(type: "int", nullable: false, defaultValue: 0)
-                        .Annotation("Relational:DefaultConstraintName", "DF_ucsta_ucsta_required_quizzes_passed"),
                     ucsta_completed_at = table.Column<DateTime>(type: "datetime2", nullable: true),
                     ucsta_client_updated_at = table.Column<DateTime>(type: "datetime2", nullable: false),
                     ucsta_row_version = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: false)

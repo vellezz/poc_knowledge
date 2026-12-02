@@ -70,7 +70,8 @@ internal static class ActivityApi
     /// <summary>
     /// Partia wysłana tak, jak robi to aplikacja przy dużej współbieżności: na 503 <c>retry_later</c> (zdarzenie przegrało
     /// wszystkie próby) cała partia jest wysyłana ponownie — zdarzenia zastosowane wcześniej wracają jako <c>duplicate</c>.
-    /// Nigdy 500. Zwraca wyniki ostatniej odpowiedzi 200.
+    /// Nigdy 500. Najwyżej <see cref="MaxBatchResends"/> ponowień — więcej to regresja dostępności. Zwraca wyniki ostatniej
+    /// odpowiedzi 200.
     /// </summary>
     public static async Task<List<EventResult>> PostRetryingAsync(this HttpClient client, params Ev[] events)
     {
@@ -78,7 +79,7 @@ internal static class ActivityApi
         {
             var response = await SendAsync(client, new { events });
             var text = await response.Content.ReadAsStringAsync(Ct);
-            if (response.StatusCode == HttpStatusCode.ServiceUnavailable && attempt < 20)
+            if (response.StatusCode == HttpStatusCode.ServiceUnavailable && attempt <= MaxBatchResends)
             {
                 text.Should().Contain("retry_later");
                 await Task.Delay(20 * attempt, Ct);
@@ -89,6 +90,9 @@ internal static class ActivityApi
             return [.. JsonDocument.Parse(text).RootElement.GetProperty("results").EnumerateArray().Select(EventResult.From)];
         }
     }
+
+    /// <summary>Ponowienia partii po 503, które test jeszcze akceptuje (osiem równoległych partii jednego materiału).</summary>
+    public const int MaxBatchResends = 10;
 
     public static Task<SeededContent> SeedContentAsync(
         MaterialsAppFixture fixture, string slug, string language = "pl", string experience = "mental",

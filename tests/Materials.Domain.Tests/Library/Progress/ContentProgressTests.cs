@@ -147,11 +147,11 @@ public class ContentProgressTests
         var progress = Started(version, Report(T0, percent: 90));
 
         progress.NoteQuizPassed(version, Passed((quiz1, T0.AddMinutes(3)), (Guid.NewGuid(), T0.AddMinutes(4))));
-        (progress.Status, progress.RequiredQuizzesPassed).Should().Be((UserContentStatus.Started, 1), "quiz spoza wymaganych się nie liczy");
+        progress.Status.Should().Be(UserContentStatus.Started, "quiz spoza wymaganych się nie liczy");
 
         progress.NoteQuizPassed(version, Passed((quiz1, T0.AddMinutes(3)), (quiz2, T0.AddMinutes(2))));
 
-        (progress.CompletedAt, progress.RequiredQuizzesPassed).Should().Be(((DateTimeOffset?)T0.AddMinutes(3), 2));
+        progress.CompletedAt.Should().Be(T0.AddMinutes(3));
     }
 
     [Fact]

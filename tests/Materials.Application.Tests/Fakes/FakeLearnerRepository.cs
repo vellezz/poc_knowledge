@@ -9,11 +9,12 @@ internal sealed class FakeLearnerRepository : ILearnerRepository
 
     public List<Learner> Items => Store.Items;
 
-    public Task<Learner?> FindAsync(UserId userId, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(l => l.UserId == userId));
-
-    public Learner Add(Learner learner)
+    public Task<Learner> GetForUpdateAsync(UserId userId, CancellationToken ct)
     {
-        Store.Add(learner);
-        return learner;
+        if (Items.SingleOrDefault(l => l.UserId == userId) is { } learner)
+            return Task.FromResult(learner);
+        var added = Learner.For(userId);
+        Store.Add(added);
+        return Task.FromResult(added);
     }
 }

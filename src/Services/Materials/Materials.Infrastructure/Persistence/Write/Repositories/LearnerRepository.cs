@@ -6,7 +6,6 @@ namespace Materials.Infrastructure.Persistence.Write.Repositories;
 
 internal sealed class LearnerRepository(MaterialsWriteDbContext db) : ILearnerRepository
 {
-    public Task<Learner?> FindAsync(UserId userId, CancellationToken ct) => db.Learners.SingleOrDefaultAsync(l => l.UserId == userId, ct);
-
-    public Learner Add(Learner learner) => db.Learners.Add(learner).Entity;
+    public async Task<Learner> GetForUpdateAsync(UserId userId, CancellationToken ct)
+        => await db.Learners.SingleOrDefaultAsync(l => l.UserId == userId, ct) ?? db.Learners.Add(Learner.For(userId)).Entity;
 }

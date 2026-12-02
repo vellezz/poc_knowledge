@@ -3,6 +3,7 @@ using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Library.Completion;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library.Common;
+using Materials.Domain.Library.Learners;
 using Materials.Domain.Library.Quizzes;
 
 namespace Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
@@ -10,11 +11,13 @@ namespace Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
 /// <summary>
 /// Zapisuje pierwsze zaliczenie (<see cref="QuizCompletion.Record"/>) albo zostawia najwcześniejszy czas
 /// (<see cref="QuizCompletion.RecordAgain"/>). Po pierwszym zaliczeniu — jawny drugi krok, opisany wyjątek od „jedna komenda,
-/// jeden agregat”: materiały, które wymagają quizu, rozstrzygają ukończenie (<see cref="ContentCompletionByQuiz"/>). Czas
+/// jeden agregat”: wiersz <c>Learner</c> użytkownika jest dotykany (szeregowanie z równoległym postępem), a materiały, które
+/// wymagają quizu, rozstrzygają ukończenie (<see cref="ContentCompletionByQuiz"/>). Czas
 /// wiadomości z przyszłości jest przycinany do czasu serwera. W Workerze komenda działa w transakcji inboxa konsumenta:
 /// przegrana współbieżność jest wyjątkiem i cała wiadomość jest ponawiana.
 /// </summary>
-internal sealed class RecordQuizCompletionHandler(IQuizCompletionRepository quizzes, ContentCompletionByQuiz contents, IClock clock)
+internal sealed class RecordQuizCompletionHandler(
+    IQuizCompletionRepository quizzes, ILearnerRepository learners, ContentCompletionByQuiz contents, IClock clock)
     : ICommandHandler<RecordQuizCompletion>
 {
     public async Task<Result> Handle(RecordQuizCompletion command, CancellationToken cancellationToken)
@@ -26,6 +29,7 @@ internal sealed class RecordQuizCompletionHandler(IQuizCompletionRepository quiz
         var completedAt = ClientTime.Clamp(command.CompletedAt, clock.UtcNow);
         var completion = await quizzes.FindAsync(userId, command.QuizId, cancellationToken);
         if (completion is not null) return completion.RecordAgain(completedAt);
+        (await learners.GetForUpdateAsync(userId, cancellationToken)).Touch(clock.UtcNow);
         completion = QuizCompletion.Record(userId, command.QuizId, completedAt);
         quizzes.Add(completion);
         await contents.NoteQuizPassedAsync(completion, cancellationToken);

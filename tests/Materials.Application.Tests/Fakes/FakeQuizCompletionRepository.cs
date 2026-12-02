@@ -12,8 +12,8 @@ internal sealed class FakeQuizCompletionRepository : IQuizCompletionRepository
     public Task<QuizCompletion?> FindAsync(UserId userId, Guid quizId, CancellationToken ct)
         => Task.FromResult(Items.SingleOrDefault(q => q.UserId == userId && q.QuizId == quizId));
 
-    public Task<IReadOnlyList<QuizCompletion>> OfUserAsync(UserId userId, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<QuizCompletion>>([.. Items.Where(q => q.UserId == userId)]);
+    public Task<IReadOnlyList<QuizCompletion>> PassedAmongAsync(UserId userId, IReadOnlyCollection<Guid> quizIds, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<QuizCompletion>>([.. Items.Where(q => q.UserId == userId && quizIds.Contains(q.QuizId))]);
 
     public void Add(QuizCompletion completion) => Store.Add(completion);
 }

@@ -18,6 +18,11 @@ internal sealed class FakeContentProgressRepository : IContentProgressRepository
         return progress;
     }
 
+    public Task<IReadOnlyList<CompletedContent>> CompletedAmongAsync(UserId userId, IReadOnlyCollection<Guid> contentIds, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<CompletedContent>>([.. Items
+            .Where(p => p.UserId == userId && contentIds.Contains(p.ContentId) && p.CompletedAt is not null)
+            .Select(p => new CompletedContent(p.ContentId, p.CompletedAt!.Value))]);
+
     public Task<IReadOnlyList<ContentProgress>> UnfinishedOfUserAsync(UserId userId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<ContentProgress>>([.. Items.Where(p => p.UserId == userId && p.Status != UserContentStatus.Completed)]);
 }

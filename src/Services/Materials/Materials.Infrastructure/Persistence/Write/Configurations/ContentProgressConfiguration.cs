@@ -7,7 +7,7 @@ namespace Materials.Infrastructure.Persistence.Write.Configurations;
 /// <summary>
 /// Postęp w materiale (<c>ucsta_user_content_state</c>) z pozycjami w językach (<c>ucpos_user_content_position</c>, wiersze
 /// podrzędne tego samego agregatu: klucz obcy do <c>ucsta_id</c>). Oba wiersze mają własną wersję wiersza: pozycja może zmienić
-/// się bez zmiany wiersza postępu. <c>ucsta_required_quizzes_passed</c> ma domyślne 0 (wiersze wstawiane poza agregatem, np. w testach).
+/// się bez zmiany wiersza postępu.
 /// </summary>
 internal sealed class ContentProgressConfiguration : IEntityTypeConfiguration<ContentProgress>
 {
@@ -39,8 +39,6 @@ internal sealed class ContentProgressConfiguration : IEntityTypeConfiguration<Co
         builder.Property(x => x.FirstOpenedAt).HasColumnName("ucsta_first_opened_at");
         builder.Property(x => x.LastActivityAt).HasColumnName("ucsta_last_activity_at");
         builder.Property(x => x.ReadingThresholdMetAt).HasColumnName("ucsta_reading_threshold_met_at");
-        builder.Property(x => x.RequiredQuizzesPassed).HasColumnName("ucsta_required_quizzes_passed")
-            .HasDefaultValue(0, "DF_ucsta_ucsta_required_quizzes_passed");
         builder.Property(x => x.CompletedAt).HasColumnName("ucsta_completed_at");
         builder.Property(x => x.ClientUpdatedAt).HasColumnName("ucsta_client_updated_at");
         builder.Property<byte[]>(RowVersion).HasColumnName("ucsta_row_version").IsRowVersion().IsRequired();

@@ -13,4 +13,7 @@ public interface IContentProgressRepository
 
     /// <summary>Nieukończone materiały użytkownika.</summary>
     Task<IReadOnlyList<ContentProgress>> UnfinishedOfUserAsync(UserId userId, CancellationToken ct);
+
+    /// <summary>Zapisane ukończenia użytkownika spośród <paramref name="contentIds"/> (odczyt faktów, bez śledzenia).</summary>
+    Task<IReadOnlyList<CompletedContent>> CompletedAmongAsync(UserId userId, IReadOnlyCollection<Guid> contentIds, CancellationToken ct);
 }

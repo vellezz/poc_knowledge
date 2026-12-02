@@ -1,6 +1,6 @@
 using Materials.Domain.Library.Enrollments;
 using Materials.Domain.Library.Enrollments.Events;
-using Materials.Domain.Library.Learners;
+using Materials.Domain.Library.Progress;
 using static Materials.Domain.Tests.Library.ActivitySamples;
 
 namespace Materials.Domain.Tests.Library.Enrollments;
@@ -10,13 +10,8 @@ public class EnrollmentTests
     private static readonly Guid Lesson1Content = Guid.NewGuid();
     private static readonly Guid Lesson2Content = Guid.NewGuid();
 
-    private static Learner LearnerWith(params (Guid Content, DateTimeOffset At)[] completed)
-    {
-        var learner = Learner.For(User);
-        foreach (var (content, at) in completed)
-            learner.NoteContentCompleted(content, at);
-        return learner;
-    }
+    private static List<CompletedContent> LearnerWith(params (Guid Content, DateTimeOffset At)[] completed)
+        => [.. completed.Select(c => new CompletedContent(c.Content, c.At))];
 
     [Fact]
     public void Enrolling_raises_CourseEnrolled_with_the_language_of_the_course_version()

@@ -4,46 +4,18 @@ using static Materials.Domain.Tests.Library.ActivitySamples;
 
 namespace Materials.Domain.Tests.Library.Learners;
 
-/// <summary>Uczestnik kursów (ukończone materiały, obserwowane kursy) i zaliczone quizy jako fakty ukończenia.</summary>
+/// <summary>Wiersz szeregujący użytkownika i zaliczone quizy jako fakty ukończenia.</summary>
 public class LearnerTests
 {
     [Fact]
-    public void A_content_completion_is_noted_once_and_keeps_its_first_time()
+    public void Touching_the_row_changes_it_to_the_command_time()
     {
-        var content = Guid.NewGuid();
         var learner = Learner.For(User);
 
-        learner.NoteContentCompleted(content, T0);
-        learner.NoteContentCompleted(content, T0.AddDays(1));
+        learner.Touch(T0);
+        learner.Touch(T0.AddSeconds(1));
 
-        learner.CompletedContents.Should().Equal(new CompletedContent(content, T0));
-        learner.HasCompleted(content).Should().BeTrue();
-    }
-
-    [Fact]
-    public void Completed_lessons_are_counted_among_the_asked_contents_with_the_latest_time()
-    {
-        var (a, b, c) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        var learner = Learner.For(User);
-        learner.NoteContentCompleted(a, T0.AddMinutes(5));
-        learner.NoteContentCompleted(c, T0.AddMinutes(9));
-
-        learner.CompletedAmong([a, b]).Should().Be(1);
-        learner.LastCompletedAmong([a, b]).Should().Be(T0.AddMinutes(5));
-        learner.LastCompletedAmong([b]).Should().BeNull();
-    }
-
-    [Fact]
-    public void An_enrollment_follows_one_version_per_course_and_a_move_replaces_it()
-    {
-        var (course, v1, v2) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        var learner = Learner.For(User);
-
-        learner.NoteEnrollment(course, v1);
-        learner.NoteEnrollment(course, v1);
-        learner.NoteEnrollment(course, v2);
-
-        learner.FollowedCourses.Should().Equal(new FollowedCourse(course, v2));
+        (learner.UserId, learner.LastTouchedAt).Should().Be((User, T0.AddSeconds(1)));
     }
 
     [Fact]

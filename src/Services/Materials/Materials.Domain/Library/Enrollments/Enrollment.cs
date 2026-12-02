@@ -2,18 +2,18 @@ using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Enrollments.Events;
-using Materials.Domain.Library.Learners;
+using Materials.Domain.Library.Progress;
 
 namespace Materials.Domain.Library.Enrollments;
 
 /// <summary>
 /// Zapis użytkownika na kurs: jeden na użytkownika i kurs, w jednej wersji kursu. Ponowny zapis przenosi go na nową wersję
 /// (data zapisu zostaje). Kurs jest ukończony, gdy użytkownik ukończył materiał każdej lekcji wersji zapisu
-/// (<see cref="CourseCompletionPolicy"/>, ukończenia z <see cref="Learner"/>); ukończenie ustawia się raz i się nie cofa.
+/// (<see cref="CourseCompletionPolicy"/>, ukończenia z postępu); ukończenie ustawia się raz i się nie cofa.
 /// </summary>
 /// <remarks>
 /// Równoległe pierwsze zapisy na ten sam kurs rozstrzyga indeks unikalny (użytkownik, kurs): przegrany wykonuje się ponownie
-/// i przenosi istniejący zapis. Każde rozstrzygnięcie o ukończeniu zmienia też wiersz <see cref="Learner"/>, który je szereguje.
+/// i przenosi istniejący zapis. Rozstrzygnięcia o ukończeniu jednego użytkownika szereguje jego wiersz <c>Learner</c>.
 /// </remarks>
 public sealed class Enrollment : AggregateRoot<EnrollmentId>
 {
@@ -72,17 +72,17 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     }
 
     /// <summary>
-    /// Ukończenie kursu, gdy <paramref name="learner"/> ukończył materiał każdej lekcji wersji zapisu: jedno
-    /// <see cref="CourseCompleted"/>. Czas wynika z faktów — późniejszy z ostatniego ukończenia lekcji i wejścia zapisu w bieżącą
-    /// wersję. Ukończony zapis, fakty innej wersji i niespełniony warunek niczego nie zmieniają.
+    /// Ukończenie kursu, gdy użytkownik ukończył materiał każdej lekcji wersji zapisu (<paramref name="completed"/>: ukończone
+    /// materiały): jedno <see cref="CourseCompleted"/>. Czas wynika z faktów — późniejszy z ostatniego ukończenia lekcji i wejścia
+    /// zapisu w bieżącą wersję. Ukończony zapis, fakty innej wersji i niespełniony warunek niczego nie zmieniają.
     /// </summary>
-    public void CompleteWhenLessonsCompleted(CourseFacts course, Learner learner)
+    public void CompleteWhenLessonsCompleted(CourseFacts course, IReadOnlyCollection<CompletedContent> completed)
     {
-        var required = course.Completion.RequiredContents;
+        var lessons = completed.Where(c => course.Completion.RequiredContents.Contains(c.ContentId)).ToList();
         if (CompletedAt is not null) return;
         if (course.CourseVersionId != CourseVersionId) return;
-        if (!course.Completion.IsSatisfiedBy(learner.CompletedAmong(required))) return;
-        var lastLesson = learner.LastCompletedAmong(required)!.Value;
+        if (!course.Completion.IsSatisfiedBy(lessons.Select(c => c.ContentId).Distinct().Count())) return;
+        var lastLesson = lessons.Max(c => c.CompletedAt);
         var inVersionSince = MovedAt ?? EnrolledAt;
         CompletedAt = lastLesson > inVersionSince ? lastLesson : inVersionSince;
         Raise(new CourseCompleted(UserId, CourseId, CourseVersionId, course.Language, CompletedAt.Value));

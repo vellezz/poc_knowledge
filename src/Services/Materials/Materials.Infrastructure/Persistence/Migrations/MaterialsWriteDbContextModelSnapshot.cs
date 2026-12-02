@@ -1218,6 +1218,10 @@ namespace Materials.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("lrner_id");
 
+                    b.Property<DateTime>("LastTouchedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("lrner_last_touched_at");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -1230,16 +1234,6 @@ namespace Materials.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)")
                         .HasColumnName("lrner_user_id");
-
-                    b.Property<string>("_completedContents")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasColumnName("lrner_completed_contents");
-
-                    b.Property<string>("_followedCourses")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasColumnName("lrner_followed_courses");
 
                     b.HasKey("Id")
                         .HasName("PK_lrner_learner");
@@ -1292,12 +1286,6 @@ namespace Materials.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ReadingThresholdMetAt")
                         .HasColumnType("datetime2")
                         .HasColumnName("ucsta_reading_threshold_met_at");
-
-                    b.Property<int>("RequiredQuizzesPassed")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasColumnName("ucsta_required_quizzes_passed")
-                        .HasDefaultValue(0, "DF_ucsta_ucsta_required_quizzes_passed");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()

@@ -45,7 +45,7 @@ public class RecordQuizCompletionTests
         await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, FakeClock.T0.AddMinutes(-5), Guid.NewGuid()));
 
         progress.DomainEvents.Should().Equal(new ContentCompleted(User, contentId, version.VersionId, "pl", FakeClock.T0.AddMinutes(-5)));
-        _app.Learners.Items.Should().ContainSingle().Which.HasCompleted(contentId).Should().BeTrue();
+        _app.Learners.Items.Should().ContainSingle("zaliczenie dotyka wiersza szeregującego użytkownika");
     }
 
     [Fact]

@@ -18,8 +18,8 @@ namespace Materials.Domain.Library.Progress;
 /// </para>
 /// </summary>
 /// <remarks>
-/// Zdarzenie postępu i nowe zaliczenie quizu zmieniają ten sam wiersz (<see cref="RequiredQuizzesPassed"/>), więc wersja wiersza
-/// je szereguje: przegrany wykonuje się ponownie na świeżym stanie i widzi zmianę zwycięzcy.
+/// Równoległe zdarzenia tego materiału rozstrzyga wersja wiersza; zdarzenie postępu i zaliczenie quizu tego użytkownika szereguje
+/// ponadto jego wiersz <c>Learner</c>, czytany w komendzie przed faktami.
 /// </remarks>
 public sealed class ContentProgress : AggregateRoot<ContentProgressId>
 {
@@ -70,9 +70,6 @@ public sealed class ContentProgress : AggregateRoot<ContentProgressId>
 
     /// <summary>Czas klienta zdarzenia, przy którym pierwszy raz spełniony był próg czytania (bez progu — pierwsze zdarzenie).</summary>
     public DateTimeOffset? ReadingThresholdMetAt { get; private set; }
-
-    /// <summary>Ile wymaganych quizów wersji ostatniego rozstrzygnięcia użytkownik zaliczył.</summary>
-    public int RequiredQuizzesPassed { get; private set; }
 
     public DateTimeOffset? CompletedAt { get; private set; }
 
@@ -137,16 +134,14 @@ public sealed class ContentProgress : AggregateRoot<ContentProgressId>
 
     /// <summary>
     /// Ukończenie, gdy warunek wersji jest spełniony: jedno <see cref="ContentCompleted"/> z wersją zdarzenia i czasem z faktów.
-    /// Liczba zaliczonych wymaganych quizów zapisuje się zawsze — nowe zaliczenie zmienia wiersz także wtedy, gdy nie kończy.
     /// </summary>
     private void CompleteWhenSatisfied(VersionFacts version, PassedQuizzes passed)
     {
         var policy = version.Completion;
-        RequiredQuizzesPassed = passed.CountOf(policy.RequiredQuizzes);
         if (Status == UserContentStatus.Completed) return;
         if (version.ContentId != ContentId) return;
         if (ReadingThresholdMetAt is not { } readingMetAt) return;
-        if (!policy.IsSatisfiedBy(ProgressPercent, TimeSpentSec, RequiredQuizzesPassed)) return;
+        if (!policy.IsSatisfiedBy(ProgressPercent, TimeSpentSec, passed.CountOf(policy.RequiredQuizzes))) return;
         var completedAt = passed.LastOf(policy.RequiredQuizzes) is { } quizAt && quizAt > readingMetAt ? quizAt : readingMetAt;
         Status = UserContentStatus.Completed;
         CompletedAt = completedAt;
