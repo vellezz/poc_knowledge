@@ -1,6 +1,6 @@
 using Materials.Application.Common;
-using Materials.Domain.Common;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Common;
 
 namespace Materials.Application.Editorial;
 

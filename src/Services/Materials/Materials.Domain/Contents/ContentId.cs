@@ -1,5 +1,5 @@
-using Materials.Domain.ContentVersions;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.ContentVersions;
 
 namespace Materials.Domain.Contents;
 

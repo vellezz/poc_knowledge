@@ -1,5 +1,5 @@
-using Materials.Domain.Library.Common;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Library.Common;
 
 namespace Materials.Domain.Library.Ratings.Events;
 

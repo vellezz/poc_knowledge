@@ -1,6 +1,6 @@
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Infrastructure.Persistence.Conversion;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

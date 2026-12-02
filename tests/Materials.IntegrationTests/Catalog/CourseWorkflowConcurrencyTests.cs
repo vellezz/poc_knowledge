@@ -1,6 +1,6 @@
 using System.Net;
-using Materials.Domain.Common;
 using Materials.Contracts;
+using Materials.Domain.Common;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;

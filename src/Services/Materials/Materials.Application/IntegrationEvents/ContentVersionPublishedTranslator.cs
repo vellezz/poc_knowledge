@@ -1,7 +1,7 @@
-using Materials.Domain.ContentVersions.Events;
-using Materials.Domain.Common;
-using Materials.Contracts;
 using Materials.Application.BuildingBlocks;
+using Materials.Contracts;
+using Materials.Domain.Common;
+using Materials.Domain.ContentVersions.Events;
 
 namespace Materials.Application.IntegrationEvents;
 

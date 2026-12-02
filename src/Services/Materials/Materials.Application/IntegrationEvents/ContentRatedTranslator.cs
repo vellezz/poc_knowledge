@@ -1,5 +1,5 @@
-using Materials.Domain.Library.Ratings.Events;
 using Materials.Application.BuildingBlocks;
+using Materials.Domain.Library.Ratings.Events;
 using Contract = Materials.Contracts;
 
 namespace Materials.Application.IntegrationEvents;

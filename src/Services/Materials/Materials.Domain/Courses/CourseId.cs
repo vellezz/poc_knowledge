@@ -1,5 +1,5 @@
-using Materials.Domain.CourseVersions;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.CourseVersions;
 
 namespace Materials.Domain.Courses;
 

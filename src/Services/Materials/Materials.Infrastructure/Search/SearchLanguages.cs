@@ -1,6 +1,6 @@
 using Materials.Application.Common;
-using Materials.Infrastructure.Search.Indexing;
 using Materials.Domain.BuildingBlocks;
+using Materials.Infrastructure.Search.Indexing;
 
 namespace Materials.Infrastructure.Search;
 

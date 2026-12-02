@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
-using Materials.Domain.Common;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Common;
 
 namespace Materials.Domain.Languages;
 

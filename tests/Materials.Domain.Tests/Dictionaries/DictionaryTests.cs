@@ -1,10 +1,10 @@
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Experiences;
 using Materials.Domain.Languages;
 using Materials.Domain.Persons;
 using Materials.Domain.Tags;
 using Materials.Domain.Terms;
-using Materials.Domain.BuildingBlocks;
 using static Materials.Domain.Tests.CatalogSamples;
 
 namespace Materials.Domain.Tests.Dictionaries;

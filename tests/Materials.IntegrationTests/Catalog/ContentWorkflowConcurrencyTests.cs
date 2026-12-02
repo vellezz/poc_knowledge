@@ -1,11 +1,11 @@
 using System.Net;
 using System.Text.Json;
-using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read.Models;
-using Materials.Contracts;
 using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.Features.ContentVersions.PublishVersion;
 using Materials.Application.Features.ContentVersions.SaveVersion;
+using Materials.Contracts;
+using Materials.Domain.Common;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;

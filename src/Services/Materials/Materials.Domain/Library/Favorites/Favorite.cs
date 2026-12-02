@@ -1,6 +1,6 @@
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Favorites.Events;
-using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Domain.Library.Favorites;
 

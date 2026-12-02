@@ -1,6 +1,6 @@
+using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.Markup;
-using Materials.Domain.Common;
 
 namespace Materials.Domain.ContentVersions;
 

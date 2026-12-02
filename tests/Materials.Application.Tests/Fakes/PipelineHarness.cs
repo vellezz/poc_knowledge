@@ -1,6 +1,7 @@
 using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.BuildingBlocks.Time;
+using Materials.Application.Features.Library.Ports;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
@@ -8,7 +9,6 @@ using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
 using Materials.Domain.Experiences;
 using Materials.Domain.Languages;
-using Materials.Application.Features.Library.Ports;
 using Materials.Domain.Library.Checklists;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Enrollments;

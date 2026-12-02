@@ -1,6 +1,6 @@
 using Materials.Application.Common;
-using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;
+using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Infrastructure.Features.Common;
 

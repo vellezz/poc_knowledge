@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using Materials.Application.Features.CourseVersions.SaveCourseVersion;
-using Materials.Domain.Common;
 using Materials.Contracts;
+using Materials.Domain.Common;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;

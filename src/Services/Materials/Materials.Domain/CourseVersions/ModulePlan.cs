@@ -1,6 +1,6 @@
-using Materials.Domain.Courses;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
+using Materials.Domain.Courses;
 
 namespace Materials.Domain.CourseVersions;
 

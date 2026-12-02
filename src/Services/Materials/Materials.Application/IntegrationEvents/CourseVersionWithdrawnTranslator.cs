@@ -1,6 +1,6 @@
-using Materials.Domain.CourseVersions.Events;
-using Materials.Contracts;
 using Materials.Application.BuildingBlocks;
+using Materials.Contracts;
+using Materials.Domain.CourseVersions.Events;
 
 namespace Materials.Application.IntegrationEvents;
 

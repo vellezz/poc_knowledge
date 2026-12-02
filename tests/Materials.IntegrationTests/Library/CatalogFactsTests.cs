@@ -1,11 +1,11 @@
 using Materials.Application.Features.Library.Ports;
-using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Common;
+using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Tests.Markup;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
-using static Materials.IntegrationTests.Library.ActivityApi;
 using static Materials.IntegrationTests.Catalog.CourseApi;
+using static Materials.IntegrationTests.Library.ActivityApi;
 using static Materials.IntegrationTests.Reader.ReaderApi;
 
 namespace Materials.IntegrationTests.Library;

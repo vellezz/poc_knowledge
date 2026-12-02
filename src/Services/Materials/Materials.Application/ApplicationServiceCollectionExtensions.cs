@@ -6,11 +6,11 @@ using Materials.Application.IntegrationEvents;
 using Materials.Domain.ContentVersions.Events;
 using Materials.Domain.CourseVersions.Events;
 using MediatR;
+using Microsoft.Extensions.DependencyInjection;
 using Enrollments = Materials.Domain.Library.Enrollments.Events;
 using Favorites = Materials.Domain.Library.Favorites.Events;
 using Progress = Materials.Domain.Library.Progress.Events;
 using Ratings = Materials.Domain.Library.Ratings.Events;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Materials.Application;
 

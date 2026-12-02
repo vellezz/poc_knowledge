@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Materials.Application.Common;
+using Materials.Application.Paging;
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Read.Models;
-using Materials.Domain.BuildingBlocks;
-using Materials.Application.Paging;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;

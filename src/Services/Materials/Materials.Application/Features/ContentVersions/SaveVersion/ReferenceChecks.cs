@@ -1,10 +1,10 @@
 using Materials.Application.Common;
 using Materials.Application.Editorial;
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.Markup;
-using Materials.Domain.BuildingBlocks;
 using ReferenceKind = Materials.Domain.Common.ReferenceKind;
 
 namespace Materials.Application.Features.ContentVersions.SaveVersion;

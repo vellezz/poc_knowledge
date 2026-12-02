@@ -1,6 +1,6 @@
-using Materials.Domain.Contents;
-using Materials.Domain.Common;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Common;
+using Materials.Domain.Contents;
 
 namespace Materials.Domain.ContentVersions;
 

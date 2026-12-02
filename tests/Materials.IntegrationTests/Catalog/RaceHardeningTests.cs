@@ -1,9 +1,9 @@
 using System.Data.SqlTypes;
 using System.Net;
 using System.Net.Http.Json;
+using Materials.Contracts;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
-using Materials.Contracts;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;
