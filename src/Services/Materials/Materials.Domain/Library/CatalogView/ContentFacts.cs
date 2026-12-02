@@ -1,9 +1,9 @@
-using Materials.Domain.Library.Common;
+using Materials.Domain.Codes;
 
 namespace Materials.Domain.Library.CatalogView;
 
 /// <summary>Materiał jako całość (ulubione, ocena): experience wszystkich jego wersji, które są albo były opublikowane.</summary>
-public sealed record ContentFacts(Guid ContentId, IReadOnlyList<string> Experiences)
+public sealed record ContentFacts(Guid ContentId, IReadOnlyList<ExperienceCode> Experiences)
 {
-    public bool Serves(string experience) => ExperienceAudience.Includes(Experiences, experience);
+    public bool Serves(ExperienceCode experience) => Experiences.Contains(experience);
 }

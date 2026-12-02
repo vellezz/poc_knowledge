@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Contracts;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Tests.Markup;
 using Materials.Infrastructure.Persistence.Read.Models;
@@ -106,13 +107,13 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         {
             var version = new ContentVersionRow
             {
-                Id = Guid.CreateVersion7(), ContentId = contentId, Language = language, VersionNo = versionNo, State = state,
+                Id = Guid.CreateVersion7(), ContentId = contentId, Language = Lang(language), VersionNo = versionNo, State = state,
                 Title = $"Wersja {versionNo}", BodyMarkdown = "Treść.", BodyJson = "{}", BodyText = "Treść.",
                 BodyFormatVersion = 1, BodySchemaVersion = 1, CompletionPercent = 100, IsMajorChange = major,
                 ReviewDueAt = reviewDueAt, PublishedAt = state == VersionState.Published ? DateTimeOffset.UtcNow : null,
             };
             db.ContentVersions.Add(version);
-            db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = "mental" });
+            db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = Exp("mental") });
             await db.SaveChangesAsync(Ct);
             return version.Id;
         });
@@ -538,11 +539,11 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await fixture.WithTestDbAsync(async db =>
         {
-            db.Experiences.Add(new ExperienceRow { Code = "chwilowe", Name = "Chwilowe" });
+            db.Experiences.Add(new ExperienceRow { Code = Exp("chwilowe"), Name = "Chwilowe" });
             await db.SaveChangesAsync(Ct);
         });
         var (_, versionId) = await ApprovedAsync("sen", "pl", Publishable() with { Experiences = ["chwilowe"] });
-        await fixture.WithTestDbAsync(db => db.Experiences.Where(e => e.Code == "chwilowe").ExecuteDeleteAsync(Ct));
+        await fixture.WithTestDbAsync(db => db.Experiences.Where(e => e.Code == Exp("chwilowe")).ExecuteDeleteAsync(Ct));
 
         var response = await TransitionAsync(_editor, versionId, "published");
 
@@ -872,7 +873,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         {
             var now = DateTimeOffset.UtcNow;
             var course = new CourseRow { Id = courseId, Slug = "kurs", CreatedAt = now, UpdatedAt = now, IsDeleted = courseDeleted };
-            var courseVersion = new CourseVersionRow { Id = Guid.CreateVersion7(), CourseId = courseId, Language = "pl", VersionNo = 1, State = courseState, Title = "Kurs" };
+            var courseVersion = new CourseVersionRow { Id = Guid.CreateVersion7(), CourseId = courseId, Language = Lang("pl"), VersionNo = 1, State = courseState, Title = "Kurs" };
             var module = new CourseModuleRow { Id = Guid.CreateVersion7(), CourseVersionId = courseVersion.Id, Order = 1, Title = "Moduł" };
             db.AddRange(course, courseVersion, module, new LessonRow { Id = Guid.CreateVersion7(), CourseModuleId = module.Id, Order = 1, ContentId = contentId });
             await db.SaveChangesAsync(Ct);

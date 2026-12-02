@@ -1,4 +1,5 @@
-using Materials.Domain.Courses;
+using Materials.Domain.Codes;
+
 namespace Materials.Domain.CourseVersions;
 
 /// <summary>Experience, do którego należy wersja kursu (kod ze słownika experience).</summary>
@@ -6,10 +7,9 @@ public sealed class CourseExperience
 {
     private CourseExperience()
     {
-        Code = string.Empty;
     }
 
-    internal CourseExperience(string code) => Code = code;
+    internal CourseExperience(ExperienceCode code) => Code = code;
 
-    public string Code { get; private set; }
+    public ExperienceCode Code { get; private set; }
 }

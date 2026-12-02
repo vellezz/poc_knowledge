@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
@@ -7,23 +8,10 @@ namespace Materials.Infrastructure.Persistence.Write.Repositories;
 
 internal sealed class ReferenceDirectory(MaterialsWriteDbContext db) : IReferenceDirectory
 {
-    public async Task<LanguageCode?> FindLanguageAsync(string code, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(code))
-        {
-            return null;
-        }
+    public Task<bool> LanguageExistsAsync(LanguageCode code, CancellationToken ct) => db.Languages.AnyAsync(l => l.Code == code, ct);
 
-        var key = LanguageCode.FromTrusted(code);
-        var found = await db.Languages.Where(l => l.Code == key).Select(l => l.Code).SingleOrDefaultAsync(ct);
-        return found.Value is null ? null : found;
-    }
-
-    public Task<IReadOnlySet<string>> ExistingExperiencesAsync(IReadOnlyCollection<string> codes, CancellationToken ct)
-    {
-        var keys = Keys(codes);
-        return Existing(db.Experiences.Where(e => keys.Contains(e.Code)).Select(e => e.Code), ct);
-    }
+    public async Task<IReadOnlySet<ExperienceCode>> ExistingExperiencesAsync(IReadOnlyCollection<ExperienceCode> codes, CancellationToken ct)
+        => (await db.Experiences.Where(e => codes.Contains(e.Code)).Select(e => e.Code).ToListAsync(ct)).ToHashSet();
 
     public Task<IReadOnlySet<string>> ExistingTagsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct)
     {

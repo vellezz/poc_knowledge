@@ -1,7 +1,7 @@
 using FluentValidation;
 using Materials.Application.Common;
 using Materials.Application.Validation;
-using Materials.Domain.Common;
+using Materials.Domain.Codes;
 using Materials.Domain.Languages;
 
 namespace Materials.Application.Features.Languages.UpsertLanguage;

@@ -24,7 +24,7 @@ internal sealed class GetCourseHandler(MaterialsReadDbContext db) : IRequestHand
         return new CourseDetail(
             course.Id, course.Slug, course.CreatedAt, course.UpdatedAt,
             [.. versions.Select(v => new CourseVersionSummary(
-                v.Id, v.Language, v.VersionNo, EnumText.ToText(v.State), v.Title, v.IsMajorChange, v.PublishedAt, v.ReviewDueAt,
+                v.Id, v.Language.Value, v.VersionNo, EnumText.ToText(v.State), v.Title, v.IsMajorChange, v.PublishedAt, v.ReviewDueAt,
                 v.SourceVersionId, StaleCheck.IsStale(v.SourceVersionId, facts)))]);
     }
 }

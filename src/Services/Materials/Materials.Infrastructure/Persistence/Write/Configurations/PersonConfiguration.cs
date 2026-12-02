@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Persons;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -16,7 +17,7 @@ internal sealed class PersonConfiguration : IEntityTypeConfiguration<Person>
 
         builder.Property(x => x.Id).HasColumnName("persx_id").HasConversion(IdConversions.PersonId).ValueGeneratedNever();
         builder.Property(x => x.Code).HasColumnName("persx_code").HasMaxLength(64).HasConversion(IdConversions.DictionaryCode);
-        builder.Property(x => x.Language).HasColumnName("persx_language").HasMaxLength(10).HasConversion(IdConversions.Language);
+        builder.Property(x => x.Language).HasColumnName("persx_language").HasMaxLength(10);
         builder.Property(x => x.Name).HasColumnName("persx_name").HasMaxLength(200);
         builder.Property(x => x.Title).HasColumnName("persx_title").HasMaxLength(200);
         builder.Property(x => x.Bio).HasColumnName("persx_bio");

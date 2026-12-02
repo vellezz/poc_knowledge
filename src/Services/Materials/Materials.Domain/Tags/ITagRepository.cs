@@ -1,13 +1,12 @@
+using Materials.Domain.Codes;
+
 namespace Materials.Domain.Tags;
 
-/// <summary>
-/// Tagi. Klucz (<paramref name="code"/>, <paramref name="language"/>) jest porównywany tak, jak porównuje go baza, także
-/// gdy pochodzi wprost z adresu żądania.
-/// </summary>
+/// <summary>Tagi: wpis na kod i język.</summary>
 public interface ITagRepository
 {
     /// <summary>Tag do zmiany (śledzony przez jednostkę pracy) albo <c>null</c>.</summary>
-    Task<Tag?> FindAsync(string code, string language, CancellationToken ct);
+    Task<Tag?> FindAsync(DictionaryCode code, LanguageCode language, CancellationToken ct);
 
     void Add(Tag tag);
 

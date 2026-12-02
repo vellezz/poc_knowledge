@@ -1,4 +1,4 @@
-using Materials.Domain.Library.Common;
+using Materials.Domain.Codes;
 using Materials.Domain.Library.Progress;
 
 namespace Materials.Domain.Library.CatalogView;
@@ -12,15 +12,15 @@ namespace Materials.Domain.Library.CatalogView;
 public sealed record VersionFacts(
     Guid ContentId,
     Guid VersionId,
-    string Language,
+    LanguageCode Language,
     int? CompletionPercent,
     int? CompletionMinSec,
     IReadOnlyList<Guid> RequiredQuizIds,
-    IReadOnlyList<string> Experiences)
+    IReadOnlyList<ExperienceCode> Experiences)
 {
     /// <summary>Warunek ukończenia tej wersji.</summary>
     public CompletionPolicy Completion => CompletionPolicy.Create(CompletionPercent, CompletionMinSec, RequiredQuizIds);
 
-    /// <summary>Czy wersja jest przypisana do experience czytelnika (kody porównywane dokładnie).</summary>
-    public bool Serves(string experience) => ExperienceAudience.Includes(Experiences, experience);
+    /// <summary>Czy wersja jest przypisana do experience czytelnika.</summary>
+    public bool Serves(ExperienceCode experience) => Experiences.Contains(experience);
 }

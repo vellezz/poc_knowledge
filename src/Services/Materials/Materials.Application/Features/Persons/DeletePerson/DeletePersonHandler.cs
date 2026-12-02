@@ -9,7 +9,7 @@ internal sealed class DeletePersonHandler(IPersonRepository persons) : ICommandH
 {
     public async Task<Result> Handle(DeletePerson command, CancellationToken cancellationToken)
     {
-        var person = await persons.FindAsync(command.Code, command.Language, cancellationToken);
+        var person = command is { Code: { } code, Language: { } language } ? await persons.FindAsync(code, language, cancellationToken) : null;
         if (person is null) return PersonErrors.NotFound(command.Code, command.Language);
         if (await persons.IsUsedByLiveContentAsync(person, cancellationToken)) return PersonErrors.InUse(person.Code, person.Language);
         persons.Remove(person);

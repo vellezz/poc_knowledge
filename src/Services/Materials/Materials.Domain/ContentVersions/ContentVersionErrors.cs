@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Markup;
 
@@ -30,8 +31,7 @@ public static class ContentVersionErrors
     public static Failure BrokenReferences(IReadOnlyList<ValidationError> brokenReferences)
         => Failure.Conflict(CatalogErrorCodes.BrokenReference, "Wersja wskazuje kody, które już nie istnieją.", brokenReferences);
 
-    public static Failure UnknownLanguage(string? language)
-        => Failure.Validation(ValidationError.ForField("language", "unknown_language", $"Język '{language}' nie istnieje w słowniku."));
+    public static Failure UnknownLanguage(LanguageCode? language) => Languages.LanguageErrors.Unknown(language);
 
     public static Failure UnknownSourceVersion(Guid sourceId)
         => Failure.Validation(ValidationError.ForField("fromVersionId", "unknown_version", $"Wersja {sourceId} nie należy do tego materiału."));

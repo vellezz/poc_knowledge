@@ -306,8 +306,8 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
             "tags" => db.Tags.CountAsync(t => t.Code == "rownolegly", Ct),
             "persons" => db.People.CountAsync(p => p.Code == "rownolegla", Ct),
             "terms" => db.Terms.IgnoreQueryFilters().CountAsync(t => t.Code == "rownolegle", Ct),
-            "experiences" => db.Experiences.CountAsync(e => e.Code == "rownolegle", Ct),
-            _ => db.Languages.CountAsync(l => l.Code == "xx", Ct),
+            "experiences" => db.Experiences.CountAsync(e => e.Code == Exp("rownolegle"), Ct),
+            _ => db.Languages.CountAsync(l => l.Code == Lang("xx"), Ct),
         });
         rows.Should().Be(1);
     }

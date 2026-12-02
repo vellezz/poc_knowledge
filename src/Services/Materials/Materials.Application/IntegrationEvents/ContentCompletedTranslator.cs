@@ -8,5 +8,5 @@ namespace Materials.Application.IntegrationEvents;
 internal sealed class ContentCompletedTranslator(IIntegrationEventPublisher publisher) : IDomainEventHandler<ContentCompleted>
 {
     public Task HandleAsync(ContentCompleted e, CancellationToken ct)
-        => publisher.PublishAsync(new Contract.ContentCompleted(Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.ContentId, e.VersionId, e.Language), ct);
+        => publisher.PublishAsync(new Contract.ContentCompleted(Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.ContentId, e.VersionId, e.Language.Value), ct);
 }

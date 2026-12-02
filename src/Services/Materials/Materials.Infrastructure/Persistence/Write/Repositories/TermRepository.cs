@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Terms;
 using Microsoft.EntityFrameworkCore;
@@ -6,15 +7,11 @@ namespace Materials.Infrastructure.Persistence.Write.Repositories;
 
 internal sealed class TermRepository(MaterialsWriteDbContext db) : ITermRepository
 {
-    public Task<Term?> FindAsync(string code, string language, CancellationToken ct)
-        => DictionaryKeys.TryKey(code, language, out var key, out var lang)
-            ? db.Terms.SingleOrDefaultAsync(t => !t.IsDeleted && t.Code == key && t.Language == lang, ct)
-            : Task.FromResult<Term?>(null);
+    public Task<Term?> FindAsync(DictionaryCode code, LanguageCode language, CancellationToken ct)
+        => db.Terms.SingleOrDefaultAsync(t => !t.IsDeleted && t.Code == code && t.Language == language, ct);
 
-    public Task<Term?> FindIncludingDeletedAsync(string code, string language, CancellationToken ct)
-        => DictionaryKeys.TryKey(code, language, out var key, out var lang)
-            ? db.Terms.SingleOrDefaultAsync(t => t.Code == key && t.Language == lang, ct)
-            : Task.FromResult<Term?>(null);
+    public Task<Term?> FindIncludingDeletedAsync(DictionaryCode code, LanguageCode language, CancellationToken ct)
+        => db.Terms.SingleOrDefaultAsync(t => t.Code == code && t.Language == language, ct);
 
     public void Add(Term term) => db.Terms.Add(term);
 

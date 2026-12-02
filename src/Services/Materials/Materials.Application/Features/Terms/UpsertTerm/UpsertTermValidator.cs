@@ -1,6 +1,6 @@
 using FluentValidation;
 using Materials.Application.Validation;
-using Materials.Domain.Common;
+using Materials.Domain.Codes;
 using Materials.Domain.Terms;
 
 namespace Materials.Application.Features.Terms.UpsertTerm;

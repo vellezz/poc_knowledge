@@ -1,5 +1,6 @@
 using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.BuildingBlocks.Security;
+using Materials.Domain.Codes;
 
 namespace Materials.Application.Features.Library.Enrollments.OpenLesson;
 
@@ -8,4 +9,4 @@ namespace Materials.Application.Features.Library.Enrollments.OpenLesson;
 /// partia (<c>IngestClientEvents</c>).
 /// </summary>
 [RequiresScope(MaterialsScopes.Activity)]
-public sealed record OpenLesson(Guid ClientEventId, string Experience, Guid CourseId, Guid LessonId) : ICommand, IRerunnableCommand;
+public sealed record OpenLesson(Guid ClientEventId, ExperienceCode Experience, Guid CourseId, Guid LessonId) : ICommand, IRerunnableCommand;

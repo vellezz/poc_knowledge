@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 
@@ -12,7 +13,7 @@ public sealed record ContentRevision(
     DateOnly? ReviewDueAt, bool IsMajorChange,
     CompletionRule Completion,
     string? MinAppVersion, bool AllowOffline, long? OfflineSizeBytes,
-    IReadOnlyList<string> Experiences, IReadOnlyList<string> Tags,
+    IReadOnlyList<ExperienceCode> Experiences, IReadOnlyList<string> Tags,
     IReadOnlyList<PersonCredit> Persons,
     IReadOnlyList<SourceEntry> Sources,
     IReadOnlyList<FollowUpEntry> FollowUps,

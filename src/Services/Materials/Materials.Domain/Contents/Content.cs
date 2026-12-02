@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.ContentVersions.Events;
@@ -76,7 +77,7 @@ public sealed class Content : AggregateRoot<ContentId>
         {
             version.WithdrawWithDeletedContent();
             Raise(new VersionStateChanged(SubjectKind.Content, version.Id.Value, VersionState.Published, VersionState.Withdrawn, actor.UserId, WorkflowComments.Deleted, now));
-            Raise(new ContentVersionWithdrawn(Id, Slug.Value, version.Id, version.Language.Value, now));
+            Raise(new ContentVersionWithdrawn(Id, Slug, version.Id, version.Language, now));
         }
 
         return Result.Success();

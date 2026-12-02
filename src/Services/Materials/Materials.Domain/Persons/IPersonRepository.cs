@@ -1,10 +1,12 @@
+using Materials.Domain.Codes;
+
 namespace Materials.Domain.Persons;
 
-/// <summary>Osoby. Klucz (kod, język) jest porównywany tak, jak porównuje go baza, także gdy pochodzi wprost z adresu żądania.</summary>
+/// <summary>Osoby: wpis na kod i język.</summary>
 public interface IPersonRepository
 {
     /// <summary>Osoba do zmiany (śledzona przez jednostkę pracy) albo <c>null</c>.</summary>
-    Task<Person?> FindAsync(string code, string language, CancellationToken ct);
+    Task<Person?> FindAsync(DictionaryCode code, LanguageCode language, CancellationToken ct);
 
     void Add(Person person);
 

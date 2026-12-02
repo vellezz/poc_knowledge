@@ -8,5 +8,5 @@ namespace Materials.Application.IntegrationEvents;
 internal sealed class ContentOpenedTranslator(IIntegrationEventPublisher publisher) : IDomainEventHandler<ContentOpened>
 {
     public Task HandleAsync(ContentOpened e, CancellationToken ct)
-        => publisher.PublishAsync(new Contract.ContentOpened(Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.ContentId, e.VersionId, e.Language), ct);
+        => publisher.PublishAsync(new Contract.ContentOpened(Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.ContentId, e.VersionId, e.Language.Value), ct);
 }

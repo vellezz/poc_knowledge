@@ -23,8 +23,8 @@ public class LibraryTranslatorTests
     {
         var (contentId, versionId) = (Guid.NewGuid(), Guid.NewGuid());
 
-        await new ContentOpenedTranslator(_publisher).HandleAsync(new Progress.ContentOpened(User, contentId, versionId, "en", At), Ct);
-        await new ContentCompletedTranslator(_publisher).HandleAsync(new Progress.ContentCompleted(User, contentId, versionId, "en", At), Ct);
+        await new ContentOpenedTranslator(_publisher).HandleAsync(new Progress.ContentOpened(User, contentId, versionId, Lang("en"), At), Ct);
+        await new ContentCompletedTranslator(_publisher).HandleAsync(new Progress.ContentCompleted(User, contentId, versionId, Lang("en"), At), Ct);
 
         _publisher.Published[0].Should().BeOfType<Contract.ContentOpened>().Which.Should().BeEquivalentTo(new
         {
@@ -59,8 +59,8 @@ public class LibraryTranslatorTests
     {
         var (courseId, versionId) = (Guid.NewGuid(), Guid.NewGuid());
 
-        await new CourseEnrolledTranslator(_publisher).HandleAsync(new Enrollments.CourseEnrolled(User, courseId, versionId, "pl", At), Ct);
-        await new CourseCompletedTranslator(_publisher).HandleAsync(new Enrollments.CourseCompleted(User, courseId, versionId, "pl", At), Ct);
+        await new CourseEnrolledTranslator(_publisher).HandleAsync(new Enrollments.CourseEnrolled(User, courseId, versionId, Lang("pl"), At), Ct);
+        await new CourseCompletedTranslator(_publisher).HandleAsync(new Enrollments.CourseCompleted(User, courseId, versionId, Lang("pl"), At), Ct);
 
         _publisher.Published[0].Should().BeOfType<Contract.CourseEnrolled>().Which.Should().BeEquivalentTo(new
         {

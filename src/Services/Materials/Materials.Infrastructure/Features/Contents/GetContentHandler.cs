@@ -24,7 +24,7 @@ internal sealed class GetContentHandler(MaterialsReadDbContext db) : IRequestHan
         return new ContentDetail(
             content.Id, content.Slug, EnumText.ToText(content.Type), content.CreatedAt, content.UpdatedAt,
             [.. versions.Select(v => new ContentVersionSummary(
-                v.Id, v.Language, v.VersionNo, EnumText.ToText(v.State), v.Title, v.IsMajorChange, v.PublishedAt, v.ReviewDueAt,
+                v.Id, v.Language.Value, v.VersionNo, EnumText.ToText(v.State), v.Title, v.IsMajorChange, v.PublishedAt, v.ReviewDueAt,
                 v.SourceVersionId, StaleCheck.IsStale(v.SourceVersionId, facts)))]);
     }
 }

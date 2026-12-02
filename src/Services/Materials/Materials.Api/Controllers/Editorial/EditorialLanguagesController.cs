@@ -36,7 +36,7 @@ public sealed class EditorialLanguagesController(ISender sender) : ApiController
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Upsert(string code, LanguageInput input)
-        => Send(new UpsertLanguage(code, input), result => EditorialResults.Upserted(Request, result));
+        => Send(new UpsertLanguage(RequestCodes.Language(code), input), result => EditorialResults.Upserted(Request, result));
 
     /// <summary>Usuwa wpis; 204.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -46,5 +46,5 @@ public sealed class EditorialLanguagesController(ISender sender) : ApiController
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(string code)
-        => Send(new DeleteLanguage(code), EditorialResults.NoContent);
+        => Send(new DeleteLanguage(RequestCodes.Language(code)), EditorialResults.NoContent);
 }

@@ -1,7 +1,8 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
 using Materials.Application.Search;
+using Materials.Domain.Codes;
+using Materials.Domain.Common;
 using Materials.Infrastructure.Search.Engine;
 using Materials.Infrastructure.Search.Lemmas;
 using Meilisearch;
@@ -27,7 +28,7 @@ namespace Materials.Infrastructure.Search;
 /// <para>Wyszukiwanie to jedno wywołanie multi-search z federacją (<see cref="QueryVariants"/>): wyniki scalone przez
 /// silnik według trafności, bez powtórzeń materiału.</para>
 /// </remarks>
-public sealed partial class MeilisearchIndex(
+public sealed class MeilisearchIndex(
     IHttpClientFactory httpClients, IOptions<MeilisearchOptions> options, LemmatizerRegistry lemmatizers,
     ILogger<MeilisearchIndex> logger)
     : ISearchIndex, ISearchIndexMaintenance
@@ -51,9 +52,6 @@ public sealed partial class MeilisearchIndex(
     private static readonly string[] Formatted = ["bodyText"];
 
     private readonly ConcurrentDictionary<string, bool> _ensured = new(StringComparer.Ordinal);
-
-    [GeneratedRegex("^[a-z0-9-]{1,64}$")]
-    private static partial Regex LanguageCode();
 
     public async Task<SearchResult> SearchAsync(SearchQuery query, CancellationToken ct)
     {
@@ -81,7 +79,7 @@ public sealed partial class MeilisearchIndex(
     public async Task IndexAsync(SearchDocument document, CancellationToken ct)
         => await IndexBatchAsync(document.Language, [document], ct);
 
-    public async Task IndexBatchAsync(string language, IReadOnlyList<SearchDocument> documents, CancellationToken ct)
+    public async Task IndexBatchAsync(LanguageCode language, IReadOnlyList<SearchDocument> documents, CancellationToken ct)
     {
         var uid = IndexUid(language);
         if (documents.Any(d => d.Language != language))
@@ -105,10 +103,10 @@ public sealed partial class MeilisearchIndex(
         });
     }
 
-    public async Task RemoveAsync(Guid contentId, string language, CancellationToken ct)
+    public async Task RemoveAsync(Guid contentId, LanguageCode language, CancellationToken ct)
         => await RemoveBatchAsync(language, [contentId], ct);
 
-    public async Task RemoveBatchAsync(string language, IReadOnlyCollection<Guid> contentIds, CancellationToken ct)
+    public async Task RemoveBatchAsync(LanguageCode language, IReadOnlyCollection<Guid> contentIds, CancellationToken ct)
     {
         var uid = IndexUid(language);
         if (contentIds.Count == 0)
@@ -132,13 +130,13 @@ public sealed partial class MeilisearchIndex(
         });
     }
 
-    public async Task EnsureIndexAsync(string language, CancellationToken ct)
+    public async Task EnsureIndexAsync(LanguageCode language, CancellationToken ct)
     {
         var uid = IndexUid(language);
         await WriteAsync(uid, client => EnsureIndexAsync(client, uid, ct));
     }
 
-    public async Task<IReadOnlyList<Guid>> ListDocumentIdsAsync(string language, CancellationToken ct)
+    public async Task<IReadOnlyList<Guid>> ListDocumentIdsAsync(LanguageCode language, CancellationToken ct)
     {
         var uid = IndexUid(language);
         var ids = new List<Guid>();
@@ -290,10 +288,7 @@ public sealed partial class MeilisearchIndex(
 
     private MeilisearchClient Client() => new(httpClients.CreateClient(HttpClientName), options.Value.ApiKey);
 
-    private string IndexUid(string language)
-        => LanguageCode().IsMatch(language)
-            ? options.Value.IndexPrefix + language
-            : throw new ArgumentException($"Nieprawidłowy kod języka '{language}'.", nameof(language));
+    private string IndexUid(LanguageCode language) => options.Value.IndexPrefix + language.Value;
 
     private sealed class DocumentId
     {

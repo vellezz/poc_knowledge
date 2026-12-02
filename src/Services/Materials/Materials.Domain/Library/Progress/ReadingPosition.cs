@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Library.Common;
 
 namespace Materials.Domain.Library.Progress;
@@ -10,10 +11,9 @@ public sealed class ReadingPosition
 {
     private ReadingPosition()
     {
-        Language = string.Empty;
     }
 
-    internal ReadingPosition(UserId userId, Guid contentId, string language, int position, DateTimeOffset at)
+    internal ReadingPosition(UserId userId, Guid contentId, LanguageCode language, int position, DateTimeOffset at)
     {
         UserId = userId;
         ContentId = contentId;
@@ -26,7 +26,7 @@ public sealed class ReadingPosition
 
     public Guid ContentId { get; private set; }
 
-    public string Language { get; private set; }
+    public LanguageCode Language { get; private set; }
 
     public int Position { get; private set; }
 

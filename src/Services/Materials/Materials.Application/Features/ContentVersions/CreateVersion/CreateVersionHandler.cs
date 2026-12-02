@@ -3,6 +3,7 @@ using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
@@ -23,8 +24,7 @@ internal sealed class CreateVersionHandler(
     {
         var content = await contents.GetAsync(ContentId.From(command.ContentId), cancellationToken);
         if (content is null) return ContentErrors.NotFound(command.ContentId);
-        var language = string.IsNullOrWhiteSpace(command.Language) ? null : await directory.FindLanguageAsync(command.Language, cancellationToken);
-        if (language is not { } languageCode) return ContentVersionErrors.UnknownLanguage(command.Language);
+        if (command.Language is not { } languageCode || !await directory.LanguageExistsAsync(languageCode, cancellationToken)) return ContentVersionErrors.UnknownLanguage(command.Language);
         var source = command.FromVersionId is { } sourceId ? await versions.GetAsync(ContentVersionId.From(sourceId), cancellationToken) : null;
         if (command.FromVersionId is { } requestedSource && source is null) return ContentVersionErrors.UnknownSourceVersion(requestedSource);
         var line = await versions.GetLineAsync(content.Id, languageCode, cancellationToken);

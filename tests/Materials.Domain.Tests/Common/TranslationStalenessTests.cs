@@ -8,7 +8,7 @@ public class TranslationStalenessTests
 {
     private static readonly Guid Source = Guid.NewGuid();
 
-    private static VersionLineFact Pl(int no, VersionState state, bool major, Guid? id = null) => new(id ?? Guid.NewGuid(), "pl", no, state, major);
+    private static VersionLineFact Pl(int no, VersionState state, bool major, Guid? id = null) => new(id ?? Guid.NewGuid(), Lang("pl"), no, state, major);
 
     [Theory]
     [InlineData(VersionState.Published, true, true)]
@@ -26,7 +26,7 @@ public class TranslationStalenessTests
         [
             Pl(2, VersionState.Published, false, Source),
             Pl(1, VersionState.Withdrawn, true),
-            new(Guid.NewGuid(), "en", 3, VersionState.Published, true),
+            new(Guid.NewGuid(), Lang("en"), 3, VersionState.Published, true),
         ];
 
         TranslationStaleness.IsStale(Source, facts).Should().BeFalse();

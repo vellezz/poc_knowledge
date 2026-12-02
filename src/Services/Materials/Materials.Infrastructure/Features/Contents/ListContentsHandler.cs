@@ -22,7 +22,7 @@ internal sealed class ListContentsHandler(MaterialsReadDbContext db) : IRequestH
         if (filter.State is not null || filter.Language is not null)
         {
             contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id
-                && (filter.State == null || v.State == filter.State) && (filter.Language == null || v.Language == filter.Language)));
+                && (filter.State == null || v.State == filter.State) && (filter.Language == null || v.Language == LanguageFilter.Parse(filter.Language))));
         }
 
         if (!string.IsNullOrWhiteSpace(filter.Q))
@@ -40,8 +40,8 @@ internal sealed class ListContentsHandler(MaterialsReadDbContext db) : IRequestH
         return new Page<ContentListItem>(
             [.. page.Select(c => new ContentListItem(
                 c.Id, c.Slug, EnumText.ToText(c.Type), c.CreatedAt, c.UpdatedAt,
-                [.. versions[c.Id].OrderBy(v => v.Language).ThenByDescending(v => v.VersionNo)
-                    .Select(v => new ContentListVersion(v.Id, v.Language, v.VersionNo, EnumText.ToText(v.State), v.Title))]))],
+                [.. versions[c.Id].OrderBy(v => v.Language.Value, StringComparer.Ordinal).ThenByDescending(v => v.VersionNo)
+                    .Select(v => new ContentListVersion(v.Id, v.Language.Value, v.VersionNo, EnumText.ToText(v.State), v.Title))]))],
             next);
     }
 }

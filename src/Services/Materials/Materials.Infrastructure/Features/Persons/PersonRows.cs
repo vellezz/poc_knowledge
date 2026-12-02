@@ -8,5 +8,5 @@ namespace Materials.Infrastructure.Features.Persons;
 internal static class PersonRows
 {
     public static PersonDto ToDto(PersonRow p)
-        => new(p.Code, p.Language, p.Name, p.Title, p.Bio, p.PhotoMediaId is { } id ? ExternalId.Format(id) : null);
+        => new(p.Code, p.Language.Value, p.Name, p.Title, p.Bio, p.PhotoMediaId is { } id ? ExternalId.Format(id) : null);
 }

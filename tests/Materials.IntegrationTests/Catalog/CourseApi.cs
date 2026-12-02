@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.CourseVersions.SaveCourseVersion;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.IntegrationTests.Infrastructure;
@@ -145,12 +146,12 @@ internal static class CourseApi
         {
             var version = new CourseVersionRow
             {
-                Id = Guid.CreateVersion7(), CourseId = courseId, Language = language, VersionNo = versionNo, State = state,
+                Id = Guid.CreateVersion7(), CourseId = courseId, Language = Lang(language), VersionNo = versionNo, State = state,
                 Title = $"Wersja {versionNo}", PublishedAt = state == VersionState.Published ? DateTimeOffset.UtcNow : null,
             };
             var module = new CourseModuleRow { Id = Guid.CreateVersion7(), CourseVersionId = version.Id, Order = 0, Title = "Moduł" };
             db.CourseVersions.Add(version);
-            db.CourseVersionExperiences.Add(new CourseVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = "mental" });
+            db.CourseVersionExperiences.Add(new CourseVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = Exp("mental") });
             db.CourseModules.Add(module);
             db.Lessons.AddRange(lessonContentIds.Select((id, i) => new LessonRow { Id = Guid.CreateVersion7(), CourseModuleId = module.Id, Order = i, ContentId = id }));
             await db.SaveChangesAsync(Ct);

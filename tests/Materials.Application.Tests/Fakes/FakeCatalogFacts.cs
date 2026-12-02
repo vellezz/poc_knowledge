@@ -1,4 +1,5 @@
 using Materials.Application.Features.Library.Ports;
+using Materials.Domain.Codes;
 using Materials.Domain.Library.CatalogView;
 
 namespace Materials.Application.Tests.Fakes;
@@ -18,22 +19,22 @@ internal sealed class FakeCatalogFacts : ICatalogFacts
 
     public VersionFacts Version(Guid contentId, string language = "pl", int? percent = 90, int? minSec = 60, Guid[]? quizzes = null, string experience = "mental")
     {
-        var version = new VersionFacts(contentId, Guid.NewGuid(), language, percent, minSec, quizzes ?? [], [experience]);
+        var version = new VersionFacts(contentId, Guid.NewGuid(), LanguageCode.Create(language).Value, percent, minSec, quizzes ?? [], [ExperienceCode.Create(experience).Value]);
         Versions[version.VersionId] = version;
-        Contents[contentId] = new ContentFacts(contentId, [experience]);
+        Contents[contentId] = new ContentFacts(contentId, [ExperienceCode.Create(experience).Value]);
         return version;
     }
 
     public CourseFacts Course(params Guid[] lessonContents)
     {
-        var course = new CourseFacts(Guid.NewGuid(), Guid.NewGuid(), "pl", [.. lessonContents.Select(c => new LessonFact(Guid.NewGuid(), c))], ["mental"]);
+        var course = new CourseFacts(Guid.NewGuid(), Guid.NewGuid(), Lang("pl"), [.. lessonContents.Select(c => new LessonFact(Guid.NewGuid(), c))], [Exp("mental")]);
         Courses[course.CourseVersionId] = course;
         return course;
     }
 
     public HashSet<string> Experiences { get; } = ["mental", "fizjo"];
 
-    public Task<bool> ExperienceExistsAsync(string? code, CancellationToken ct) => Task.FromResult(code is not null && Experiences.Contains(code));
+    public Task<bool> ExperienceExistsAsync(ExperienceCode code, CancellationToken ct) => Task.FromResult(Experiences.Contains(code.Value));
 
     public Task<VersionFacts?> GetVersionAsync(Guid versionId, CancellationToken ct) => Task.FromResult(Versions.GetValueOrDefault(versionId));
 

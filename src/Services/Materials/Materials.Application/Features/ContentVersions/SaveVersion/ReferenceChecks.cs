@@ -1,6 +1,7 @@
 using Materials.Application.Common;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;

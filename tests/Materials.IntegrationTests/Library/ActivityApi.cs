@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.IntegrationTests.Infrastructure;
@@ -132,13 +133,13 @@ internal static class ActivityApi
     {
         var version = new ContentVersionRow
         {
-            Id = Guid.CreateVersion7(), ContentId = contentId, Language = language, VersionNo = 1, State = state, Title = "Materiał",
+            Id = Guid.CreateVersion7(), ContentId = contentId, Language = Lang(language), VersionNo = 1, State = state, Title = "Materiał",
             PublishedAt = everPublished ? T0 : null, CompletionPercent = completionPercent, CompletionMinSec = completionMinSec,
             BodyMarkdown = string.Empty, BodyJson = body ?? ChecklistBody, BodyText = string.Empty,
             BodyFormatVersion = 1, BodySchemaVersion = 1,
         };
         db.ContentVersions.Add(version);
-        db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = experience });
+        db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = Exp(experience) });
         db.ContentVersionReferences.AddRange(requiredQuizzes.Select(q => new ContentVersionReferenceRow
         {
             Id = Guid.CreateVersion7(), VersionId = version.Id, Kind = ReferenceKind.Quiz, ExternalId = q, Placement = ReferencePlacement.Body,

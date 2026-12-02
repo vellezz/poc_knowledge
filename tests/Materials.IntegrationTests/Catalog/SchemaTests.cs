@@ -64,7 +64,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await using var scope = fixture.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<MaterialsReadDbContext>();
-        db.Add(new TagRow { Code = "zapis", Language = "pl", Name = "zapis" });
+        db.Add(new TagRow { Code = "zapis", Language = Lang("pl"), Name = "zapis" });
 
         var save = () => db.SaveChanges();
         var saveAccepting = () => db.SaveChanges(acceptAllChangesOnSuccess: true);
@@ -155,26 +155,26 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await fixture.WithTestDbAsync(async db =>
         {
-            db.Tags.Add(new TagRow { Code = "sleep", Language = "pl", Name = "sen" });
-            db.People.Add(new PersonRow { Code = "kowalski", Language = "pl", Name = "Jan Kowalski" });
-            db.Terms.Add(new TermRow { Code = "rem", Language = "pl", Name = "REM", Definition = "faza snu" });
+            db.Tags.Add(new TagRow { Code = "sleep", Language = Lang("pl"), Name = "sen" });
+            db.People.Add(new PersonRow { Code = "kowalski", Language = Lang("pl"), Name = "Jan Kowalski" });
+            db.Terms.Add(new TermRow { Code = "rem", Language = Lang("pl"), Name = "REM", Definition = "faza snu" });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
         // ten sam kod w innym języku jest dozwolony
         await fixture.WithTestDbAsync(async db =>
         {
-            db.Tags.Add(new TagRow { Code = "sleep", Language = "en", Name = "sleep" });
-            db.People.Add(new PersonRow { Code = "kowalski", Language = "en", Name = "John Kowalski" });
-            db.Terms.Add(new TermRow { Code = "rem", Language = "en", Name = "REM", Definition = "sleep phase" });
+            db.Tags.Add(new TagRow { Code = "sleep", Language = Lang("en"), Name = "sleep" });
+            db.People.Add(new PersonRow { Code = "kowalski", Language = Lang("en"), Name = "John Kowalski" });
+            db.Terms.Add(new TermRow { Code = "rem", Language = Lang("en"), Name = "REM", Definition = "sleep phase" });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
         var duplicates = new Func<TestDbContext, object>[]
         {
-            _ => new TagRow { Code = "sleep", Language = "pl", Name = "drugi" },
-            _ => new PersonRow { Code = "kowalski", Language = "pl", Name = "Drugi" },
-            _ => new TermRow { Code = "rem", Language = "pl", Name = "REM", Definition = "druga" },
+            _ => new TagRow { Code = "sleep", Language = Lang("pl"), Name = "drugi" },
+            _ => new PersonRow { Code = "kowalski", Language = Lang("pl"), Name = "Drugi" },
+            _ => new TermRow { Code = "rem", Language = Lang("pl"), Name = "REM", Definition = "druga" },
         };
         foreach (var make in duplicates)
         {
@@ -218,10 +218,10 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var languages = await fixture.WithTestDbAsync(db => db.Languages.OrderBy(l => l.Code).ToListAsync(TestContext.Current.CancellationToken));
         var experiences = await fixture.WithTestDbAsync(db => db.Experiences.OrderBy(e => e.Code).ToListAsync(TestContext.Current.CancellationToken));
 
-        languages.Select(l => (l.Code, l.Name, l.Collation)).Should().Equal(
+        languages.Select(l => (l.Code.Value, l.Name, l.Collation)).Should().Equal(
             ("en", "English", "Latin1_General_100_CI_AI"),
             ("pl", "polski", "Polish_100_CI_AI"));
-        experiences.Select(e => e.Code).Should().Equal("fizjo", "mental");
+        experiences.Select(e => e.Code.Value).Should().Equal("fizjo", "mental");
     }
 
     [Fact]
@@ -229,11 +229,11 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await fixture.WithTestDbAsync(async db =>
         {
-            var pl = await db.Languages.AsTracking().SingleAsync(l => l.Code == "pl", TestContext.Current.CancellationToken);
+            var pl = await db.Languages.AsTracking().SingleAsync(l => l.Code == Lang("pl"), TestContext.Current.CancellationToken);
             pl.Name = "zmieniony";
             pl.Collation = "Latin1_General_100_CI_AS";
-            db.Experiences.Remove(await db.Experiences.SingleAsync(e => e.Code == "fizjo", TestContext.Current.CancellationToken));
-            db.Experiences.Add(new ExperienceRow { Code = "extra", Name = "Extra" });
+            db.Experiences.Remove(await db.Experiences.SingleAsync(e => e.Code == Exp("fizjo"), TestContext.Current.CancellationToken));
+            db.Experiences.Add(new ExperienceRow { Code = Exp("extra"), Name = "Extra" });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
@@ -241,10 +241,10 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var languages = await fixture.WithTestDbAsync(db => db.Languages.OrderBy(l => l.Code).ToListAsync(TestContext.Current.CancellationToken));
         var experiences = await fixture.WithTestDbAsync(db => db.Experiences.OrderBy(e => e.Code).ToListAsync(TestContext.Current.CancellationToken));
-        languages.Select(l => (l.Code, l.Name, l.Collation)).Should().Equal(
+        languages.Select(l => (l.Code.Value, l.Name, l.Collation)).Should().Equal(
             ("en", "English", "Latin1_General_100_CI_AI"),
             ("pl", "polski", "Polish_100_CI_AI"));
-        experiences.Select(e => (e.Code, e.Name)).Should().Equal(("fizjo", "Fizjo"), ("mental", "Mental"));
+        experiences.Select(e => (e.Code.Value, e.Name)).Should().Equal(("fizjo", "Fizjo"), ("mental", "Mental"));
     }
 
     [Fact]
@@ -431,7 +431,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private static ContentVersionRow NewVersion(Guid contentId, string language, int versionNo, VersionState state) => new()
     {
         ContentId = contentId,
-        Language = language,
+        Language = Lang(language),
         VersionNo = versionNo,
         State = state,
         Title = $"Tytuł {language} {versionNo}",

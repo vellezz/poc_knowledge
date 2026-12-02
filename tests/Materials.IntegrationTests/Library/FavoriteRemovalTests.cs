@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Library.ActivityApi;
@@ -41,7 +42,7 @@ public class FavoriteRemovalTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var content = await SeedContentAsync(fixture, "sen");
         await _user.PostAsync(Favorite(content, T0));
         await fixture.WithTestDbAsync(db => db.ContentVersionExperiences.Where(e => e.VersionId == content.VersionId)
-            .ExecuteUpdateAsync(s => s.SetProperty(e => e.ExperienceCode, "fizjo"), Ct));
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.ExperienceCode, Exp("fizjo")), Ct));
 
         var removal = Favorite(content, T0.AddMinutes(1), added: false);
 

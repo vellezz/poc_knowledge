@@ -7,6 +7,7 @@ using Materials.Application.Features.Library.Favorites.RemoveFavorite;
 using Materials.Application.Features.Library.Progress.OpenContent;
 using Materials.Application.Features.Library.Progress.RecordProgress;
 using Materials.Application.Features.Library.Ratings.RateContent;
+using Materials.Domain.Codes;
 
 namespace Materials.Application.Features.Library.ClientEvents.IngestClientEvents;
 
@@ -22,7 +23,7 @@ internal static class ClientEventCommands
     /// typ nie używa, się nie sprawdza; zakresy wartości sprawdzają walidatory komend.
     /// </summary>
     /// <param name="occurredAt">Czas zdarzenia przycięty do czasu serwera.</param>
-    public static ICommand? From(ClientEvent e, string experience, DateTimeOffset occurredAt) => e.Type switch
+    public static ICommand? From(ClientEvent e, ExperienceCode experience, DateTimeOffset occurredAt) => e.Type switch
     {
         ClientEventTypes.ContentOpened => e is { ContentId: { } c, VersionId: { } v }
             ? new OpenContent(e.ClientEventId, occurredAt, experience, c, v)

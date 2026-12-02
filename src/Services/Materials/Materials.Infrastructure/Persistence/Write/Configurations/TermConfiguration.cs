@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Terms;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -19,7 +20,7 @@ internal sealed class TermConfiguration : IEntityTypeConfiguration<Term>
         builder.Property(x => x.Code).HasColumnName("termx_code").HasMaxLength(64).HasConversion(IdConversions.DictionaryCode);
         builder.Property(x => x.Name).HasColumnName("termx_name").HasMaxLength(300);
         builder.Property(x => x.Definition).HasColumnName("termx_definition");
-        builder.Property(x => x.Language).HasColumnName("termx_language").HasMaxLength(10).HasConversion(IdConversions.Language);
+        builder.Property(x => x.Language).HasColumnName("termx_language").HasMaxLength(10);
         builder.Property(x => x.UpdatedAt).HasColumnName("termx_updated_at");
         builder.Property(x => x.IsDeleted).HasColumnName("termx_is_deleted").HasDefaultValue(false, "DF_termx_termx_is_deleted");
 

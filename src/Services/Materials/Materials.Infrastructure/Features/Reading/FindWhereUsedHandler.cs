@@ -28,8 +28,8 @@ internal sealed class FindWhereUsedHandler(MaterialsReadDbContext db) : IRequest
                 .Distinct()
                 .ToListAsync(cancellationToken);
             return media
-                .OrderBy(r => r.Slug, StringComparer.Ordinal).ThenBy(r => r.Language, StringComparer.Ordinal).ThenBy(r => r.VersionNo)
-                .Select(r => new WhereUsedItem(r.ContentId, r.Slug, r.VersionId, r.Language, EnumText.ToText(r.State), EnumText.ToText(ReferencePlacement.Body)))
+                .OrderBy(r => r.Slug, StringComparer.Ordinal).ThenBy(r => r.Language.Value, StringComparer.Ordinal).ThenBy(r => r.VersionNo)
+                .Select(r => new WhereUsedItem(r.ContentId, r.Slug, r.VersionId, r.Language.Value, EnumText.ToText(r.State), EnumText.ToText(ReferencePlacement.Body)))
                 .ToList();
         }
 
@@ -41,8 +41,8 @@ internal sealed class FindWhereUsedHandler(MaterialsReadDbContext db) : IRequest
             .Distinct()
             .ToListAsync(cancellationToken);
         return references
-            .OrderBy(r => r.Slug, StringComparer.Ordinal).ThenBy(r => r.Language, StringComparer.Ordinal).ThenBy(r => r.VersionNo).ThenBy(r => r.Placement)
-            .Select(r => new WhereUsedItem(r.ContentId, r.Slug, r.VersionId, r.Language, EnumText.ToText(r.State), EnumText.ToText(r.Placement)))
+            .OrderBy(r => r.Slug, StringComparer.Ordinal).ThenBy(r => r.Language.Value, StringComparer.Ordinal).ThenBy(r => r.VersionNo).ThenBy(r => r.Placement)
+            .Select(r => new WhereUsedItem(r.ContentId, r.Slug, r.VersionId, r.Language.Value, EnumText.ToText(r.State), EnumText.ToText(r.Placement)))
             .ToList();
     }
 }

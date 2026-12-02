@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.ContentVersions.SaveVersion;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.IntegrationTests.Infrastructure;
@@ -115,7 +116,7 @@ internal static class AdminApi
         {
             db.Terms.Add(new TermRow
             {
-                Id = Guid.CreateVersion7(), Code = code, Language = language, Name = code, Definition = "Definicja",
+                Id = Guid.CreateVersion7(), Code = code, Language = Lang(language), Name = code, Definition = "Definicja",
                 UpdatedAt = DateTimeOffset.UtcNow, IsDeleted = deleted,
             });
             await db.SaveChangesAsync(Ct);
@@ -124,14 +125,14 @@ internal static class AdminApi
     public static Task AddTagAsync(MaterialsAppFixture fixture, string code, string language = "pl")
         => fixture.WithTestDbAsync(async db =>
         {
-            db.Tags.Add(new TagRow { Id = Guid.CreateVersion7(), Code = code, Language = language, Name = code });
+            db.Tags.Add(new TagRow { Id = Guid.CreateVersion7(), Code = code, Language = Lang(language), Name = code });
             await db.SaveChangesAsync(Ct);
         });
 
     public static Task AddPersonAsync(MaterialsAppFixture fixture, string code, string language = "pl")
         => fixture.WithTestDbAsync(async db =>
         {
-            db.People.Add(new PersonRow { Id = Guid.CreateVersion7(), Code = code, Language = language, Name = code });
+            db.People.Add(new PersonRow { Id = Guid.CreateVersion7(), Code = code, Language = Lang(language), Name = code });
             await db.SaveChangesAsync(Ct);
         });
 

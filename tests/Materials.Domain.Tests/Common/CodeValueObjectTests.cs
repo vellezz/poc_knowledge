@@ -1,4 +1,4 @@
-using Materials.Domain.Common;
+using Materials.Domain.Codes;
 using Materials.Domain.Languages;
 
 namespace Materials.Domain.Tests.Common;

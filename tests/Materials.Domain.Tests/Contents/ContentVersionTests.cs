@@ -66,7 +66,7 @@ public class ContentVersionTests
         version.Revised(content, revision, ProcessedBody);
 
         version.Title.Should().Be("Tytuł");
-        version.Experiences.Select(e => e.Code).Should().Equal("mental");
+        version.Experiences.Select(e => e.Code).Should().Equal(Exp("mental"));
         version.People.Select(p => (p.Code, p.Role, p.Order)).Should().Equal(("kowalski", PersonRole.Author, 0), ("nowak", PersonRole.Reviewer, 1));
         version.Sources.Should().ContainSingle(s => s.Code == "z1" && s.Order == 0);
         version.FollowUps.Should().ContainSingle(f => f.ExternalId == OtherQuiz && f.Order == 0);

@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;

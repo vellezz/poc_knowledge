@@ -16,9 +16,10 @@ internal sealed class UpsertTermHandler(ITermRepository terms, IReferenceDirecto
 {
     public async Task<Result<Upserted<TermDto>>> Handle(UpsertTerm command, CancellationToken cancellationToken)
     {
-        if (await directory.FindLanguageAsync(command.Language, cancellationToken) is not { } language) return LanguageErrors.Unknown(command.Language);
+        if (command.Language is not { } language || !await directory.LanguageExistsAsync(language, cancellationToken)) return LanguageErrors.Unknown(command.Language);
+        var code = command.Code!.Value;
         var input = command.Input;
-        var term = await terms.FindIncludingDeletedAsync(command.Code, language.Value, cancellationToken);
+        var term = await terms.FindIncludingDeletedAsync(code, language, cancellationToken);
         if (term is not null)
         {
             var revived = term.IsDeleted;
@@ -26,7 +27,7 @@ internal sealed class UpsertTermHandler(ITermRepository terms, IReferenceDirecto
             return new Upserted<TermDto>(ToDto(term), Created: revived);
         }
 
-        term = Term.Create(DictionaryCode.FromTrusted(command.Code), language, input.Name!, input.Definition!, clock.UtcNow);
+        term = Term.Create(code, language, input.Name!, input.Definition!, clock.UtcNow);
         terms.Add(term);
         return new Upserted<TermDto>(ToDto(term), Created: true);
     }

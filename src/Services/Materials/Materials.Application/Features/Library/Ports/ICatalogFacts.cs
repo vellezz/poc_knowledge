@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Library.CatalogView;
 
 namespace Materials.Application.Features.Library.Ports;
@@ -39,6 +40,6 @@ public interface ICatalogFacts
     /// </summary>
     Task<IReadOnlyDictionary<Guid, CourseFacts>> GetCourseVersionsAsync(IReadOnlyCollection<Guid> courseVersionIds, CancellationToken ct);
 
-    /// <summary>Czy kod (w formacie kodu słownika) jest w słowniku experience; brak albo zły format to <c>false</c>.</summary>
-    Task<bool> ExperienceExistsAsync(string? code, CancellationToken ct);
+    /// <summary>Whether the experience dictionary has the code.</summary>
+    Task<bool> ExperienceExistsAsync(ExperienceCode code, CancellationToken ct);
 }

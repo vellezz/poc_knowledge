@@ -1,6 +1,6 @@
 using Materials.Domain.BuildingBlocks;
 
-namespace Materials.Domain.Common;
+namespace Materials.Domain.Codes;
 
 /// <summary>Kod języka ze słownika języków (np. <c>pl</c>); linia wersji to rodzic + język.</summary>
 public readonly record struct LanguageCode

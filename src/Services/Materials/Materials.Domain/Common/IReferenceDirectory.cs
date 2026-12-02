@@ -1,15 +1,18 @@
+using Materials.Domain.Codes;
+
 namespace Materials.Domain.Common;
 
 /// <summary>
 /// Istnienie rzeczy, na które wskazuje zapisywana albo publikowana wersja: słowniki (języki, experience, tagi, osoby,
-/// pojęcia) i żywe materiały. Kody porównywane bez rozróżniania wielkości liter, jak w bazie; zbiory wyników też.
+/// pojęcia) i żywe materiały. Kody tagów, osób, pojęć i slugi porównywane bez rozróżniania wielkości liter, jak w bazie;
+/// zbiory wyników też.
 /// </summary>
 public interface IReferenceDirectory
 {
-    /// <summary>Kod języka w zapisie ze słownika albo <c>null</c>, gdy słownik go nie zna.</summary>
-    Task<LanguageCode?> FindLanguageAsync(string code, CancellationToken ct);
+    /// <summary>Whether the language dictionary has the code.</summary>
+    Task<bool> LanguageExistsAsync(LanguageCode code, CancellationToken ct);
 
-    Task<IReadOnlySet<string>> ExistingExperiencesAsync(IReadOnlyCollection<string> codes, CancellationToken ct);
+    Task<IReadOnlySet<ExperienceCode>> ExistingExperiencesAsync(IReadOnlyCollection<ExperienceCode> codes, CancellationToken ct);
 
     Task<IReadOnlySet<string>> ExistingTagsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct);
 

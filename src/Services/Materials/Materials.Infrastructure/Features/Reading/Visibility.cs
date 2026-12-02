@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Read.Models;
@@ -23,7 +24,7 @@ internal static class Visibility
     /// reguła co <see cref="VisibleContentVersions"/> bez experience — experience jest filtrem indeksu, a wynik wyszukiwania
     /// i tak przechodzi przez <see cref="VisibleContentVersions"/>.
     /// </summary>
-    public static IQueryable<ContentVersionRow> IndexableContentVersions(this MaterialsReadDbContext db, string language)
+    public static IQueryable<ContentVersionRow> IndexableContentVersions(this MaterialsReadDbContext db, LanguageCode language)
         => from v in db.ContentVersions
            join c in db.Contents on v.ContentId equals c.Id
            where v.State == VersionState.Published && v.Language == language

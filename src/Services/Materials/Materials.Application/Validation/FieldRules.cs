@@ -1,5 +1,6 @@
 using FluentValidation;
 using Materials.Application.Common;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Markup;
 
@@ -34,6 +35,17 @@ internal static class FieldRules
     {
         var violation = CodeFormat.Violation(field, maxLength);
         return rule.Must(value => CodeFormat.IsWellFormed(value, maxLength)).WithErrorCode(violation.Code).WithMessage(violation.Message);
+    }
+
+    /// <summary>
+    /// A route code the controller turned into a code type; <c>null</c> is malformed text, reported with the same field error as
+    /// <see cref="WellFormedCode{T}"/>.
+    /// </summary>
+    public static IRuleBuilderOptions<T, TCode?> WellFormedCode<T, TCode>(this IRuleBuilder<T, TCode?> rule, string field, int maxLength)
+        where TCode : struct
+    {
+        var violation = CodeFormat.Violation(field, maxLength);
+        return rule.Must(value => value is not null).WithErrorCode(violation.Code).WithMessage(violation.Message);
     }
 
     /// <summary>Identyfikator zewnętrzny (D19): base62 GUID-a, 22 znaki.</summary>

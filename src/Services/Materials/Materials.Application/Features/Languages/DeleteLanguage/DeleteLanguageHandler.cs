@@ -9,7 +9,7 @@ internal sealed class DeleteLanguageHandler(ILanguageRepository languages) : ICo
 {
     public async Task<Result> Handle(DeleteLanguage command, CancellationToken cancellationToken)
     {
-        var language = await languages.FindAsync(command.Code, cancellationToken);
+        var language = command.Code is { } code ? await languages.FindAsync(code, cancellationToken) : null;
         if (language is null) return LanguageErrors.NotFound(command.Code);
         if (await languages.IsInUseAsync(language, cancellationToken)) return LanguageErrors.InUse(language.Code);
         languages.Remove(language);

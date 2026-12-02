@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
@@ -28,7 +29,7 @@ internal static class CatalogData
             .TryGetValue(out var version, out _).Should().BeTrue();
         if (publishable)
         {
-            var revision = ContentRevision.Empty with { Title = "T", Experiences = ["mental"], Completion = CompletionRule.FromValidated(90, null) };
+            var revision = ContentRevision.Empty with { Title = "T", Experiences = [Exp("mental")], Completion = CompletionRule.FromValidated(90, null) };
             version!.Revise(content, Editor, version.RowVersion, revision, new FakeMarkupProcessor().Process("x"), [], FakeClock.T0).IsSuccess.Should().BeTrue();
         }
 
@@ -66,7 +67,7 @@ internal static class CatalogData
     public static CourseVersion CourseDraft(this PipelineHarness app, Course course, Guid lesson)
     {
         course.StartVersion(Pl, new VersionLine(null, false), null, Editor, FakeClock.T0).TryGetValue(out var version, out _).Should().BeTrue();
-        var revision = new CourseRevision("Kurs", null, null, null, null, null, false, ["mental"], [], [new ModulePlan("M1", [ContentId.From(lesson)])]);
+        var revision = new CourseRevision("Kurs", null, null, null, null, null, false, [Exp("mental")], [], [new ModulePlan("M1", [ContentId.From(lesson)])]);
         version!.Revise(course, Editor, version.RowVersion, revision, [], FakeClock.T0).IsSuccess.Should().BeTrue();
         app.CourseVersions.Add(version);
         version.ClearDomainEvents();

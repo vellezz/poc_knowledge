@@ -1,4 +1,5 @@
 using Materials.Application.Features.Reading;
+using Materials.Domain.Codes;
 using Materials.Infrastructure.Persistence.Read;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,7 +9,7 @@ namespace Materials.Infrastructure.Features.Reading;
 internal static class ReaderTags
 {
     public static async Task<Dictionary<Guid, IReadOnlyList<TagDto>>> ForContentVersionsAsync(
-        MaterialsReadDbContext db, IReadOnlyList<Guid> versionIds, string language, CancellationToken ct)
+        MaterialsReadDbContext db, IReadOnlyList<Guid> versionIds, LanguageCode language, CancellationToken ct)
     {
         var rows = await (
                 from t in db.ContentVersionTags.AsNoTracking()
@@ -20,7 +21,7 @@ internal static class ReaderTags
     }
 
     public static async Task<Dictionary<Guid, IReadOnlyList<TagDto>>> ForCourseVersionsAsync(
-        MaterialsReadDbContext db, IReadOnlyList<Guid> versionIds, string language, CancellationToken ct)
+        MaterialsReadDbContext db, IReadOnlyList<Guid> versionIds, LanguageCode language, CancellationToken ct)
     {
         var rows = await (
                 from t in db.CourseVersionTags.AsNoTracking()

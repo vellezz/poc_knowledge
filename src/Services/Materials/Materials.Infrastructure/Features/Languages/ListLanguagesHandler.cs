@@ -13,5 +13,5 @@ internal sealed class ListLanguagesHandler(MaterialsReadDbContext db) : IRequest
 {
     public async Task<Result<ItemList<LanguageDto>>> Handle(ListLanguages query, CancellationToken cancellationToken)
         => new ItemList<LanguageDto>(await db.Languages.AsNoTracking().OrderBy(l => l.Code)
-            .Select(l => new LanguageDto(l.Code, l.Name, l.Collation)).ToListAsync(cancellationToken));
+            .Select(l => new LanguageDto(l.Code.Value, l.Name, l.Collation)).ToListAsync(cancellationToken));
 }

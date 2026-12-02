@@ -72,9 +72,9 @@ public class ContentTests
         content.DomainEvents.Should().BeEquivalentTo(new object[]
         {
             new VersionStateChanged(SubjectKind.Content, en.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Deleted, T0.AddHours(1)),
-            new ContentVersionWithdrawn(content.Id, "sen", en.Id, "en", T0.AddHours(1)),
+            new ContentVersionWithdrawn(content.Id, SlugOf("sen"), en.Id, Lang("en"), T0.AddHours(1)),
             new VersionStateChanged(SubjectKind.Content, pl.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Deleted, T0.AddHours(1)),
-            new ContentVersionWithdrawn(content.Id, "sen", pl.Id, "pl", T0.AddHours(1)),
+            new ContentVersionWithdrawn(content.Id, SlugOf("sen"), pl.Id, Lang("pl"), T0.AddHours(1)),
         }, o => o.WithStrictOrdering().PreferringRuntimeMemberTypes());
         (pl.DomainEvents.Count, en.DomainEvents.Count).Should().Be((0, 0), "dziennik i zdarzenia podnosi materiał, w kolejności języków");
     }

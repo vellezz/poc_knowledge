@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Materials.Application.Features.Reading;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Markup;
 using Materials.Infrastructure.Persistence.Read;
@@ -25,7 +26,7 @@ internal sealed class ContentDetailReader(MaterialsReadDbContext db, ContentSumm
             .SingleOrDefaultAsync(ct);
 
     /// <summary>Szczegóły opublikowanej wersji; zwraca też zdjęcia osób z podpisu (do paczki offline).</summary>
-    public async Task<(ContentDetail Detail, IReadOnlyList<Guid> PhotoMediaIds)> DetailAsync(PublishedContentRow row, string language, CancellationToken ct)
+    public async Task<(ContentDetail Detail, IReadOnlyList<Guid> PhotoMediaIds)> DetailAsync(PublishedContentRow row, LanguageCode language, CancellationToken ct)
     {
         var versionId = row.Summary.VersionId;
         var summary = (await summaries.SummariesAsync([row.Summary], language, ct)).Single();

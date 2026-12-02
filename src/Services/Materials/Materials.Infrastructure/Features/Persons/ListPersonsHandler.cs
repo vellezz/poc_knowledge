@@ -17,7 +17,7 @@ internal sealed class ListPersonsHandler(MaterialsReadDbContext db) : IRequestHa
         if (!DictionaryPaging.Parse(query.Cursor, query.Limit).TryGetValue(out var paging, out var invalidPaging)) return invalidPaging;
         var (take, afterCode, afterId) = paging;
         var people = db.People.AsNoTracking();
-        if (query.Language is { } language) people = people.Where(p => p.Language == language);
+        if (query.Language is { } language) people = people.Where(p => p.Language == LanguageFilter.Parse(language));
         if (afterCode is not null) people = people.Where(p => string.Compare(p.Code, afterCode) > 0 || (p.Code == afterCode && p.Id.CompareTo(afterId) > 0));
         var rows = await people.OrderBy(p => p.Code).ThenBy(p => p.Id).Take(take + 1).ToListAsync(cancellationToken);
         return DictionaryPaging.ToPage(rows, take, p => p.Code, p => p.Id, PersonRows.ToDto);

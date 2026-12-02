@@ -5,7 +5,7 @@ namespace Materials.Api.Http;
 
 /// <summary>
 /// Wymagane parametry odczytu czytelnika (<c>/v1/catalog/…</c>, odczyty <c>/v1/me/…</c>): experience i język. Podaje je
-/// BFF (experience to stała BFF-a, język ustala BFF); akcja przekazuje je do zapytania tak, jak przyszły, a sprawdza je ze
+/// BFF (experience to stała BFF-a, język ustala BFF); akcja zamienia je na kody (<see cref="RequestCodes"/>) i przekazuje do zapytania, a sprawdza je ze
 /// słownikami handler. <c>[Required]</c> opisuje kontrakt (OpenAPI) — MVC niczego tu nie waliduje.
 /// </summary>
 public sealed class ReaderParameters

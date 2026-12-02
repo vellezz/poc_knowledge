@@ -21,5 +21,5 @@ public sealed class EditorialSearchIndexController(ISender sender) : ApiControll
     [ProducesResponseType<ReindexResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Reindex(string? language)
-        => Send(new ReindexSearch(language), TypedResults.Ok);
+        => Send(new ReindexSearch(RequestCodes.Language(language)), TypedResults.Ok);
 }

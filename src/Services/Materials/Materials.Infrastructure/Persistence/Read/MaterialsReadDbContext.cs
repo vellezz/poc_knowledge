@@ -1,3 +1,4 @@
+using Materials.Infrastructure.Persistence.Conversion;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -61,9 +62,12 @@ public sealed class MaterialsReadDbContext(DbContextOptions<MaterialsReadDbConte
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         => throw ReadOnly();
 
-    /// <summary>Znaczniki czasu jak w modelu zapisu: <c>datetime2</c> z wartością w UTC (D20).</summary>
+    /// <summary>Znaczniki czasu i kody słowników jak w modelu zapisu: <c>datetime2</c> z wartością w UTC (D20), kody jako obiekty wartości.</summary>
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
-        => configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>().HaveColumnType("datetime2");
+    {
+        configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>().HaveColumnType("datetime2");
+        DictionaryCodeConventions.Apply(configurationBuilder);
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

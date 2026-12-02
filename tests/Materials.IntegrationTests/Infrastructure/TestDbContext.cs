@@ -1,4 +1,6 @@
+using Materials.Domain.Codes;
 using Materials.Infrastructure.Persistence;
+using Materials.Infrastructure.Persistence.Conversion;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Infrastructure.Persistence.Write;
@@ -51,7 +53,11 @@ internal sealed class TestDbContext(DbContextOptions<TestDbContext> options) : D
             .Options);
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
-        => configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>().HaveColumnType("datetime2");
+    {
+        configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>().HaveColumnType("datetime2");
+        configurationBuilder.Properties<ExperienceCode>().HaveConversion<ExperienceCodeConverter>();
+        configurationBuilder.Properties<LanguageCode>().HaveConversion<LanguageCodeConverter>();
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

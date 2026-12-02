@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 
 namespace Materials.Domain.Common;
 

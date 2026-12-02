@@ -87,7 +87,7 @@ public class ArchitectureTests
     private static bool IsWorkerProgram(string fullName) => fullName.StartsWith("Program", StringComparison.Ordinal);
 
     private static bool IsAllowedForWorker(string ns)
-        => IsIn(ns, WorkerProject) || IsIn(ns, ContractsProject) || IsIn(ns, ApplicationProject) || IsIn(ns, "Materials.Domain.BuildingBlocks");
+        => IsIn(ns, WorkerProject) || IsIn(ns, ContractsProject) || IsIn(ns, ApplicationProject) || IsIn(ns, "Materials.Domain.BuildingBlocks") || IsIn(ns, DomainCodes);
 
     /// <summary>Infrastruktura bez ASP.NET Core: tylko pakiety rozszerzeń hosta <c>Microsoft.Extensions.*</c> (hosty dokładają HTTP).</summary>
     [Fact]
@@ -362,7 +362,7 @@ public class ArchitectureTests
     private static bool IsAllowedForApi(string ns)
         => ns.Length == 0 || IsIn(ns, "System") || IsIn(ns, "Microsoft.AspNetCore") || IsIn(ns, "Microsoft.Extensions")
            || IsIn(ns, "Microsoft.Net.Http.Headers") || IsIn(ns, "MediatR")
-           || IsIn(ns, "Materials.Api.Http") || IsIn(ns, "Materials.Api.Auth") || IsIn(ns, "Materials.Domain.BuildingBlocks")
+           || IsIn(ns, "Materials.Api.Http") || IsIn(ns, "Materials.Api.Auth") || IsIn(ns, "Materials.Domain.BuildingBlocks") || IsIn(ns, DomainCodes)
            || IsIn(ns, "Materials.Application.Paging");
 
     /// <summary>Obszar typu serwisu: przestrzeń nazw w warstwie wyznacza obszar, typy składające warstwę są poza obszarami.</summary>
@@ -398,9 +398,15 @@ public class ArchitectureTests
     /// <summary>Typy wspólne obu obszarów poza blokami wspólnymi: zakresy tokenu serwisu (<c>[RequiresScope]</c> komend obu obszarów).</summary>
     private static readonly string[] SharedTypes = ["Materials.Application.MaterialsScopes"];
 
+    /// <summary>
+    /// Experience, language and dictionary codes: value objects both areas carry from the API edge to the database, so
+    /// they belong to neither area.
+    /// </summary>
+    private const string DomainCodes = "Materials.Domain.Codes";
+
     private static readonly string[] SharedNamespaces =
     [
-        "Materials.Domain.BuildingBlocks", "Materials.Application.BuildingBlocks", "Materials.Application.Paging",
+        "Materials.Domain.BuildingBlocks", DomainCodes, "Materials.Application.BuildingBlocks", "Materials.Application.Paging",
         "Materials.Api.Http", "Materials.Api.Auth", "Materials.Api.Health",
     ];
 

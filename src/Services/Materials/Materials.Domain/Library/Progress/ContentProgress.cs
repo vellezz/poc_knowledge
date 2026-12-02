@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Progress.Events;
@@ -123,7 +124,7 @@ public sealed class ContentProgress : AggregateRoot<ContentProgressId>
     }
 
     /// <summary>Pozycja języka po zdarzeniu (0, gdy w tym języku jeszcze jej nie ma).</summary>
-    private int MovePosition(string language, ProgressReport report)
+    private int MovePosition(LanguageCode language, ProgressReport report)
     {
         var stored = _positions.SingleOrDefault(p => p.Language == language);
         if (report.Position is not { } position) return stored?.Position ?? 0;

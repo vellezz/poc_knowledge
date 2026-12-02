@@ -36,7 +36,7 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
     [ProducesResponseType<TermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> Get(string code, string language)
-        => Send(new GetTerm(code, language), TypedResults.Ok);
+        => Send(new GetTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language)), TypedResults.Ok);
 
     /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -51,7 +51,7 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Upsert(string code, string language, TermInput input)
-        => Send(new UpsertTerm(code, language, input), result => EditorialResults.Upserted(Request, result));
+        => Send(new UpsertTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), result => EditorialResults.Upserted(Request, result));
 
     /// <summary>Usuwa wpis; 204.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -62,5 +62,5 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(string code, string language)
-        => Send(new DeleteTerm(code, language), EditorialResults.NoContent);
+        => Send(new DeleteTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language)), EditorialResults.NoContent);
 }

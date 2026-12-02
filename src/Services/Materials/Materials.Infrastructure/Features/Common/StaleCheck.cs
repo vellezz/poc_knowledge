@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read;
 using Microsoft.EntityFrameworkCore;
@@ -5,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Materials.Infrastructure.Features.Common;
 
 /// <summary>Fakty o wersji potrzebne do wyliczenia nieaktualności tłumaczenia.</summary>
-internal sealed record VersionFacts(Guid Id, string Language, int VersionNo, VersionState State, bool IsMajorChange);
+internal sealed record VersionFacts(Guid Id, LanguageCode Language, int VersionNo, VersionState State, bool IsMajorChange);
 
 /// <summary>Nieaktualność tłumaczeń na stronie odczytu: fakty o wersjach z bazy, reguła z <see cref="TranslationStaleness"/>.</summary>
 internal static class StaleCheck

@@ -8,5 +8,5 @@ namespace Materials.Application.IntegrationEvents;
 internal sealed class CourseVersionWithdrawnTranslator(IIntegrationEventPublisher publisher) : IDomainEventHandler<CourseVersionWithdrawn>
 {
     public Task HandleAsync(CourseVersionWithdrawn e, CancellationToken ct)
-        => publisher.PublishAsync(new CourseWithdrawn(Guid.NewGuid(), e.OccurredAt, e.CourseId.Value, e.Slug, e.VersionId.Value, e.Language), ct);
+        => publisher.PublishAsync(new CourseWithdrawn(Guid.NewGuid(), e.OccurredAt, e.CourseId.Value, e.Slug.Value, e.VersionId.Value, e.Language.Value), ct);
 }

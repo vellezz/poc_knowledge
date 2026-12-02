@@ -46,8 +46,8 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
         var en = await AddVersionAsync(fixture, pl.ContentId, "en");
         var versions = new Dictionary<string, VersionFacts>
         {
-            ["pl"] = new(pl.ContentId, pl.VersionId, "pl", 90, 60, [], ["mental"]),
-            ["en"] = new(pl.ContentId, en.VersionId, "en", 90, 60, [], ["mental"]),
+            ["pl"] = new(pl.ContentId, pl.VersionId, Lang("pl"), 90, 60, [], [Exp("mental")]),
+            ["en"] = new(pl.ContentId, en.VersionId, Lang("en"), 90, 60, [], [Exp("mental")]),
         };
         using var client = fixture.User(userId);
 

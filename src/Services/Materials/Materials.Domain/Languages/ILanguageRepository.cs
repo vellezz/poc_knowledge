@@ -1,10 +1,12 @@
+using Materials.Domain.Codes;
+
 namespace Materials.Domain.Languages;
 
-/// <summary>Słownik języków. Kod jest porównywany tak, jak porównuje go baza, także gdy pochodzi wprost z adresu żądania.</summary>
+/// <summary>Słownik języków.</summary>
 public interface ILanguageRepository
 {
     /// <summary>Wpis do zmiany (śledzony przez jednostkę pracy) albo <c>null</c>.</summary>
-    Task<Language?> FindAsync(string code, CancellationToken ct);
+    Task<Language?> FindAsync(LanguageCode code, CancellationToken ct);
 
     void Add(Language language);
 

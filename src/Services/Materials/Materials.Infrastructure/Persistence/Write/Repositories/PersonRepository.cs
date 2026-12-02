@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Persons;
 using Microsoft.EntityFrameworkCore;
 
@@ -5,10 +6,8 @@ namespace Materials.Infrastructure.Persistence.Write.Repositories;
 
 internal sealed class PersonRepository(MaterialsWriteDbContext db) : IPersonRepository
 {
-    public Task<Person?> FindAsync(string code, string language, CancellationToken ct)
-        => DictionaryKeys.TryKey(code, language, out var key, out var lang)
-            ? db.People.SingleOrDefaultAsync(p => p.Code == key && p.Language == lang, ct)
-            : Task.FromResult<Person?>(null);
+    public Task<Person?> FindAsync(DictionaryCode code, LanguageCode language, CancellationToken ct)
+        => db.People.SingleOrDefaultAsync(p => p.Code == code && p.Language == language, ct);
 
     public void Add(Person person) => db.People.Add(person);
 

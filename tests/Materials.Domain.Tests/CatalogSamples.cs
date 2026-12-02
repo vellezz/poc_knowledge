@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
@@ -41,7 +42,7 @@ internal static class CatalogSamples
     public static ContentRevision Publishable(string title = "Tytuł") => ContentRevision.Empty with
     {
         Title = title,
-        Experiences = ["mental"],
+        Experiences = [Exp("mental")],
         Tags = ["sen"],
         Completion = Succeeded(CompletionRule.Create(90, 60)),
     };

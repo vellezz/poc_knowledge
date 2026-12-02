@@ -36,7 +36,7 @@ public sealed class EditorialExperiencesController(ISender sender) : ApiControll
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Upsert(string code, ExperienceInput input)
-        => Send(new UpsertExperience(code, input), result => EditorialResults.Upserted(Request, result));
+        => Send(new UpsertExperience(RequestCodes.Experience(code), input), result => EditorialResults.Upserted(Request, result));
 
     /// <summary>Usuwa wpis; 204.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -46,5 +46,5 @@ public sealed class EditorialExperiencesController(ISender sender) : ApiControll
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(string code)
-        => Send(new DeleteExperience(code), EditorialResults.NoContent);
+        => Send(new DeleteExperience(RequestCodes.Experience(code)), EditorialResults.NoContent);
 }

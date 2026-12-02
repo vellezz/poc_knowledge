@@ -13,5 +13,5 @@ internal sealed class ListExperiencesHandler(MaterialsReadDbContext db) : IReque
 {
     public async Task<Result<ItemList<ExperienceDto>>> Handle(ListExperiences query, CancellationToken cancellationToken)
         => new ItemList<ExperienceDto>(await db.Experiences.AsNoTracking().OrderBy(e => e.Code)
-            .Select(e => new ExperienceDto(e.Code, e.Name)).ToListAsync(cancellationToken));
+            .Select(e => new ExperienceDto(e.Code.Value, e.Name)).ToListAsync(cancellationToken));
 }

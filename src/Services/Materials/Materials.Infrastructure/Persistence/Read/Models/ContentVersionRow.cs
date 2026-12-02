@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 
 namespace Materials.Infrastructure.Persistence.Read.Models;
@@ -6,7 +7,7 @@ internal sealed class ContentVersionRow : IWorkflowVersion
 {
     public Guid Id { get; set; }
     public Guid ContentId { get; set; }
-    public string Language { get; set; } = string.Empty;
+    public LanguageCode Language { get; set; }
     public int VersionNo { get; set; }
     public VersionState State { get; set; }
     public string Title { get; set; } = string.Empty;

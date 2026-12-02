@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 
 namespace Materials.Domain.CourseVersions;
@@ -24,8 +25,7 @@ public static class CourseVersionErrors
         => Failure.Conflict(CatalogErrorCodes.LessonNotPublished,
             $"Lekcje nie mają opublikowanej wersji w języku '{language}' albo są usunięte.", "contentIds", contentIds.Order().ToList());
 
-    public static Failure UnknownLanguage(string? language)
-        => Failure.Validation(ValidationError.ForField("language", "unknown_language", $"Język '{language}' nie istnieje w słowniku."));
+    public static Failure UnknownLanguage(LanguageCode? language) => Languages.LanguageErrors.Unknown(language);
 
     public static Failure UnknownSourceVersion(Guid sourceId)
         => Failure.Validation(ValidationError.ForField("fromVersionId", "unknown_version", $"Wersja {sourceId} nie należy do tego kursu."));

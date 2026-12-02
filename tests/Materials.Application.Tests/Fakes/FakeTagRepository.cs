@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Tags;
 
 namespace Materials.Application.Tests.Fakes;
@@ -8,8 +9,8 @@ internal sealed class FakeTagRepository : ITagRepository
 
     public HashSet<Tag> UsedByLiveContent { get; } = [];
 
-    public Task<Tag?> FindAsync(string code, string language, CancellationToken ct)
-        => Task.FromResult(Items.SingleOrDefault(t => t.Code.Value == code && t.Language.Value == language));
+    public Task<Tag?> FindAsync(DictionaryCode code, LanguageCode language, CancellationToken ct)
+        => Task.FromResult(Items.SingleOrDefault(t => t.Code == code && t.Language == language));
 
     public void Add(Tag tag) => Items.Add(tag);
 

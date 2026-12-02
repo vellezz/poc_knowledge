@@ -1,9 +1,11 @@
+using Materials.Domain.Codes;
+
 namespace Materials.Domain.Common;
 
 /// <summary>Kody błędów reguł domenowych katalogu (pole <c>code</c> problemu); te same wartości zna API.</summary>
 public static class CatalogErrorCodes
 {
-    public const string InvalidValue = "invalid_value";
+    public const string InvalidValue = Codes.CodeFormat.InvalidValue;
     public const string Required = "required";
     public const string TooLong = "too_long";
     public const string OutOfRange = "out_of_range";

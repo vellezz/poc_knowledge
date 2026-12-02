@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Materials.Application.Features.Library.Ports;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Library.CatalogView;
 using Materials.Infrastructure.Persistence.Read;
@@ -33,8 +34,7 @@ internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogF
     public Task<CourseFacts?> GetCourseVersionAsync(Guid courseVersionId, CancellationToken ct)
         => RememberedAsync("course", courseVersionId, async () => (await CourseVersionsAsync([courseVersionId], ct)).GetValueOrDefault(courseVersionId));
 
-    public async Task<bool> ExperienceExistsAsync(string? code, CancellationToken ct)
-        => CodeFormat.IsWellFormed(code) && await db.Experiences.AsNoTracking().AnyAsync(e => e.Code == code, ct);
+    public Task<bool> ExperienceExistsAsync(ExperienceCode code, CancellationToken ct) => db.Experiences.AsNoTracking().AnyAsync(e => e.Code == code, ct);
 
     /// <summary>Fakt zapamiętany w tym zakresie albo odczytany i zapamiętany (także brak).</summary>
     private async Task<T?> RememberedAsync<T>(string kind, Guid id, Func<Task<T?>> read)
@@ -58,7 +58,7 @@ internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogF
             .Select(v => db.ContentVersionExperiences.Where(e => e.VersionId == v.Id).Select(e => e.ExperienceCode).ToList())
             .ToListAsync(ct);
 
-        return experiences.Count == 0 ? null : new ContentFacts(contentId, [.. experiences.SelectMany(codes => codes).Distinct(StringComparer.Ordinal)]);
+        return experiences.Count == 0 ? null : new ContentFacts(contentId, [.. experiences.SelectMany(codes => codes).Distinct()]);
     }
 
     public async Task<IReadOnlyDictionary<Guid, CourseFacts>> GetCourseVersionsAsync(IReadOnlyCollection<Guid> courseVersionIds, CancellationToken ct)

@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Features.Reading;
 using Materials.Infrastructure.Persistence.Read;
@@ -10,9 +11,9 @@ namespace Materials.Infrastructure.Search.Indexing;
 /// experience tej wersji, kody jej tagów i nazwy tagów w tym języku (tag bez nazwy w tym języku jest pomijany w nazwach).
 /// </summary>
 public sealed record IndexableContent(
-    Guid ContentId, Guid VersionId, string Language, string Slug, string Type, string Title, string? Summary,
+    Guid ContentId, Guid VersionId, LanguageCode Language, string Slug, string Type, string Title, string? Summary,
     IReadOnlyList<string> TagNames, IReadOnlyList<string> TagCodes, string BodyText,
-    IReadOnlyList<string> Experiences, string? Level, string? AgeBand, DateTimeOffset PublishedAt);
+    IReadOnlyList<ExperienceCode> Experiences, string? Level, string? AgeBand, DateTimeOffset PublishedAt);
 
 /// <summary>
 /// Źródło danych wyszukiwania: obecny stan Katalogu (nie treść zdarzenia), więc indeksowanie jest uzgadnianiem stanu —
@@ -22,11 +23,11 @@ public sealed record IndexableContent(
 public sealed class SearchSourceService(MaterialsReadDbContext db)
 {
     /// <summary>Opublikowany stan materiału w języku albo <c>null</c>, gdy go nie ma (wycofany, usunięty, nieznany).</summary>
-    public async Task<IndexableContent?> GetPublishedAsync(Guid contentId, string language, CancellationToken ct)
+    public async Task<IndexableContent?> GetPublishedAsync(Guid contentId, LanguageCode language, CancellationToken ct)
         => (await GetPublishedAsync([contentId], language, ct)).SingleOrDefault();
 
     /// <summary>Opublikowane stany wskazanych materiałów w języku, uporządkowane po identyfikatorze; nieopublikowane pominięte.</summary>
-    public async Task<IReadOnlyList<IndexableContent>> GetPublishedAsync(IReadOnlyCollection<Guid> contentIds, string language, CancellationToken ct)
+    public async Task<IReadOnlyList<IndexableContent>> GetPublishedAsync(IReadOnlyCollection<Guid> contentIds, LanguageCode language, CancellationToken ct)
     {
         if (contentIds.Count == 0)
         {
@@ -54,7 +55,7 @@ public sealed class SearchSourceService(MaterialsReadDbContext db)
             [.. (tags.GetValueOrDefault(r.Id) ?? []).Select(t => t.Name)],
             [.. r.TagCodes.Order(StringComparer.Ordinal)],
             r.BodyText,
-            [.. r.Experiences.Order(StringComparer.Ordinal)],
+            [.. r.Experiences.OrderBy(e => e.Value, StringComparer.Ordinal)],
             r.Level, r.AgeBand, r.PublishedAt))];
     }
 
@@ -62,12 +63,12 @@ public sealed class SearchSourceService(MaterialsReadDbContext db)
     /// Materiały opublikowane teraz w języku: identyfikator materiału → identyfikator opublikowanej wersji (do przebudowy
     /// indeksu partiami i do wykrycia zmian, które zaszły w jej trakcie).
     /// </summary>
-    public async Task<IReadOnlyDictionary<Guid, Guid>> ListPublishedVersionsAsync(string language, CancellationToken ct)
+    public async Task<IReadOnlyDictionary<Guid, Guid>> ListPublishedVersionsAsync(LanguageCode language, CancellationToken ct)
         => await db.IndexableContentVersions(language)
             .Select(v => new { v.ContentId, v.Id })
             .ToDictionaryAsync(v => v.ContentId, v => v.Id, ct);
 
     /// <summary>Czy kod języka istnieje w słowniku języków.</summary>
-    public Task<bool> LanguageExistsAsync(string code, CancellationToken ct)
+    public Task<bool> LanguageExistsAsync(LanguageCode code, CancellationToken ct)
         => db.Languages.AsNoTracking().AnyAsync(l => l.Code == code, ct);
 }

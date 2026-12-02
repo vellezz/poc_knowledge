@@ -24,7 +24,7 @@ internal sealed class CourseVersionConfiguration : IEntityTypeConfiguration<Cour
 
         builder.Property(x => x.Id).HasColumnName("cuvex_id").HasConversion(IdConversions.CourseVersionId).ValueGeneratedNever();
         builder.Property(x => x.CourseId).HasColumnName("courx_id").HasConversion(IdConversions.CourseId);
-        builder.Property(x => x.Language).HasColumnName("cuvex_language").HasMaxLength(10).HasConversion(IdConversions.Language);
+        builder.Property(x => x.Language).HasColumnName("cuvex_language").HasMaxLength(10);
         builder.Property(x => x.VersionNo).HasColumnName("cuvex_version_no").HasConversion(IdConversions.VersionNo);
         builder.Property(x => x.State).HasColumnName("cuvex_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<VersionState>>();
         builder.Property(x => x.Title).HasColumnName("cuvex_title").HasMaxLength(300);

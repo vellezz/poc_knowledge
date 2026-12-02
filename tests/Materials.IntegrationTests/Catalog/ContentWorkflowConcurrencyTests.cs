@@ -4,6 +4,7 @@ using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.Features.ContentVersions.PublishVersion;
 using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Contracts;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.IntegrationTests.Infrastructure;
@@ -62,13 +63,13 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         {
             var version = new ContentVersionRow
             {
-                Id = id ?? Guid.CreateVersion7(), ContentId = contentId, Language = "pl", VersionNo = versionNo, State = state,
+                Id = id ?? Guid.CreateVersion7(), ContentId = contentId, Language = Lang("pl"), VersionNo = versionNo, State = state,
                 Title = $"Wersja {versionNo}", BodyMarkdown = "Treść.", BodyJson = "{}", BodyText = "Treść.",
                 BodyFormatVersion = 1, BodySchemaVersion = 1, CompletionPercent = 100,
                 PublishedAt = state == VersionState.Published ? DateTimeOffset.UtcNow : null,
             };
             db.ContentVersions.Add(version);
-            db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = "mental" });
+            db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = Exp("mental") });
             await db.SaveChangesAsync(Ct);
             return version.Id;
         });

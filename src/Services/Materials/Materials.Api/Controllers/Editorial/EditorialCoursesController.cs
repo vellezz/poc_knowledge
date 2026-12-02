@@ -76,6 +76,6 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     [RowVersionETag]
     public Task<IResult> AddVersion(Guid id, CreateCourseVersionRequest body)
-        => SendThenRead(new CreateCourseVersion(id, body.Language, body.FromVersionId), versionId => new GetWrittenCourseVersion(versionId),
+        => SendThenRead(new CreateCourseVersion(id, RequestCodes.Language(body.Language), body.FromVersionId), versionId => new GetWrittenCourseVersion(versionId),
             created => EditorialResults.CreatedCourseVersion(Response, created));
 }

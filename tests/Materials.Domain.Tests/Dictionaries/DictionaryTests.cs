@@ -1,5 +1,5 @@
 using Materials.Domain.BuildingBlocks;
-using Materials.Domain.Common;
+using Materials.Domain.Codes;
 using Materials.Domain.Experiences;
 using Materials.Domain.Languages;
 using Materials.Domain.Persons;
@@ -55,7 +55,7 @@ public class DictionaryTests
     [Fact]
     public void Experience_and_language_in_use_errors_name_them()
     {
-        var experience = Experience.Create(DictionaryCode.Create("fizjo").Value, "Fizjo");
+        var experience = Experience.Create(ExperienceCode.Create("fizjo").Value, "Fizjo");
         ExperienceErrors.InUse(experience.Code).Message.Should().Be("Experience 'fizjo' jest używane przez wersje materiałów lub kursów.");
 
         var language = Language.Create(LanguageCode.Create("de").Value, "Deutsch", Collation.Create("German_PhoneBook_100_CI_AI").Value);

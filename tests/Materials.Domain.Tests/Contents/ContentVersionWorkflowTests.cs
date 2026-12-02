@@ -145,7 +145,7 @@ public class ContentVersionWorkflowTests
             SubjectKind.Content, current.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Superseded, T0.AddHours(1)));
         next.DomainEvents.OfType<ContentVersionPublished>().Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            ContentId = content.Id, Slug = "sen", VersionId = next.Id, Language = "pl", Experiences = new[] { "mental" }, Tags = new[] { "sen" }, IsMajorChange = true,
+            ContentId = content.Id, Slug = SlugOf("sen"), VersionId = next.Id, Language = Lang("pl"), Experiences = new[] { Exp("mental") }, Tags = new[] { "sen" }, IsMajorChange = true,
             OccurredAt = T0.AddHours(1),
         });
         current.DomainEvents.OfType<ContentVersionWithdrawn>().Should().BeEmpty("materiał jest nadal dostępny w nowej wersji");
@@ -160,7 +160,7 @@ public class ContentVersionWorkflowTests
         version.Withdraw(content, Operator, null, T0).IsSuccess.Should().BeTrue();
 
         version.DomainEvents.OfType<ContentVersionWithdrawn>().Should().ContainSingle()
-            .Which.Should().Be(new ContentVersionWithdrawn(content.Id, "sen", version.Id, "pl", T0));
+            .Which.Should().Be(new ContentVersionWithdrawn(content.Id, SlugOf("sen"), version.Id, Lang("pl"), T0));
         version.Withdraw(content, Operator, null, T0).Failure!.Code.Should().Be("invalid_transition", "wycofanie jest stanem końcowym");
     }
 }

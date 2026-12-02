@@ -1,6 +1,7 @@
 using MassTransit;
 using Materials.Application.Features.Search.RefreshSearchDocument;
 using Materials.Contracts;
+using Materials.Domain.Codes;
 using MediatR;
 
 namespace Materials.Worker.Consumers;
@@ -14,7 +15,8 @@ public sealed partial class ContentPublishedConsumer(ISender sender, ILogger<Con
 {
     public async Task Consume(ConsumeContext<ContentPublished> context)
     {
-        var result = await sender.Send(new RefreshSearchDocument(context.Message.ContentId, context.Message.Language), context.CancellationToken);
+        // Own event: the language code was read from the database when the event was written.
+        var result = await sender.Send(new RefreshSearchDocument(context.Message.ContentId, LanguageCode.FromTrusted(context.Message.Language)), context.CancellationToken);
         if (result.Failure is { } failure) LogRejected(logger, context.Message.ContentId, failure.Code);
     }
 

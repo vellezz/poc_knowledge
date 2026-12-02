@@ -14,16 +14,17 @@ internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory 
 {
     public async Task<Result<Upserted<TagDto>>> Handle(UpsertTag command, CancellationToken cancellationToken)
     {
-        if (await directory.FindLanguageAsync(command.Language, cancellationToken) is not { } language) return LanguageErrors.Unknown(command.Language);
+        if (command.Language is not { } language || !await directory.LanguageExistsAsync(language, cancellationToken)) return LanguageErrors.Unknown(command.Language);
+        var code = command.Code!.Value;
         var name = command.Input.Name!;
-        var tag = await tags.FindAsync(command.Code, language.Value, cancellationToken);
+        var tag = await tags.FindAsync(code, language, cancellationToken);
         if (tag is not null)
         {
             tag.Rename(name);
             return new Upserted<TagDto>(ToDto(tag), Created: false);
         }
 
-        tag = Tag.Create(DictionaryCode.FromTrusted(command.Code), language, name);
+        tag = Tag.Create(code, language, name);
         tags.Add(tag);
         return new Upserted<TagDto>(ToDto(tag), Created: true);
     }

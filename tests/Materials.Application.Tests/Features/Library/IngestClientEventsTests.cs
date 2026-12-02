@@ -30,7 +30,7 @@ public class IngestClientEventsTests
         var late = Event(ClientEventTypes.Progress, At.AddMinutes(1), ContentId, version.VersionId, percent: 40);
         var early = Event(ClientEventTypes.ContentOpened, At, ContentId, version.VersionId);
 
-        var results = (await _app.SendAsync(new IngestClientEvents("mental", [late, early]))).Value;
+        var results = (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), [late, early]))).Value;
 
         results.Should().Equal(ClientEventResult.Applied(late.ClientEventId), ClientEventResult.Applied(early.ClientEventId));
         var progress = _app.Progresses.Items.Should().ContainSingle().Subject;
@@ -44,10 +44,10 @@ public class IngestClientEventsTests
         var id = Guid.NewGuid();
         var progress = Event(ClientEventTypes.Progress, At, ContentId, version.VersionId, delta: 10, id: id);
 
-        (await _app.SendAsync(new IngestClientEvents("mental", [progress, progress]))).Value
+        (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), [progress, progress]))).Value
             .Should().Equal(ClientEventResult.Applied(id), ClientEventResult.Duplicate(id));
         _app.UnitOfWork.Log.Clear();
-        (await _app.SendAsync(new IngestClientEvents("mental", [progress]))).Value.Should().Equal(ClientEventResult.Duplicate(id));
+        (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), [progress]))).Value.Should().Equal(ClientEventResult.Duplicate(id));
 
         _app.UnitOfWork.Log.Should().BeEmpty("znany znacznik kończy zdarzenie przed komendą");
         _app.Progresses.Items.Single().TimeSpentSec.Should().Be(10);
@@ -66,7 +66,7 @@ public class IngestClientEventsTests
             Event(ClientEventTypes.FavoriteAdded, At, Guid.NewGuid()),
         ];
 
-        var results = (await _app.SendAsync(new IngestClientEvents("mental", events))).Value;
+        var results = (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), events))).Value;
 
         results.Select(r => (r.Status, r.Reason)).Should().Equal(
             ("ignored", "unknown_type"), ("ignored", "invalid_value"), ("ignored", "invalid_value"), ("ignored", "invalid_value"),
@@ -82,7 +82,7 @@ public class IngestClientEventsTests
     {
         _app.User.Subject = subject;
 
-        var result = await _app.SendAsync(new IngestClientEvents("dieta", null));
+        var result = await _app.SendAsync(new IngestClientEvents(ExpParam("dieta"), null));
 
         (result.Failure!.Kind, result.Failure.Code).Should().Be((FailureKind.Unauthorized, "unauthorized"));
     }
@@ -93,7 +93,7 @@ public class IngestClientEventsTests
     [InlineData("mental,fizjo")]
     public async Task An_experience_outside_the_dictionary_is_400_invalid_experience_before_the_batch(string? experience)
     {
-        var result = await _app.SendAsync(new IngestClientEvents(experience, null));
+        var result = await _app.SendAsync(new IngestClientEvents(ExpParam(experience), null));
 
         (result.Failure!.Kind, result.Failure.Code).Should().Be((FailureKind.BadRequest, "invalid_experience"));
         _app.Processed.Items.Should().BeEmpty();
@@ -102,9 +102,9 @@ public class IngestClientEventsTests
     [Fact]
     public async Task A_batch_without_events_or_over_the_limit_is_400_invalid_batch()
     {
-        (await _app.SendAsync(new IngestClientEvents("mental", null))).Failure.Should().Be(ClientEventBatchErrors.Malformed);
+        (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), null))).Failure.Should().Be(ClientEventBatchErrors.Malformed);
         var tooMany = Enumerable.Range(0, IngestClientEvents.MaxEvents + 1).Select(_ => Event("liked", At)).ToList();
-        (await _app.SendAsync(new IngestClientEvents("mental", tooMany))).Failure.Should().Be(ClientEventBatchErrors.TooLarge);
+        (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), tooMany))).Failure.Should().Be(ClientEventBatchErrors.TooLarge);
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public class IngestClientEventsTests
                 _app.UnitOfWork.SaveFailures.Enqueue(new StaleWriteException());
         });
 
-        var result = await _app.SendAsync(new IngestClientEvents("mental", [first, second]));
+        var result = await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), [first, second]));
 
         result.Failure.Should().Be(ClientEventBatchErrors.RetryLater);
         _app.Favorites.Items.Should().ContainSingle();
@@ -133,7 +133,7 @@ public class IngestClientEventsTests
     {
         var version = _app.Catalog.Version(ContentId);
 
-        await _app.SendAsync(new IngestClientEvents("mental", [
+        await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), [
             Event(ClientEventTypes.ContentOpened, At, ContentId, version.VersionId),
             Event(ClientEventTypes.Progress, At.AddMinutes(1), ContentId, version.VersionId, delta: 5),
         ]));

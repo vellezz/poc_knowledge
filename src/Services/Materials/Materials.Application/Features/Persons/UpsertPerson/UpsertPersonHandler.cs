@@ -13,17 +13,18 @@ internal sealed class UpsertPersonHandler(IPersonRepository persons, IReferenceD
 {
     public async Task<Result<Upserted<PersonDto>>> Handle(UpsertPerson command, CancellationToken cancellationToken)
     {
-        if (await directory.FindLanguageAsync(command.Language, cancellationToken) is not { } language) return LanguageErrors.Unknown(command.Language);
+        if (command.Language is not { } language || !await directory.LanguageExistsAsync(language, cancellationToken)) return LanguageErrors.Unknown(command.Language);
+        var code = command.Code!.Value;
         var input = command.Input;
         Guid? photo = ExternalId.TryParse(input.PhotoMediaCode, out var photoId) ? photoId : null;
-        var person = await persons.FindAsync(command.Code, language.Value, cancellationToken);
+        var person = await persons.FindAsync(code, language, cancellationToken);
         if (person is not null)
         {
             person.Describe(input.Name!, input.Title, input.Bio, photo);
             return new Upserted<PersonDto>(ToDto(person), Created: false);
         }
 
-        person = Person.Create(DictionaryCode.FromTrusted(command.Code), language, input.Name!, input.Title, input.Bio, photo);
+        person = Person.Create(code, language, input.Name!, input.Title, input.Bio, photo);
         persons.Add(person);
         return new Upserted<PersonDto>(ToDto(person), Created: true);
     }

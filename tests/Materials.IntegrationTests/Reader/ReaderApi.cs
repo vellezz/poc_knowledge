@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.ContentVersions.SaveVersion;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Read.Models;
@@ -167,14 +168,14 @@ internal static class ReaderApi
         };
         var version = new ContentVersionRow
         {
-            Id = Guid.CreateVersion7(), ContentId = content.Id, Language = language, VersionNo = 1, State = VersionState.Published,
+            Id = Guid.CreateVersion7(), ContentId = content.Id, Language = Lang(language), VersionNo = 1, State = VersionState.Published,
             Title = title, Level = level, AgeBand = ageBand, PublishedAt = publishedAt, CompletionPercent = 100,
             BodyMarkdown = string.Empty, BodyJson = """{"schemaVersion":1,"blocks":[]}""", BodyText = string.Empty,
             BodyFormatVersion = 1, BodySchemaVersion = 1,
         };
         db.Contents.Add(content);
         db.ContentVersions.Add(version);
-        db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = experience });
+        db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = Exp(experience) });
         db.ContentVersionTags.AddRange(tags.Select(t => new ContentVersionTagRow { Id = Guid.CreateVersion7(), VersionId = version.Id, TagCode = t }));
         return content;
     }

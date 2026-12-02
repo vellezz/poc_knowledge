@@ -36,7 +36,7 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     [ProducesResponseType<PersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> Get(string code, string language)
-        => Send(new GetPerson(code, language), TypedResults.Ok);
+        => Send(new GetPerson(RequestCodes.Dictionary(code), RequestCodes.Language(language)), TypedResults.Ok);
 
     /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -51,7 +51,7 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Upsert(string code, string language, PersonInput input)
-        => Send(new UpsertPerson(code, language, input), result => EditorialResults.Upserted(Request, result));
+        => Send(new UpsertPerson(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), result => EditorialResults.Upserted(Request, result));
 
     /// <summary>Usuwa wpis; 204.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -62,5 +62,5 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(string code, string language)
-        => Send(new DeletePerson(code, language), EditorialResults.NoContent);
+        => Send(new DeletePerson(RequestCodes.Dictionary(code), RequestCodes.Language(language)), EditorialResults.NoContent);
 }

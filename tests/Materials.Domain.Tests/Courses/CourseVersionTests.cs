@@ -20,7 +20,7 @@ public class CourseVersionTests
     private static readonly ContentId D = ContentId.New();
 
     private static CourseRevision Plan(params ModulePlan[] modules)
-        => new("Kurs", null, null, null, null, null, false, ["mental"], ["sen"], modules);
+        => new("Kurs", null, null, null, null, null, false, [Exp("mental")], ["sen"], modules);
 
     private static Dictionary<ContentId, (int Module, LessonId Id, int Order)> Lessons(CourseVersion version)
         => version.Modules.SelectMany(m => m.Lessons.Select(l => (l.ContentId, Value: (m.Order, l.Id, l.Order)))).ToDictionary(x => x.ContentId, x => x.Value);
@@ -61,7 +61,7 @@ public class CourseVersionTests
         copy.SourceVersionId.Should().Be(source.Id);
         copy.IsMajorChange.Should().BeFalse();
         copy.Title.Should().Be("Kurs");
-        copy.Experiences.Select(e => e.Code).Should().Equal("mental");
+        copy.Experiences.Select(e => e.Code).Should().Equal(Exp("mental"));
         copy.Modules.OrderBy(m => m.Order).Select(m => (m.Order, m.Title, Lessons: string.Join(",", m.Lessons.OrderBy(l => l.Order).Select(l => l.ContentId))))
             .Should().Equal(source.Modules.OrderBy(m => m.Order).Select(m => (m.Order, m.Title, Lessons: string.Join(",", m.Lessons.OrderBy(l => l.Order).Select(l => l.ContentId)))));
         copy.Modules.SelectMany(m => m.Lessons).Select(l => l.Id).Should().NotIntersectWith(source.Modules.SelectMany(m => m.Lessons).Select(l => l.Id));
@@ -109,14 +109,14 @@ public class CourseVersionTests
         version.DomainEvents.Should().BeEquivalentTo(new object[]
         {
             new VersionStateChanged(SubjectKind.Course, version.Id.Value, VersionState.Approved, VersionState.Published, Operator.UserId, null, T0),
-            new CourseVersionPublished(course.Id, "kurs", version.Id, "pl", ["mental"], ["sen", "noc"], false, T0),
+            new CourseVersionPublished(course.Id, SlugOf("kurs"), version.Id, Lang("pl"), [Exp("mental")], ["sen", "noc"], false, T0),
         }, o => o.WithStrictOrdering().PreferringRuntimeMemberTypes());
         course.LastPublishedAt.Should().Be(T0);
 
         version.ClearDomainEvents();
         version.Withdraw(course, Operator, null, T0).IsSuccess.Should().BeTrue();
         version.DomainEvents.OfType<CourseVersionWithdrawn>().Should().ContainSingle()
-            .Which.Should().Be(new CourseVersionWithdrawn(course.Id, "kurs", version.Id, "pl", T0));
+            .Which.Should().Be(new CourseVersionWithdrawn(course.Id, SlugOf("kurs"), version.Id, Lang("pl"), T0));
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class CourseVersionTests
 
         course.IsDeleted.Should().BeTrue();
         (pl.State, en.State).Should().Be((VersionState.Withdrawn, VersionState.Withdrawn));
-        course.DomainEvents.OfType<CourseVersionWithdrawn>().Select(e => e.Language).Should().Equal("en", "pl");
+        course.DomainEvents.OfType<CourseVersionWithdrawn>().Select(e => e.Language).Should().Equal(Lang("en"), Lang("pl"));
         course.DomainEvents.OfType<VersionStateChanged>().Should().OnlyContain(e => e.Comment == WorkflowComments.Deleted && e.Subject == SubjectKind.Course);
     }
 

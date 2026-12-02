@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.CourseVersions;
 using Materials.Domain.CourseVersions.Events;
@@ -66,7 +67,7 @@ public sealed class Course : AggregateRoot<CourseId>
         {
             version.WithdrawWithDeletedCourse();
             Raise(new VersionStateChanged(SubjectKind.Course, version.Id.Value, VersionState.Published, VersionState.Withdrawn, actor.UserId, WorkflowComments.Deleted, now));
-            Raise(new CourseVersionWithdrawn(Id, Slug.Value, version.Id, version.Language.Value, now));
+            Raise(new CourseVersionWithdrawn(Id, Slug, version.Id, version.Language, now));
         }
 
         return Result.Success();

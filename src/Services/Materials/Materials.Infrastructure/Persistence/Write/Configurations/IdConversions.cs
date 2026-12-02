@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
@@ -38,8 +39,6 @@ internal static class IdConversions
 
     public static readonly ValueConverter<Slug, string> Slug = new(slug => slug.Value, value => Domain.Common.Slug.FromTrusted(value));
 
-    public static readonly ValueConverter<LanguageCode, string> Language = new(code => code.Value, value => LanguageCode.FromTrusted(value));
-
     public static readonly ValueConverter<VersionNo, int> VersionNo = new(no => no.Value, value => Domain.Common.VersionNo.FromTrusted(value));
 
     public static readonly ValueConverter<TagId, Guid> TagId = new(id => id.Value, value => Domain.Tags.TagId.From(value));
@@ -52,7 +51,7 @@ internal static class IdConversions
 
     public static readonly ValueConverter<LanguageId, Guid> LanguageId = new(id => id.Value, value => Domain.Languages.LanguageId.From(value));
 
-    public static readonly ValueConverter<DictionaryCode, string> DictionaryCode = new(code => code.Value, value => Domain.Common.DictionaryCode.FromTrusted(value));
+    public static readonly ValueConverter<DictionaryCode, string> DictionaryCode = new(code => code.Value, value => Domain.Codes.DictionaryCode.FromTrusted(value));
 
     public static readonly ValueConverter<Collation, string> Collation = new(collation => collation.Value, value => Domain.Languages.Collation.FromTrusted(value));
 

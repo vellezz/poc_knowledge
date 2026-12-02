@@ -1,4 +1,4 @@
-using Materials.Domain.Common;
+using Materials.Domain.Codes;
 using Materials.Domain.Languages;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,16 +6,7 @@ namespace Materials.Infrastructure.Persistence.Write.Repositories;
 
 internal sealed class LanguageRepository(MaterialsWriteDbContext db) : ILanguageRepository
 {
-    public Task<Language?> FindAsync(string code, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(code))
-        {
-            return Task.FromResult<Language?>(null);
-        }
-
-        var key = LanguageCode.FromTrusted(code);
-        return db.Languages.SingleOrDefaultAsync(l => l.Code == key, ct);
-    }
+    public Task<Language?> FindAsync(LanguageCode code, CancellationToken ct) => db.Languages.SingleOrDefaultAsync(l => l.Code == code, ct);
 
     public void Add(Language language) => db.Languages.Add(language);
 

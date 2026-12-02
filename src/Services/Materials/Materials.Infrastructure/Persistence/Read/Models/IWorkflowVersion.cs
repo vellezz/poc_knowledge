@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 
 namespace Materials.Infrastructure.Persistence.Read.Models;
@@ -9,7 +10,7 @@ namespace Materials.Infrastructure.Persistence.Read.Models;
 public interface IWorkflowVersion
 {
     Guid Id { get; }
-    string Language { get; }
+    LanguageCode Language { get; }
     string Title { get; }
     VersionState State { get; }
     string? ReviewComment { get; }

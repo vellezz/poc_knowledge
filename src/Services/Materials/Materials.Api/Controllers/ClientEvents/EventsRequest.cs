@@ -1,3 +1,4 @@
+using Materials.Api.Http;
 using Materials.Application.Features.Library.ClientEvents.IngestClientEvents;
 using Materials.Domain.BuildingBlocks;
 
@@ -9,7 +10,7 @@ public sealed record EventsRequest([property: ContractRequired] IReadOnlyList<Ev
 {
     /// <summary>Partia użytkownika żądania; brak ciała albo źle zbudowana partia to partia bez zdarzeń (400).</summary>
     public static IngestClientEvents ToCommand(EventsRequest? body, string? experience)
-        => new(experience, body?.ToClientEvents());
+        => new(RequestCodes.Experience(experience), body?.ToClientEvents());
 
     /// <summary>Zdarzenia partii albo <c>null</c>, gdy partia jest źle zbudowana (brak listy albo pól wymaganych).</summary>
     public IReadOnlyList<ClientEvent>? ToClientEvents()

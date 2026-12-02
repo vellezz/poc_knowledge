@@ -1,5 +1,6 @@
 using Materials.Application.Features.Reading;
 using Materials.Application.Paging;
+using Materials.Domain.Codes;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Microsoft.EntityFrameworkCore;
@@ -43,7 +44,7 @@ internal sealed class ContentSummaryReader(MaterialsReadDbContext db)
     }
 
     /// <summary>Streszczenia wierszy w ich kolejności, z tagami w języku żądania pobranymi jednym zapytaniem dla wszystkich.</summary>
-    public async Task<IReadOnlyList<ContentSummary>> SummariesAsync(IReadOnlyList<SummaryProjection> rows, string language, CancellationToken ct)
+    public async Task<IReadOnlyList<ContentSummary>> SummariesAsync(IReadOnlyList<SummaryProjection> rows, LanguageCode language, CancellationToken ct)
     {
         if (rows.Count == 0) return [];
         var tags = await ReaderTags.ForContentVersionsAsync(db, [.. rows.Select(r => r.VersionId)], language, ct);

@@ -35,7 +35,7 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [ProducesResponseType<Page<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> List([FromQuery] ReaderParameters reader, string? type, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit)
-        => Send(new ListPublishedContents(reader.Experience, reader.Language, new ContentListQuery(type, tag, level, ageBand, sort, cursor, limit)),
+        => Send(new ListPublishedContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), new ContentListQuery(type, tag, level, ageBand, sort, cursor, limit)),
             ReaderResponses.Ok);
 
     /// <summary>Szczegóły materiału z blokami treści.</summary>
@@ -46,7 +46,7 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [ProducesProblem(StatusCodes.Status400BadRequest)]
     [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> Get([FromQuery] ReaderParameters reader, string slug)
-        => Send(new GetPublishedContent(reader.Experience, reader.Language, slug), ReaderResponses.Ok);
+        => Send(new GetPublishedContent(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), slug), ReaderResponses.Ok);
 
     /// <summary>Wiele materiałów naraz, po identyfikatorach albo slugach; niewidoczne są pomijane.</summary>
     /// <param name="body">Identyfikatory albo slugi.</param>
@@ -56,7 +56,7 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [ProducesProblem(StatusCodes.Status400BadRequest)]
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     public Task<IResult> Batch([FromQuery] ReaderParameters reader, ContentBatchRequest body)
-        => Send(new GetContentBatch(reader.Experience, reader.Language, body.Ids, body.Slugs), ReaderResponses.Ok);
+        => Send(new GetContentBatch(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), body.Ids, body.Slugs), ReaderResponses.Ok);
 
     /// <summary>Paczka offline: szczegóły materiału i wszystkie pliki do pobrania.</summary>
     /// <param name="slug">Slug materiału.</param>
@@ -67,5 +67,5 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Offline([FromQuery] ReaderParameters reader, string slug)
-        => Send(new GetOfflinePackage(reader.Experience, reader.Language, slug), ReaderResponses.Ok);
+        => Send(new GetOfflinePackage(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), slug), ReaderResponses.Ok);
 }

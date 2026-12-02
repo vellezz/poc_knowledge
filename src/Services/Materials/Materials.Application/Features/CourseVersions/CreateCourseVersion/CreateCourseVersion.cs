@@ -1,6 +1,7 @@
 using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 
 namespace Materials.Application.Features.CourseVersions.CreateCourseVersion;
 
@@ -9,4 +10,4 @@ namespace Materials.Application.Features.CourseVersions.CreateCourseVersion;
 /// identyfikator wersji.
 /// </summary>
 [RequiresScope(MaterialsScopes.ContentWrite)]
-public sealed record CreateCourseVersion(Guid CourseId, string? Language, Guid? FromVersionId) : ICommand<Result<Guid>>, IRerunnableCommand;
+public sealed record CreateCourseVersion(Guid CourseId, LanguageCode? Language, Guid? FromVersionId) : ICommand<Result<Guid>>, IRerunnableCommand;

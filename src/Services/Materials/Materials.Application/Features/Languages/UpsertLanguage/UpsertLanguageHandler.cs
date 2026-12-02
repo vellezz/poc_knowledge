@@ -1,6 +1,5 @@
 using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
-using Materials.Domain.Common;
 using Materials.Domain.Languages;
 
 namespace Materials.Application.Features.Languages.UpsertLanguage;
@@ -12,15 +11,16 @@ internal sealed class UpsertLanguageHandler(ILanguageRepository languages) : ICo
     {
         var collation = Collation.FromTrusted(command.Input.Collation!);
         if (!await languages.CollationExistsAsync(collation, cancellationToken)) return LanguageErrors.UnknownCollation(command.Input.Collation!);
+        var code = command.Code!.Value;
         var name = command.Input.Name!;
-        var language = await languages.FindAsync(command.Code, cancellationToken);
+        var language = await languages.FindAsync(code, cancellationToken);
         if (language is not null)
         {
             language.Describe(name, collation);
             return new Upserted<LanguageDto>(ToDto(language), Created: false);
         }
 
-        language = Language.Create(LanguageCode.FromTrusted(command.Code), name, collation);
+        language = Language.Create(code, name, collation);
         languages.Add(language);
         return new Upserted<LanguageDto>(ToDto(language), Created: true);
     }

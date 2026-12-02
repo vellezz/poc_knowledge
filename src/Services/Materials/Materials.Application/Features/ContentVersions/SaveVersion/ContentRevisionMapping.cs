@@ -1,3 +1,4 @@
+using Materials.Application.Editorial;
 using Materials.Domain.Common;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.Markup;
@@ -21,7 +22,7 @@ internal static class ContentRevisionMapping
             command.ReviewDueAt, command.IsMajorChange,
             CompletionRule.FromValidated(command.CompletionPercent, command.CompletionMinSec),
             command.MinAppVersion, command.AllowOffline, command.OfflineSizeBytes,
-            [.. command.Experiences ?? []], [.. command.Tags ?? []],
+            DictionaryChecks.WellFormedExperiences(command.Experiences), [.. command.Tags ?? []],
             [.. (command.Persons ?? []).Select(p => new PersonCredit(p.PersonCode, EnumText.Parse<PersonRole>(p.Role)))],
             [.. (command.Sources ?? []).Select(s => new SourceEntry(s.Code, s.Text, s.Url, s.Doi))],
             [.. followUps.Select(f => f with { RequiredForCompletion = f.RequiredForCompletion || (f.Kind == ReferenceKind.Quiz && required.Contains(f.ExternalId)) })],

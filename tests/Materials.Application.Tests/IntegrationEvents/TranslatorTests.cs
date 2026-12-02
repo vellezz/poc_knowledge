@@ -25,7 +25,7 @@ public class TranslatorTests
     [Fact]
     public async Task A_content_publication_carries_the_snapshot_with_sorted_codes()
     {
-        var e = new ContentVersionPublished(ContentId.New(), "sen", ContentType.Audio, ContentVersionId.New(), "pl", ["mental", "fizjo"], ["noc", "jawa"], true, At);
+        var e = new ContentVersionPublished(ContentId.New(), Slug.Create("sen").Value, ContentType.Audio, ContentVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], ["noc", "jawa"], true, At);
 
         await new ContentVersionPublishedTranslator(_publisher).HandleAsync(e, Ct);
 
@@ -39,7 +39,7 @@ public class TranslatorTests
     [Fact]
     public async Task A_content_withdrawal_names_the_content_version_and_language()
     {
-        var e = new ContentVersionWithdrawn(ContentId.New(), "sen", ContentVersionId.New(), "pl", At);
+        var e = new ContentVersionWithdrawn(ContentId.New(), Slug.Create("sen").Value, ContentVersionId.New(), Lang("pl"), At);
 
         await new ContentVersionWithdrawnTranslator(_publisher).HandleAsync(e, Ct);
 
@@ -52,7 +52,7 @@ public class TranslatorTests
     [Fact]
     public async Task A_course_publication_carries_the_snapshot_with_sorted_codes()
     {
-        var e = new CourseVersionPublished(CourseId.New(), "kurs", CourseVersionId.New(), "pl", ["mental", "fizjo"], ["b", "a"], false, At);
+        var e = new CourseVersionPublished(CourseId.New(), Slug.Create("kurs").Value, CourseVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], ["b", "a"], false, At);
 
         await new CourseVersionPublishedTranslator(_publisher).HandleAsync(e, Ct);
 
@@ -66,7 +66,7 @@ public class TranslatorTests
     [Fact]
     public async Task A_course_withdrawal_names_the_course_version_and_language()
     {
-        var e = new CourseVersionWithdrawn(CourseId.New(), "kurs", CourseVersionId.New(), "pl", At);
+        var e = new CourseVersionWithdrawn(CourseId.New(), Slug.Create("kurs").Value, CourseVersionId.New(), Lang("pl"), At);
 
         await new CourseVersionWithdrawnTranslator(_publisher).HandleAsync(e, Ct);
 

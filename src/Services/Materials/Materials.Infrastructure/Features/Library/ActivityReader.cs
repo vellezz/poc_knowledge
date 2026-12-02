@@ -1,4 +1,5 @@
 using Materials.Application.Features.Library.MyLibrary;
+using Materials.Domain.Codes;
 using Materials.Domain.Library.Progress;
 using Materials.Infrastructure.Persistence.Read;
 using Microsoft.EntityFrameworkCore;
@@ -36,7 +37,7 @@ internal sealed class ActivityReader(MaterialsReadDbContext db)
 
     /// <summary>Stany podanych materiałów dla języka żądania (każdy identyfikator w wyniku, także bez żadnego wiersza).</summary>
     public async Task<IReadOnlyDictionary<Guid, ContentStateDto>> StatesAsync(
-        string userId, IReadOnlyCollection<Guid> contentIds, string language, CancellationToken ct)
+        string userId, IReadOnlyCollection<Guid> contentIds, LanguageCode language, CancellationToken ct)
     {
         if (contentIds.Count == 0)
             return new Dictionary<Guid, ContentStateDto>();

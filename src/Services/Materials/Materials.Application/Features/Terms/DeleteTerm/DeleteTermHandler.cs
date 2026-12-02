@@ -9,7 +9,7 @@ internal sealed class DeleteTermHandler(ITermRepository terms, IClock clock) : I
 {
     public async Task<Result> Handle(DeleteTerm command, CancellationToken cancellationToken)
     {
-        var term = await terms.FindAsync(command.Code, command.Language, cancellationToken);
+        var term = command is { Code: { } code, Language: { } language } ? await terms.FindAsync(code, language, cancellationToken) : null;
         if (term is null) return TermErrors.NotFound(command.Code, command.Language);
         return term.Delete(await terms.IsUsedByPublishedVersionAsync(term, cancellationToken), clock.UtcNow);
     }

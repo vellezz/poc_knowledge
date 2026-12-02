@@ -243,7 +243,7 @@ public class ClientEventTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private Task<List<(string Language, int Position)>> Positions()
         => fixture.WithTestDbAsync(async db => (await db.UserContentPositions.AsNoTracking()
                 .Where(p => p.UserId == "user-1" && p.ContentId == _content.ContentId).ToListAsync(Ct))
-            .Select(p => (p.Language, p.Position)).ToList());
+            .Select(p => (p.Language.Value, p.Position)).ToList());
 
     private Task<List<(string BlockId, string ItemId, bool Done, DateTimeOffset At)>> BlockStates()
         => fixture.WithTestDbAsync(async db => (await db.BlockStates.AsNoTracking()

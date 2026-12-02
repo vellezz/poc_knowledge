@@ -1,4 +1,4 @@
-using Materials.Domain.Library.Common;
+using Materials.Domain.Codes;
 using Materials.Domain.Library.Enrollments;
 
 namespace Materials.Domain.Library.CatalogView;
@@ -7,14 +7,14 @@ namespace Materials.Domain.Library.CatalogView;
 public sealed record CourseFacts(
     Guid CourseId,
     Guid CourseVersionId,
-    string Language,
+    LanguageCode Language,
     IReadOnlyList<LessonFact> Lessons,
-    IReadOnlyList<string> Experiences)
+    IReadOnlyList<ExperienceCode> Experiences)
 {
     /// <summary>Warunek ukończenia kursu w tej wersji.</summary>
     public CourseCompletionPolicy Completion => CourseCompletionPolicy.For(this);
 
-    public bool Serves(string experience) => ExperienceAudience.Includes(Experiences, experience);
+    public bool Serves(ExperienceCode experience) => Experiences.Contains(experience);
 
     public bool HasLesson(Guid lessonId) => Lessons.Any(l => l.LessonId == lessonId);
 

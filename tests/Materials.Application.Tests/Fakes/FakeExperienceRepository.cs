@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Experiences;
 
 namespace Materials.Application.Tests.Fakes;
@@ -8,7 +9,7 @@ internal sealed class FakeExperienceRepository : IExperienceRepository
 
     public HashSet<Experience> UsedByVersions { get; } = [];
 
-    public Task<Experience?> FindAsync(string code, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(e => e.Code.Value == code));
+    public Task<Experience?> FindAsync(ExperienceCode code, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(e => e.Code == code));
 
     public void Add(Experience experience) => Items.Add(experience);
 

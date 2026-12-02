@@ -11,7 +11,7 @@ internal static class SearchFilter
 {
     public static string For(SearchQuery query)
     {
-        var parts = new List<string> { Equal("experiences", query.Experience) };
+        var parts = new List<string> { Equal("experiences", query.Experience.Value) };
         Add(parts, "type", query.Type);
         Add(parts, "tagCodes", query.Tag);
         Add(parts, "level", query.Level);

@@ -4,6 +4,7 @@ using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Features.Library.Ports;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Common;
 using MediatR;
@@ -45,7 +46,7 @@ internal sealed class IngestClientEventsHandler(
             .OrderBy(x => x.OccurredAt).ThenBy(x => x.Index);
 
     /// <returns>Wynik zdarzenia albo <c>null</c>, gdy przegrało współbieżność przy każdej próbie.</returns>
-    private async Task<ClientEventResult?> ApplyAsync(ClientEvent e, string experience, DateTimeOffset occurredAt, CancellationToken cancellationToken)
+    private async Task<ClientEventResult?> ApplyAsync(ClientEvent e, ExperienceCode experience, DateTimeOffset occurredAt, CancellationToken cancellationToken)
     {
         if (!ClientEventCommands.IsKnownType(e.Type)) return ClientEventResult.Ignored(e.ClientEventId, ClientEventResult.UnknownType);
         if (ClientEventCommands.From(e, experience, occurredAt) is not { } command) return ClientEventResult.Ignored(e.ClientEventId, ClientEventResult.InvalidValue);

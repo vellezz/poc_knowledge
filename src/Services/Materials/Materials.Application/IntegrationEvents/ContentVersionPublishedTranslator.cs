@@ -9,8 +9,8 @@ namespace Materials.Application.IntegrationEvents;
 internal sealed class ContentVersionPublishedTranslator(IIntegrationEventPublisher publisher) : IDomainEventHandler<ContentVersionPublished>
 {
     public Task HandleAsync(ContentVersionPublished e, CancellationToken ct) => publisher.PublishAsync(new ContentPublished(
-        Guid.NewGuid(), e.OccurredAt, e.ContentId.Value, e.Slug, e.VersionId.Value, e.Language, EnumText.ToText(e.Type),
-        [.. e.Experiences.Order(StringComparer.Ordinal)],
+        Guid.NewGuid(), e.OccurredAt, e.ContentId.Value, e.Slug.Value, e.VersionId.Value, e.Language.Value, EnumText.ToText(e.Type),
+        [.. e.Experiences.Select(x => x.Value).Order(StringComparer.Ordinal)],
         [.. e.Tags.Order(StringComparer.Ordinal)],
         e.IsMajorChange), ct);
 }

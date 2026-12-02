@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Tags;
 using Microsoft.EntityFrameworkCore;
 
@@ -5,10 +6,8 @@ namespace Materials.Infrastructure.Persistence.Write.Repositories;
 
 internal sealed class TagRepository(MaterialsWriteDbContext db) : ITagRepository
 {
-    public Task<Tag?> FindAsync(string code, string language, CancellationToken ct)
-        => DictionaryKeys.TryKey(code, language, out var key, out var lang)
-            ? db.Tags.SingleOrDefaultAsync(t => t.Code == key && t.Language == lang, ct)
-            : Task.FromResult<Tag?>(null);
+    public Task<Tag?> FindAsync(DictionaryCode code, LanguageCode language, CancellationToken ct)
+        => db.Tags.SingleOrDefaultAsync(t => t.Code == code && t.Language == language, ct);
 
     public void Add(Tag tag) => db.Tags.Add(tag);
 

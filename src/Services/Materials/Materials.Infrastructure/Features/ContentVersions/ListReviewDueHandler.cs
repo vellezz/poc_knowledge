@@ -42,7 +42,7 @@ internal sealed class ListReviewDueHandler(MaterialsReadDbContext db, TimeProvid
         var rows = await due.OrderBy(r => r.ReviewDueAt).ThenBy(r => r.Id).Take(take + 1).ToListAsync(cancellationToken);
         var page = rows.Take(take).ToList();
         var next = rows.Count > take ? Cursor.Encode(page[^1].ReviewDueAt.ToString(DateFormat, CultureInfo.InvariantCulture), page[^1].Id) : null;
-        return new Page<ReviewDueItem>([.. page.Select(r => new ReviewDueItem(r.ContentId, r.Slug, r.Id, r.Language, r.Title, r.ReviewDueAt))], next);
+        return new Page<ReviewDueItem>([.. page.Select(r => new ReviewDueItem(r.ContentId, r.Slug, r.Id, r.Language.Value, r.Title, r.ReviewDueAt))], next);
     }
 
     private static bool TryParseDate(string text, out DateOnly date)

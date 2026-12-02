@@ -46,10 +46,10 @@ public class CourseCommandTests
     {
         var course = _app.Course();
 
-        var created = await _app.SendAsync(new CreateCourseVersion(course.Id.Value, "pl", null));
+        var created = await _app.SendAsync(new CreateCourseVersion(course.Id.Value, LangParam("pl"), null));
         _app.CourseVersions.Items.Should().ContainSingle(v => v.Id.Value == created.Value);
-        (await _app.SendAsync(new CreateCourseVersion(course.Id.Value, "pl", null))).Failure!.Code.Should().Be("open_version_exists");
-        (await _app.SendAsync(new CreateCourseVersion(Guid.NewGuid(), "pl", null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new CreateCourseVersion(course.Id.Value, LangParam("pl"), null))).Failure!.Code.Should().Be("open_version_exists");
+        (await _app.SendAsync(new CreateCourseVersion(Guid.NewGuid(), LangParam("pl"), null))).Failure!.Code.Should().Be("not_found");
     }
 
     [Fact]

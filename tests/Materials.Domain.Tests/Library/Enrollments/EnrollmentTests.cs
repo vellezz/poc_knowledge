@@ -20,7 +20,7 @@ public class EnrollmentTests
         var enrollment = Enrollment.Enroll(User, course, T0);
 
         (enrollment.EnrolledAt, enrollment.CourseVersionId, enrollment.CompletedAt).Should().Be((T0, course.CourseVersionId, (DateTimeOffset?)null));
-        enrollment.DomainEvents.Should().Equal(new CourseEnrolled(User, course.CourseId, course.CourseVersionId, "pl", T0));
+        enrollment.DomainEvents.Should().Equal(new CourseEnrolled(User, course.CourseId, course.CourseVersionId, Lang("pl"), T0));
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public class EnrollmentTests
         enrollment.CompleteWhenLessonsCompleted(course, LearnerWith((Lesson2Content, T0.AddDays(4)), (Lesson1Content, T0.AddDays(4))));
 
         enrollment.CompletedAt.Should().Be(T0.AddDays(3));
-        enrollment.DomainEvents.Should().Equal(new CourseCompleted(User, course.CourseId, course.CourseVersionId, "pl", T0.AddDays(3)));
+        enrollment.DomainEvents.Should().Equal(new CourseCompleted(User, course.CourseId, course.CourseVersionId, Lang("pl"), T0.AddDays(3)));
     }
 
     [Fact]

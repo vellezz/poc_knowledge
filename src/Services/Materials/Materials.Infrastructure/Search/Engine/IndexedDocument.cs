@@ -52,7 +52,7 @@ internal sealed class IndexedDocument
         return new IndexedDocument
         {
             ContentId = document.ContentId.ToString(),
-            Language = document.Language,
+            Language = document.Language.Value,
             Slug = document.Slug,
             Type = document.Type,
             Title = title,
@@ -60,7 +60,7 @@ internal sealed class IndexedDocument
             TagNames = document.TagNames,
             TagCodes = document.TagCodes,
             BodyText = body,
-            Experiences = document.Experiences,
+            Experiences = [.. document.Experiences.Select(e => e.Value)],
             Level = document.Level,
             AgeBand = document.AgeBand,
             PublishedAt = document.PublishedAtUnix,

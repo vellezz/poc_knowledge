@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions.Events;
@@ -147,7 +148,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
         content.RecordPublication(now);
         Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Approved, VersionState.Published, actor.UserId, CommentText(comment), now));
         Raise(new ContentVersionPublished(
-            ContentId, content.Slug.Value, content.Type, Id, Language.Value,
+            ContentId, content.Slug, content.Type, Id, Language,
             [.. _experiences.Select(e => e.Code)], [.. _tags.Select(t => t.Code)], IsMajorChange, now));
         return Result.Success();
     }
@@ -159,7 +160,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
         if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
         State = VersionState.Withdrawn;
         Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Published, VersionState.Withdrawn, actor.UserId, CommentText(comment), now));
-        Raise(new ContentVersionWithdrawn(ContentId, content.Slug.Value, Id, Language.Value, now));
+        Raise(new ContentVersionWithdrawn(ContentId, content.Slug, Id, Language, now));
         return Result.Success();
     }
 

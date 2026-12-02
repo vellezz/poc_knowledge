@@ -24,7 +24,7 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
 
         builder.Property(x => x.Id).HasColumnName("covex_id").HasConversion(IdConversions.ContentVersionId).ValueGeneratedNever();
         builder.Property(x => x.ContentId).HasColumnName("contx_id").HasConversion(IdConversions.ContentId);
-        builder.Property(x => x.Language).HasColumnName("covex_language").HasMaxLength(10).HasConversion(IdConversions.Language);
+        builder.Property(x => x.Language).HasColumnName("covex_language").HasMaxLength(10);
         builder.Property(x => x.VersionNo).HasColumnName("covex_version_no").HasConversion(IdConversions.VersionNo);
         builder.Property(x => x.State).HasColumnName("covex_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<VersionState>>();
         builder.Property(x => x.Title).HasColumnName("covex_title").HasMaxLength(300);

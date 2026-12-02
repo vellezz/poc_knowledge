@@ -1,6 +1,6 @@
 using FluentValidation;
 using Materials.Application.Validation;
-using Materials.Domain.Common;
+using Materials.Domain.Codes;
 using Materials.Domain.Persons;
 
 namespace Materials.Application.Features.Persons.UpsertPerson;

@@ -36,7 +36,7 @@ public sealed class EditorialTagsController(ISender sender) : ApiControllerBase(
     [ProducesResponseType<TagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> Get(string code, string language)
-        => Send(new GetTag(code, language), TypedResults.Ok);
+        => Send(new GetTag(RequestCodes.Dictionary(code), RequestCodes.Language(language)), TypedResults.Ok);
 
     /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -51,7 +51,7 @@ public sealed class EditorialTagsController(ISender sender) : ApiControllerBase(
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Upsert(string code, string language, TagInput input)
-        => Send(new UpsertTag(code, language, input), result => EditorialResults.Upserted(Request, result));
+        => Send(new UpsertTag(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), result => EditorialResults.Upserted(Request, result));
 
     /// <summary>Usuwa wpis; 204.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -62,5 +62,5 @@ public sealed class EditorialTagsController(ISender sender) : ApiControllerBase(
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(string code, string language)
-        => Send(new DeleteTag(code, language), EditorialResults.NoContent);
+        => Send(new DeleteTag(RequestCodes.Dictionary(code), RequestCodes.Language(language)), EditorialResults.NoContent);
 }

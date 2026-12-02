@@ -38,7 +38,7 @@ public class ContentProgressTests
         (progress.LastVersionId, progress.ProgressPercent, progress.MaxPosition, progress.TimeSpentSec, progress.Status)
             .Should().Be((Pl.VersionId, 30, 120, 15L, UserContentStatus.Started));
         (progress.FirstOpenedAt, progress.LastActivityAt, progress.ClientUpdatedAt, progress.CompletedAt).Should().Be((T0, T0, T0, (DateTimeOffset?)null));
-        progress.Positions.Select(p => (p.Language, p.Position, p.UpdatedAt)).Should().Equal(("pl", 120, Server));
+        progress.Positions.Select(p => (p.Language, p.Position, p.UpdatedAt)).Should().Equal((Lang("pl"), 120, Server));
         progress.DomainEvents.Should().BeEmpty();
     }
 
@@ -50,8 +50,8 @@ public class ContentProgressTests
         progress.Open(En, ProgressReport.Opening(T0.AddMinutes(1), Server), NoQuizzes);
 
         progress.DomainEvents.Should().Equal(
-            new ContentOpened(User, ContentId, En.VersionId, "en", T0),
-            new ContentOpened(User, ContentId, En.VersionId, "en", T0.AddMinutes(1)));
+            new ContentOpened(User, ContentId, En.VersionId, Lang("en"), T0),
+            new ContentOpened(User, ContentId, En.VersionId, Lang("en"), T0.AddMinutes(1)));
         (progress.ProgressPercent, progress.TimeSpentSec, progress.MaxPosition).Should().Be((0, 0L, 0));
         (progress.FirstOpenedAt, progress.LastActivityAt).Should().Be((T0, T0.AddMinutes(1)));
     }
@@ -91,7 +91,7 @@ public class ContentProgressTests
         progress.Report(Pl, Report(T0.AddMinutes(-5), position: 900), NoQuizzes);
         progress.LastVersionId.Should().Be(En.VersionId, "spóźnione zdarzenie innej wersji nie zmienia wersji");
         progress.MaxPosition.Should().Be(40);
-        progress.Positions.Single(p => p.Language == "pl").Position.Should().Be(900, "pozycja języka i tak bierze maksimum");
+        progress.Positions.Single(p => p.Language == Lang("pl")).Position.Should().Be(900, "pozycja języka i tak bierze maksimum");
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public class ContentProgressTests
         progress.Report(version, Report(T0.AddMinutes(5), percent: 100), NoQuizzes);
 
         (progress.Status, progress.CompletedAt, progress.ReadingThresholdMetAt).Should().Be((UserContentStatus.Completed, (DateTimeOffset?)T0.AddMinutes(1), (DateTimeOffset?)T0.AddMinutes(1)));
-        progress.DomainEvents.OfType<ContentCompleted>().Should().Equal(new ContentCompleted(User, ContentId, version.VersionId, "pl", T0.AddMinutes(1)));
+        progress.DomainEvents.OfType<ContentCompleted>().Should().Equal(new ContentCompleted(User, ContentId, version.VersionId, Lang("pl"), T0.AddMinutes(1)));
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public class ContentProgressTests
         var progress = Started(Version(percent: 10), Report(T0, percent: 100, seconds: 100));
         progress.Status.Should().Be(UserContentStatus.Completed);
         var other = ContentProgress.NotStarted(User, Guid.NewGuid());
-        other.Report(new VersionFacts(ContentId, Guid.NewGuid(), "pl", 10, null, [], ["mental"]), Report(T0, percent: 100), NoQuizzes);
+        other.Report(new VersionFacts(ContentId, Guid.NewGuid(), Lang("pl"), 10, null, [], [Exp("mental")]), Report(T0, percent: 100), NoQuizzes);
         other.Status.Should().Be(UserContentStatus.Started);
     }
 }

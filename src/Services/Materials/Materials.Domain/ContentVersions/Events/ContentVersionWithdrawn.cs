@@ -1,4 +1,6 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
+using Materials.Domain.Common;
 using Materials.Domain.Contents;
 
 namespace Materials.Domain.ContentVersions.Events;
@@ -8,4 +10,4 @@ namespace Materials.Domain.ContentVersions.Events;
 /// przez publikację nowszej wersji tego zdarzenia nie podnosi.
 /// </summary>
 public sealed record ContentVersionWithdrawn(
-    ContentId ContentId, string Slug, ContentVersionId VersionId, string Language, DateTimeOffset OccurredAt) : IDomainEvent;
+    ContentId ContentId, Slug Slug, ContentVersionId VersionId, LanguageCode Language, DateTimeOffset OccurredAt) : IDomainEvent;

@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 
 namespace Materials.Domain.ContentVersions;
@@ -28,8 +29,11 @@ public static class BrokenReferences
             .OrderBy(e => e.Line ?? int.MaxValue));
 
         var experiences = version.Experiences.Select(e => e.Code).ToList();
-        errors.AddRange(Missing(experiences, await directory.ExistingExperiencesAsync(Distinct(experiences), ct),
-            language, i => $"experiences[{i}]", CatalogErrorCodes.UnknownExperience, "Experience"));
+        var existingExperiences = await directory.ExistingExperiencesAsync([.. experiences.Distinct()], ct);
+        errors.AddRange(experiences.Select((code, index) => (code, index))
+            .Where(item => !existingExperiences.Contains(item.code))
+            .Select(item => ValidationError.ForField($"experiences[{item.index}]", CatalogErrorCodes.UnknownExperience,
+                $"Experience '{item.code}' nie istnieje w języku '{language}'.")));
 
         var tags = version.Tags.Select(t => t.Code).ToList();
         errors.AddRange(Missing(tags, await directory.ExistingTagsAsync(language, Distinct(tags), ct),

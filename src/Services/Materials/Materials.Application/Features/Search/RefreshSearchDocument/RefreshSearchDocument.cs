@@ -1,5 +1,6 @@
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using MediatR;
 
 namespace Materials.Application.Features.Search.RefreshSearchDocument;
@@ -12,4 +13,4 @@ namespace Materials.Application.Features.Search.RefreshSearchDocument;
 /// to wyjątek <c>SearchUnavailableException</c>: konsument ponawia wiadomość.
 /// </summary>
 [RequiresScope(MaterialsScopes.SearchReindex)]
-public sealed record RefreshSearchDocument(Guid ContentId, string Language) : IRequest<Result>;
+public sealed record RefreshSearchDocument(Guid ContentId, LanguageCode Language) : IRequest<Result>;

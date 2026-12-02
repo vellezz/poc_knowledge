@@ -12,7 +12,7 @@ internal sealed class StoredCourseVersion(
 {
     public Guid Id => version.Id;
     public Guid CourseId => version.CourseId;
-    public string Language => version.Language;
+    public string Language => version.Language.Value;
     public int VersionNo => version.VersionNo;
     public VersionState State => version.State;
     public string Title => version.Title;

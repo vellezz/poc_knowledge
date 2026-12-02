@@ -14,7 +14,7 @@ using Materials.Application.Features.Terms;
 using Materials.Application.Features.Terms.DeleteTerm;
 using Materials.Application.Features.Terms.UpsertTerm;
 using Materials.Application.Tests.Fakes;
-using Materials.Domain.Common;
+using Materials.Domain.Codes;
 using Materials.Domain.Experiences;
 using Materials.Domain.Languages;
 using Materials.Domain.Persons;
@@ -34,10 +34,10 @@ public class DictionaryCommandTests
     [Fact]
     public async Task A_tag_is_created_then_renamed_and_an_unknown_language_is_422()
     {
-        (await _app.SendAsync(new UpsertTag("sen", "pl", new TagInput("Sen")))).Value.Created.Should().BeTrue();
-        (await _app.SendAsync(new UpsertTag("sen", "pl", new TagInput("Sen i noc")))).Value
+        (await _app.SendAsync(new UpsertTag(DictParam("sen"), LangParam("pl"), new TagInput("Sen")))).Value.Created.Should().BeTrue();
+        (await _app.SendAsync(new UpsertTag(DictParam("sen"), LangParam("pl"), new TagInput("Sen i noc")))).Value
             .Should().BeEquivalentTo(new { Created = false, Value = new TagDto("sen", "pl", "Sen i noc") });
-        (await _app.SendAsync(new UpsertTag("sen", "xx", new TagInput("Sen")))).Failure!.Errors.Should().ContainSingle(e => e.Field == "language");
+        (await _app.SendAsync(new UpsertTag(DictParam("sen"), LangParam("xx"), new TagInput("Sen")))).Failure!.Errors.Should().ContainSingle(e => e.Field == "language");
     }
 
     [Fact]
@@ -47,11 +47,11 @@ public class DictionaryCommandTests
         _app.Tags.Add(tag);
         _app.Tags.UsedByLiveContent.Add(tag);
 
-        (await _app.SendAsync(new DeleteTag("sen", "pl"))).Failure!.Code.Should().Be("in_use");
+        (await _app.SendAsync(new DeleteTag(DictParam("sen"), LangParam("pl")))).Failure!.Code.Should().Be("in_use");
         _app.Tags.UsedByLiveContent.Clear();
-        (await _app.SendAsync(new DeleteTag("sen", "pl"))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new DeleteTag(DictParam("sen"), LangParam("pl")))).IsSuccess.Should().BeTrue();
         _app.Tags.Items.Should().BeEmpty();
-        (await _app.SendAsync(new DeleteTag("sen", "pl"))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new DeleteTag(DictParam("sen"), LangParam("pl")))).Failure!.Code.Should().Be("not_found");
     }
 
     [Fact]
@@ -59,8 +59,8 @@ public class DictionaryCommandTests
     {
         var photo = Domain.Markup.ExternalId.Format(Guid.NewGuid());
 
-        (await _app.SendAsync(new UpsertPerson("anna", "pl", new PersonInput("Anna", null, null, null)))).Value.Created.Should().BeTrue();
-        var described = await _app.SendAsync(new UpsertPerson("anna", "pl", new PersonInput("Anna Nowak", "dr", "Bio", photo)));
+        (await _app.SendAsync(new UpsertPerson(DictParam("anna"), LangParam("pl"), new PersonInput("Anna", null, null, null)))).Value.Created.Should().BeTrue();
+        var described = await _app.SendAsync(new UpsertPerson(DictParam("anna"), LangParam("pl"), new PersonInput("Anna Nowak", "dr", "Bio", photo)));
 
         described.Value.Should().BeEquivalentTo(new { Created = false, Value = new PersonDto("anna", "pl", "Anna Nowak", "dr", "Bio", photo) });
     }
@@ -72,9 +72,9 @@ public class DictionaryCommandTests
         _app.Persons.Add(person);
         _app.Persons.UsedByLiveContent.Add(person);
 
-        (await _app.SendAsync(new DeletePerson("sen", "pl"))).Failure!.Code.Should().Be("in_use");
+        (await _app.SendAsync(new DeletePerson(DictParam("sen"), LangParam("pl")))).Failure!.Code.Should().Be("in_use");
         _app.Persons.UsedByLiveContent.Clear();
-        (await _app.SendAsync(new DeletePerson("sen", "pl"))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new DeletePerson(DictParam("sen"), LangParam("pl")))).IsSuccess.Should().BeTrue();
         _app.Persons.Items.Should().BeEmpty();
     }
 
@@ -84,9 +84,9 @@ public class DictionaryCommandTests
         var term = Term.Create(Sen, Pl, "Sen", "Stan.", FakeClock.T0);
         _app.Terms.Add(term);
 
-        (await _app.SendAsync(new DeleteTerm("sen", "pl"))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new DeleteTerm(DictParam("sen"), LangParam("pl")))).IsSuccess.Should().BeTrue();
         term.IsDeleted.Should().BeTrue();
-        var revived = await _app.SendAsync(new UpsertTerm("sen", "pl", new TermInput("Sen", "Nowa definicja.")));
+        var revived = await _app.SendAsync(new UpsertTerm(DictParam("sen"), LangParam("pl"), new TermInput("Sen", "Nowa definicja.")));
 
         revived.Value.Created.Should().BeTrue();
         (term.IsDeleted, term.Definition).Should().Be((false, "Nowa definicja."));
@@ -99,36 +99,36 @@ public class DictionaryCommandTests
         _app.Terms.Add(term);
         _app.Terms.UsedByPublishedVersion.Add(term);
 
-        (await _app.SendAsync(new DeleteTerm("sen", "pl"))).Failure!.Code.Should().Be("in_use");
+        (await _app.SendAsync(new DeleteTerm(DictParam("sen"), LangParam("pl")))).Failure!.Code.Should().Be("in_use");
         term.IsDeleted.Should().BeFalse();
     }
 
     [Fact]
     public async Task An_experience_is_upserted_and_deleted_unless_used()
     {
-        (await _app.SendAsync(new UpsertExperience("fizjo", new ExperienceInput("Fizjo")))).Value.Created.Should().BeTrue();
+        (await _app.SendAsync(new UpsertExperience(ExpParam("fizjo"), new ExperienceInput("Fizjo")))).Value.Created.Should().BeTrue();
         var experience = _app.Experiences.Items.Single();
         _app.Experiences.UsedByVersions.Add(experience);
 
-        (await _app.SendAsync(new DeleteExperience("fizjo"))).Failure!.Code.Should().Be("in_use");
+        (await _app.SendAsync(new DeleteExperience(ExpParam("fizjo")))).Failure!.Code.Should().Be("in_use");
         _app.Experiences.UsedByVersions.Clear();
-        (await _app.SendAsync(new DeleteExperience("fizjo"))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new DeleteExperience(ExpParam("fizjo")))).IsSuccess.Should().BeTrue();
         _app.Experiences.Items.Should().BeEmpty();
     }
 
     [Fact]
     public async Task A_language_needs_a_collation_known_to_the_server_and_is_deleted_unless_used()
     {
-        (await _app.SendAsync(new UpsertLanguage("de", new LanguageInput("Deutsch", "German_100_CI_AS")))).Failure!.Errors
+        (await _app.SendAsync(new UpsertLanguage(LangParam("de"), new LanguageInput("Deutsch", "German_100_CI_AS")))).Failure!.Errors
             .Should().ContainSingle(e => e.Field == "collation" && e.Code == "unknown_collation");
-        (await _app.SendAsync(new UpsertLanguage("de", new LanguageInput("Deutsch", "Polish_100_CI_AS")))).Value.Value
+        (await _app.SendAsync(new UpsertLanguage(LangParam("de"), new LanguageInput("Deutsch", "Polish_100_CI_AS")))).Value.Value
             .Should().Be(new LanguageDto("de", "Deutsch", "Polish_100_CI_AS"));
         var language = _app.Languages.Items.Single();
         _app.Languages.InUse.Add(language);
 
-        (await _app.SendAsync(new DeleteLanguage("de"))).Failure!.Code.Should().Be("in_use");
+        (await _app.SendAsync(new DeleteLanguage(LangParam("de")))).Failure!.Code.Should().Be("in_use");
         _app.Languages.InUse.Clear();
-        (await _app.SendAsync(new DeleteLanguage("de"))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new DeleteLanguage(LangParam("de")))).IsSuccess.Should().BeTrue();
         _app.Languages.Items.Should().BeEmpty();
     }
 }

@@ -12,7 +12,8 @@ namespace Materials.Infrastructure.Features.Persons;
 internal sealed class GetPersonHandler(MaterialsReadDbContext db) : IRequestHandler<GetPerson, Result<PersonDto>>
 {
     public async Task<Result<PersonDto>> Handle(GetPerson query, CancellationToken cancellationToken)
-        => await db.People.AsNoTracking().SingleOrDefaultAsync(p => p.Code == query.Code && p.Language == query.Language, cancellationToken) is { } person
+        => query is { Code: { } code, Language: { } language }
+           && await db.People.AsNoTracking().SingleOrDefaultAsync(p => p.Code == code.Value && p.Language == language, cancellationToken) is { } person
             ? PersonRows.ToDto(person)
             : PersonErrors.NotFound(query.Code, query.Language);
 }

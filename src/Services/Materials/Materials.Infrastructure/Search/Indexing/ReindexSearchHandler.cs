@@ -1,6 +1,7 @@
 using Materials.Application.Features.Search.ReindexSearch;
 using Materials.Application.Search;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using MediatR;
 
 namespace Materials.Infrastructure.Search.Indexing;
@@ -30,7 +31,7 @@ internal sealed class ReindexSearchHandler(ISearchIndexMaintenance maintenance, 
             return failure;
         }
 
-        var language = request.Language!;
+        var language = request.Language!.Value;
         await maintenance.EnsureIndexAsync(language, ct);
 
         var indexedVersions = new Dictionary<Guid, Guid>();
@@ -54,7 +55,7 @@ internal sealed class ReindexSearchHandler(ISearchIndexMaintenance maintenance, 
     /// Wstawia obecny stan wskazanych materiałów partiami; materiał, który w międzyczasie przestał być opublikowany,
     /// jest usuwany z indeksu. Zapisuje zaindeksowane wersje.
     /// </summary>
-    private async Task UpsertAsync(string language, IReadOnlyList<Guid> contentIds, Dictionary<Guid, Guid> indexedVersions, CancellationToken ct)
+    private async Task UpsertAsync(LanguageCode language, IReadOnlyList<Guid> contentIds, Dictionary<Guid, Guid> indexedVersions, CancellationToken ct)
     {
         foreach (var batch in contentIds.Chunk(ReindexBatchSize))
         {

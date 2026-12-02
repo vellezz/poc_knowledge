@@ -1,3 +1,5 @@
+using Materials.Domain.Codes;
+
 namespace Materials.Application.Search;
 
 /// <summary>
@@ -13,5 +15,5 @@ public interface ISearchIndex
     Task IndexAsync(SearchDocument document, CancellationToken ct);
 
     /// <summary>Usuwa dokument materiału z indeksu języka; brak dokumentu lub indeksu nie jest błędem.</summary>
-    Task RemoveAsync(Guid contentId, string language, CancellationToken ct);
+    Task RemoveAsync(Guid contentId, LanguageCode language, CancellationToken ct);
 }

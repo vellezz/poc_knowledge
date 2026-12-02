@@ -62,13 +62,13 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
         facts.Should().NotBeNull();
         facts!.ContentId.Should().Be(contentId);
         facts.VersionId.Should().Be(versionId);
-        facts.Language.Should().Be("pl");
+        facts.Language.Should().Be(Lang("pl"));
         facts.CompletionPercent.Should().Be(80);
         facts.CompletionMinSec.Should().Be(120);
         facts.RequiredQuizIds.Should().Equal(SampleIds.SenQuiz1Guid);
         (await Facts(f => f.GetChecklistItemsAsync(versionId, Ct)))
             .Should().Equal(new ChecklistItemRef("l1", "i1"), new ChecklistItemRef("l1", "i2"), new ChecklistItemRef("l2", "i3"));
-        facts.Experiences.Should().BeEquivalentTo("mental", "fizjo");
+        facts.Experiences.Should().BeEquivalentTo([Exp("mental"), Exp("fizjo")]);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var draft = await SeedContentAsync(fixture, "b", state: VersionState.Draft, everPublished: false);
         var deleted = await SeedContentAsync(fixture, "c", deleted: true);
 
-        (await Facts(f => f.GetContentAsync(content.ContentId, Ct)))!.Experiences.Should().BeEquivalentTo("mental", "fizjo");
+        (await Facts(f => f.GetContentAsync(content.ContentId, Ct)))!.Experiences.Should().BeEquivalentTo([Exp("mental"), Exp("fizjo")]);
         (await Facts(f => f.GetContentAsync(draft.ContentId, Ct))).Should().BeNull();
         (await Facts(f => f.GetContentAsync(deleted.ContentId, Ct))).Should().BeNull();
         (await Facts(f => f.GetContentAsync(Guid.NewGuid(), Ct))).Should().BeNull();
@@ -148,10 +148,10 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var course = await Facts(f => f.GetCourseVersionAsync(courseVersionId, Ct));
 
         course.Should().NotBeNull();
-        (course!.CourseId, course.CourseVersionId, course.Language).Should().Be((courseId, courseVersionId, "pl"));
+        (course!.CourseId, course.CourseVersionId, course.Language).Should().Be((courseId, courseVersionId, Lang("pl")));
         course.Lessons.Select(l => l.ContentId).Should().Equal(second, first);
         course.Lessons.Select(l => l.LessonId).Should().OnlyHaveUniqueItems().And.NotContain(Guid.Empty);
-        course.Experiences.Should().Equal("mental");
+        course.Experiences.Should().Equal(Exp("mental"));
         (await Facts(f => f.GetCourseVersionAsync(Guid.NewGuid(), Ct))).Should().BeNull();
 
         await CourseTransitionOkAsync(_operator, courseVersionId, "withdrawn");

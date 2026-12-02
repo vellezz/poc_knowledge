@@ -3,6 +3,7 @@ using System.Text.Json;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Features.Library.Quizzes.RecordQuizCompletion;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.IntegrationTests.Infrastructure;
@@ -80,7 +81,7 @@ internal static class LibraryApi
     {
         var version = new CourseVersionRow
         {
-            Id = Guid.CreateVersion7(), CourseId = courseId, Language = language, VersionNo = versionNo, State = state,
+            Id = Guid.CreateVersion7(), CourseId = courseId, Language = Lang(language), VersionNo = versionNo, State = state,
             Title = $"Kurs {versionNo}", PublishedAt = everPublished ? T0 : null,
         };
         var module = new CourseModuleRow { Id = Guid.CreateVersion7(), CourseVersionId = version.Id, Order = 0, Title = "Moduł" };
@@ -88,7 +89,7 @@ internal static class LibraryApi
             .Select((id, i) => new LessonRow { Id = Guid.CreateVersion7(), CourseModuleId = module.Id, Order = i, ContentId = id })
             .ToList();
         db.CourseVersions.Add(version);
-        db.CourseVersionExperiences.Add(new CourseVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = experience });
+        db.CourseVersionExperiences.Add(new CourseVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = Exp(experience) });
         db.CourseModules.Add(module);
         db.Lessons.AddRange(lessons);
         return (version, [.. lessons.Select(l => l.Id)]);

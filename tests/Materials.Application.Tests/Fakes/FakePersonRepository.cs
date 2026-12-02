@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Persons;
 
 namespace Materials.Application.Tests.Fakes;
@@ -8,8 +9,8 @@ internal sealed class FakePersonRepository : IPersonRepository
 
     public HashSet<Person> UsedByLiveContent { get; } = [];
 
-    public Task<Person?> FindAsync(string code, string language, CancellationToken ct)
-        => Task.FromResult(Items.SingleOrDefault(p => p.Code.Value == code && p.Language.Value == language));
+    public Task<Person?> FindAsync(DictionaryCode code, LanguageCode language, CancellationToken ct)
+        => Task.FromResult(Items.SingleOrDefault(p => p.Code == code && p.Language == language));
 
     public void Add(Person person) => Items.Add(person);
 

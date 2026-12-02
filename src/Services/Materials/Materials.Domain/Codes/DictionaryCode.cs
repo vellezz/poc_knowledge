@@ -1,8 +1,8 @@
 using Materials.Domain.BuildingBlocks;
 
-namespace Materials.Domain.Common;
+namespace Materials.Domain.Codes;
 
-/// <summary>Kod wpisu słownika (tag, osoba, pojęcie, experience): format <see cref="CodeFormat"/> do <see cref="MaxLength"/> znaków.</summary>
+/// <summary>Kod wpisu słownika (tag, osoba, pojęcie): format <see cref="CodeFormat"/> do <see cref="MaxLength"/> znaków.</summary>
 public readonly record struct DictionaryCode
 {
     public const int MaxLength = CodeFormat.DefaultMaxLength;

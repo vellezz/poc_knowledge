@@ -30,8 +30,8 @@ public class ContentVersionCommandTests
         _app.WithScopes(MaterialsScopes.ContentWrite);
         var content = _app.Content();
 
-        (await _app.SendAsync(new CreateVersion(Guid.NewGuid(), "pl", null))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new CreateVersion(content.Id.Value, "xx", null))).Failure!.Errors.Should().ContainSingle(e => e.Field == "language");
+        (await _app.SendAsync(new CreateVersion(Guid.NewGuid(), LangParam("pl"), null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new CreateVersion(content.Id.Value, LangParam("xx"), null))).Failure!.Errors.Should().ContainSingle(e => e.Field == "language");
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public class ContentVersionCommandTests
         var content = _app.Content();
         _app.Draft(content).In(content, VersionState.Published);
 
-        var created = await _app.SendAsync(new CreateVersion(content.Id.Value, "pl", null));
+        var created = await _app.SendAsync(new CreateVersion(content.Id.Value, LangParam("pl"), null));
 
         _app.Versions.Items.Should().Contain(v => v.Id.Value == created.Value && v.VersionNo.Value == 2 && v.State == VersionState.Draft);
     }

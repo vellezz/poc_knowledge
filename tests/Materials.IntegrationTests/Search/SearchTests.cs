@@ -437,17 +437,17 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, versionId) = await PublishIndexedAsync("sen", Body("Melatonina", "Treść."));
 
         // Spóźnione wycofanie starej wersji i powtórzona publikacja (to samo odświeżenie) nie zmieniają stanu: materiał jest opublikowany.
-        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, "pl"))).IsSuccess.Should().BeTrue();
-        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, "pl"))).IsSuccess.Should().BeTrue();
+        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, Lang("pl")))).IsSuccess.Should().BeTrue();
+        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, Lang("pl")))).IsSuccess.Should().BeTrue();
         (await _reader.SearchSlugsAsync("melatonina")).Should().Equal("sen");
 
         // Publikacja dostarczona po wycofaniu (zła kolejność): materiał wycofany, więc dokumentu nie ma.
         await WithdrawAsync(_operator, versionId);
-        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, "pl"))).IsSuccess.Should().BeTrue();
+        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, Lang("pl")))).IsSuccess.Should().BeTrue();
         (await fixture.EngineDocumentAsync("pl", contentId)).Should().BeNull();
 
         // Materiał nieznany w języku bez indeksu nie jest błędem.
-        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(Guid.NewGuid(), "en"))).IsSuccess.Should().BeTrue();
+        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(Guid.NewGuid(), Lang("en")))).IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -455,7 +455,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await using var scope = fixture.CreateScope();
 
-        var result = await scope.ServiceProvider.GetRequiredService<MediatR.ISender>().Send(new RefreshSearchDocument(Guid.NewGuid(), "pl"), Ct);
+        var result = await scope.ServiceProvider.GetRequiredService<MediatR.ISender>().Send(new RefreshSearchDocument(Guid.NewGuid(), Lang("pl")), Ct);
 
         result.Failure!.Code.Should().Be("forbidden");
     }
@@ -612,7 +612,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var down = Host(fixture.WithSetting("Meilisearch:Url", "http://127.0.0.1:9"));
         var (contentId, _) = await PublishAsync(_operator, "sen", Body("Melatonina", "Treść."));
 
-        var refresh = () => fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, "pl"), down);
+        var refresh = () => fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, Lang("pl")), down);
 
         await refresh.Should().ThrowAsync<SearchUnavailableException>();
         (await fixture.EngineDocumentAsync("pl", contentId)).Should().BeNull();

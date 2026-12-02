@@ -1,3 +1,4 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Terms;
 
 namespace Materials.Application.Tests.Fakes;
@@ -8,11 +9,11 @@ internal sealed class FakeTermRepository : ITermRepository
 
     public HashSet<Term> UsedByPublishedVersion { get; } = [];
 
-    public Task<Term?> FindAsync(string code, string language, CancellationToken ct)
-        => Task.FromResult(Items.SingleOrDefault(t => t.Code.Value == code && t.Language.Value == language && !t.IsDeleted));
+    public Task<Term?> FindAsync(DictionaryCode code, LanguageCode language, CancellationToken ct)
+        => Task.FromResult(Items.SingleOrDefault(t => t.Code == code && t.Language == language && !t.IsDeleted));
 
-    public Task<Term?> FindIncludingDeletedAsync(string code, string language, CancellationToken ct)
-        => Task.FromResult(Items.SingleOrDefault(t => t.Code.Value == code && t.Language.Value == language));
+    public Task<Term?> FindIncludingDeletedAsync(DictionaryCode code, LanguageCode language, CancellationToken ct)
+        => Task.FromResult(Items.SingleOrDefault(t => t.Code == code && t.Language == language));
 
     public void Add(Term term) => Items.Add(term);
 

@@ -150,11 +150,11 @@ public class ValidatorTests
     [Fact]
     public async Task Dictionary_upserts_check_codes_names_and_formats()
     {
-        (await ErrorsOf(new UpsertTag("Zły", "pl", new TagInput(" ")))).Should().BeEquivalentTo([("code", "invalid_value"), ("name", "required")]);
-        (await ErrorsOf(new UpsertPerson("anna", "pl", new PersonInput("Anna", new string('t', 201), null, "zły"))))
+        (await ErrorsOf(new UpsertTag(DictParam("Zły"), LangParam("pl"), new TagInput(" ")))).Should().BeEquivalentTo([("code", "invalid_value"), ("name", "required")]);
+        (await ErrorsOf(new UpsertPerson(DictParam("anna"), LangParam("pl"), new PersonInput("Anna", new string('t', 201), null, "zły"))))
             .Should().BeEquivalentTo([("title", "too_long"), ("photoMediaCode", "invalid_code")]);
-        (await ErrorsOf(new UpsertTerm("sen", "pl", new TermInput("Sen", "")))).Should().Equal(("definition", "required"));
-        (await ErrorsOf(new UpsertExperience("fizjo", new ExperienceInput(new string('n', 201))))).Should().Equal(("name", "too_long"));
-        (await ErrorsOf(new UpsertLanguage("de", new LanguageInput("Deutsch", "zła kolacja")))).Should().Equal(("collation", "invalid_value"));
+        (await ErrorsOf(new UpsertTerm(DictParam("sen"), LangParam("pl"), new TermInput("Sen", "")))).Should().Equal(("definition", "required"));
+        (await ErrorsOf(new UpsertExperience(ExpParam("fizjo"), new ExperienceInput(new string('n', 201))))).Should().Equal(("name", "too_long"));
+        (await ErrorsOf(new UpsertLanguage(LangParam("de"), new LanguageInput("Deutsch", "zła kolacja")))).Should().Equal(("collation", "invalid_value"));
     }
 }

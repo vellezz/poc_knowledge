@@ -17,7 +17,7 @@ namespace Materials.IntegrationTests;
 [Collection("app")]
 public class UnitOfWorkDispatchTests(MaterialsAppFixture fixture)
 {
-    private static readonly VersionFacts Version = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "pl", null, null, [], ["mental"]);
+    private static readonly VersionFacts Version = new(Guid.CreateVersion7(), Guid.CreateVersion7(), Lang("pl"), null, null, [], [Exp("mental")]);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

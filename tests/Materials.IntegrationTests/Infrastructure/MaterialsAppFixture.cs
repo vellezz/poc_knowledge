@@ -245,7 +245,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
             if (TypeOf(row) is not (nameof(ContentPublished) or nameof(ContentWithdrawn)))
                 continue;
             var body = Body(row);
-            var refresh = new RefreshSearchDocument(body.GetProperty("contentId").GetGuid(), body.GetProperty("language").GetString()!);
+            var refresh = new RefreshSearchDocument(body.GetProperty("contentId").GetGuid(), Lang(body.GetProperty("language").GetString()!));
             (await SendAsSystemAsync(refresh)).IsSuccess.Should().BeTrue();
             indexed++;
         }
