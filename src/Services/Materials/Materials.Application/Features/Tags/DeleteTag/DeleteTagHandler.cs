@@ -4,9 +4,9 @@ using MediatR;
 
 namespace Materials.Application.Features.Tags.DeleteTag;
 
-internal sealed class DeleteTagHandler(ITagRepository tags) : IRequestHandler<DeleteTag, Result>
+internal sealed class DeleteTagHandler(ITagRepository tags) : IRequestHandler<DeleteTagCommand, Result>
 {
-    public async Task<Result> Handle(DeleteTag command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(DeleteTagCommand command, CancellationToken cancellationToken)
     {
         var tag = command is { Code: { } code, Language: { } language } ? await tags.FindAsync(code, language, cancellationToken) : null;
         if (tag is null) return TagErrors.NotFound(command.Code, command.Language);

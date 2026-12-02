@@ -1,10 +1,10 @@
 using Materials.Application.Features;
 using Materials.Application.Features.Experiences;
+using Materials.Application.Features.Experiences.ListExperiences;
 using Materials.Domain.BuildingBlocks;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using ListExperiencesQuery = Materials.Application.Features.Experiences.ListExperiences.ListExperiences;
 
 namespace Materials.Infrastructure.Features.Experiences.ListExperiences;
 

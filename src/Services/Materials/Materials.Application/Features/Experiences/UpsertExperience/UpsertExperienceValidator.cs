@@ -5,7 +5,7 @@ using Materials.Domain.Experiences;
 
 namespace Materials.Application.Features.Experiences.UpsertExperience;
 
-internal sealed class UpsertExperienceValidator : AbstractValidator<UpsertExperience>
+internal sealed class UpsertExperienceValidator : AbstractValidator<UpsertExperienceCommand>
 {
     public UpsertExperienceValidator()
     {

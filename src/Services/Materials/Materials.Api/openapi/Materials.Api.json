@@ -1570,17 +1570,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveCourseVersionCommand"
+                "$ref": "#/components/schemas/SaveCourseVersionInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveCourseVersionCommand"
+                "$ref": "#/components/schemas/SaveCourseVersionInput"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveCourseVersionCommand"
+                "$ref": "#/components/schemas/SaveCourseVersionInput"
               }
             }
           },
@@ -2683,17 +2683,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveVersionCommand"
+                "$ref": "#/components/schemas/SaveVersionInput"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveVersionCommand"
+                "$ref": "#/components/schemas/SaveVersionInput"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveVersionCommand"
+                "$ref": "#/components/schemas/SaveVersionInput"
               }
             }
           },
@@ -5079,7 +5079,7 @@
           }
         }
       },
-      "SaveCourseVersionCommand": {
+      "SaveCourseVersionInput": {
         "required": [
           "title"
         ],
@@ -5174,7 +5174,7 @@
         },
         "description": "Wynik zapisu szkicu wersji materiału; nagłówek `ETag` = nowy `rowVersion`."
       },
-      "SaveVersionCommand": {
+      "SaveVersionInput": {
         "required": [
           "title"
         ],

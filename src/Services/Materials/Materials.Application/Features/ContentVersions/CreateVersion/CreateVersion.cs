@@ -1,7 +1,0 @@
-using Materials.Application.BuildingBlocks.Pipeline;
-using Materials.Domain.BuildingBlocks;
-using Materials.Domain.Codes;
-
-namespace Materials.Application.Features.ContentVersions.CreateVersion;
-
-public sealed record CreateVersion(Guid ContentId, LanguageCode? Language, Guid? FromVersionId) : ICommand<Result<Guid>>;

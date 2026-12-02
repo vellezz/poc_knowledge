@@ -9,7 +9,7 @@ namespace Materials.Api.Requests;
 public sealed record EventsRequest([property: Required] IReadOnlyList<EventRequest?>? Events)
 {
     /// <summary>Partia użytkownika żądania; brak ciała albo źle zbudowana partia to partia bez zdarzeń (400).</summary>
-    public static IngestClientEvents ToCommand(EventsRequest? body, string? experience)
+    public static IngestClientEventsCommand ToCommand(EventsRequest? body, string? experience)
         => new(RequestCodes.Experience(experience), body?.ToClientEvents());
 
     /// <summary>Zdarzenia partii albo <c>null</c>, gdy partia jest źle zbudowana (brak listy albo pól wymaganych).</summary>

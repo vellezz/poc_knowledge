@@ -1,10 +1,10 @@
 using Materials.Application.Features.Tags;
+using Materials.Application.Features.Tags.GetTag;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Tags;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using GetTagQuery = Materials.Application.Features.Tags.GetTag.GetTag;
 
 namespace Materials.Infrastructure.Features.Tags.GetTag;
 

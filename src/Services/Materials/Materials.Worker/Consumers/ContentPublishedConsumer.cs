@@ -10,7 +10,7 @@ public sealed class ContentPublishedConsumer(ISender sender, ILogger<ContentPubl
 {
     public async Task Consume(ConsumeContext<ContentPublished> context)
     {
-        var result = await sender.Send(new RefreshSearchDocument(context.Message.ContentId, LanguageCode.FromTrusted(context.Message.Language)), context.CancellationToken);
+        var result = await sender.Send(new RefreshSearchDocumentCommand(context.Message.ContentId, LanguageCode.FromTrusted(context.Message.Language)), context.CancellationToken);
         if (result.Failure is { } failure)
             logger.LogWarning("Indexing published content {ContentId} rejected: {ErrorCode}", context.Message.ContentId, failure.Code);
     }

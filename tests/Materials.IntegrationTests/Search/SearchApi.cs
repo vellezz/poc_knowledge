@@ -30,7 +30,7 @@ internal static class SearchApi
         return [.. JsonDocument.Parse(text).RootElement.EnumerateArray()];
     }
 
-    public static SaveVersionCommand Body(string title, string body, string[]? experiences = null, string[]? tags = null,
+    public static SaveVersionInput Body(string title, string body, string[]? experiences = null, string[]? tags = null,
         string? level = null, string? ageBand = null)
         => Command(body, title) with
         {

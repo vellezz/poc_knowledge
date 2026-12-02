@@ -17,7 +17,7 @@ public class ContentVersionCommandTests
 {
     private readonly PipelineHarness _app = new();
 
-    private static SaveVersionCommand Draft(string title = "Tytuł") => new(
+    private static SaveVersionInput Draft(string title = "Tytuł") => new(
         title, null, null, null, null, null, false, 90, null, null, false, null, "Treść.", ["mental"], [], [], [], [], []);
 
     [Fact]
@@ -26,8 +26,8 @@ public class ContentVersionCommandTests
         _app.WithScopes(MaterialsScopes.ContentWrite);
         var content = _app.Content();
 
-        (await _app.SendAsync(new CreateVersion(Guid.NewGuid(), LangParam("pl"), null))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new CreateVersion(content.Id.Value, LangParam("xx"), null))).Failure!.Errors.Should().ContainSingle(e => e.Field == "language");
+        (await _app.SendAsync(new CreateVersionCommand(Guid.NewGuid(), LangParam("pl"), null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new CreateVersionCommand(content.Id.Value, LangParam("xx"), null))).Failure!.Errors.Should().ContainSingle(e => e.Field == "language");
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class ContentVersionCommandTests
         var content = _app.Content();
         _app.Draft(content).In(content, VersionState.Published);
 
-        var created = await _app.SendAsync(new CreateVersion(content.Id.Value, LangParam("pl"), null));
+        var created = await _app.SendAsync(new CreateVersionCommand(content.Id.Value, LangParam("pl"), null));
 
         _app.Versions.Items.Should().Contain(v => v.Id.Value == created.Ok() && v.VersionNo.Value == 2 && v.State == VersionState.Draft);
     }
@@ -49,8 +49,8 @@ public class ContentVersionCommandTests
         var content = _app.Content();
         var version = _app.Draft(content, publishable: false);
 
-        (await _app.SendAsync(new SaveVersion(version.Id.Value, [9, 9], Draft()))).Failure!.Code.Should().Be("concurrency_conflict");
-        (await _app.SendAsync(new SaveVersion(version.Id.Value, version.RowVersion, Draft("Nowy")))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new SaveVersionCommand(version.Id.Value, [9, 9], Draft()))).Failure!.Code.Should().Be("concurrency_conflict");
+        (await _app.SendAsync(new SaveVersionCommand(version.Id.Value, version.RowVersion, Draft("Nowy")))).IsSuccess.Should().BeTrue();
         version.Title.Should().Be("Nowy");
         content.UpdatedAt.Should().Be(FakeClock.T0);
     }
@@ -60,7 +60,7 @@ public class ContentVersionCommandTests
     {
         _app.WithScopes(MaterialsScopes.ContentWrite);
 
-        (await _app.SendAsync(new SaveVersion(Guid.NewGuid(), [1], Draft()))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new SaveVersionCommand(Guid.NewGuid(), [1], Draft()))).Failure!.Code.Should().Be("not_found");
     }
 
     [Fact]
@@ -68,12 +68,12 @@ public class ContentVersionCommandTests
     {
         var id = Guid.NewGuid();
 
-        (await _app.SendAsync(new SubmitVersionForReview(id, null))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new ApproveVersion(id, null))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new RejectVersion(id, "x"))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new SendVersionBackToDraft(id, null))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new PublishVersion(id, null))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new WithdrawVersion(id, null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new SubmitVersionForReviewCommand(id, null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new ApproveVersionCommand(id, null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new RejectVersionCommand(id, "x"))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new SendVersionBackToDraftCommand(id, null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new PublishVersionCommand(id, null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new WithdrawVersionCommand(id, null))).Failure!.Code.Should().Be("not_found");
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class ContentVersionCommandTests
         _app.User.Subject = "autorka";
         _app.WithScopes(MaterialsScopes.ContentWrite);
 
-        (await _app.SendAsync(new SubmitVersionForReview(version.Id.Value, " Gotowe. "))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new SubmitVersionForReviewCommand(version.Id.Value, " Gotowe. "))).IsSuccess.Should().BeTrue();
 
         version.DomainEvents.Should().ContainSingle().Which.Should().Be(
             new VersionStateChanged(SubjectKind.Content, version.Id.Value, VersionState.Draft, VersionState.InReview, "autorka", "Gotowe.", FakeClock.T0));
@@ -96,7 +96,7 @@ public class ContentVersionCommandTests
     {
         var version = _app.Draft(_app.Content());
 
-        (await _app.SendAsync(new SubmitVersionForReview(version.Id.Value, null))).Failure!.Code.Should().Be("forbidden");
+        (await _app.SendAsync(new SubmitVersionForReviewCommand(version.Id.Value, null))).Failure!.Code.Should().Be("forbidden");
         version.State.Should().Be(VersionState.Draft);
         _app.UnitOfWork.Log.Should().Equal("begin", "discard", "rollback");
     }
@@ -109,8 +109,8 @@ public class ContentVersionCommandTests
         var approved = _app.Draft(content).In(content, VersionState.InReview);
         var rejected = _app.Draft(_app.Content("drugi")).In(content, VersionState.InReview);
 
-        (await _app.SendAsync(new ApproveVersion(approved.Id.Value, null))).IsSuccess.Should().BeTrue();
-        (await _app.SendAsync(new RejectVersion(rejected.Id.Value, "Popraw."))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new ApproveVersionCommand(approved.Id.Value, null))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new RejectVersionCommand(rejected.Id.Value, "Popraw."))).IsSuccess.Should().BeTrue();
 
         (approved.State, rejected.State, rejected.ReviewComment).Should().Be((VersionState.Approved, VersionState.Draft, "Popraw."));
     }
@@ -122,7 +122,7 @@ public class ContentVersionCommandTests
         var content = _app.Content();
         var version = _app.Draft(content).In(content, VersionState.Approved);
 
-        (await _app.SendAsync(new SendVersionBackToDraft(version.Id.Value, null))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new SendVersionBackToDraftCommand(version.Id.Value, null))).IsSuccess.Should().BeTrue();
         version.State.Should().Be(VersionState.Draft);
     }
 
@@ -134,11 +134,11 @@ public class ContentVersionCommandTests
         var current = _app.Draft(content).In(content, VersionState.Published);
         var next = _app.Draft(content).In(content, VersionState.Approved);
 
-        (await _app.SendAsync(new PublishVersion(next.Id.Value, null))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new PublishVersionCommand(next.Id.Value, null))).IsSuccess.Should().BeTrue();
         (current.State, next.State, content.LastPublishedAt).Should().Be((VersionState.Withdrawn, VersionState.Published, FakeClock.T0));
         next.DomainEvents.OfType<ContentVersionPublished>().Should().ContainSingle();
 
-        (await _app.SendAsync(new WithdrawVersion(next.Id.Value, null))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new WithdrawVersionCommand(next.Id.Value, null))).IsSuccess.Should().BeTrue();
         next.DomainEvents.OfType<ContentVersionWithdrawn>().Should().ContainSingle();
     }
 }

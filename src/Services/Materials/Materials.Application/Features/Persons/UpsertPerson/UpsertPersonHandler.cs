@@ -9,9 +9,9 @@ using MediatR;
 namespace Materials.Application.Features.Persons.UpsertPerson;
 
 internal sealed class UpsertPersonHandler(IPersonRepository persons, IReferenceDirectory directory)
-    : IRequestHandler<UpsertPerson, Result<Upserted<DictionariesPersonDto>>>
+    : IRequestHandler<UpsertPersonCommand, Result<Upserted<DictionariesPersonDto>>>
 {
-    public async Task<Result<Upserted<DictionariesPersonDto>>> Handle(UpsertPerson command, CancellationToken cancellationToken)
+    public async Task<Result<Upserted<DictionariesPersonDto>>> Handle(UpsertPersonCommand command, CancellationToken cancellationToken)
     {
         if (command.Language is not { } language || !await directory.LanguageExistsAsync(language, cancellationToken)) return LanguageErrors.Unknown(command.Language);
         var code = command.Code!.Value;

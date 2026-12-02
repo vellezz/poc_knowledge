@@ -7,11 +7,11 @@ using MediatR;
 namespace Materials.Infrastructure.Search.Indexing;
 
 internal sealed class ReindexSearchHandler(ISearchIndexMaintenance maintenance, SearchSourceService source)
-    : IRequestHandler<ReindexSearch, Result<ReindexResult>>
+    : IRequestHandler<ReindexSearchCommand, Result<ReindexResult>>
 {
     public const int ReindexBatchSize = 100;
 
-    public async Task<Result<ReindexResult>> Handle(ReindexSearch request, CancellationToken ct)
+    public async Task<Result<ReindexResult>> Handle(ReindexSearchCommand request, CancellationToken ct)
     {
         if (await SearchLanguages.FailureAsync(source, request.Language, ct) is { } failure)
         {

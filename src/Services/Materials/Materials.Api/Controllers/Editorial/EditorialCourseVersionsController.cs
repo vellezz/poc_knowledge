@@ -29,7 +29,7 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     [RowVersionETag]
     public async Task<IResult> Get(Guid id, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetCourseVersion(id), cancellationToken);
+        var result = await sender.Send(new GetCourseVersionQuery(id), cancellationToken);
         if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
         Response.Headers.ETag = $"\"{version.RowVersion}\"";
         return TypedResults.Ok(version);
@@ -41,11 +41,11 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     [RequiresIfMatch]
     [ProducesResponseType<SavedCourseVersionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [RowVersionETag]
-    public async Task<IResult> Save(Guid id, SaveCourseVersionCommand command, CancellationToken cancellationToken)
+    public async Task<IResult> Save(Guid id, SaveCourseVersionInput input, CancellationToken cancellationToken)
     {
-        var saved = await sender.Send(new SaveCourseVersion(id, IfMatch.RowVersion(HttpContext), command), cancellationToken);
+        var saved = await sender.Send(new SaveCourseVersionCommand(id, IfMatch.RowVersion(HttpContext), input), cancellationToken);
         if (saved.TryGetFailure(out var failure)) return Problem(failure);
-        var written = await sender.Send(new GetWrittenCourseVersion(id), cancellationToken);
+        var written = await sender.Send(new GetWrittenCourseVersionQuery(id), cancellationToken);
         if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
         Response.Headers.ETag = $"\"{version.RowVersion}\"";
         return TypedResults.Ok(new SavedCourseVersionResponse(version.RowVersion, version.IsStale));
@@ -55,9 +55,9 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Transition(Guid id, TransitionRequest body, CancellationToken cancellationToken)
     {
-        var transitioned = await sender.Send(new TransitionCourseVersion(id, body.To, body.Comment), cancellationToken);
+        var transitioned = await sender.Send(new TransitionCourseVersionCommand(id, body.To, body.Comment), cancellationToken);
         if (transitioned.TryGetFailure(out var failure)) return Problem(failure);
-        var written = await sender.Send(new GetWrittenCourseVersion(id), cancellationToken);
+        var written = await sender.Send(new GetWrittenCourseVersionQuery(id), cancellationToken);
         if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
         return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
@@ -66,7 +66,7 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     [ProducesResponseType<ItemList<WorkflowLogItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> WorkflowLog(Guid id, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetCourseWorkflowLog(id), cancellationToken);
+        var result = await sender.Send(new GetCourseWorkflowLogQuery(id), cancellationToken);
         if (!result.TryGetValue(out var items, out var failure)) return Problem(failure);
         return TypedResults.Ok(new ItemList<WorkflowLogItem>(items));
     }

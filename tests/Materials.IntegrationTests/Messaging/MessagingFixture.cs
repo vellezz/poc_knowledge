@@ -34,8 +34,8 @@ public sealed class MessagingFixture : IAsyncLifetime
             builder.UseSetting("Meilisearch:RequestTimeout", "00:00:01");
             builder.ConfigureTestServices(services =>
             {
-                services.AddSingleton<IPipelineBehavior<RecordQuizCompletion, Result>>(Quizzes);
-                services.AddSingleton<IPipelineBehavior<RefreshSearchDocument, Result>>(Search);
+                services.AddSingleton<IPipelineBehavior<RecordQuizCompletionCommand, Result>>(Quizzes);
+                services.AddSingleton<IPipelineBehavior<RefreshSearchDocumentCommand, Result>>(Search);
             });
         });
         await MaterialsAppFixture.WaitUntilHealthyAsync(Worker);

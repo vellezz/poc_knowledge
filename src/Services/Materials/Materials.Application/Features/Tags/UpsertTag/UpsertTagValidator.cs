@@ -5,7 +5,7 @@ using Materials.Domain.Tags;
 
 namespace Materials.Application.Features.Tags.UpsertTag;
 
-internal sealed class UpsertTagValidator : AbstractValidator<UpsertTag>
+internal sealed class UpsertTagValidator : AbstractValidator<UpsertTagCommand>
 {
     public UpsertTagValidator()
     {

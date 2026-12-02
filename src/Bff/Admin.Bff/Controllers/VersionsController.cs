@@ -33,7 +33,7 @@ public sealed class VersionsController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status428PreconditionRequired, MediaTypeNames.Application.ProblemJson)]
     public async Task<IActionResult> Save(
-        Guid id, [FromBody] SaveVersionCommand body, [FromHeader(Name = "If-Match")] string ifMatch,
+        Guid id, [FromBody] SaveVersionInput body, [FromHeader(Name = "If-Match")] string ifMatch,
         CancellationToken cancellationToken)
     {
         var response = await materials.EditorialVersionsSaveAsync(id, body, ifMatch, cancellationToken);

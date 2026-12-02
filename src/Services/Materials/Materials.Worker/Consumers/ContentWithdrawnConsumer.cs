@@ -10,7 +10,7 @@ public sealed class ContentWithdrawnConsumer(ISender sender, ILogger<ContentWith
 {
     public async Task Consume(ConsumeContext<ContentWithdrawn> context)
     {
-        var result = await sender.Send(new RefreshSearchDocument(context.Message.ContentId, LanguageCode.FromTrusted(context.Message.Language)), context.CancellationToken);
+        var result = await sender.Send(new RefreshSearchDocumentCommand(context.Message.ContentId, LanguageCode.FromTrusted(context.Message.Language)), context.CancellationToken);
         if (result.Failure is { } failure)
             logger.LogWarning("Indexing withdrawn content {ContentId} rejected: {ErrorCode}", context.Message.ContentId, failure.Code);
     }

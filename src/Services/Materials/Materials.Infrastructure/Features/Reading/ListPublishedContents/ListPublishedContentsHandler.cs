@@ -1,11 +1,11 @@
 using Materials.Application.Common;
 using Materials.Application.Features.Reading;
+using Materials.Application.Features.Reading.ListPublishedContents;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
-using ListPublishedContentsQuery = Materials.Application.Features.Reading.ListPublishedContents.ListPublishedContents;
 
 namespace Materials.Infrastructure.Features.Reading.ListPublishedContents;
 

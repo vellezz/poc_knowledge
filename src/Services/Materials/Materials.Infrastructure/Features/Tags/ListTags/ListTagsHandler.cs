@@ -1,11 +1,11 @@
 using Materials.Application.Features.Tags;
+using Materials.Application.Features.Tags.ListTags;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using ListTagsQuery = Materials.Application.Features.Tags.ListTags.ListTags;
 
 namespace Materials.Infrastructure.Features.Tags.ListTags;
 

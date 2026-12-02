@@ -6,7 +6,7 @@ using Materials.Domain.Languages;
 
 namespace Materials.Application.Features.Languages.UpsertLanguage;
 
-internal sealed class UpsertLanguageValidator : AbstractValidator<UpsertLanguage>
+internal sealed class UpsertLanguageValidator : AbstractValidator<UpsertLanguageCommand>
 {
     public UpsertLanguageValidator()
     {

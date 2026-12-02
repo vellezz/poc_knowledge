@@ -5,7 +5,6 @@ using Materials.Domain.ContentVersions;
 using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
-using GetWrittenVersionQuery = Materials.Application.Features.ContentVersions.GetWrittenVersion.GetWrittenVersion;
 
 namespace Materials.Infrastructure.Features.ContentVersions.GetWrittenVersion;
 

@@ -1,6 +1,0 @@
-using Materials.Application.BuildingBlocks.Pipeline;
-using Materials.Domain.Codes;
-
-namespace Materials.Application.Features.Library.Enrollments.OpenLesson;
-
-public sealed record OpenLesson(Guid ClientEventId, ExperienceCode Experience, Guid CourseId, Guid LessonId) : ICommand;

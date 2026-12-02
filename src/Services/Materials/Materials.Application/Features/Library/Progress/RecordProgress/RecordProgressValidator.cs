@@ -3,7 +3,7 @@ using Materials.Domain.Library.Progress;
 
 namespace Materials.Application.Features.Library.Progress.RecordProgress;
 
-internal sealed class RecordProgressValidator : AbstractValidator<RecordProgress>
+internal sealed class RecordProgressValidator : AbstractValidator<RecordProgressCommand>
 {
     public RecordProgressValidator()
     {

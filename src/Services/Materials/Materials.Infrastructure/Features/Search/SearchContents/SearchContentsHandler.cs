@@ -1,4 +1,3 @@
-using System.Globalization;
 using Materials.Application.Common;
 using Materials.Application.Features.Search.SearchContents;
 using Materials.Application.Paging;
@@ -7,7 +6,7 @@ using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Features.Reading;
 using MediatR;
-using SearchContentsQuery = Materials.Application.Features.Search.SearchContents.SearchContents;
+using System.Globalization;
 
 namespace Materials.Infrastructure.Features.Search.SearchContents;
 

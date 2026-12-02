@@ -13,9 +13,9 @@ namespace Materials.Application.Features.Library.Enrollments.EnrollInCourse;
 internal sealed class EnrollInCourseHandler(
     IProcessedClientEventRepository processed, ILearnerRepository learners, IEnrollmentRepository enrollments, ICatalogFacts catalog,
     CourseCompletion courses, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<EnrollInCourse, Result>
+    : IRequestHandler<EnrollInCourseCommand, Result>
 {
-    public async Task<Result> Handle(EnrollInCourse command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(EnrollInCourseCommand command, CancellationToken cancellationToken)
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (await processed.ExistsAsync(userId, command.ClientEventId, cancellationToken)) return ProcessedClientEventErrors.AlreadyApplied;

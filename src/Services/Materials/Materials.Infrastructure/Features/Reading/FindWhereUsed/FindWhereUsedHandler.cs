@@ -4,7 +4,6 @@ using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using FindWhereUsedQuery = Materials.Application.Features.Reading.FindWhereUsed.FindWhereUsed;
 
 namespace Materials.Infrastructure.Features.Reading.FindWhereUsed;
 

@@ -5,7 +5,7 @@ using Materials.Domain.Common;
 
 namespace Materials.Application.Features.Contents.CreateContent;
 
-internal sealed class CreateContentValidator : AbstractValidator<CreateContent>
+internal sealed class CreateContentValidator : AbstractValidator<CreateContentCommand>
 {
     public CreateContentValidator()
     {

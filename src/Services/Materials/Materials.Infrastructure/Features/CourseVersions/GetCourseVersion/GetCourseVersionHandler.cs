@@ -5,7 +5,6 @@ using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using GetCourseVersionQuery = Materials.Application.Features.CourseVersions.GetCourseVersion.GetCourseVersion;
 
 namespace Materials.Infrastructure.Features.CourseVersions.GetCourseVersion;
 

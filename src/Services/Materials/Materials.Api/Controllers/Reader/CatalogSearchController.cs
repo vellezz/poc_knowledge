@@ -18,7 +18,7 @@ public sealed class CatalogSearchController(ISender sender) : ApiControllerBase
     [ProducesResponseType<SearchPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Search([FromQuery] ReaderParameters reader, string? q, string? type, string? tag, string? level, string? ageBand, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new SearchContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), q, type, tag, level, ageBand, cursor, limit), cancellationToken);
+        var result = await sender.Send(new SearchContentsQuery(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), q, type, tag, level, ageBand, cursor, limit), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }
@@ -27,7 +27,7 @@ public sealed class CatalogSearchController(ISender sender) : ApiControllerBase
     [ProducesResponseType<IReadOnlyList<Suggestion>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Suggest([FromQuery] ReaderParameters reader, string? q, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new SuggestContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), q), cancellationToken);
+        var result = await sender.Send(new SuggestContentsQuery(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), q), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }

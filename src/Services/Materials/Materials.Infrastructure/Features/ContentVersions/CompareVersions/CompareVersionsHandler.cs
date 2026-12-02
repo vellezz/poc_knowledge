@@ -2,7 +2,6 @@ using Materials.Application.Common;
 using Materials.Application.Features.ContentVersions.CompareVersions;
 using Materials.Domain.BuildingBlocks;
 using MediatR;
-using CompareVersionsQuery = Materials.Application.Features.ContentVersions.CompareVersions.CompareVersions;
 
 namespace Materials.Infrastructure.Features.ContentVersions.CompareVersions;
 

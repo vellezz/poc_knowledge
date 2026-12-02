@@ -10,7 +10,7 @@ public static class ClientEventBatchErrors
         "Partia musi mieć listę events, a każde zdarzenie: clientEventId, type i occurredAt.");
 
     public static readonly Failure TooLarge = Failure.BadRequest(InvalidBatchCode,
-        $"Partia może zawierać najwyżej {IngestClientEvents.MaxEvents} zdarzeń.");
+        $"Partia może zawierać najwyżej {IngestClientEventsCommand.MaxEvents} zdarzeń.");
 
     public static readonly Failure RetryLater = Failure.Unavailable("retry_later", "Zapis koliduje z równoległym żądaniem. Ponów partię.");
 }

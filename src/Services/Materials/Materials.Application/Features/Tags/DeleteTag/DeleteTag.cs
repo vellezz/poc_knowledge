@@ -1,6 +1,0 @@
-using Materials.Application.BuildingBlocks.Pipeline;
-using Materials.Domain.Codes;
-
-namespace Materials.Application.Features.Tags.DeleteTag;
-
-public sealed record DeleteTag(DictionaryCode? Code, LanguageCode? Language) : ICommand;

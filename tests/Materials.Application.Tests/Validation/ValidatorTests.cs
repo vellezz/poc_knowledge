@@ -41,26 +41,26 @@ public class ValidatorTests
         return [.. result.Failure!.Errors.Select(e => (e.Field, e.Code))];
     }
 
-    private static SaveVersionCommand Draft(string title = "Tytuł") => new(
+    private static SaveVersionInput Draft(string title = "Tytuł") => new(
         title, null, null, null, null, null, false, 90, null, null, false, null, "Treść.", ["mental"], ["sen"], [], [], [], []);
 
     [Fact]
     public async Task Create_content_checks_the_slug_and_the_type()
-        => (await ErrorsOf(new CreateContent("Zły Slug", "wideo"))).Should().BeEquivalentTo([("slug", "invalid_value"), ("type", "invalid_value")]);
+        => (await ErrorsOf(new CreateContentCommand("Zły Slug", "wideo"))).Should().BeEquivalentTo([("slug", "invalid_value"), ("type", "invalid_value")]);
 
     [Fact]
     public async Task Create_course_checks_the_slug()
-        => (await ErrorsOf(new CreateCourse(""))).Should().Equal(("slug", "invalid_value"));
+        => (await ErrorsOf(new CreateCourseCommand(""))).Should().Equal(("slug", "invalid_value"));
 
     [Theory]
     [InlineData("", "required")]
     [InlineData("   ", "required")]
     public async Task Save_version_requires_a_title(string title, string code)
-        => (await ErrorsOf(new SaveVersion(Guid.NewGuid(), [1], Draft(title)))).Should().Equal(("title", code));
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft(title)))).Should().Equal(("title", code));
 
     [Fact]
     public async Task Save_version_limits_text_fields_and_ranges()
-        => (await ErrorsOf(new SaveVersion(Guid.NewGuid(), [1], Draft(new string('x', 301)) with
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft(new string('x', 301)) with
             {
                 Level = new string('x', 33), DurationSec = -1, CompletionPercent = 101, CompletionMinSec = -1, OfflineSizeBytes = -1,
             })))
@@ -70,17 +70,17 @@ public class ValidatorTests
 
     [Fact]
     public async Task Save_version_codes_must_not_be_empty_or_repeated_ignoring_case()
-        => (await ErrorsOf(new SaveVersion(Guid.NewGuid(), [1], Draft() with { Tags = ["sen", "", "SEN"] })))
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft() with { Tags = ["sen", "", "SEN"] })))
             .Should().Equal(("tags[1]", "required"), ("tags[2]", "duplicate_value"));
 
     [Fact]
     public async Task Save_version_reports_a_list_over_the_limit_once()
-        => (await ErrorsOf(new SaveVersion(Guid.NewGuid(), [1], Draft() with { Experiences = [.. Enumerable.Repeat("", 101)] })))
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft() with { Experiences = [.. Enumerable.Repeat("", 101)] })))
             .Should().Equal(("experiences", "too_large"));
 
     [Fact]
     public async Task Person_refs_need_a_code_and_a_role_and_must_not_repeat()
-        => (await ErrorsOf(new SaveVersion(Guid.NewGuid(), [1], Draft() with
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft() with
             {
                 Persons = [new PersonRef("", "boss"), new PersonRef("anna", "author"), new PersonRef("ANNA", "author"), new PersonRef("anna", "reviewer")],
             })))
@@ -88,7 +88,7 @@ public class ValidatorTests
 
     [Fact]
     public async Task Sources_need_a_code_and_text_and_a_repeated_code_is_reported_on_the_code()
-        => (await ErrorsOf(new SaveVersion(Guid.NewGuid(), [1], Draft() with
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft() with
             {
                 Sources = [new SourceItem("z1", "Książka", null, null), new SourceItem("Z1", "Inna", null, null), new SourceItem("", "", new string('u', 2001), null)],
             })))
@@ -96,7 +96,7 @@ public class ValidatorTests
 
     [Fact]
     public async Task Follow_ups_are_checked_field_by_field_and_only_a_quiz_may_be_required()
-        => (await ErrorsOf(new SaveVersion(Guid.NewGuid(), [1], Draft() with
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft() with
             {
                 FollowUps = [new FollowUpItem("tool", "zły", null, "boss", true), new FollowUpItem("quiz", Quiz, null, null, true), new FollowUpItem("quiz", Quiz, null, null, false)],
             })))
@@ -106,7 +106,7 @@ public class ValidatorTests
 
     [Fact]
     public async Task Required_quiz_codes_must_be_base62()
-        => (await ErrorsOf(new SaveVersion(Guid.NewGuid(), [1], Draft() with { RequiredQuizCodes = [Quiz, "zły"] })))
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft() with { RequiredQuizCodes = [Quiz, "zły"] })))
             .Should().Equal(("requiredQuizCodes[1]", "invalid_code"));
 
     [Fact]
@@ -114,10 +114,10 @@ public class ValidatorTests
     {
         var lesson = Guid.NewGuid();
 
-        (await ErrorsOf(new SaveCourseVersion(Guid.NewGuid(), [1], new SaveCourseVersionCommand("", null, null, null, null, null, false, ["m", "M"], [],
+        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), [1], new SaveCourseVersionInput("", null, null, null, null, null, false, ["m", "M"], [],
                 [new CourseModuleItem("", [lesson]), new CourseModuleItem("M2", [Guid.NewGuid(), lesson])]))))
             .Should().BeEquivalentTo([("title", "required"), ("experiences[1]", "duplicate_value"), ("modules[0].title", "required"), ("modules[1].lessons[1]", "duplicate_lesson")]);
-        (await ErrorsOf(new SaveCourseVersion(Guid.NewGuid(), [1], new SaveCourseVersionCommand("K", null, null, null, null, null, false, [], [],
+        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), [1], new SaveCourseVersionInput("K", null, null, null, null, null, false, [], [],
                 [.. Enumerable.Range(0, 51).Select(i => new CourseModuleItem($"M{i}", []))]))))
             .Should().Equal(("modules", "too_large"));
     }
@@ -129,8 +129,8 @@ public class ValidatorTests
         var id = Guid.NewGuid();
         IRequest<Result>[] commands =
         [
-            new SubmitVersionForReview(id, tooLong), new ApproveVersion(id, tooLong), new RejectVersion(id, tooLong),
-            new SendVersionBackToDraft(id, tooLong), new PublishVersion(id, tooLong), new WithdrawVersion(id, tooLong),
+            new SubmitVersionForReviewCommand(id, tooLong), new ApproveVersionCommand(id, tooLong), new RejectVersionCommand(id, tooLong),
+            new SendVersionBackToDraftCommand(id, tooLong), new PublishVersionCommand(id, tooLong), new WithdrawVersionCommand(id, tooLong),
         ];
 
         foreach (var command in commands)
@@ -141,16 +141,16 @@ public class ValidatorTests
 
     [Fact]
     public async Task A_course_transition_needs_a_known_target_state()
-        => (await ErrorsOf(new TransitionCourseVersion(Guid.NewGuid(), "gotowe", null))).Should().Equal(("to", "invalid_value"));
+        => (await ErrorsOf(new TransitionCourseVersionCommand(Guid.NewGuid(), "gotowe", null))).Should().Equal(("to", "invalid_value"));
 
     [Fact]
     public async Task Dictionary_upserts_check_codes_names_and_formats()
     {
-        (await ErrorsOf(new UpsertTag(DictParam("Zły"), LangParam("pl"), new TagInput(" ")))).Should().BeEquivalentTo([("code", "invalid_value"), ("name", "required")]);
-        (await ErrorsOf(new UpsertPerson(DictParam("anna"), LangParam("pl"), new PersonInput("Anna", new string('t', 201), null, "zły"))))
+        (await ErrorsOf(new UpsertTagCommand(DictParam("Zły"), LangParam("pl"), new TagInput(" ")))).Should().BeEquivalentTo([("code", "invalid_value"), ("name", "required")]);
+        (await ErrorsOf(new UpsertPersonCommand(DictParam("anna"), LangParam("pl"), new PersonInput("Anna", new string('t', 201), null, "zły"))))
             .Should().BeEquivalentTo([("title", "too_long"), ("photoMediaCode", "invalid_code")]);
-        (await ErrorsOf(new UpsertTerm(DictParam("sen"), LangParam("pl"), new TermInput("Sen", "")))).Should().Equal(("definition", "required"));
-        (await ErrorsOf(new UpsertExperience(ExpParam("fizjo"), new ExperienceInput(new string('n', 201))))).Should().Equal(("name", "too_long"));
-        (await ErrorsOf(new UpsertLanguage(LangParam("de"), new LanguageInput("Deutsch", "zła kolacja")))).Should().Equal(("collation", "invalid_value"));
+        (await ErrorsOf(new UpsertTermCommand(DictParam("sen"), LangParam("pl"), new TermInput("Sen", "")))).Should().Equal(("definition", "required"));
+        (await ErrorsOf(new UpsertExperienceCommand(ExpParam("fizjo"), new ExperienceInput(new string('n', 201))))).Should().Equal(("name", "too_long"));
+        (await ErrorsOf(new UpsertLanguageCommand(LangParam("de"), new LanguageInput("Deutsch", "zła kolacja")))).Should().Equal(("collation", "invalid_value"));
     }
 }

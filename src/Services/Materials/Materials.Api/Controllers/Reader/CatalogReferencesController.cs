@@ -19,7 +19,7 @@ public sealed class CatalogReferencesController(ISender sender) : ApiControllerB
     [ProducesResponseType<Page<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Find([FromQuery] ReaderParameters reader, string? kind, string? code, string? role, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new FindReferencingContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), kind, code, role, cursor, limit), cancellationToken);
+        var result = await sender.Send(new FindReferencingContentsQuery(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), kind, code, role, cursor, limit), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }

@@ -1,5 +1,5 @@
-using Materials.Application.Features.Courses.GetCourse;
 using Materials.Application.Features.Courses;
+using Materials.Application.Features.Courses.GetCourse;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Courses;
@@ -7,7 +7,6 @@ using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using GetCourseQuery = Materials.Application.Features.Courses.GetCourse.GetCourse;
 
 namespace Materials.Infrastructure.Features.Courses.GetCourse;
 

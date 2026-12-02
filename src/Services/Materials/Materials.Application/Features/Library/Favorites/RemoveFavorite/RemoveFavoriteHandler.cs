@@ -7,9 +7,9 @@ using MediatR;
 namespace Materials.Application.Features.Library.Favorites.RemoveFavorite;
 
 internal sealed class RemoveFavoriteHandler(IProcessedClientEventRepository processed, IFavoriteRepository favorites, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<RemoveFavorite, Result>
+    : IRequestHandler<RemoveFavoriteCommand, Result>
 {
-    public async Task<Result> Handle(RemoveFavorite command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(RemoveFavoriteCommand command, CancellationToken cancellationToken)
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (await processed.ExistsAsync(userId, command.ClientEventId, cancellationToken)) return ProcessedClientEventErrors.AlreadyApplied;

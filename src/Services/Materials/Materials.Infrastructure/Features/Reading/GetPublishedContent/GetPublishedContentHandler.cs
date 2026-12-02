@@ -1,7 +1,7 @@
 using Materials.Application.Features.Reading;
+using Materials.Application.Features.Reading.GetPublishedContent;
 using Materials.Domain.BuildingBlocks;
 using MediatR;
-using GetPublishedContentQuery = Materials.Application.Features.Reading.GetPublishedContent.GetPublishedContent;
 
 namespace Materials.Infrastructure.Features.Reading.GetPublishedContent;
 

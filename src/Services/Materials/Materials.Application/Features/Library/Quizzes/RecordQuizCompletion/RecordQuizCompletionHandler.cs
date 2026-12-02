@@ -9,9 +9,9 @@ namespace Materials.Application.Features.Library.Quizzes.RecordQuizCompletion;
 
 internal sealed class RecordQuizCompletionHandler(
     IQuizCompletionRepository quizzes, ILearnerRepository learners, ContentCompletionByQuiz contents, TimeProvider clock)
-    : IRequestHandler<RecordQuizCompletion, Result>
+    : IRequestHandler<RecordQuizCompletionCommand, Result>
 {
-    public async Task<Result> Handle(RecordQuizCompletion command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(RecordQuizCompletionCommand command, CancellationToken cancellationToken)
     {
         if (!UserId.IsWellFormed(command.UserId)) return QuizCompletionErrors.InvalidMessage;
         if (command.QuizId == Guid.Empty || command.EventId == Guid.Empty) return QuizCompletionErrors.InvalidMessage;

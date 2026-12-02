@@ -119,7 +119,7 @@ namespace Admin.Bff.Clients.Materials
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/course-versions/{id}")]
-        Task<IApiResponse<SavedCourseVersionResponse>> EditorialCourseVersionsSaveAsync(System.Guid id, [Body] SaveCourseVersionCommand body, [Header("If-Match")] string if_Match, CancellationToken cancellationToken = default);
+        Task<IApiResponse<SavedCourseVersionResponse>> EditorialCourseVersionsSaveAsync(System.Guid id, [Body] SaveCourseVersionInput body, [Header("If-Match")] string if_Match, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="body">body parameter</param>
@@ -322,7 +322,7 @@ namespace Admin.Bff.Clients.Materials
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/versions/{id}")]
-        Task<IApiResponse<SavedVersionResponse>> EditorialVersionsSaveAsync(System.Guid id, [Body] SaveVersionCommand body, [Header("If-Match")] string if_Match, CancellationToken cancellationToken = default);
+        Task<IApiResponse<SavedVersionResponse>> EditorialVersionsSaveAsync(System.Guid id, [Body] SaveVersionInput body, [Header("If-Match")] string if_Match, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="body">body parameter</param>
@@ -1648,7 +1648,7 @@ namespace Admin.Bff.Clients.Materials
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class SaveCourseVersionCommand
+    public partial class SaveCourseVersionInput
     {
 
         [JsonPropertyName("title")]
@@ -1764,7 +1764,7 @@ namespace Admin.Bff.Clients.Materials
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class SaveVersionCommand
+    public partial class SaveVersionInput
     {
 
         [JsonPropertyName("title")]

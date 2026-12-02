@@ -31,7 +31,7 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     private string PlIndex => $"/indexes/{fixture.IndexPrefix}pl";
 
-    private async Task<(Guid ContentId, Guid VersionId)> PublishIndexedAsync(string slug, SaveVersionCommand command, string language = "pl")
+    private async Task<(Guid ContentId, Guid VersionId)> PublishIndexedAsync(string slug, SaveVersionInput command, string language = "pl")
     {
         var published = await PublishAsync(_operator, slug, command, language);
         await DispatchAllAsync();

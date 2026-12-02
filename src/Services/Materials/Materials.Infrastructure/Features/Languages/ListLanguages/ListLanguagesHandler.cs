@@ -1,10 +1,10 @@
 using Materials.Application.Features;
 using Materials.Application.Features.Languages;
+using Materials.Application.Features.Languages.ListLanguages;
 using Materials.Domain.BuildingBlocks;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using ListLanguagesQuery = Materials.Application.Features.Languages.ListLanguages.ListLanguages;
 
 namespace Materials.Infrastructure.Features.Languages.ListLanguages;
 

@@ -1,10 +1,10 @@
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Features.Library;
 using Materials.Application.Features.Library.MyLibrary;
+using Materials.Application.Features.Library.MyLibrary.GetMyFavorites;
 using Materials.Domain.BuildingBlocks;
 using Materials.Infrastructure.Features.Reading;
 using MediatR;
-using GetMyFavoritesQuery = Materials.Application.Features.Library.MyLibrary.GetMyFavorites.GetMyFavorites;
 
 namespace Materials.Infrastructure.Features.Library.MyLibrary.GetMyFavorites;
 

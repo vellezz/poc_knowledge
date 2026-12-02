@@ -34,10 +34,10 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     private static string ReaderLanguage(string scenario) => scenario == "other_language" ? "en" : "pl";
 
-    private static SaveVersionCommand Command(string title, params string[] experiences)
+    private static SaveVersionInput Command(string title, params string[] experiences)
         => Publishable(title, QuizBody, experiences) with { Tags = ["sen"], AllowOffline = true };
 
-    private static SaveVersionCommand Deletable(string title)
+    private static SaveVersionInput Deletable(string title)
         => Publishable(title) with
         {
             Tags = ["sen"], AllowOffline = true,

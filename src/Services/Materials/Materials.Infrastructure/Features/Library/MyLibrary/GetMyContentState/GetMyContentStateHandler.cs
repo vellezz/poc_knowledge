@@ -1,10 +1,10 @@
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Features.Library;
 using Materials.Application.Features.Library.MyLibrary;
+using Materials.Application.Features.Library.MyLibrary.GetMyContentState;
 using Materials.Domain.BuildingBlocks;
 using Materials.Infrastructure.Features.Reading;
 using MediatR;
-using GetMyContentStateQuery = Materials.Application.Features.Library.MyLibrary.GetMyContentState.GetMyContentState;
 
 namespace Materials.Infrastructure.Features.Library.MyLibrary.GetMyContentState;
 

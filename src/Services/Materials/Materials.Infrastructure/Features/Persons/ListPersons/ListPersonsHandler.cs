@@ -1,4 +1,5 @@
 using Materials.Application.Features.Persons;
+using Materials.Application.Features.Persons.ListPersons;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Markup;
@@ -6,7 +7,6 @@ using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using ListPersonsQuery = Materials.Application.Features.Persons.ListPersons.ListPersons;
 
 namespace Materials.Infrastructure.Features.Persons.ListPersons;
 

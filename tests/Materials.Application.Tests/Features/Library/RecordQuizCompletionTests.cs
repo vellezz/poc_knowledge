@@ -22,8 +22,8 @@ public class RecordQuizCompletionTests
     {
         var first = FakeClock.T0.AddMinutes(-10);
 
-        (await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, first, Guid.NewGuid()))).IsSuccess.Should().BeTrue();
-        (await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, first.AddMinutes(5), Guid.NewGuid()))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Quiz, first, Guid.NewGuid()))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Quiz, first.AddMinutes(5), Guid.NewGuid()))).IsSuccess.Should().BeTrue();
 
         _app.Quizzes.Items.Should().ContainSingle().Which.CompletedAt.Should().Be(first);
     }
@@ -39,7 +39,7 @@ public class RecordQuizCompletionTests
         _app.Progresses.Store.Add(progress);
         _app.Progresses.Store.Commit();
 
-        await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, FakeClock.T0.AddMinutes(-5), Guid.NewGuid()));
+        await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Quiz, FakeClock.T0.AddMinutes(-5), Guid.NewGuid()));
 
         progress.DomainEvents.Should().Equal(new ContentCompleted(User, contentId, version.VersionId, Lang("pl"), FakeClock.T0.AddMinutes(-5)));
         _app.Learners.Items.Should().ContainSingle("zaliczenie dotyka wiersza szeregującego użytkownika");
@@ -48,7 +48,7 @@ public class RecordQuizCompletionTests
     [Fact]
     public async Task A_completion_time_from_the_future_is_clamped_to_the_server_clock()
     {
-        await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, FakeClock.T0.AddDays(1), Guid.NewGuid()));
+        await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Quiz, FakeClock.T0.AddDays(1), Guid.NewGuid()));
 
         _app.Quizzes.Items.Single().CompletedAt.Should().Be(FakeClock.T0);
     }
@@ -57,14 +57,14 @@ public class RecordQuizCompletionTests
     [InlineData("")]
     [InlineData("uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu")]
     public async Task A_message_without_a_well_formed_user_is_invalid(string userId)
-        => (await _app.SendAsync(new RecordQuizCompletion(userId, Quiz, FakeClock.T0, Guid.NewGuid()))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
+        => (await _app.SendAsync(new RecordQuizCompletionCommand(userId, Quiz, FakeClock.T0, Guid.NewGuid()))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
 
     [Fact]
     public async Task A_message_without_quiz_event_id_or_completion_time_is_invalid_and_records_nothing()
     {
-        (await _app.SendAsync(new RecordQuizCompletion("user-1", Guid.Empty, FakeClock.T0, Guid.NewGuid()))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
-        (await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, FakeClock.T0, Guid.Empty))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
-        (await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, default, Guid.NewGuid()))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
+        (await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Guid.Empty, FakeClock.T0, Guid.NewGuid()))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
+        (await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Quiz, FakeClock.T0, Guid.Empty))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
+        (await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Quiz, default, Guid.NewGuid()))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
 
         _app.Quizzes.Items.Should().BeEmpty();
     }
@@ -75,7 +75,7 @@ public class RecordQuizCompletionTests
         _app.UnitOfWork.HasActiveTransaction = true;
         _app.UnitOfWork.SaveFailures.Enqueue(new ConcurrencyConflictException(new InvalidOperationException()));
 
-        var send = () => _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, FakeClock.T0, Guid.NewGuid()));
+        var send = () => _app.SendAsync(new RecordQuizCompletionCommand("user-1", Quiz, FakeClock.T0, Guid.NewGuid()));
 
         await send.Should().ThrowAsync<ConcurrencyConflictException>();
         _app.UnitOfWork.Log.Should().Equal("begin", "save", "rollback");

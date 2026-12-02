@@ -22,7 +22,7 @@ internal static class AdminApi
 
     public static string Sample => File.ReadAllText(SamplePath);
 
-    public static SaveVersionCommand Command(string body = "", string title = "Sen") => new(
+    public static SaveVersionInput Command(string body = "", string title = "Sen") => new(
         Title: title, Summary: null, DurationSec: null, Level: null, AgeBand: null,
         ReviewDueAt: null, IsMajorChange: false,
         CompletionPercent: null, CompletionMinSec: null,
@@ -54,7 +54,7 @@ internal static class AdminApi
         return (contentId, versionId, rowVersion);
     }
 
-    public static Task<HttpResponseMessage> SaveAsync(HttpClient client, Guid versionId, string? rowVersion, SaveVersionCommand command)
+    public static Task<HttpResponseMessage> SaveAsync(HttpClient client, Guid versionId, string? rowVersion, SaveVersionInput command)
     {
         var request = new HttpRequestMessage(HttpMethod.Put, $"{Routes.Editorial.Versions}/{versionId}")
         {
@@ -65,7 +65,7 @@ internal static class AdminApi
         return client.SendAsync(request, Ct);
     }
 
-    public static async Task<string> SaveOkAsync(HttpClient client, Guid versionId, string rowVersion, SaveVersionCommand command)
+    public static async Task<string> SaveOkAsync(HttpClient client, Guid versionId, string rowVersion, SaveVersionInput command)
     {
         var response = await SaveAsync(client, versionId, rowVersion, command);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));

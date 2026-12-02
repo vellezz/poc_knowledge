@@ -23,7 +23,7 @@ public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    private async Task<(Guid CourseId, Guid VersionId)> PublishCourseAsync(string slug, SaveCourseVersionCommand command, string language = "pl")
+    private async Task<(Guid CourseId, Guid VersionId)> PublishCourseAsync(string slug, SaveCourseVersionInput command, string language = "pl")
     {
         var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_operator, slug, language);
         await SaveCourseOkAsync(_operator, versionId, rowVersion, command);

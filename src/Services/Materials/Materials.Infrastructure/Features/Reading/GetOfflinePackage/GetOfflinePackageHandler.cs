@@ -3,7 +3,6 @@ using Materials.Application.Features.Reading.GetOfflinePackage;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Markup;
 using MediatR;
-using GetOfflinePackageQuery = Materials.Application.Features.Reading.GetOfflinePackage.GetOfflinePackage;
 
 namespace Materials.Infrastructure.Features.Reading.GetOfflinePackage;
 

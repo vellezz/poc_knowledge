@@ -5,9 +5,9 @@ using MediatR;
 
 namespace Materials.Application.Features.Contents.CreateContent;
 
-internal sealed class CreateContentHandler(IContentRepository contents, TimeProvider clock) : IRequestHandler<CreateContent, Result<Guid>>
+internal sealed class CreateContentHandler(IContentRepository contents, TimeProvider clock) : IRequestHandler<CreateContentCommand, Result<Guid>>
 {
-    public async Task<Result<Guid>> Handle(CreateContent command, CancellationToken cancellationToken)
+    public async Task<Result<Guid>> Handle(CreateContentCommand command, CancellationToken cancellationToken)
     {
         var slug = Slug.FromTrusted(command.Slug!);
         if (await contents.SlugExistsAsync(slug, cancellationToken)) return ContentErrors.SlugTaken(slug);

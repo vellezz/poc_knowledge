@@ -1,9 +1,5 @@
-using System.ComponentModel.DataAnnotations;
+using Materials.Application.BuildingBlocks.Pipeline;
 
 namespace Materials.Application.Features.CourseVersions.SaveCourseVersion;
 
-public sealed record SaveCourseVersionCommand(
-    [property: Required] string Title, string? Summary, int? DurationSec, string? Level, string? AgeBand,
-    DateOnly? ReviewDueAt, bool IsMajorChange,
-    IReadOnlyList<string> Experiences, IReadOnlyList<string> Tags,
-    IReadOnlyList<CourseModuleItem> Modules);
+public sealed record SaveCourseVersionCommand(Guid VersionId, byte[] RowVersion, SaveCourseVersionInput Input) : ICommand;

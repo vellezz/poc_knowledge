@@ -1,12 +1,12 @@
 using Materials.Application.Common;
 using Materials.Application.Features.Reading;
+using Materials.Application.Features.Reading.GetContentBatch;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using GetContentBatchQuery = Materials.Application.Features.Reading.GetContentBatch.GetContentBatch;
 
 namespace Materials.Infrastructure.Features.Reading.GetContentBatch;
 

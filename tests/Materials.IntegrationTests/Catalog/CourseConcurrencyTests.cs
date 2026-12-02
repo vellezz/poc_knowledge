@@ -33,7 +33,7 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
         return ValueTask.CompletedTask;
     }
 
-    private static SaveCourseVersionCommand CommandFor(string who) => CourseCommand($"Kurs {who}") with { Tags = [who] };
+    private static SaveCourseVersionInput CommandFor(string who) => CourseCommand($"Kurs {who}") with { Tags = [who] };
 
     [Fact]
     public async Task Two_parallel_saves_with_the_same_if_match_give_one_success_and_one_409()

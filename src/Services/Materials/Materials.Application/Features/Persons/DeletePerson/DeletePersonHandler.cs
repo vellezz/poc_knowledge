@@ -4,9 +4,9 @@ using MediatR;
 
 namespace Materials.Application.Features.Persons.DeletePerson;
 
-internal sealed class DeletePersonHandler(IPersonRepository persons) : IRequestHandler<DeletePerson, Result>
+internal sealed class DeletePersonHandler(IPersonRepository persons) : IRequestHandler<DeletePersonCommand, Result>
 {
-    public async Task<Result> Handle(DeletePerson command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(DeletePersonCommand command, CancellationToken cancellationToken)
     {
         var person = command is { Code: { } code, Language: { } language } ? await persons.FindAsync(code, language, cancellationToken) : null;
         if (person is null) return PersonErrors.NotFound(command.Code, command.Language);

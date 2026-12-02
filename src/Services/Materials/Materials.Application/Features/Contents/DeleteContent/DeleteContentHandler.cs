@@ -8,9 +8,9 @@ using MediatR;
 namespace Materials.Application.Features.Contents.DeleteContent;
 
 internal sealed class DeleteContentHandler(IContentRepository contents, IContentVersionRepository versions, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<DeleteContent, Result>
+    : IRequestHandler<DeleteContentCommand, Result>
 {
-    public async Task<Result> Handle(DeleteContent command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(DeleteContentCommand command, CancellationToken cancellationToken)
     {
         var contentId = ContentId.From(command.ContentId);
         var content = await contents.GetAsync(contentId, cancellationToken);

@@ -467,7 +467,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         }
 
         var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
-        SaveVersionCommand CommandFor(int i) => Command($"Treść {i}.") with
+        SaveVersionInput CommandFor(int i) => Command($"Treść {i}.") with
         {
             Experiences = ["mental"],
             Tags = ["wspolny", $"t{i}"],

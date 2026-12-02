@@ -1,11 +1,10 @@
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.Features.Library.MyLibrary.GetMyContinue;
 using Materials.Application.Features.Library;
+using Materials.Application.Features.Library.MyLibrary.GetMyContinue;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library.Progress;
 using Materials.Infrastructure.Features.Reading;
 using MediatR;
-using GetMyContinueQuery = Materials.Application.Features.Library.MyLibrary.GetMyContinue.GetMyContinue;
 
 namespace Materials.Infrastructure.Features.Library.MyLibrary.GetMyContinue;
 

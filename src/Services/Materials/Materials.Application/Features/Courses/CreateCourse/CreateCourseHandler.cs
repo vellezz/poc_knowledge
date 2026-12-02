@@ -5,9 +5,9 @@ using MediatR;
 
 namespace Materials.Application.Features.Courses.CreateCourse;
 
-internal sealed class CreateCourseHandler(ICourseRepository courses, TimeProvider clock) : IRequestHandler<CreateCourse, Result<Guid>>
+internal sealed class CreateCourseHandler(ICourseRepository courses, TimeProvider clock) : IRequestHandler<CreateCourseCommand, Result<Guid>>
 {
-    public async Task<Result<Guid>> Handle(CreateCourse command, CancellationToken cancellationToken)
+    public async Task<Result<Guid>> Handle(CreateCourseCommand command, CancellationToken cancellationToken)
     {
         var slug = Slug.FromTrusted(command.Slug!);
         if (await courses.SlugExistsAsync(slug, cancellationToken)) return CourseErrors.SlugTaken(slug);

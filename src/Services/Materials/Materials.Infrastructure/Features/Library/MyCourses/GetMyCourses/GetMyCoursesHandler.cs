@@ -1,10 +1,9 @@
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.Features.Library.MyCourses.GetMyCourses;
 using Materials.Application.Features.Library;
+using Materials.Application.Features.Library.MyCourses.GetMyCourses;
 using Materials.Domain.BuildingBlocks;
 using Materials.Infrastructure.Features.Reading;
 using MediatR;
-using GetMyCoursesQuery = Materials.Application.Features.Library.MyCourses.GetMyCourses.GetMyCourses;
 
 namespace Materials.Infrastructure.Features.Library.MyCourses.GetMyCourses;
 

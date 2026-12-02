@@ -1,5 +1,5 @@
-using Materials.Application.Features.Contents.GetContent;
 using Materials.Application.Features.Contents;
+using Materials.Application.Features.Contents.GetContent;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
@@ -7,7 +7,6 @@ using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using GetContentQuery = Materials.Application.Features.Contents.GetContent.GetContent;
 
 namespace Materials.Infrastructure.Features.Contents.GetContent;
 

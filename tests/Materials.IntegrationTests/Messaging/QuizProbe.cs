@@ -5,12 +5,12 @@ using MediatR;
 
 namespace Materials.IntegrationTests.Messaging;
 
-public sealed class QuizProbe : IPipelineBehavior<RecordQuizCompletion, Result>
+public sealed class QuizProbe : IPipelineBehavior<RecordQuizCompletionCommand, Result>
 {
-    private readonly ConcurrentQueue<RecordQuizCompletion> _finished = new();
+    private readonly ConcurrentQueue<RecordQuizCompletionCommand> _finished = new();
     private readonly SemaphoreSlim _signal = new(0);
 
-    public Func<RecordQuizCompletion, bool>? Fail { get; set; }
+    public Func<RecordQuizCompletionCommand, bool>? Fail { get; set; }
 
     private readonly ConcurrentDictionary<Guid, Gate> _gates = new();
 
@@ -18,7 +18,7 @@ public sealed class QuizProbe : IPipelineBehavior<RecordQuizCompletion, Result>
 
     public Gate GateFor(Guid quizId, int count) => _gates[quizId] = new Gate(count);
 
-    public async Task<Result> Handle(RecordQuizCompletion request, RequestHandlerDelegate<Result> next, CancellationToken cancellationToken)
+    public async Task<Result> Handle(RecordQuizCompletionCommand request, RequestHandlerDelegate<Result> next, CancellationToken cancellationToken)
     {
         try
         {

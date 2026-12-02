@@ -73,7 +73,7 @@ public class ArchitectureTests
     [Fact]
     public void System_initiated_commands_are_not_reachable_from_http()
         => Service.TypeViolations(t => t.Assembly == ApiProject,
-                d => d.FullName == typeof(RecordQuizCompletion).FullName || d.FullName == typeof(RefreshSearchDocument).FullName)
+                d => d.FullName == typeof(RecordQuizCompletionCommand).FullName || d.FullName == typeof(RefreshSearchDocumentCommand).FullName)
             .Should().BeEmpty();
 
     private enum Area

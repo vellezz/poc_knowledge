@@ -1,9 +1,0 @@
-using Materials.Application.BuildingBlocks.Pipeline;
-using Materials.Domain.Codes;
-
-namespace Materials.Application.Features.Library.Progress.RecordProgress;
-
-public sealed record RecordProgress(
-    Guid ClientEventId, DateTimeOffset OccurredAt, ExperienceCode Experience, Guid ContentId, Guid VersionId,
-    int? ProgressPercent, int? Position, int? TimeSpentSecDelta)
-    : ICommand;

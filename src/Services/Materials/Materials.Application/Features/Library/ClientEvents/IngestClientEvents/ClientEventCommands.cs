@@ -20,24 +20,24 @@ internal static class ClientEventCommands
     public static ICommand? From(ClientEvent e, ExperienceCode experience, DateTimeOffset occurredAt) => e.Type switch
     {
         ClientEventTypes.ContentOpened => e is { ContentId: { } c, VersionId: { } v }
-            ? new OpenContent(e.ClientEventId, occurredAt, experience, c, v)
+            ? new OpenContentCommand(e.ClientEventId, occurredAt, experience, c, v)
             : null,
         ClientEventTypes.Progress => e is { ContentId: { } c, VersionId: { } v }
-            ? new RecordProgress(e.ClientEventId, occurredAt, experience, c, v, e.ProgressPercent, e.Position, e.TimeSpentSecDelta)
+            ? new RecordProgressCommand(e.ClientEventId, occurredAt, experience, c, v, e.ProgressPercent, e.Position, e.TimeSpentSecDelta)
             : null,
         ClientEventTypes.ChecklistItem => e is { ContentId: { } c, VersionId: { } v, BlockId: { } block, ItemId: { } item, Done: { } done }
-            ? new MarkChecklistItem(e.ClientEventId, occurredAt, experience, c, v, block, item, done)
+            ? new MarkChecklistItemCommand(e.ClientEventId, occurredAt, experience, c, v, block, item, done)
             : null,
         ClientEventTypes.Rating => e is { ContentId: { } c, Rating: { } rating }
-            ? new RateContent(e.ClientEventId, occurredAt, experience, c, rating)
+            ? new RateContentCommand(e.ClientEventId, occurredAt, experience, c, rating)
             : null,
-        ClientEventTypes.FavoriteAdded => e is { ContentId: { } c } ? new AddFavorite(e.ClientEventId, occurredAt, experience, c) : null,
-        ClientEventTypes.FavoriteRemoved => e is { ContentId: { } c } ? new RemoveFavorite(e.ClientEventId, c) : null,
+        ClientEventTypes.FavoriteAdded => e is { ContentId: { } c } ? new AddFavoriteCommand(e.ClientEventId, occurredAt, experience, c) : null,
+        ClientEventTypes.FavoriteRemoved => e is { ContentId: { } c } ? new RemoveFavoriteCommand(e.ClientEventId, c) : null,
         ClientEventTypes.CourseEnrolled => e is { CourseId: { } course, CourseVersionId: { } version }
-            ? new EnrollInCourse(e.ClientEventId, occurredAt, experience, course, version)
+            ? new EnrollInCourseCommand(e.ClientEventId, occurredAt, experience, course, version)
             : null,
         ClientEventTypes.LessonOpened => e is { CourseId: { } course, LessonId: { } lesson }
-            ? new OpenLesson(e.ClientEventId, experience, course, lesson)
+            ? new OpenLessonCommand(e.ClientEventId, experience, course, lesson)
             : null,
         _ => null,
     };

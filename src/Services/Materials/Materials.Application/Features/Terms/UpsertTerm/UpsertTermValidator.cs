@@ -5,7 +5,7 @@ using Materials.Domain.Terms;
 
 namespace Materials.Application.Features.Terms.UpsertTerm;
 
-internal sealed class UpsertTermValidator : AbstractValidator<UpsertTerm>
+internal sealed class UpsertTermValidator : AbstractValidator<UpsertTermCommand>
 {
     public UpsertTermValidator()
     {

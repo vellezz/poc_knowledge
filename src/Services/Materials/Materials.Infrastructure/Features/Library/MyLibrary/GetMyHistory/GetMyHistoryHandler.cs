@@ -2,11 +2,11 @@ using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Common;
 using Materials.Application.Features.Library;
 using Materials.Application.Features.Library.MyLibrary;
+using Materials.Application.Features.Library.MyLibrary.GetMyHistory;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library.Progress;
 using Materials.Infrastructure.Features.Reading;
 using MediatR;
-using GetMyHistoryQuery = Materials.Application.Features.Library.MyLibrary.GetMyHistory.GetMyHistory;
 
 namespace Materials.Infrastructure.Features.Library.MyLibrary.GetMyHistory;
 

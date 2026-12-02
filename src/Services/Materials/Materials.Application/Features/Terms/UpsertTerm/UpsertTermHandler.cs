@@ -8,9 +8,9 @@ using MediatR;
 namespace Materials.Application.Features.Terms.UpsertTerm;
 
 internal sealed class UpsertTermHandler(ITermRepository terms, IReferenceDirectory directory, TimeProvider clock)
-    : IRequestHandler<UpsertTerm, Result<Upserted<DictionariesTermDto>>>
+    : IRequestHandler<UpsertTermCommand, Result<Upserted<DictionariesTermDto>>>
 {
-    public async Task<Result<Upserted<DictionariesTermDto>>> Handle(UpsertTerm command, CancellationToken cancellationToken)
+    public async Task<Result<Upserted<DictionariesTermDto>>> Handle(UpsertTermCommand command, CancellationToken cancellationToken)
     {
         if (command.Language is not { } language || !await directory.LanguageExistsAsync(language, cancellationToken)) return LanguageErrors.Unknown(command.Language);
         var code = command.Code!.Value;

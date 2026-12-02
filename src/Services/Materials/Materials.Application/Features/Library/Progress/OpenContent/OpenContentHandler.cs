@@ -14,9 +14,9 @@ namespace Materials.Application.Features.Library.Progress.OpenContent;
 internal sealed class OpenContentHandler(
     IProcessedClientEventRepository processed, ILearnerRepository learners, IContentProgressRepository progresses,
     IQuizCompletionRepository quizzes, ICatalogFacts catalog, CourseCompletion courses, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<OpenContent, Result>
+    : IRequestHandler<OpenContentCommand, Result>
 {
-    public async Task<Result> Handle(OpenContent command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(OpenContentCommand command, CancellationToken cancellationToken)
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (await processed.ExistsAsync(userId, command.ClientEventId, cancellationToken)) return ProcessedClientEventErrors.AlreadyApplied;

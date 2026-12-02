@@ -5,7 +5,7 @@ using Materials.Domain.Common;
 
 namespace Materials.Application.Features.CourseVersions.TransitionCourseVersion;
 
-internal sealed class TransitionCourseVersionValidator : AbstractValidator<TransitionCourseVersion>
+internal sealed class TransitionCourseVersionValidator : AbstractValidator<TransitionCourseVersionCommand>
 {
     public TransitionCourseVersionValidator()
     {

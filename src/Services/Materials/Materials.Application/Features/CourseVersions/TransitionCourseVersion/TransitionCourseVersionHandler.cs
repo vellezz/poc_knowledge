@@ -12,9 +12,9 @@ namespace Materials.Application.Features.CourseVersions.TransitionCourseVersion;
 
 internal sealed class TransitionCourseVersionHandler(
     ICourseVersionRepository versions, ICourseRepository courses, IContentVersionRepository contentVersions, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<TransitionCourseVersion, Result>
+    : IRequestHandler<TransitionCourseVersionCommand, Result>
 {
-    public async Task<Result> Handle(TransitionCourseVersion command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(TransitionCourseVersionCommand command, CancellationToken cancellationToken)
     {
         var version = await versions.GetAsync(CourseVersionId.From(command.VersionId), cancellationToken);
         var course = version is null ? null : await courses.GetAsync(version.CourseId, cancellationToken);

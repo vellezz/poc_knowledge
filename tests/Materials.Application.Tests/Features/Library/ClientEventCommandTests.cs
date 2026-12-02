@@ -38,12 +38,12 @@ public class ClientEventCommandTests
         var version = _app.Catalog.Version(ContentId);
         var id = Guid.NewGuid();
 
-        (await _app.SendAsync(new OpenContent(id, At, Exp("mental"), ContentId, version.VersionId))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new OpenContentCommand(id, At, Exp("mental"), ContentId, version.VersionId))).IsSuccess.Should().BeTrue();
 
         var progress = _app.Progresses.Items.Should().ContainSingle().Subject;
         progress.DomainEvents.Should().Contain(new ContentOpened(User, ContentId, version.VersionId, Lang("pl"), At));
         _app.Processed.Items.Should().ContainSingle().Which.ClientEventId.Should().Be(id);
-        (await _app.SendAsync(new OpenContent(id, At, Exp("mental"), ContentId, version.VersionId))).Failure.Should().Be(ProcessedClientEventErrors.AlreadyApplied);
+        (await _app.SendAsync(new OpenContentCommand(id, At, Exp("mental"), ContentId, version.VersionId))).Failure.Should().Be(ProcessedClientEventErrors.AlreadyApplied);
     }
 
     [Fact]
@@ -51,9 +51,9 @@ public class ClientEventCommandTests
     {
         var version = _app.Catalog.Version(ContentId);
 
-        (await _app.SendAsync(new OpenContent(Guid.NewGuid(), At, Exp("mental"), ContentId, Guid.NewGuid()))).Failure!.Code.Should().Be("unknown_content");
-        (await _app.SendAsync(new OpenContent(Guid.NewGuid(), At, Exp("mental"), Guid.NewGuid(), version.VersionId))).Failure!.Code.Should().Be("invalid_value");
-        (await _app.SendAsync(new OpenContent(Guid.NewGuid(), At, Exp("fizjo"), ContentId, version.VersionId))).Failure!.Code.Should().Be("not_in_experience");
+        (await _app.SendAsync(new OpenContentCommand(Guid.NewGuid(), At, Exp("mental"), ContentId, Guid.NewGuid()))).Failure!.Code.Should().Be("unknown_content");
+        (await _app.SendAsync(new OpenContentCommand(Guid.NewGuid(), At, Exp("mental"), Guid.NewGuid(), version.VersionId))).Failure!.Code.Should().Be("invalid_value");
+        (await _app.SendAsync(new OpenContentCommand(Guid.NewGuid(), At, Exp("fizjo"), ContentId, version.VersionId))).Failure!.Code.Should().Be("not_in_experience");
 
         _app.Progresses.Items.Should().BeEmpty();
         _app.Processed.Items.Should().BeEmpty();
@@ -63,9 +63,9 @@ public class ClientEventCommandTests
     public async Task Progress_is_reported_into_the_existing_progress()
     {
         var version = _app.Catalog.Version(ContentId);
-        await _app.SendAsync(new RecordProgress(Guid.NewGuid(), At, Exp("mental"), ContentId, version.VersionId, 30, 100, 20));
+        await _app.SendAsync(new RecordProgressCommand(Guid.NewGuid(), At, Exp("mental"), ContentId, version.VersionId, 30, 100, 20));
 
-        (await _app.SendAsync(new RecordProgress(Guid.NewGuid(), At.AddMinutes(1), Exp("mental"), ContentId, version.VersionId, 10, null, 5))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new RecordProgressCommand(Guid.NewGuid(), At.AddMinutes(1), Exp("mental"), ContentId, version.VersionId, 10, null, 5))).IsSuccess.Should().BeTrue();
 
         var progress = _app.Progresses.Items.Should().ContainSingle().Subject;
         (progress.ProgressPercent, progress.MaxPosition, progress.TimeSpentSec).Should().Be((30, 100, 25L));
@@ -79,10 +79,10 @@ public class ClientEventCommandTests
         var version = _app.Catalog.Version(ContentId);
         _app.Catalog.Checklists[version.VersionId] = [new ChecklistItemRef("l1", "i1")];
 
-        (await _app.SendAsync(new MarkChecklistItem(Guid.NewGuid(), At, Exp("mental"), ContentId, version.VersionId, "l1", "i2", true)))
+        (await _app.SendAsync(new MarkChecklistItemCommand(Guid.NewGuid(), At, Exp("mental"), ContentId, version.VersionId, "l1", "i2", true)))
             .Failure.Should().Be(ChecklistStateErrors.UnknownItem);
-        (await _app.SendAsync(new MarkChecklistItem(Guid.NewGuid(), At, Exp("mental"), ContentId, version.VersionId, "l1", "i1", true))).IsSuccess.Should().BeTrue();
-        (await _app.SendAsync(new MarkChecklistItem(Guid.NewGuid(), At.AddMinutes(-1), Exp("mental"), ContentId, version.VersionId, "l1", "i1", false))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new MarkChecklistItemCommand(Guid.NewGuid(), At, Exp("mental"), ContentId, version.VersionId, "l1", "i1", true))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new MarkChecklistItemCommand(Guid.NewGuid(), At.AddMinutes(-1), Exp("mental"), ContentId, version.VersionId, "l1", "i1", false))).IsSuccess.Should().BeTrue();
 
         _app.Checklists.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new { BlockId = "l1", ItemId = "i1", Done = true, At });
         _app.Processed.Items.Should().HaveCount(2, "starsze zdarzenie jest zastosowane, choć niczego nie zmienia");
@@ -93,12 +93,12 @@ public class ClientEventCommandTests
     {
         _app.Catalog.Version(ContentId);
 
-        await _app.SendAsync(new RateContent(Guid.NewGuid(), At, Exp("mental"), ContentId, 4));
-        (await _app.SendAsync(new RateContent(Guid.NewGuid(), At.AddMinutes(1), Exp("mental"), ContentId, 2))).IsSuccess.Should().BeTrue();
+        await _app.SendAsync(new RateContentCommand(Guid.NewGuid(), At, Exp("mental"), ContentId, 4));
+        (await _app.SendAsync(new RateContentCommand(Guid.NewGuid(), At.AddMinutes(1), Exp("mental"), ContentId, 2))).IsSuccess.Should().BeTrue();
 
         _app.Ratings.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Rating = 2, At = At.AddMinutes(1) });
-        (await _app.SendAsync(new RateContent(Guid.NewGuid(), At, Exp("fizjo"), ContentId, 5))).Failure!.Code.Should().Be("not_in_experience");
-        (await _app.SendAsync(new RateContent(Guid.NewGuid(), At, Exp("mental"), Guid.NewGuid(), 5))).Failure!.Code.Should().Be("unknown_content");
+        (await _app.SendAsync(new RateContentCommand(Guid.NewGuid(), At, Exp("fizjo"), ContentId, 5))).Failure!.Code.Should().Be("not_in_experience");
+        (await _app.SendAsync(new RateContentCommand(Guid.NewGuid(), At, Exp("mental"), Guid.NewGuid(), 5))).Failure!.Code.Should().Be("unknown_content");
     }
 
     [Fact]
@@ -106,13 +106,13 @@ public class ClientEventCommandTests
     {
         _app.Catalog.Version(ContentId);
 
-        await _app.SendAsync(new AddFavorite(Guid.NewGuid(), At, Exp("mental"), ContentId));
-        (await _app.SendAsync(new AddFavorite(Guid.NewGuid(), At.AddMinutes(1), Exp("mental"), ContentId))).IsSuccess.Should().BeTrue();
+        await _app.SendAsync(new AddFavoriteCommand(Guid.NewGuid(), At, Exp("mental"), ContentId));
+        (await _app.SendAsync(new AddFavoriteCommand(Guid.NewGuid(), At.AddMinutes(1), Exp("mental"), ContentId))).IsSuccess.Should().BeTrue();
         var favorite = _app.Favorites.Items.Should().ContainSingle().Subject;
         favorite.DomainEvents.Should().Equal(new FavoriteAdded(User, ContentId, At));
 
-        (await _app.SendAsync(new RemoveFavorite(Guid.NewGuid(), ContentId))).IsSuccess.Should().BeTrue();
-        (await _app.SendAsync(new RemoveFavorite(Guid.NewGuid(), ContentId))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new RemoveFavoriteCommand(Guid.NewGuid(), ContentId))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new RemoveFavoriteCommand(Guid.NewGuid(), ContentId))).IsSuccess.Should().BeTrue();
 
         _app.Favorites.Items.Should().BeEmpty();
         _app.Processed.Items.Should().HaveCount(4);
@@ -125,8 +125,8 @@ public class ClientEventCommandTests
         var newer = course with { CourseVersionId = Guid.NewGuid() };
         _app.Catalog.Courses[newer.CourseVersionId] = newer;
 
-        await _app.SendAsync(new EnrollInCourse(Guid.NewGuid(), At, Exp("mental"), course.CourseId, course.CourseVersionId));
-        (await _app.SendAsync(new EnrollInCourse(Guid.NewGuid(), At.AddDays(1), Exp("mental"), course.CourseId, newer.CourseVersionId))).IsSuccess.Should().BeTrue();
+        await _app.SendAsync(new EnrollInCourseCommand(Guid.NewGuid(), At, Exp("mental"), course.CourseId, course.CourseVersionId));
+        (await _app.SendAsync(new EnrollInCourseCommand(Guid.NewGuid(), At.AddDays(1), Exp("mental"), course.CourseId, newer.CourseVersionId))).IsSuccess.Should().BeTrue();
 
         var enrollment = _app.Enrollments.Items.Should().ContainSingle().Subject;
         (enrollment.CourseVersionId, enrollment.EnrolledAt, enrollment.MovedAt).Should().Be((newer.CourseVersionId, At, (DateTimeOffset?)At.AddDays(1)));
@@ -141,10 +141,10 @@ public class ClientEventCommandTests
         var course = _app.Catalog.Course(ContentId, other);
         var version = _app.Catalog.Version(ContentId, percent: 80, minSec: null);
         var otherVersion = _app.Catalog.Version(other, percent: 80, minSec: null);
-        await _app.SendAsync(new EnrollInCourse(Guid.NewGuid(), At, Exp("mental"), course.CourseId, course.CourseVersionId));
-        await _app.SendAsync(new RecordProgress(Guid.NewGuid(), At.AddMinutes(1), Exp("mental"), other, otherVersion.VersionId, 100, null, null));
+        await _app.SendAsync(new EnrollInCourseCommand(Guid.NewGuid(), At, Exp("mental"), course.CourseId, course.CourseVersionId));
+        await _app.SendAsync(new RecordProgressCommand(Guid.NewGuid(), At.AddMinutes(1), Exp("mental"), other, otherVersion.VersionId, 100, null, null));
 
-        (await _app.SendAsync(new RecordProgress(Guid.NewGuid(), At.AddMinutes(2), Exp("mental"), ContentId, version.VersionId, 90, null, null))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new RecordProgressCommand(Guid.NewGuid(), At.AddMinutes(2), Exp("mental"), ContentId, version.VersionId, 90, null, null))).IsSuccess.Should().BeTrue();
 
         _app.Progresses.Items.Single(p => p.ContentId == ContentId).CompletedAt.Should().Be(At.AddMinutes(2));
         var enrollment = _app.Enrollments.Items.Single();
@@ -158,9 +158,9 @@ public class ClientEventCommandTests
     {
         var course = _app.Catalog.Course(ContentId);
 
-        (await _app.SendAsync(new EnrollInCourse(Guid.NewGuid(), At, Exp("mental"), course.CourseId, Guid.NewGuid()))).Failure.Should().Be(EnrollmentErrors.UnknownCourse);
-        (await _app.SendAsync(new EnrollInCourse(Guid.NewGuid(), At, Exp("mental"), Guid.NewGuid(), course.CourseVersionId))).Failure.Should().Be(EnrollmentErrors.UnknownCourse);
-        (await _app.SendAsync(new EnrollInCourse(Guid.NewGuid(), At, Exp("fizjo"), course.CourseId, course.CourseVersionId))).Failure!.Code.Should().Be("not_in_experience");
+        (await _app.SendAsync(new EnrollInCourseCommand(Guid.NewGuid(), At, Exp("mental"), course.CourseId, Guid.NewGuid()))).Failure.Should().Be(EnrollmentErrors.UnknownCourse);
+        (await _app.SendAsync(new EnrollInCourseCommand(Guid.NewGuid(), At, Exp("mental"), Guid.NewGuid(), course.CourseVersionId))).Failure.Should().Be(EnrollmentErrors.UnknownCourse);
+        (await _app.SendAsync(new EnrollInCourseCommand(Guid.NewGuid(), At, Exp("fizjo"), course.CourseId, course.CourseVersionId))).Failure!.Code.Should().Be("not_in_experience");
         _app.Enrollments.Items.Should().BeEmpty();
     }
 
@@ -170,10 +170,10 @@ public class ClientEventCommandTests
         var course = _app.Catalog.Course(ContentId);
         var lesson = course.Lessons[0].LessonId;
 
-        (await _app.SendAsync(new OpenLesson(Guid.NewGuid(), Exp("mental"), course.CourseId, lesson))).Failure.Should().Be(EnrollmentErrors.NotEnrolled);
-        await _app.SendAsync(new EnrollInCourse(Guid.NewGuid(), At, Exp("mental"), course.CourseId, course.CourseVersionId));
-        (await _app.SendAsync(new OpenLesson(Guid.NewGuid(), Exp("mental"), course.CourseId, Guid.NewGuid()))).Failure.Should().Be(EnrollmentErrors.UnknownLesson);
-        (await _app.SendAsync(new OpenLesson(Guid.NewGuid(), Exp("mental"), course.CourseId, lesson))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new OpenLessonCommand(Guid.NewGuid(), Exp("mental"), course.CourseId, lesson))).Failure.Should().Be(EnrollmentErrors.NotEnrolled);
+        await _app.SendAsync(new EnrollInCourseCommand(Guid.NewGuid(), At, Exp("mental"), course.CourseId, course.CourseVersionId));
+        (await _app.SendAsync(new OpenLessonCommand(Guid.NewGuid(), Exp("mental"), course.CourseId, Guid.NewGuid()))).Failure.Should().Be(EnrollmentErrors.UnknownLesson);
+        (await _app.SendAsync(new OpenLessonCommand(Guid.NewGuid(), Exp("mental"), course.CourseId, lesson))).IsSuccess.Should().BeTrue();
 
         _app.Enrollments.Items.Single().LastLessonId.Should().Be(lesson);
         _app.Processed.Items.Should().HaveCount(2, "zapis i otwarcie lekcji; odmowy nie mają znacznika");
@@ -185,7 +185,7 @@ public class ClientEventCommandTests
         _app.Catalog.Version(ContentId);
         _app.UnitOfWork.SaveFailures.Enqueue(new ConcurrencyConflictException(new InvalidOperationException()));
 
-        (await _app.SendAsync(new AddFavorite(Guid.NewGuid(), At, Exp("mental"), ContentId))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new AddFavoriteCommand(Guid.NewGuid(), At, Exp("mental"), ContentId))).IsSuccess.Should().BeTrue();
 
         _app.UnitOfWork.Log.Should().Equal("begin", "save", "rollback", "discard", "begin", "save", "commit");
         _app.Favorites.Items.Should().ContainSingle();

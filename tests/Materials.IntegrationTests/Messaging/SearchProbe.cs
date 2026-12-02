@@ -5,7 +5,7 @@ using MediatR;
 
 namespace Materials.IntegrationTests.Messaging;
 
-public sealed class SearchProbe : IPipelineBehavior<RefreshSearchDocument, Result>
+public sealed class SearchProbe : IPipelineBehavior<RefreshSearchDocumentCommand, Result>
 {
     private readonly ConcurrentQueue<(Guid ContentId, bool Failed)> _attempts = new();
     private readonly SemaphoreSlim _signal = new(0);
@@ -14,7 +14,7 @@ public sealed class SearchProbe : IPipelineBehavior<RefreshSearchDocument, Resul
 
     public int Failures(Guid contentId) => _attempts.Count(a => a.ContentId == contentId && a.Failed);
 
-    public async Task<Result> Handle(RefreshSearchDocument request, RequestHandlerDelegate<Result> next, CancellationToken cancellationToken)
+    public async Task<Result> Handle(RefreshSearchDocumentCommand request, RequestHandlerDelegate<Result> next, CancellationToken cancellationToken)
     {
         try
         {

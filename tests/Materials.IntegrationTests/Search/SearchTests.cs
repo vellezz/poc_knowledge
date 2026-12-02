@@ -35,7 +35,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private async Task<(Guid ContentId, Guid VersionId)> PublishIndexedAsync(
-        string slug, SaveVersionCommand command, string language = "pl", string type = "article")
+        string slug, SaveVersionInput command, string language = "pl", string type = "article")
     {
         var published = await PublishAsync(_operator, slug, command, language, type);
         await IndexPendingAsync();
@@ -411,15 +411,15 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var (contentId, versionId) = await PublishIndexedAsync("sen", Body("Melatonina", "Treść."));
 
-        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, Lang("pl")))).IsSuccess.Should().BeTrue();
-        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, Lang("pl")))).IsSuccess.Should().BeTrue();
+        (await fixture.SendAsSystemAsync(new RefreshSearchDocumentCommand(contentId, Lang("pl")))).IsSuccess.Should().BeTrue();
+        (await fixture.SendAsSystemAsync(new RefreshSearchDocumentCommand(contentId, Lang("pl")))).IsSuccess.Should().BeTrue();
         (await _reader.SearchSlugsAsync("melatonina")).Should().Equal("sen");
 
         await WithdrawAsync(_operator, versionId);
-        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, Lang("pl")))).IsSuccess.Should().BeTrue();
+        (await fixture.SendAsSystemAsync(new RefreshSearchDocumentCommand(contentId, Lang("pl")))).IsSuccess.Should().BeTrue();
         (await fixture.EngineDocumentAsync("pl", contentId)).Should().BeNull();
 
-        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(Guid.NewGuid(), Lang("en")))).IsSuccess.Should().BeTrue();
+        (await fixture.SendAsSystemAsync(new RefreshSearchDocumentCommand(Guid.NewGuid(), Lang("en")))).IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -569,7 +569,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var down = Host(fixture.WithSetting("Meilisearch:Url", "http://127.0.0.1:9"));
         var (contentId, _) = await PublishAsync(_operator, "sen", Body("Melatonina", "Treść."));
 
-        var refresh = () => fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, Lang("pl")), down);
+        var refresh = () => fixture.SendAsSystemAsync(new RefreshSearchDocumentCommand(contentId, Lang("pl")), down);
 
         await refresh.Should().ThrowAsync<SearchUnavailableException>();
         (await fixture.EngineDocumentAsync("pl", contentId)).Should().BeNull();

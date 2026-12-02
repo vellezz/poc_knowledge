@@ -3,7 +3,6 @@ using Materials.Application.Search;
 using Materials.Domain.BuildingBlocks;
 using Materials.Infrastructure.Features.Reading;
 using MediatR;
-using SuggestContentsQuery = Materials.Application.Features.Search.SuggestContents.SuggestContents;
 
 namespace Materials.Infrastructure.Features.Search.SuggestContents;
 

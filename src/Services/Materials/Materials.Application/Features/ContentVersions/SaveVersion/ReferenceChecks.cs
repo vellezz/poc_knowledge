@@ -17,7 +17,7 @@ internal sealed class ReferenceChecks(IReferenceDirectory directory)
     private const string CiteKind = "cite";
 
     public async Task<IReadOnlyList<ValidationError>> FindUnknownAsync(
-        LanguageCode language, SaveVersionCommand cmd, MarkupResult markup, ContentRevision revision, CancellationToken ct)
+        LanguageCode language, SaveVersionInput cmd, MarkupResult markup, ContentRevision revision, CancellationToken ct)
     {
         var errors = new List<ValidationError>();
         await CheckBodyAsync(language, cmd.BodyMarkdown ?? string.Empty, markup, revision, errors, ct);
@@ -54,7 +54,7 @@ internal sealed class ReferenceChecks(IReferenceDirectory directory)
         }
     }
 
-    private async Task CheckDictionariesAsync(LanguageCode language, SaveVersionCommand cmd, List<ValidationError> errors, CancellationToken ct)
+    private async Task CheckDictionariesAsync(LanguageCode language, SaveVersionInput cmd, List<ValidationError> errors, CancellationToken ct)
     {
         await DictionaryChecks.ExperiencesAndTagsAsync(directory, language, cmd.Experiences, cmd.Tags, errors, ct);
 

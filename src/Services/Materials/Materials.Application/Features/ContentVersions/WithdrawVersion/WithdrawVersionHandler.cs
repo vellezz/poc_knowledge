@@ -8,9 +8,9 @@ using MediatR;
 namespace Materials.Application.Features.ContentVersions.WithdrawVersion;
 
 internal sealed class WithdrawVersionHandler(IContentVersionRepository versions, IContentRepository contents, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<WithdrawVersion, Result>
+    : IRequestHandler<WithdrawVersionCommand, Result>
 {
-    public async Task<Result> Handle(WithdrawVersion command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(WithdrawVersionCommand command, CancellationToken cancellationToken)
     {
         var version = await versions.GetAsync(ContentVersionId.From(command.VersionId), cancellationToken);
         var content = version is null ? null : await contents.GetAsync(version.ContentId, cancellationToken);

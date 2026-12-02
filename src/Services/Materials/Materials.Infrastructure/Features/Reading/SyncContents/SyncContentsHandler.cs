@@ -1,7 +1,6 @@
-using System.Data;
 using Materials.Application.Common;
-using Materials.Application.Features.Reading.SyncContents;
 using Materials.Application.Features.Reading;
+using Materials.Application.Features.Reading.SyncContents;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.ContentVersions;
@@ -9,7 +8,7 @@ using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using SyncContentsQuery = Materials.Application.Features.Reading.SyncContents.SyncContents;
+using System.Data;
 
 namespace Materials.Infrastructure.Features.Reading.SyncContents;
 

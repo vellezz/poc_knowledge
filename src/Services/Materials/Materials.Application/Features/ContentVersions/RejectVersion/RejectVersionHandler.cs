@@ -7,9 +7,9 @@ using MediatR;
 namespace Materials.Application.Features.ContentVersions.RejectVersion;
 
 internal sealed class RejectVersionHandler(IContentVersionRepository versions, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<RejectVersion, Result>
+    : IRequestHandler<RejectVersionCommand, Result>
 {
-    public async Task<Result> Handle(RejectVersion command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(RejectVersionCommand command, CancellationToken cancellationToken)
     {
         var version = await versions.GetAsync(ContentVersionId.From(command.VersionId), cancellationToken);
         return version is null

@@ -1,11 +1,11 @@
 using Materials.Application.Features.Terms;
+using Materials.Application.Features.Terms.ListTerms;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using ListTermsQuery = Materials.Application.Features.Terms.ListTerms.ListTerms;
 
 namespace Materials.Infrastructure.Features.Terms.ListTerms;
 

@@ -15,11 +15,11 @@ internal static class CourseApi
 {
     public static CourseModuleItem Module(string title, params Guid[] lessons) => new(title, lessons);
 
-    public static SaveCourseVersionCommand CourseCommand(string title = "Kurs", params CourseModuleItem[] modules) => new(
+    public static SaveCourseVersionInput CourseCommand(string title = "Kurs", params CourseModuleItem[] modules) => new(
         Title: title, Summary: null, DurationSec: null, Level: null, AgeBand: null,
         ReviewDueAt: null, IsMajorChange: false, Experiences: [], Tags: [], Modules: modules);
 
-    public static SaveCourseVersionCommand Publishable(params CourseModuleItem[] modules)
+    public static SaveCourseVersionInput Publishable(params CourseModuleItem[] modules)
         => CourseCommand("Kurs", modules) with { Experiences = ["mental"] };
 
     public static async Task<Guid> CreateCourseAsync(HttpClient client, string slug = "kurs")
@@ -46,7 +46,7 @@ internal static class CourseApi
         return (courseId, versionId, rowVersion);
     }
 
-    public static Task<HttpResponseMessage> SaveCourseAsync(HttpClient client, Guid versionId, string? rowVersion, SaveCourseVersionCommand command)
+    public static Task<HttpResponseMessage> SaveCourseAsync(HttpClient client, Guid versionId, string? rowVersion, SaveCourseVersionInput command)
     {
         var request = new HttpRequestMessage(HttpMethod.Put, $"{Routes.Editorial.CourseVersions}/{versionId}")
         {
@@ -57,7 +57,7 @@ internal static class CourseApi
         return client.SendAsync(request, Ct);
     }
 
-    public static async Task<string> SaveCourseOkAsync(HttpClient client, Guid versionId, string rowVersion, SaveCourseVersionCommand command)
+    public static async Task<string> SaveCourseOkAsync(HttpClient client, Guid versionId, string rowVersion, SaveCourseVersionInput command)
     {
         var response = await SaveCourseAsync(client, versionId, rowVersion, command);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));

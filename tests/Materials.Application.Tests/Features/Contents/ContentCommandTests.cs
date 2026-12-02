@@ -14,7 +14,7 @@ public class ContentCommandTests
     [Fact]
     public async Task Creating_a_content_adds_it_at_the_clock_time()
     {
-        var result = await _app.SendAsync(new CreateContent("sen", "audio"));
+        var result = await _app.SendAsync(new CreateContentCommand("sen", "audio"));
 
         _app.Contents.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
@@ -27,20 +27,20 @@ public class ContentCommandTests
     {
         _app.Content("sen");
 
-        (await _app.SendAsync(new CreateContent("sen", "article"))).Failure!.Code.Should().Be("slug_taken");
+        (await _app.SendAsync(new CreateContentCommand("sen", "article"))).Failure!.Code.Should().Be("slug_taken");
         _app.Contents.Items.Should().ContainSingle();
     }
 
     [Fact]
     public async Task Deleting_an_unknown_content_is_404()
-        => (await _app.SendAsync(new DeleteContent(Guid.NewGuid()))).Failure!.Code.Should().Be("not_found");
+        => (await _app.SendAsync(new DeleteContentCommand(Guid.NewGuid()))).Failure!.Code.Should().Be("not_found");
 
     [Fact]
     public async Task Deleting_without_the_delete_scope_is_the_aggregate_refusal_and_changes_nothing()
     {
         var content = _app.Content();
 
-        (await _app.SendAsync(new DeleteContent(content.Id.Value))).Failure!.Code.Should().Be("forbidden");
+        (await _app.SendAsync(new DeleteContentCommand(content.Id.Value))).Failure!.Code.Should().Be("forbidden");
         content.IsDeleted.Should().BeFalse();
         _app.UnitOfWork.Log.Should().Equal("begin", "discard", "rollback");
     }
@@ -52,7 +52,7 @@ public class ContentCommandTests
         _app.Contents.Usage = new ContentUsage([], [Guid.NewGuid()]);
         _app.WithScopes(MaterialsScopes.ContentDelete);
 
-        (await _app.SendAsync(new DeleteContent(content.Id.Value))).Failure!.Code.Should().Be("used_in_course");
+        (await _app.SendAsync(new DeleteContentCommand(content.Id.Value))).Failure!.Code.Should().Be("used_in_course");
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class ContentCommandTests
         var published = _app.Draft(content).In(content, VersionState.Published);
         _app.WithScopes(MaterialsScopes.ContentDelete);
 
-        (await _app.SendAsync(new DeleteContent(content.Id.Value))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new DeleteContentCommand(content.Id.Value))).IsSuccess.Should().BeTrue();
 
         (content.IsDeleted, published.State).Should().Be((true, VersionState.Withdrawn));
         content.DomainEvents.OfType<ContentVersionWithdrawn>().Should().ContainSingle();

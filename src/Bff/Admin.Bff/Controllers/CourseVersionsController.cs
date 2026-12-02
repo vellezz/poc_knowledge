@@ -32,7 +32,7 @@ public sealed class CourseVersionsController(IMaterialsApi materials) : Controll
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status428PreconditionRequired, MediaTypeNames.Application.ProblemJson)]
     public async Task<IActionResult> Save(
-        Guid id, [FromBody] SaveCourseVersionCommand body, [FromHeader(Name = "If-Match")] string ifMatch,
+        Guid id, [FromBody] SaveCourseVersionInput body, [FromHeader(Name = "If-Match")] string ifMatch,
         CancellationToken cancellationToken)
     {
         var response = await materials.EditorialCourseVersionsSaveAsync(id, body, ifMatch, cancellationToken);

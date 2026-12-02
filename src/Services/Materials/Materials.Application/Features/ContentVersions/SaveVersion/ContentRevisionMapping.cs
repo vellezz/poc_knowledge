@@ -7,7 +7,7 @@ namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
 internal static class ContentRevisionMapping
 {
-    public static ContentRevision ToRevision(this SaveVersionCommand command)
+    public static ContentRevision ToRevision(this SaveVersionInput command)
     {
         var followUps = (command.FollowUps ?? []).Select(ToEntry).ToList();
         var required = (command.RequiredQuizCodes ?? []).Select(ParseExternalId).ToHashSet();

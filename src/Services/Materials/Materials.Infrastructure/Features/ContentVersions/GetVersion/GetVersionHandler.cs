@@ -1,7 +1,6 @@
 using Materials.Application.Features.ContentVersions.GetVersion;
 using Materials.Domain.BuildingBlocks;
 using MediatR;
-using GetVersionQuery = Materials.Application.Features.ContentVersions.GetVersion.GetVersion;
 
 namespace Materials.Infrastructure.Features.ContentVersions.GetVersion;
 

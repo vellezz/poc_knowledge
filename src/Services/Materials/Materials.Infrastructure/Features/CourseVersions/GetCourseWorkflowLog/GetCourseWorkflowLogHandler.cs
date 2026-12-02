@@ -1,4 +1,5 @@
 using Materials.Application.Editorial;
+using Materials.Application.Features.CourseVersions.GetCourseWorkflowLog;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.CourseVersions;
@@ -6,7 +7,6 @@ using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using GetCourseWorkflowLogQuery = Materials.Application.Features.CourseVersions.GetCourseWorkflowLog.GetCourseWorkflowLog;
 
 namespace Materials.Infrastructure.Features.CourseVersions.GetCourseWorkflowLog;
 

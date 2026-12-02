@@ -5,7 +5,6 @@ using Materials.Domain.CourseVersions;
 using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
-using GetWrittenCourseVersionQuery = Materials.Application.Features.CourseVersions.GetWrittenCourseVersion.GetWrittenCourseVersion;
 
 namespace Materials.Infrastructure.Features.CourseVersions.GetWrittenCourseVersion;
 

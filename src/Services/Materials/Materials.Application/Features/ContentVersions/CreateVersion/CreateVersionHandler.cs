@@ -13,9 +13,9 @@ namespace Materials.Application.Features.ContentVersions.CreateVersion;
 internal sealed class CreateVersionHandler(
     IContentRepository contents, IContentVersionRepository versions, IReferenceDirectory directory, IMarkupProcessor markup,
     ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<CreateVersion, Result<Guid>>
+    : IRequestHandler<CreateVersionCommand, Result<Guid>>
 {
-    public async Task<Result<Guid>> Handle(CreateVersion command, CancellationToken cancellationToken)
+    public async Task<Result<Guid>> Handle(CreateVersionCommand command, CancellationToken cancellationToken)
     {
         var content = await contents.GetAsync(ContentId.From(command.ContentId), cancellationToken);
         if (content is null) return ContentErrors.NotFound(command.ContentId);

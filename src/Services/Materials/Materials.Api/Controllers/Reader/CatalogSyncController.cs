@@ -18,7 +18,7 @@ public sealed class CatalogSyncController(ISender sender) : ApiControllerBase
     [ProducesResponseType<SyncResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Sync([FromQuery] ReaderParameters reader, string? since, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new SyncContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), since), cancellationToken);
+        var result = await sender.Send(new SyncContentsQuery(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), since), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }

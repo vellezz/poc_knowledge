@@ -6,7 +6,6 @@ using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using ListContentsQuery = Materials.Application.Features.Contents.ListContents.ListContents;
 
 namespace Materials.Infrastructure.Features.Contents.ListContents;
 

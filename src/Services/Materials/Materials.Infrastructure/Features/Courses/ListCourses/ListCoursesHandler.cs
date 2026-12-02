@@ -6,7 +6,6 @@ using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using ListCoursesQuery = Materials.Application.Features.Courses.ListCourses.ListCourses;
 
 namespace Materials.Infrastructure.Features.Courses.ListCourses;
 

@@ -40,7 +40,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    private static SaveVersionCommand Publishable(string body = "Treść.", string title = "Sen")
+    private static SaveVersionInput Publishable(string body = "Treść.", string title = "Sen")
         => Command(body, title) with { Experiences = ["mental"], CompletionPercent = 100 };
 
     private HttpClient ClientFor(string role) => role switch
@@ -62,14 +62,14 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
     }
 
-    private async Task<(Guid ContentId, Guid VersionId)> DraftAsync(string slug = "sen", string language = "pl", SaveVersionCommand? command = null)
+    private async Task<(Guid ContentId, Guid VersionId)> DraftAsync(string slug = "sen", string language = "pl", SaveVersionInput? command = null)
     {
         var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author, slug, language);
         await SaveOkAsync(_author, versionId, rowVersion, command ?? Publishable());
         return (contentId, versionId);
     }
 
-    private async Task<Guid> NewVersionAsync(Guid contentId, string language = "pl", Guid? fromVersionId = null, SaveVersionCommand? command = null)
+    private async Task<Guid> NewVersionAsync(Guid contentId, string language = "pl", Guid? fromVersionId = null, SaveVersionInput? command = null)
     {
         var (versionId, rowVersion) = await CreateVersionAsync(_author, contentId, language, fromVersionId);
         await SaveOkAsync(_author, versionId, rowVersion, command ?? Publishable());
@@ -88,14 +88,14 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await TransitionOkAsync(_editor, versionId, "published");
     }
 
-    private async Task<(Guid ContentId, Guid VersionId)> ApprovedAsync(string slug = "sen", string language = "pl", SaveVersionCommand? command = null)
+    private async Task<(Guid ContentId, Guid VersionId)> ApprovedAsync(string slug = "sen", string language = "pl", SaveVersionInput? command = null)
     {
         var (contentId, versionId) = await DraftAsync(slug, language, command);
         await ApproveAsync(versionId);
         return (contentId, versionId);
     }
 
-    private async Task<(Guid ContentId, Guid VersionId)> PublishedAsync(string slug = "sen", string language = "pl", SaveVersionCommand? command = null)
+    private async Task<(Guid ContentId, Guid VersionId)> PublishedAsync(string slug = "sen", string language = "pl", SaveVersionInput? command = null)
     {
         var (contentId, versionId) = await ApprovedAsync(slug, language, command);
         await TransitionOkAsync(_editor, versionId, "published");

@@ -14,9 +14,9 @@ namespace Materials.Application.Features.Library.Progress.RecordProgress;
 internal sealed class RecordProgressHandler(
     IProcessedClientEventRepository processed, ILearnerRepository learners, IContentProgressRepository progresses,
     IQuizCompletionRepository quizzes, ICatalogFacts catalog, CourseCompletion courses, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<RecordProgress, Result>
+    : IRequestHandler<RecordProgressCommand, Result>
 {
-    public async Task<Result> Handle(RecordProgress command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(RecordProgressCommand command, CancellationToken cancellationToken)
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (await processed.ExistsAsync(userId, command.ClientEventId, cancellationToken)) return ProcessedClientEventErrors.AlreadyApplied;

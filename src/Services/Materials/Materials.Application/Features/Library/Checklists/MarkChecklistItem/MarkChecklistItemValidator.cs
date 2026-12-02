@@ -3,7 +3,7 @@ using Materials.Domain.Library.Checklists;
 
 namespace Materials.Application.Features.Library.Checklists.MarkChecklistItem;
 
-internal sealed class MarkChecklistItemValidator : AbstractValidator<MarkChecklistItem>
+internal sealed class MarkChecklistItemValidator : AbstractValidator<MarkChecklistItemCommand>
 {
     public MarkChecklistItemValidator()
     {

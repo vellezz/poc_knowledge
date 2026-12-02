@@ -12,14 +12,14 @@ namespace Materials.Application.Features.Library.ClientEvents.IngestClientEvents
 
 internal sealed class IngestClientEventsHandler(
     ISender sender, IProcessedClientEventRepository processed, ICatalogFacts catalog, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<IngestClientEvents, Result<IReadOnlyList<ClientEventResult>>>
+    : IRequestHandler<IngestClientEventsCommand, Result<IReadOnlyList<ClientEventResult>>>
 {
-    public async Task<Result<IReadOnlyList<ClientEventResult>>> Handle(IngestClientEvents request, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<ClientEventResult>>> Handle(IngestClientEventsCommand request, CancellationToken cancellationToken)
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (request.Experience is not { } experience || !await catalog.ExperienceExistsAsync(experience, cancellationToken)) return RequestCodeErrors.InvalidExperience(request.Experience);
         if (request.Events is not { } events) return ClientEventBatchErrors.Malformed;
-        if (events.Count > IngestClientEvents.MaxEvents) return ClientEventBatchErrors.TooLarge;
+        if (events.Count > IngestClientEventsCommand.MaxEvents) return ClientEventBatchErrors.TooLarge;
         var alreadyApplied = await processed.AlreadyProcessedAsync(userId, [.. events.Select(e => e.ClientEventId).Distinct()], cancellationToken);
         var results = new ClientEventResult[events.Count];
         foreach (var (e, index, occurredAt) in InOccurrenceOrder(events, clock.GetUtcNow()))

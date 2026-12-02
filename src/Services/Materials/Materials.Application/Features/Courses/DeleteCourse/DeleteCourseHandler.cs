@@ -8,9 +8,9 @@ using MediatR;
 namespace Materials.Application.Features.Courses.DeleteCourse;
 
 internal sealed class DeleteCourseHandler(ICourseRepository courses, ICourseVersionRepository versions, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<DeleteCourse, Result>
+    : IRequestHandler<DeleteCourseCommand, Result>
 {
-    public async Task<Result> Handle(DeleteCourse command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(DeleteCourseCommand command, CancellationToken cancellationToken)
     {
         var courseId = CourseId.From(command.CourseId);
         var course = await courses.GetAsync(courseId, cancellationToken);

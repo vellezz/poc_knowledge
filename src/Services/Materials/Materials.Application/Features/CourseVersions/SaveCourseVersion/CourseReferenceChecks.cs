@@ -8,7 +8,7 @@ namespace Materials.Application.Features.CourseVersions.SaveCourseVersion;
 
 internal sealed class CourseReferenceChecks(IReferenceDirectory directory)
 {
-    public async Task<IReadOnlyList<ValidationError>> FindUnknownAsync(LanguageCode language, SaveCourseVersionCommand command, CancellationToken ct)
+    public async Task<IReadOnlyList<ValidationError>> FindUnknownAsync(LanguageCode language, SaveCourseVersionInput command, CancellationToken ct)
     {
         var errors = new List<ValidationError>();
         await DictionaryChecks.ExperiencesAndTagsAsync(directory, language, command.Experiences, command.Tags, errors, ct);

@@ -1,12 +1,11 @@
-using Materials.Application.Features.Reading.GetPublishedCourse;
 using Materials.Application.Features.Reading;
+using Materials.Application.Features.Reading.GetPublishedCourse;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.CourseVersions;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using GetPublishedCourseQuery = Materials.Application.Features.Reading.GetPublishedCourse.GetPublishedCourse;
 
 namespace Materials.Infrastructure.Features.Reading.GetPublishedCourse;
 

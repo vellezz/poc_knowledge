@@ -28,7 +28,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     public async Task<IResult> Create(CreateContentRequest body, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new CreateContent(body.Slug, body.Type), cancellationToken);
+        var result = await sender.Send(new CreateContentCommand(body.Slug, body.Type), cancellationToken);
         if (!result.TryGetValue(out var id, out var failure)) return Problem(failure);
         return TypedResults.Created($"/v1/editorial/contents/{id}", new CreatedResponse(id));
     }
@@ -37,7 +37,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesResponseType<Page<ContentListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List(string? state, string? language, string? q, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListContents(state, language, q, cursor, limit), cancellationToken);
+        var result = await sender.Send(new ListContentsQuery(state, language, q, cursor, limit), cancellationToken);
         if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
         return TypedResults.Ok(page);
     }
@@ -46,7 +46,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesResponseType<ContentsContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Get(Guid id, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetContent(id), cancellationToken);
+        var result = await sender.Send(new GetContentQuery(id), cancellationToken);
         if (!result.TryGetValue(out var content, out var failure)) return Problem(failure);
         return TypedResults.Ok(content);
     }
@@ -56,7 +56,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IResult> Delete(Guid id, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new DeleteContent(id), cancellationToken);
+        var result = await sender.Send(new DeleteContentCommand(id), cancellationToken);
         if (result.TryGetFailure(out var failure)) return Problem(failure);
         return TypedResults.NoContent();
     }
@@ -67,9 +67,9 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [RowVersionETag]
     public async Task<IResult> AddVersion(Guid id, CreateVersionRequest body, CancellationToken cancellationToken)
     {
-        var created = await sender.Send(new CreateVersion(id, RequestCodes.Language(body.Language), body.FromVersionId), cancellationToken);
+        var created = await sender.Send(new CreateVersionCommand(id, RequestCodes.Language(body.Language), body.FromVersionId), cancellationToken);
         if (!created.TryGetValue(out var versionId, out var failure)) return Problem(failure);
-        var written = await sender.Send(new GetWrittenVersion(versionId), cancellationToken);
+        var written = await sender.Send(new GetWrittenVersionQuery(versionId), cancellationToken);
         if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
         Response.Headers.ETag = $"\"{version.RowVersion}\"";
         return TypedResults.Created($"/v1/editorial/versions/{version.Id}", new VersionCreatedResponse(version.Id, version.VersionNo, version.RowVersion));

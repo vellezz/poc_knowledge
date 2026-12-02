@@ -1,10 +1,10 @@
 using Materials.Application.Features.Terms;
+using Materials.Application.Features.Terms.GetTerm;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Terms;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using GetTermQuery = Materials.Application.Features.Terms.GetTerm.GetTerm;
 
 namespace Materials.Infrastructure.Features.Terms.GetTerm;
 

@@ -24,7 +24,7 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase
     [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Favorites([FromQuery] ReaderParameters reader, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetMyFavorites(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), cursor, limit), cancellationToken);
+        var result = await sender.Send(new GetMyFavoritesQuery(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), cursor, limit), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }
@@ -33,7 +33,7 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase
     [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> History([FromQuery] ReaderParameters reader, string? status, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetMyHistory(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), status, cursor, limit), cancellationToken);
+        var result = await sender.Send(new GetMyHistoryQuery(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), status, cursor, limit), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }
@@ -42,7 +42,7 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase
     [ProducesResponseType<MyContentList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Continue([FromQuery] ReaderParameters reader, int? limit, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetMyContinue(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), limit), cancellationToken);
+        var result = await sender.Send(new GetMyContinueQuery(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), limit), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }
@@ -51,7 +51,7 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase
     [ProducesResponseType<ContentStateDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> ContentState([FromQuery] ReaderParameters reader, Guid contentId, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetMyContentState(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), contentId), cancellationToken);
+        var result = await sender.Send(new GetMyContentStateQuery(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), contentId), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }
@@ -60,7 +60,7 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase
     [ProducesResponseType<MyCourseList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Courses([FromQuery] ReaderParameters reader, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetMyCourses(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language)), cancellationToken);
+        var result = await sender.Send(new GetMyCoursesQuery(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language)), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }
@@ -69,7 +69,7 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase
     [ProducesResponseType<MyCourseDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Course([FromQuery] ReaderParameters reader, Guid courseId, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetMyCourse(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), courseId), cancellationToken);
+        var result = await sender.Send(new GetMyCourseQuery(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), courseId), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }

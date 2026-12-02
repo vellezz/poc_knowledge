@@ -7,9 +7,9 @@ using MediatR;
 
 namespace Materials.Application.Features.Tags.UpsertTag;
 
-internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory directory) : IRequestHandler<UpsertTag, Result<Upserted<DictionariesTagDto>>>
+internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory directory) : IRequestHandler<UpsertTagCommand, Result<Upserted<DictionariesTagDto>>>
 {
-    public async Task<Result<Upserted<DictionariesTagDto>>> Handle(UpsertTag command, CancellationToken cancellationToken)
+    public async Task<Result<Upserted<DictionariesTagDto>>> Handle(UpsertTagCommand command, CancellationToken cancellationToken)
     {
         if (command.Language is not { } language || !await directory.LanguageExistsAsync(language, cancellationToken)) return LanguageErrors.Unknown(command.Language);
         var code = command.Code!.Value;

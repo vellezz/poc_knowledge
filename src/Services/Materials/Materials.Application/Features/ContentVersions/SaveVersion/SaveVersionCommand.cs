@@ -1,15 +1,5 @@
-using System.ComponentModel.DataAnnotations;
+using Materials.Application.BuildingBlocks.Pipeline;
 
 namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
-public sealed record SaveVersionCommand(
-    [property: Required] string Title, string? Summary, int? DurationSec, string? Level, string? AgeBand,
-    DateOnly? ReviewDueAt, bool IsMajorChange,
-    int? CompletionPercent, int? CompletionMinSec,
-    string? MinAppVersion, bool AllowOffline, long? OfflineSizeBytes,
-    string BodyMarkdown,
-    IReadOnlyList<string> Experiences, IReadOnlyList<string> Tags,
-    IReadOnlyList<PersonRef> Persons,
-    IReadOnlyList<SourceItem> Sources,
-    IReadOnlyList<FollowUpItem> FollowUps,
-    IReadOnlyList<string>? RequiredQuizCodes = null);
+public sealed record SaveVersionCommand(Guid VersionId, byte[] RowVersion, SaveVersionInput Input) : ICommand;

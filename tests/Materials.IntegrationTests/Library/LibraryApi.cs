@@ -109,7 +109,7 @@ internal static class LibraryApi
     public static async Task<Result> CompleteQuizAsync(
         MaterialsAppFixture fixture, string userId, Guid quizId, DateTimeOffset at, WebApplicationFactory<Program>? host = null)
     {
-        var result = await fixture.SendAsSystemAsync(new RecordQuizCompletion(userId, quizId, at, Guid.NewGuid()), host);
+        var result = await fixture.SendAsSystemAsync(new RecordQuizCompletionCommand(userId, quizId, at, Guid.NewGuid()), host);
         result.IsSuccess.Should().BeTrue();
         return result;
     }

@@ -10,9 +10,9 @@ namespace Materials.Application.Features.Library.Favorites.AddFavorite;
 
 internal sealed class AddFavoriteHandler(
     IProcessedClientEventRepository processed, IFavoriteRepository favorites, ICatalogFacts catalog, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<AddFavorite, Result>
+    : IRequestHandler<AddFavoriteCommand, Result>
 {
-    public async Task<Result> Handle(AddFavorite command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(AddFavoriteCommand command, CancellationToken cancellationToken)
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (await processed.ExistsAsync(userId, command.ClientEventId, cancellationToken)) return ProcessedClientEventErrors.AlreadyApplied;

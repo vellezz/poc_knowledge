@@ -16,10 +16,10 @@ public class CourseCommandTests
     [Fact]
     public async Task Creating_a_course_adds_it_and_a_taken_slug_is_409()
     {
-        var created = await _app.SendAsync(new CreateCourse("kurs"));
+        var created = await _app.SendAsync(new CreateCourseCommand("kurs"));
 
         _app.Courses.Items.Should().ContainSingle(c => c.Id.Value == created.Ok());
-        (await _app.SendAsync(new CreateCourse("kurs"))).Failure!.Code.Should().Be("slug_taken");
+        (await _app.SendAsync(new CreateCourseCommand("kurs"))).Failure!.Code.Should().Be("slug_taken");
     }
 
     [Fact]
@@ -31,10 +31,10 @@ public class CourseCommandTests
         published.Approve(CatalogData.Editor, null, FakeClock.T0);
         published.Publish(course, null, CatalogData.Editor, null, published.LessonContentIds.ToHashSet(), FakeClock.T0);
 
-        (await _app.SendAsync(new DeleteCourse(course.Id.Value))).Failure!.Code.Should().Be("forbidden");
+        (await _app.SendAsync(new DeleteCourseCommand(course.Id.Value))).Failure!.Code.Should().Be("forbidden");
         _app.WithScopes(MaterialsScopes.ContentDelete);
-        (await _app.SendAsync(new DeleteCourse(Guid.NewGuid()))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new DeleteCourse(course.Id.Value))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new DeleteCourseCommand(Guid.NewGuid()))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new DeleteCourseCommand(course.Id.Value))).IsSuccess.Should().BeTrue();
 
         (course.IsDeleted, published.State).Should().Be((true, VersionState.Withdrawn));
         course.DomainEvents.OfType<CourseVersionWithdrawn>().Should().ContainSingle();
@@ -45,10 +45,10 @@ public class CourseCommandTests
     {
         var course = _app.Course();
 
-        var created = await _app.SendAsync(new CreateCourseVersion(course.Id.Value, LangParam("pl"), null));
+        var created = await _app.SendAsync(new CreateCourseVersionCommand(course.Id.Value, LangParam("pl"), null));
         _app.CourseVersions.Items.Should().ContainSingle(v => v.Id.Value == created.Ok());
-        (await _app.SendAsync(new CreateCourseVersion(course.Id.Value, LangParam("pl"), null))).Failure!.Code.Should().Be("open_version_exists");
-        (await _app.SendAsync(new CreateCourseVersion(Guid.NewGuid(), LangParam("pl"), null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new CreateCourseVersionCommand(course.Id.Value, LangParam("pl"), null))).Failure!.Code.Should().Be("open_version_exists");
+        (await _app.SendAsync(new CreateCourseVersionCommand(Guid.NewGuid(), LangParam("pl"), null))).Failure!.Code.Should().Be("not_found");
     }
 
     [Fact]
@@ -58,12 +58,12 @@ public class CourseCommandTests
         var version = _app.CourseDraft(course, Guid.NewGuid());
         var lesson = Guid.NewGuid();
 
-        var result = await _app.SendAsync(new SaveCourseVersion(version.Id.Value, version.RowVersion,
-            new SaveCourseVersionCommand("Nowy", null, null, null, null, null, false, [], [], [new CourseModuleItem("M", [lesson])])));
+        var result = await _app.SendAsync(new SaveCourseVersionCommand(version.Id.Value, version.RowVersion,
+            new SaveCourseVersionInput("Nowy", null, null, null, null, null, false, [], [], [new CourseModuleItem("M", [lesson])])));
 
         result.IsSuccess.Should().BeTrue();
         (version.Title, version.LessonContentIds.Single()).Should().Be(("Nowy", lesson));
-        (await _app.SendAsync(new SaveCourseVersion(Guid.NewGuid(), [1], new SaveCourseVersionCommand("X", null, null, null, null, null, false, [], [], []))))
+        (await _app.SendAsync(new SaveCourseVersionCommand(Guid.NewGuid(), [1], new SaveCourseVersionInput("X", null, null, null, null, null, false, [], [], []))))
             .Failure!.Code.Should().Be("not_found");
     }
 
@@ -84,7 +84,7 @@ public class CourseCommandTests
         if (from >= VersionState.Approved) version.Approve(CatalogData.Editor, null, FakeClock.T0);
         if (from >= VersionState.Published) version.Publish(course, null, CatalogData.Editor, null, version.LessonContentIds.ToHashSet(), FakeClock.T0);
 
-        var result = await _app.SendAsync(new TransitionCourseVersion(version.Id.Value, to, null));
+        var result = await _app.SendAsync(new TransitionCourseVersionCommand(version.Id.Value, to, null));
 
         result.Failure.Should().BeNull();
         version.State.Should().Be(expected);
@@ -92,6 +92,6 @@ public class CourseCommandTests
 
     [Fact]
     public async Task An_unknown_target_state_is_422_on_the_to_field()
-        => (await _app.SendAsync(new TransitionCourseVersion(Guid.NewGuid(), "gotowe", null))).Failure!.Errors
+        => (await _app.SendAsync(new TransitionCourseVersionCommand(Guid.NewGuid(), "gotowe", null))).Failure!.Errors
             .Should().ContainSingle(e => e.Field == "to" && e.Code == "invalid_value");
 }

@@ -1,11 +1,11 @@
 using Materials.Application.Features.Persons;
+using Materials.Application.Features.Persons.GetPerson;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Markup;
 using Materials.Domain.Persons;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using GetPersonQuery = Materials.Application.Features.Persons.GetPerson.GetPerson;
 
 namespace Materials.Infrastructure.Features.Persons.GetPerson;
 

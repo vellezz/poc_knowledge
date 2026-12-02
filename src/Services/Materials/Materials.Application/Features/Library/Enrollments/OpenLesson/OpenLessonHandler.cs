@@ -10,9 +10,9 @@ namespace Materials.Application.Features.Library.Enrollments.OpenLesson;
 
 internal sealed class OpenLessonHandler(
     IProcessedClientEventRepository processed, IEnrollmentRepository enrollments, ICatalogFacts catalog, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<OpenLesson, Result>
+    : IRequestHandler<OpenLessonCommand, Result>
 {
-    public async Task<Result> Handle(OpenLesson command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(OpenLessonCommand command, CancellationToken cancellationToken)
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (await processed.ExistsAsync(userId, command.ClientEventId, cancellationToken)) return ProcessedClientEventErrors.AlreadyApplied;

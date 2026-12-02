@@ -4,9 +4,9 @@ using MediatR;
 
 namespace Materials.Application.Features.Languages.UpsertLanguage;
 
-internal sealed class UpsertLanguageHandler(ILanguageRepository languages) : IRequestHandler<UpsertLanguage, Result<Upserted<LanguageDto>>>
+internal sealed class UpsertLanguageHandler(ILanguageRepository languages) : IRequestHandler<UpsertLanguageCommand, Result<Upserted<LanguageDto>>>
 {
-    public async Task<Result<Upserted<LanguageDto>>> Handle(UpsertLanguage command, CancellationToken cancellationToken)
+    public async Task<Result<Upserted<LanguageDto>>> Handle(UpsertLanguageCommand command, CancellationToken cancellationToken)
     {
         var collation = Collation.FromTrusted(command.Input.Collation!);
         if (!await languages.CollationExistsAsync(collation, cancellationToken)) return LanguageErrors.UnknownCollation(command.Input.Collation!);

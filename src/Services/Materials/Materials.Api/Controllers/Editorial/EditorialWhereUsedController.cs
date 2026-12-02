@@ -18,7 +18,7 @@ public sealed class EditorialWhereUsedController(ISender sender) : ApiController
     [ProducesResponseType<ItemList<WhereUsedItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Find(string? kind, string? code, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new FindWhereUsed(kind, code), cancellationToken);
+        var result = await sender.Send(new FindWhereUsedQuery(kind, code), cancellationToken);
         if (!result.TryGetValue(out var items, out var failure)) return Problem(failure);
         return TypedResults.Ok(new ItemList<WhereUsedItem>(items));
     }

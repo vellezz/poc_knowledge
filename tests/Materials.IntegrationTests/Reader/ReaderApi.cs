@@ -16,18 +16,18 @@ internal static class ReaderApi
     public static HttpClient Reader(this MaterialsAppFixture fixture, string experience = "mental", string language = "pl")
         => fixture.CreateClient(TestIdentity.Reader("czytelnik-1", experience, language));
 
-    public static SaveVersionCommand Publishable(string title, string body = "Treść.", params string[] experiences)
+    public static SaveVersionInput Publishable(string title, string body = "Treść.", params string[] experiences)
         => Command(body, title) with { Experiences = experiences.Length == 0 ? ["mental"] : experiences, CompletionPercent = 100 };
 
     public static async Task<(Guid ContentId, Guid VersionId)> PublishAsync(
-        HttpClient op, string slug, SaveVersionCommand? command = null, string language = "pl", string type = "article")
+        HttpClient op, string slug, SaveVersionInput? command = null, string language = "pl", string type = "article")
     {
         var contentId = await CreateContentAsync(op, slug, type);
         var versionId = await PublishVersionAsync(op, contentId, command ?? Publishable(slug), language);
         return (contentId, versionId);
     }
 
-    public static async Task<Guid> PublishVersionAsync(HttpClient op, Guid contentId, SaveVersionCommand command, string language = "pl")
+    public static async Task<Guid> PublishVersionAsync(HttpClient op, Guid contentId, SaveVersionInput command, string language = "pl")
     {
         var versionId = await DraftVersionAsync(op, contentId, command, language);
         foreach (var to in new[] { "in_review", "approved", "published" })
@@ -35,7 +35,7 @@ internal static class ReaderApi
         return versionId;
     }
 
-    public static async Task<Guid> DraftVersionAsync(HttpClient op, Guid contentId, SaveVersionCommand command, string language = "pl")
+    public static async Task<Guid> DraftVersionAsync(HttpClient op, Guid contentId, SaveVersionInput command, string language = "pl")
     {
         var (versionId, rowVersion) = await CreateVersionAsync(op, contentId, language);
         await SaveOkAsync(op, versionId, rowVersion, command);

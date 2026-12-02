@@ -10,9 +10,9 @@ namespace Materials.Application.Features.Library.Ratings.RateContent;
 
 internal sealed class RateContentHandler(
     IProcessedClientEventRepository processed, IContentRatingRepository ratings, ICatalogFacts catalog, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<RateContent, Result>
+    : IRequestHandler<RateContentCommand, Result>
 {
-    public async Task<Result> Handle(RateContent command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(RateContentCommand command, CancellationToken cancellationToken)
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (await processed.ExistsAsync(userId, command.ClientEventId, cancellationToken)) return ProcessedClientEventErrors.AlreadyApplied;

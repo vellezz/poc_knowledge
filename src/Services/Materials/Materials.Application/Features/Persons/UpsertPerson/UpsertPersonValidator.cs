@@ -5,7 +5,7 @@ using Materials.Domain.Persons;
 
 namespace Materials.Application.Features.Persons.UpsertPerson;
 
-internal sealed class UpsertPersonValidator : AbstractValidator<UpsertPerson>
+internal sealed class UpsertPersonValidator : AbstractValidator<UpsertPersonCommand>
 {
     public UpsertPersonValidator()
     {

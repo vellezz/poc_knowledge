@@ -12,9 +12,9 @@ namespace Materials.Application.Features.ContentVersions.PublishVersion;
 internal sealed class PublishVersionHandler(
     IContentVersionRepository versions, IContentRepository contents, IReferenceDirectory directory, IMarkupProcessor markup,
     ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<PublishVersion, Result>
+    : IRequestHandler<PublishVersionCommand, Result>
 {
-    public async Task<Result> Handle(PublishVersion command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(PublishVersionCommand command, CancellationToken cancellationToken)
     {
         var version = await versions.GetAsync(ContentVersionId.From(command.VersionId), cancellationToken);
         var content = version is null ? null : await contents.GetAsync(version.ContentId, cancellationToken);

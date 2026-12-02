@@ -4,9 +4,9 @@ using MediatR;
 
 namespace Materials.Application.Features.Experiences.DeleteExperience;
 
-internal sealed class DeleteExperienceHandler(IExperienceRepository experiences) : IRequestHandler<DeleteExperience, Result>
+internal sealed class DeleteExperienceHandler(IExperienceRepository experiences) : IRequestHandler<DeleteExperienceCommand, Result>
 {
-    public async Task<Result> Handle(DeleteExperience command, CancellationToken cancellationToken)
+    public async Task<Result> Handle(DeleteExperienceCommand command, CancellationToken cancellationToken)
     {
         var experience = command.Code is { } code ? await experiences.FindAsync(code, cancellationToken) : null;
         if (experience is null) return ExperienceErrors.NotFound(command.Code);
