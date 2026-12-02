@@ -1,9 +1,13 @@
 using System.Text;
+using Amazon.Runtime;
+using Amazon.S3;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Materials.Infrastructure.Storage;
 using Materials.Infrastructure.Time;
 using Microsoft.Extensions.Options;
+using Polly;
+using Polly.Retry;
 
 namespace Materials.IntegrationTests.Storage;
 
@@ -40,7 +44,6 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
             ServiceUrl = $"http://{_container.Hostname}:{port}",
             PublicEndpoint = $"http://127.0.0.1:{port}",
             Bucket = "materials-media",
-            CreateBucketIfMissing = true,
             AccessKey = AccessKey,
             SecretKey = SecretKey
         };
@@ -50,25 +53,24 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
     public S3MediaStorage CreateStorage(S3StorageOptions? options = null)
         => new(Microsoft.Extensions.Options.Options.Create(options ?? Options), new SystemClock(TimeProvider.System));
 
+    public async Task CreateBucketAsync(string bucket, CancellationToken ct)
+    {
+        using var client = new AmazonS3Client(new BasicAWSCredentials(AccessKey, SecretKey), new AmazonS3Config
+        {
+            ServiceURL = Options.ServiceUrl,
+            ForcePathStyle = true,
+            AuthenticationRegion = "us-east-1"
+        });
+        await client.PutBucketAsync(bucket, ct);
+    }
+
     public ValueTask DisposeAsync() => _container.DisposeAsync();
 
-    /// <summary>Port S3 otwiera się przed załadowaniem tożsamości, więc pierwsze żądania mogą zawieść.</summary>
-    private async Task WaitUntilS3IsReadyAsync()
-    {
-        using var storage = CreateStorage();
-        var deadline = DateTime.UtcNow.AddSeconds(60);
-        while (true)
-        {
-            try
-            {
-                await storage.CreateBucketAsync(CancellationToken.None);
-                await storage.ProbeAsync(CancellationToken.None);
-                return;
-            }
-            catch (Exception) when (DateTime.UtcNow < deadline)
-            {
-                await Task.Delay(TimeSpan.FromSeconds(1));
-            }
-        }
-    }
+    // The S3 port opens before the identities are loaded, so the first requests may fail.
+    private Task WaitUntilS3IsReadyAsync()
+        => new ResiliencePipelineBuilder()
+            .AddRetry(new RetryStrategyOptions { MaxRetryAttempts = 60, Delay = TimeSpan.FromSeconds(1) })
+            .Build()
+            .ExecuteAsync(async ct => await CreateBucketAsync(Options.Bucket, ct))
+            .AsTask();
 }

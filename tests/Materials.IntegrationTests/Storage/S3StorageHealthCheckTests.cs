@@ -1,6 +1,5 @@
 using Materials.Infrastructure.Storage;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Materials.IntegrationTests.Storage;
 
@@ -15,7 +14,7 @@ public sealed class S3StorageHealthCheckTests(SeaweedFsFixture fixture) : IClass
     [Fact]
     public async Task A_missing_bucket_is_unhealthy_and_the_probe_does_not_create_it()
     {
-        var options = Copy(o => { o.Bucket = "materials-missing"; o.CreateBucketIfMissing = true; });
+        var options = Copy(o => o.Bucket = "materials-missing");
 
         (await CheckAsync(options)).Status.Should().Be(HealthStatus.Unhealthy);
 
@@ -34,30 +33,12 @@ public sealed class S3StorageHealthCheckTests(SeaweedFsFixture fixture) : IClass
     [Fact]
     public async Task The_probe_notices_a_vanished_bucket_after_an_earlier_success()
     {
+        await fixture.CreateBucketAsync("materials-temporary", Ct);
         using var storage = fixture.CreateStorage(Copy(o => o.Bucket = "materials-temporary"));
-        await storage.CreateBucketAsync(Ct);
         (await RunAsync(new S3StorageHealthCheck(storage))).Status.Should().Be(HealthStatus.Healthy);
 
         using var other = fixture.CreateStorage(Copy(o => o.Bucket = "materials-gone"));
         (await RunAsync(new S3StorageHealthCheck(other))).Status.Should().Be(HealthStatus.Unhealthy);
-    }
-
-    [Fact]
-    public async Task With_the_option_on_the_bucket_is_created_at_startup_and_readiness_turns_healthy()
-    {
-        var options = Copy(o => { o.Bucket = "materials-provisioned"; o.CreateBucketIfMissing = true; });
-        using var storage = fixture.CreateStorage(options);
-        var check = new S3StorageHealthCheck(storage);
-        (await RunAsync(check)).Status.Should().Be(HealthStatus.Unhealthy);
-
-        using var provisioner = new S3BucketProvisioner(storage, NullLogger<S3BucketProvisioner>.Instance);
-        await provisioner.StartAsync(Ct);
-
-        var deadline = DateTime.UtcNow.AddSeconds(30);
-        while ((await RunAsync(check)).Status != HealthStatus.Healthy && DateTime.UtcNow < deadline)
-            await Task.Delay(TimeSpan.FromMilliseconds(200), Ct);
-        (await RunAsync(check)).Status.Should().Be(HealthStatus.Healthy);
-        await provisioner.StopAsync(Ct);
     }
 
     private S3StorageOptions Copy(Action<S3StorageOptions> change)
@@ -66,7 +47,7 @@ public sealed class S3StorageHealthCheckTests(SeaweedFsFixture fixture) : IClass
         var copy = new S3StorageOptions
         {
             ServiceUrl = o.ServiceUrl, PublicEndpoint = o.PublicEndpoint, Bucket = o.Bucket, AccessKey = o.AccessKey,
-            SecretKey = o.SecretKey, CreateBucketIfMissing = o.CreateBucketIfMissing
+            SecretKey = o.SecretKey
         };
         change(copy);
         return copy;

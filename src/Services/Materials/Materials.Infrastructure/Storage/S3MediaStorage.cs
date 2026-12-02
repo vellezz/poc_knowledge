@@ -1,4 +1,3 @@
-using System.Net;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
@@ -70,19 +69,6 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
     /// </summary>
     internal async Task ProbeAsync(CancellationToken ct)
         => await _client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = _bucket, MaxKeys = 1 }, ct);
-
-    /// <summary>Tworzy kubełek; istniejący kubełek nie jest błędem. Woła go <see cref="S3BucketProvisioner"/> przy starcie.</summary>
-    internal async Task CreateBucketAsync(CancellationToken ct)
-    {
-        try
-        {
-            await _client.PutBucketAsync(_bucket, ct);
-        }
-        catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.Conflict)
-        {
-            // Kubełek już istnieje (BucketAlreadyOwnedByYou).
-        }
-    }
 
     public void Dispose()
     {

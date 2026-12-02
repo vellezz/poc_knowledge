@@ -25,7 +25,6 @@ public static class StorageModule
             .ValidateOnStart();
         services.AddSingleton<S3MediaStorage>();
         services.AddSingleton<IMediaStorage>(sp => sp.GetRequiredService<S3MediaStorage>());
-        if (section.GetValue<bool>(nameof(S3StorageOptions.CreateBucketIfMissing))) services.AddHostedService<S3BucketProvisioner>();
         services.AddHealthChecks().AddCheck<S3StorageHealthCheck>(S3StorageHealthCheck.Name, tags: [HealthTags.Ready]);
         return services;
     }
