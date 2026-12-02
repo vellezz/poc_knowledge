@@ -9,6 +9,4 @@ internal sealed class ContentVersionSourceRow
     public string Text { get; set; } = string.Empty;
     public string? Url { get; set; }
     public string? Doi { get; set; }
-
-    public ContentVersionRow Version { get; set; } = null!;
 }

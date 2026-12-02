@@ -14,7 +14,5 @@ internal sealed class CourseVersionTagRowConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.Id).HasColumnName("cutag_id");
         builder.Property(x => x.VersionId).HasColumnName("cuvex_id");
         builder.Property(x => x.TagCode).HasColumnName("cutag_tag_code").HasMaxLength(64);
-
-        builder.HasOne(x => x.CourseVersion).WithMany(x => x.Tags).HasForeignKey(x => x.VersionId);
     }
 }

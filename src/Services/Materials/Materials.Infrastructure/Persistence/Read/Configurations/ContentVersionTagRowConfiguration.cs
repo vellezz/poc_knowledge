@@ -14,7 +14,5 @@ internal sealed class ContentVersionTagRowConfiguration : IEntityTypeConfigurati
         builder.Property(x => x.Id).HasColumnName("cvtag_id");
         builder.Property(x => x.VersionId).HasColumnName("covex_id");
         builder.Property(x => x.TagCode).HasColumnName("cvtag_tag_code").HasMaxLength(64);
-
-        builder.HasOne(x => x.Version).WithMany(x => x.Tags).HasForeignKey(x => x.VersionId);
     }
 }

@@ -39,8 +39,5 @@ internal sealed class ContentVersionRowConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.AllowOffline).HasColumnName("covex_allow_offline");
         builder.Property(x => x.OfflineSizeBytes).HasColumnName("covex_offline_size_bytes");
         builder.Property(x => x.RowVersion).HasColumnName("covex_row_version").IsRowVersion();
-
-        builder.HasOne(x => x.Content).WithMany(x => x.Versions).HasForeignKey(x => x.ContentId);
-        builder.HasOne(x => x.SourceVersion).WithMany().HasForeignKey(x => x.SourceVersionId);
     }
 }

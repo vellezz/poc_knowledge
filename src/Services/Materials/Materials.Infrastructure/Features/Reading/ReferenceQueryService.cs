@@ -57,11 +57,13 @@ public sealed class ReferenceQueryService(MaterialsReadDbContext db, ContentRead
             return language.Failure!;
         }
 
-        var match = Matches(target.Value);
-        var visible = db.VisibleContentVersions(reader);
-        var versions = roleFilter is { } r
-            ? visible.Where(v => v.References.AsQueryable().Where(match).Any(x => x.Role == r))
-            : visible.Where(v => v.References.AsQueryable().Any(match));
+        var references = db.ContentVersionReferences.Where(Matches(target.Value));
+        if (roleFilter is { } r)
+        {
+            references = references.Where(x => x.Role == r);
+        }
+
+        var versions = db.VisibleContentVersions(reader).Where(v => references.Any(x => x.VersionId == v.Id));
         return await contents.PageAsync(versions, page.Value, language.Value, ct);
     }
 
@@ -77,9 +79,12 @@ public sealed class ReferenceQueryService(MaterialsReadDbContext db, ContentRead
         if (target.Value.Kind is null)
         {
             var mediaId = target.Value.ExternalId!.Value;
-            var rows = await db.ContentVersionMedia.AsNoTracking()
-                .Where(m => m.MediaId == mediaId && !m.Version.Content.IsDeleted)
-                .Select(m => new { m.Version.ContentId, m.Version.Content.Slug, m.VersionId, m.Version.Language, m.Version.VersionNo, m.Version.State })
+            var rows = await (
+                    from m in db.ContentVersionMedia
+                    where m.MediaId == mediaId
+                    join v in db.ContentVersions on m.VersionId equals v.Id
+                    join c in db.Contents on v.ContentId equals c.Id
+                    select new { v.ContentId, c.Slug, m.VersionId, v.Language, v.VersionNo, v.State })
                 .Distinct()
                 .ToListAsync(ct);
             items = [.. rows
@@ -88,10 +93,11 @@ public sealed class ReferenceQueryService(MaterialsReadDbContext db, ContentRead
         }
         else
         {
-            var rows = await db.ContentVersionReferences.AsNoTracking()
-                .Where(Matches(target.Value))
-                .Where(r => !r.Version.Content.IsDeleted)
-                .Select(r => new { r.Version.ContentId, r.Version.Content.Slug, r.VersionId, r.Version.Language, r.Version.VersionNo, r.Version.State, r.Placement })
+            var rows = await (
+                    from r in db.ContentVersionReferences.Where(Matches(target.Value))
+                    join v in db.ContentVersions on r.VersionId equals v.Id
+                    join c in db.Contents on v.ContentId equals c.Id
+                    select new { v.ContentId, c.Slug, r.VersionId, v.Language, v.VersionNo, v.State, r.Placement })
                 .Distinct()
                 .ToListAsync(ct);
             items = [.. rows

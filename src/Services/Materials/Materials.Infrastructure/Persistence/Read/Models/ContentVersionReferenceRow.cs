@@ -12,6 +12,4 @@ internal sealed class ContentVersionReferenceRow
     public ReferencePlacement Placement { get; set; }
     public ReferenceRole? Role { get; set; }
     public bool RequiredForCompletion { get; set; }
-
-    public ContentVersionRow Version { get; set; } = null!;
 }

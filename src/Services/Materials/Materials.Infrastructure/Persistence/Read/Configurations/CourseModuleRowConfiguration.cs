@@ -15,7 +15,5 @@ internal sealed class CourseModuleRowConfiguration : IEntityTypeConfiguration<Co
         builder.Property(x => x.CourseVersionId).HasColumnName("cuvex_id");
         builder.Property(x => x.Order).HasColumnName("cumod_order");
         builder.Property(x => x.Title).HasColumnName("cumod_title").HasMaxLength(300);
-
-        builder.HasOne(x => x.CourseVersion).WithMany(x => x.Modules).HasForeignKey(x => x.CourseVersionId);
     }
 }

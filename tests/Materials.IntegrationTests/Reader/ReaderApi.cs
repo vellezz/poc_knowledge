@@ -167,15 +167,15 @@ internal static class ReaderApi
         };
         var version = new ContentVersionRow
         {
-            Id = Guid.CreateVersion7(), Language = language, VersionNo = 1, State = VersionState.Published,
+            Id = Guid.CreateVersion7(), ContentId = content.Id, Language = language, VersionNo = 1, State = VersionState.Published,
             Title = title, Level = level, AgeBand = ageBand, PublishedAt = publishedAt, CompletionPercent = 100,
             BodyMarkdown = string.Empty, BodyJson = """{"schemaVersion":1,"blocks":[]}""", BodyText = string.Empty,
             BodyFormatVersion = 1, BodySchemaVersion = 1,
         };
-        version.Experiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), ExperienceCode = experience });
-        version.Tags.AddRange(tags.Select(t => new ContentVersionTagRow { Id = Guid.CreateVersion7(), TagCode = t }));
-        content.Versions.Add(version);
         db.Contents.Add(content);
+        db.ContentVersions.Add(version);
+        db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = experience });
+        db.ContentVersionTags.AddRange(tags.Select(t => new ContentVersionTagRow { Id = Guid.CreateVersion7(), VersionId = version.Id, TagCode = t }));
         return content;
     }
 }

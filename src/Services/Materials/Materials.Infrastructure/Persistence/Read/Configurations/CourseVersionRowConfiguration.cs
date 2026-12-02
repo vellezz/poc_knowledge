@@ -29,8 +29,5 @@ internal sealed class CourseVersionRowConfiguration : IEntityTypeConfiguration<C
         builder.Property(x => x.IsMajorChange).HasColumnName("cuvex_is_major_change");
         builder.Property(x => x.SourceVersionId).HasColumnName("cuvex_id_source");
         builder.Property(x => x.RowVersion).HasColumnName("cuvex_row_version").IsRowVersion();
-
-        builder.HasOne(x => x.Course).WithMany(x => x.Versions).HasForeignKey(x => x.CourseId);
-        builder.HasOne(x => x.SourceVersion).WithMany().HasForeignKey(x => x.SourceVersionId);
     }
 }

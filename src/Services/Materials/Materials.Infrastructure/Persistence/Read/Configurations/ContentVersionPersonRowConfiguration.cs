@@ -18,7 +18,5 @@ internal sealed class ContentVersionPersonRowConfiguration : IEntityTypeConfigur
         builder.Property(x => x.PersonCode).HasColumnName("cvper_person_code").HasMaxLength(64);
         builder.Property(x => x.Role).HasColumnName("cvper_role").HasMaxLength(16).HasConversion<LowercaseEnumConverter<PersonRole>>();
         builder.Property(x => x.Order).HasColumnName("cvper_order");
-
-        builder.HasOne(x => x.Version).WithMany(x => x.People).HasForeignKey(x => x.VersionId);
     }
 }

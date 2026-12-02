@@ -17,7 +17,7 @@ public sealed record IndexableContent(
 /// <summary>
 /// Źródło danych wyszukiwania: obecny stan Katalogu (nie treść zdarzenia), więc indeksowanie jest uzgadnianiem stanu —
 /// odporne na powtórzenia i kolejność zdarzeń. Materiał jest indeksowany w języku, gdy nie jest usunięty i ma w tym
-/// języku wersję <c>published</c> (<see cref="Visibility.Indexable"/>); experience nie zawęża, bo jest filtrem indeksu.
+/// języku wersję <c>published</c> (<see cref="Visibility.IndexableContentVersions"/>); experience nie zawęża, bo jest filtrem indeksu.
 /// </summary>
 public sealed class SearchSourceService(MaterialsReadDbContext db)
 {
@@ -34,16 +34,17 @@ public sealed class SearchSourceService(MaterialsReadDbContext db)
         }
 
         var wanted = contentIds.Distinct().ToList();
-        var rows = await db.ContentVersions.AsNoTracking()
-            .Where(Visibility.Indexable(language))
-            .Where(v => wanted.Contains(v.ContentId))
-            .Select(v => new
-            {
-                v.Id, v.ContentId, v.Language, v.Content.Slug, v.Content.Type, v.Title, v.Summary, v.BodyText, v.Level, v.AgeBand,
-                PublishedAt = v.PublishedAt!.Value,
-                Experiences = v.Experiences.Select(e => e.ExperienceCode).ToList(),
-                TagCodes = v.Tags.Select(t => t.TagCode).ToList(),
-            })
+        var rows = await (
+                from v in db.IndexableContentVersions(language)
+                where wanted.Contains(v.ContentId)
+                join c in db.Contents on v.ContentId equals c.Id
+                select new
+                {
+                    v.Id, v.ContentId, v.Language, c.Slug, c.Type, v.Title, v.Summary, v.BodyText, v.Level, v.AgeBand,
+                    PublishedAt = v.PublishedAt!.Value,
+                    Experiences = db.ContentVersionExperiences.Where(e => e.VersionId == v.Id).Select(e => e.ExperienceCode).ToList(),
+                    TagCodes = db.ContentVersionTags.Where(t => t.VersionId == v.Id).Select(t => t.TagCode).ToList(),
+                })
             .AsSplitQuery()
             .ToListAsync(ct);
 
@@ -62,8 +63,7 @@ public sealed class SearchSourceService(MaterialsReadDbContext db)
     /// indeksu partiami i do wykrycia zmian, które zaszły w jej trakcie).
     /// </summary>
     public async Task<IReadOnlyDictionary<Guid, Guid>> ListPublishedVersionsAsync(string language, CancellationToken ct)
-        => await db.ContentVersions.AsNoTracking()
-            .Where(Visibility.Indexable(language))
+        => await db.IndexableContentVersions(language)
             .Select(v => new { v.ContentId, v.Id })
             .ToDictionaryAsync(v => v.ContentId, v => v.Id, ct);
 

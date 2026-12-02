@@ -268,6 +268,25 @@ public class ArchitectureTests
                 d => AreaOf(d.Namespace, d.FullName) is Area.Catalog or Area.Library or Area.Persistence));
 
     /// <summary>
+    /// Model odczytu to płaskie wiersze: żaden wiersz (<c>Persistence.Read.Models</c>) nie ma właściwości typu wiersza ani
+    /// kolekcji wierszy. Zapytania łączą tabele jawnie (<c>join</c>) po kluczach obcych.
+    /// </summary>
+    [Fact]
+    public void Read_model_rows_have_no_navigations()
+        => Check(nameof(Read_model_rows_have_no_navigations),
+            [.. Projects[InfrastructureProject].GetTypes()
+                .Where(t => t.Namespace == ReadModels)
+                .SelectMany(t => t.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                    .Where(p => IsReadRow(p.PropertyType)
+                                || p.PropertyType.GetGenericArguments().Any(IsReadRow)
+                                || (p.PropertyType.GetElementType() is { } element && IsReadRow(element)))
+                    .Select(p => $"{t.FullName}.{p.Name}: {p.PropertyType}"))]);
+
+    private const string ReadModels = "Materials.Infrastructure.Persistence.Read.Models";
+
+    private static bool IsReadRow(Type type) => type.Namespace == ReadModels && type.Name.EndsWith("Row", StringComparison.Ordinal);
+
+    /// <summary>
     /// MassTransit i klient RabbitMQ tylko w infrastrukturze komunikatów (<c>Materials.Infrastructure.Messaging</c>), w kontekście
     /// zapisu (encje outboxa i inboxa w modelu, stan inboxa przy porzucaniu zmian), w Workerze (konsumenci) i w składaniu
     /// (<c>AddInfrastructure</c> przyjmuje rejestrację konsumentów, <c>Program</c> hostów ją podaje); reszta serwisu zna port

@@ -11,6 +11,4 @@ internal sealed class ContentRow : IListedParent
     public DateTimeOffset UpdatedAt { get; set; }
     public bool IsDeleted { get; set; }
     public byte[] RowVersion { get; set; } = [];
-
-    public List<ContentVersionRow> Versions { get; set; } = [];
 }

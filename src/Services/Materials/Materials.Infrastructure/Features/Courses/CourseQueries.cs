@@ -58,13 +58,13 @@ public sealed class CourseQueries(MaterialsReadDbContext db)
         var query = db.Courses.AsNoTracking();
         if (filter.State is not null || filter.Language is not null)
         {
-            query = query.Where(c => c.Versions.Any(v =>
-                (filter.State == null || v.State == filter.State) && (filter.Language == null || v.Language == filter.Language)));
+            query = query.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id
+                && (filter.State == null || v.State == filter.State) && (filter.Language == null || v.Language == filter.Language)));
         }
 
         if (!string.IsNullOrWhiteSpace(filter.Q))
         {
-            query = query.Where(c => c.Slug.Contains(filter.Q) || c.Versions.Any(v => v.Title.Contains(filter.Q)));
+            query = query.Where(c => c.Slug.Contains(filter.Q) || db.CourseVersions.Any(v => v.CourseId == c.Id && v.Title.Contains(filter.Q)));
         }
 
         var (page, next) = await AdminListing.PageAsync(AdminListing.Ordered(query, filter), filter.Take, ct);

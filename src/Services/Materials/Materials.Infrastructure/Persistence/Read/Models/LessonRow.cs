@@ -6,7 +6,4 @@ internal sealed class LessonRow
     public Guid CourseModuleId { get; set; }
     public int Order { get; set; }
     public Guid ContentId { get; set; }
-
-    public CourseModuleRow CourseModule { get; set; } = null!;
-    public ContentRow Content { get; set; } = null!;
 }

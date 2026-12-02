@@ -30,14 +30,4 @@ internal sealed class ContentVersionRow : IWorkflowVersion
     public bool AllowOffline { get; set; }
     public long? OfflineSizeBytes { get; set; }
     public byte[] RowVersion { get; set; } = [];
-
-    public ContentRow Content { get; set; } = null!;
-    public ContentVersionRow? SourceVersion { get; set; }
-    public List<ContentVersionExperienceRow> Experiences { get; set; } = [];
-    public List<ContentVersionTagRow> Tags { get; set; } = [];
-    public List<ContentVersionPersonRow> People { get; set; } = [];
-    public List<ContentVersionSourceRow> Sources { get; set; } = [];
-    public List<ContentVersionFollowUpRow> FollowUps { get; set; } = [];
-    public List<ContentVersionReferenceRow> References { get; set; } = [];
-    public List<ContentVersionMediaRow> Media { get; set; } = [];
 }

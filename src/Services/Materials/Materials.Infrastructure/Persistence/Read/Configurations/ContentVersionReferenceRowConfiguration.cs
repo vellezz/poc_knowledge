@@ -21,7 +21,5 @@ internal sealed class ContentVersionReferenceRowConfiguration : IEntityTypeConfi
         builder.Property(x => x.Placement).HasColumnName("cvref_placement").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ReferencePlacement>>();
         builder.Property(x => x.Role).HasColumnName("cvref_role").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ReferenceRole>>();
         builder.Property(x => x.RequiredForCompletion).HasColumnName("cvref_required_for_completion");
-
-        builder.HasOne(x => x.Version).WithMany(x => x.References).HasForeignKey(x => x.VersionId);
     }
 }

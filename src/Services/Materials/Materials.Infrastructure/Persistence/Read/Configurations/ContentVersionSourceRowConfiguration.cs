@@ -18,7 +18,5 @@ internal sealed class ContentVersionSourceRowConfiguration : IEntityTypeConfigur
         builder.Property(x => x.Text).HasColumnName("cvsrc_text");
         builder.Property(x => x.Url).HasColumnName("cvsrc_url").HasMaxLength(2000);
         builder.Property(x => x.Doi).HasColumnName("cvsrc_doi").HasMaxLength(200);
-
-        builder.HasOne(x => x.Version).WithMany(x => x.Sources).HasForeignKey(x => x.VersionId);
     }
 }

@@ -20,10 +20,4 @@ internal sealed class CourseVersionRow : IWorkflowVersion
     public bool IsMajorChange { get; set; }
     public Guid? SourceVersionId { get; set; }
     public byte[] RowVersion { get; set; } = [];
-
-    public CourseRow Course { get; set; } = null!;
-    public CourseVersionRow? SourceVersion { get; set; }
-    public List<CourseVersionExperienceRow> Experiences { get; set; } = [];
-    public List<CourseVersionTagRow> Tags { get; set; } = [];
-    public List<CourseModuleRow> Modules { get; set; } = [];
 }
