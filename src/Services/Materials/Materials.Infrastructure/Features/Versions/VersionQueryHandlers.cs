@@ -1,4 +1,4 @@
-using Materials.Application.Features.Versions;
+using Materials.Application.Features.ContentVersions.GetVersion;
 using Materials.Domain.BuildingBlocks;
 using MediatR;
 

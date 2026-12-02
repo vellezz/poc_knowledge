@@ -3,7 +3,7 @@ using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;
 using MediatR;
 
-namespace Materials.Application.Features.Search;
+namespace Materials.Application.Features.Search.SearchContents;
 
 /// <summary>Wyszukiwanie materiałów (<c>GET /v1/catalog/search</c>).</summary>
 public sealed record SearchContents(

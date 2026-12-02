@@ -1,14 +1,17 @@
 using Materials.Api.Http;
-using Materials.Application.Features.Courses;
-using Materials.Application.Features.Dictionaries;
-using Materials.Application.Features.Versions;
+using Materials.Application.Editorial;
+using Materials.Application.Features;
+using Materials.Application.Features.ContentVersions.GetVersion;
+using Materials.Application.Features.ContentVersions.GetWrittenVersion;
+using Materials.Application.Features.CourseVersions.GetCourseVersion;
+using Materials.Application.Features.CourseVersions.GetWrittenCourseVersion;
 using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Api.Controllers.Editorial;
 
 /// <summary>
 /// Kształty odpowiedzi sukcesu redakcji (projekcje dla <see cref="ApiControllerBase"/>): adresy utworzonych zasobów,
-/// <c>ETag</c> z <c>rowVersion</c> wersji (odczytanej po zapisie), upsert słownika jako 201 albo 200.
+/// <c>ETag</c> z <c>rowVersion</c> wersji zapisanej przez to żądanie, upsert słownika jako 201 albo 200.
 /// </summary>
 internal static class EditorialResults
 {
@@ -23,13 +26,13 @@ internal static class EditorialResults
     /// <summary>Lista bez stronicowania w kopercie <c>{ items }</c>.</summary>
     public static IResult Items<T>(IReadOnlyList<T> items) => TypedResults.Ok(new ItemList<T>(items));
 
-    public static IResult CreatedVersion(HttpResponse response, VersionDetail created)
+    public static IResult CreatedVersion(HttpResponse response, WrittenVersion created)
     {
         response.Headers.ETag = $"\"{created.RowVersion}\"";
         return TypedResults.Created($"{Root}/versions/{created.Id}", new VersionCreatedResponse(created.Id, created.VersionNo, created.RowVersion));
     }
 
-    public static IResult CreatedCourseVersion(HttpResponse response, CourseVersionDetail created)
+    public static IResult CreatedCourseVersion(HttpResponse response, WrittenCourseVersion created)
     {
         response.Headers.ETag = $"\"{created.RowVersion}\"";
         return TypedResults.Created($"{Root}/course-versions/{created.Id}", new VersionCreatedResponse(created.Id, created.VersionNo, created.RowVersion));
@@ -47,17 +50,25 @@ internal static class EditorialResults
         return TypedResults.Ok(version);
     }
 
-    public static IResult SavedVersion(HttpResponse response, VersionDetail saved)
+    public static IResult SavedVersion(HttpResponse response, WrittenVersion saved)
     {
         response.Headers.ETag = $"\"{saved.RowVersion}\"";
         return TypedResults.Ok(new SavedVersionResponse(saved.RowVersion, saved.BodyMarkdown, saved.IsStale));
     }
 
-    public static IResult SavedCourseVersion(HttpResponse response, CourseVersionDetail saved)
+    public static IResult SavedCourseVersion(HttpResponse response, WrittenCourseVersion saved)
     {
         response.Headers.ETag = $"\"{saved.RowVersion}\"";
         return TypedResults.Ok(new SavedCourseVersionResponse(saved.RowVersion, saved.IsStale));
     }
+
+    /// <summary>Stan wersji materiału po operacji obiegu tego żądania.</summary>
+    public static IResult Transitioned(WrittenVersion version)
+        => TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
+
+    /// <summary>Stan wersji kursu po operacji obiegu tego żądania.</summary>
+    public static IResult Transitioned(WrittenCourseVersion version)
+        => TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
 
     /// <summary>201 z adresem rekordu, gdy powstał; 200, gdy nadpisano istniejący.</summary>
     public static IResult Upserted<T>(HttpRequest request, Upserted<T> result)

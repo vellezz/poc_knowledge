@@ -1,4 +1,6 @@
 using Materials.Application.Features.Contents;
+using Materials.Application.Features.Contents.GetContent;
+using Materials.Application.Features.Contents.ListContents;
 using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;
 using MediatR;

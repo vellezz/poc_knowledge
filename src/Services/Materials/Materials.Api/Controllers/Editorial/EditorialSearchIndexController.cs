@@ -1,7 +1,7 @@
 using System.Net.Mime;
 using Materials.Api.Auth;
 using Materials.Api.Http;
-using Materials.Application.Features.Search;
+using Materials.Application.Features.Search.ReindexSearch;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

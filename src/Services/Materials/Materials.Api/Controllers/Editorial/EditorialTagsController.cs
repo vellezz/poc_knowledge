@@ -1,7 +1,11 @@
 using System.Net.Mime;
 using Materials.Api.Auth;
 using Materials.Api.Http;
-using Materials.Application.Features.Dictionaries;
+using Materials.Application.Features.Tags;
+using Materials.Application.Features.Tags.DeleteTag;
+using Materials.Application.Features.Tags.GetTag;
+using Materials.Application.Features.Tags.ListTags;
+using Materials.Application.Features.Tags.UpsertTag;
 using Materials.Application.Paging;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;

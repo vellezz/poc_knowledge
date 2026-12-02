@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using Materials.Application.Features.Courses;
+using Materials.Application.Features.CourseVersions.SaveCourseVersion;
 using Materials.Domain.Common;
 using Materials.Contracts;
 using Materials.IntegrationTests.Infrastructure;

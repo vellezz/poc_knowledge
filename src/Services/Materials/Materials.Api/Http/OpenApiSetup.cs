@@ -281,13 +281,16 @@ public static class OpenApiSetup
             && p.ModelMetadata?.ContainerType is { } container
             && (container == typeof(ReaderParameters) || container == typeof(ExperienceParameter)));
 
-    /// <summary>Domyślna nazwa schematu; typy o tej samej nazwie w różnych przestrzeniach dostają przedrostek z ostatniego członu przestrzeni.</summary>
+    /// <summary>
+    /// Domyślna nazwa schematu. Typ o nazwie powtórzonej w serwisie musi mieć jawną nazwę kontraktu
+    /// (<see cref="ContractNameAttribute"/>), żeby dokument nie zależał od przestrzeni nazw.
+    /// </summary>
     private static string? SchemaId(System.Text.Json.Serialization.Metadata.JsonTypeInfo type, HashSet<string> duplicateNames)
     {
         var id = OpenApiOptions.CreateDefaultSchemaReferenceId(type);
         var clr = type.Type;
-        return id is not null && duplicateNames.Contains(clr.Name) && clr.Namespace is { } ns
-            ? ns[(ns.LastIndexOf('.') + 1)..] + id
-            : id;
+        if (id is null || !duplicateNames.Contains(clr.Name)) return id;
+        return clr.GetCustomAttribute<ContractNameAttribute>()?.Name
+               ?? throw new InvalidOperationException($"Typ {clr.FullName} ma nazwę powtórzoną w serwisie i potrzebuje [ContractName].");
     }
 }

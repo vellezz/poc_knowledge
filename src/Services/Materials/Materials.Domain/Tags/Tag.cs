@@ -31,11 +31,4 @@ public sealed class Tag : AggregateRoot<TagId>
         => new(TagId.New(), code, language, DictionaryText.Required(name, NameMaxLength));
 
     public void Rename(string name) => Name = DictionaryText.Required(name, NameMaxLength);
-
-    /// <summary>Zgoda na usunięcie: nie, gdy tag ma wersja nieusuniętego materiału.</summary>
-    public Result Delete(bool usedByLiveContent)
-    {
-        if (usedByLiveContent) return TagErrors.InUse(Code, Language);
-        return Result.Success();
-    }
 }

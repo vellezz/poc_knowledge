@@ -1,9 +1,19 @@
 using System.Net.Mime;
 using Materials.Api.Auth;
 using Materials.Api.Http;
-using Materials.Application.Features.Dictionaries;
-using Materials.Application.Features.Versions;
-using Materials.Application.Features.Workflow;
+using Materials.Application.Editorial;
+using Materials.Application.Features;
+using Materials.Application.Features.ContentVersions.ApproveVersion;
+using Materials.Application.Features.ContentVersions.CompareVersions;
+using Materials.Application.Features.ContentVersions.GetVersion;
+using Materials.Application.Features.ContentVersions.GetWorkflowLog;
+using Materials.Application.Features.ContentVersions.GetWrittenVersion;
+using Materials.Application.Features.ContentVersions.PublishVersion;
+using Materials.Application.Features.ContentVersions.RejectVersion;
+using Materials.Application.Features.ContentVersions.SaveVersion;
+using Materials.Application.Features.ContentVersions.SendVersionBackToDraft;
+using Materials.Application.Features.ContentVersions.SubmitVersionForReview;
+using Materials.Application.Features.ContentVersions.WithdrawVersion;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -48,7 +58,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [ProducesProblem(StatusCodes.Status428PreconditionRequired)]
     [RowVersionETag]
     public Task<IResult> Save(Guid id, SaveVersionCommand command)
-        => SendThenRead(new SaveVersion(id, IfMatch.RowVersion(HttpContext), command), new GetVersion(id), saved => EditorialResults.SavedVersion(Response, saved));
+        => SendThenRead(new SaveVersion(id, IfMatch.RowVersion(HttpContext), command), new GetWrittenVersion(id), saved => EditorialResults.SavedVersion(Response, saved));
 
     /// <summary>Autor oddaje szkic do recenzji (<c>draft → in_review</c>); wymaga <c>materials.content.write</c>. Uwaga z poprzedniej recenzji znika. Zły stan wersji to 409 <c>invalid_transition</c>, brak uprawnienia — 403.</summary>
     /// <param name="id">Identyfikator wersji.</param>
@@ -61,7 +71,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Submit(Guid id, WorkflowRequest body)
-        => SendThenRead(new SubmitVersionForReview(id, body.Comment), new GetVersionState(id), TypedResults.Ok);
+        => SendThenRead(new SubmitVersionForReview(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
 
     /// <summary>Recenzent zatwierdza wersję w recenzji (<c>in_review → approved</c>); wymaga <c>materials.content.review</c>. Zły stan wersji to 409 <c>invalid_transition</c>, brak uprawnienia — 403.</summary>
     /// <param name="id">Identyfikator wersji.</param>
@@ -74,7 +84,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Approve(Guid id, WorkflowRequest body)
-        => SendThenRead(new ApproveVersion(id, body.Comment), new GetVersionState(id), TypedResults.Ok);
+        => SendThenRead(new ApproveVersion(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
 
     /// <summary>Recenzent odrzuca wersję w recenzji (<c>in_review → draft</c>); wymaga <c>materials.content.review</c> i komentarza, który zostaje przy wersji jako uwaga recenzji. Zły stan wersji to 409 <c>invalid_transition</c>, brak uprawnienia — 403.</summary>
     /// <param name="id">Identyfikator wersji.</param>
@@ -87,7 +97,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Reject(Guid id, RejectVersionRequest body)
-        => SendThenRead(new RejectVersion(id, body.Comment), new GetVersionState(id), TypedResults.Ok);
+        => SendThenRead(new RejectVersion(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
 
     /// <summary>Redaktor cofa zatwierdzoną wersję do szkicu (<c>approved → draft</c>); wymaga <c>materials.content.publish</c>. Zły stan wersji to 409 <c>invalid_transition</c>, brak uprawnienia — 403.</summary>
     /// <param name="id">Identyfikator wersji.</param>
@@ -100,7 +110,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> SendBack(Guid id, WorkflowRequest body)
-        => SendThenRead(new SendVersionBackToDraft(id, body.Comment), new GetVersionState(id), TypedResults.Ok);
+        => SendThenRead(new SendVersionBackToDraft(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
 
     /// <summary>Redaktor publikuje zatwierdzoną wersję (<c>approved → published</c>); wymaga <c>materials.content.publish</c>. Poprzednia opublikowana wersja w tym języku zostaje zastąpiona. Blokady publikacji to 409: <c>experience_required</c>, <c>completion_condition_required</c>, <c>invalid_body</c>, <c>broken_reference</c>. Zły stan wersji to 409 <c>invalid_transition</c>, brak uprawnienia — 403.</summary>
     /// <param name="id">Identyfikator wersji.</param>
@@ -113,7 +123,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Publish(Guid id, WorkflowRequest body)
-        => SendThenRead(new PublishVersion(id, body.Comment), new GetVersionState(id), TypedResults.Ok);
+        => SendThenRead(new PublishVersion(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
 
     /// <summary>Redaktor wycofuje opublikowaną wersję (<c>published → withdrawn</c>); wymaga <c>materials.content.publish</c>. Stan końcowy. Zły stan wersji to 409 <c>invalid_transition</c>, brak uprawnienia — 403.</summary>
     /// <param name="id">Identyfikator wersji.</param>
@@ -126,7 +136,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Withdraw(Guid id, WorkflowRequest body)
-        => SendThenRead(new WithdrawVersion(id, body.Comment), new GetVersionState(id), TypedResults.Ok);
+        => SendThenRead(new WithdrawVersion(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
 
     /// <summary>Dziennik obiegu wersji w kopercie <c>{ items }</c>.</summary>
     /// <param name="id">Identyfikator wersji.</param>

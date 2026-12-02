@@ -2,6 +2,12 @@ using System.Net.Mime;
 using Materials.Api.Auth;
 using Materials.Api.Http;
 using Materials.Application.Features.Courses;
+using Materials.Application.Features.Courses.CreateCourse;
+using Materials.Application.Features.Courses.DeleteCourse;
+using Materials.Application.Features.Courses.GetCourse;
+using Materials.Application.Features.Courses.ListCourses;
+using Materials.Application.Features.CourseVersions.CreateCourseVersion;
+using Materials.Application.Features.CourseVersions.GetWrittenCourseVersion;
 using Materials.Application.Paging;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -70,6 +76,6 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     [RowVersionETag]
     public Task<IResult> AddVersion(Guid id, CreateCourseVersionRequest body)
-        => SendThenRead(new CreateCourseVersion(id, body.Language, body.FromVersionId), versionId => new GetCourseVersion(versionId),
+        => SendThenRead(new CreateCourseVersion(id, body.Language, body.FromVersionId), versionId => new GetWrittenCourseVersion(versionId),
             created => EditorialResults.CreatedCourseVersion(Response, created));
 }

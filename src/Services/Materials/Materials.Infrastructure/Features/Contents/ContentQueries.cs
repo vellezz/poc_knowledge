@@ -1,5 +1,7 @@
 using Materials.Application.Common;
 using Materials.Application.Features.Contents;
+using Materials.Application.Features.Contents.GetContent;
+using Materials.Application.Features.Contents.ListContents;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Read.Models;

@@ -1,0 +1,9 @@
+using FluentValidation;
+using Materials.Application.Validation;
+
+namespace Materials.Application.Features.ContentVersions.PublishVersion;
+
+internal sealed class PublishVersionValidator : AbstractValidator<PublishVersion>
+{
+    public PublishVersionValidator() => RuleFor(c => c.Comment).WorkflowComment();
+}

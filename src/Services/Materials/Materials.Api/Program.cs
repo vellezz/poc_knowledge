@@ -11,7 +11,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddMaterialsAuth();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>(); // użytkownik przypadków użycia: sub i zakresy tokenu
+// Użytkownik przypadków użycia: sub i zakresy tokenu; tożsamość systemowa tylko w zakresie, który ją jawnie wybrał (konsumenci).
+builder.Services.AddScoped<HttpCurrentUser>();
+builder.Services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<ProcessingIdentity>().IsSystem
+    ? SystemCurrentUser.Instance
+    : sp.GetRequiredService<HttpCurrentUser>());
 builder.Services.AddApiProblems();
 builder.Services.AddExceptionHandler<DatabaseBusyExceptionHandler>(); // ofiara zakleszczenia z dowolnego endpointu: 503 retry_later
 builder.Services.AddExceptionHandler<SearchUnavailableExceptionHandler>(); // niedostępny silnik wyszukiwania: 503 search_unavailable

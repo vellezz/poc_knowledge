@@ -1,5 +1,5 @@
 using System.Net;
-using Materials.Application.Features.Courses;
+using Materials.Application.Features.CourseVersions.SaveCourseVersion;
 using Materials.Domain.Common;
 using Materials.IntegrationTests.Infrastructure;
 using static Materials.IntegrationTests.Catalog.AdminApi;

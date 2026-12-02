@@ -1,4 +1,4 @@
-using Materials.Application.Features.Courses;
+using Materials.Application.Features.CourseVersions.GetCourseVersion;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Read.Models;

@@ -1,8 +1,8 @@
 using System.Net.Mime;
 using Materials.Api.Auth;
 using Materials.Api.Http;
-using Materials.Application.Features.Dictionaries;
-using Materials.Application.Features.Reading;
+using Materials.Application.Features;
+using Materials.Application.Features.Reading.FindWhereUsed;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

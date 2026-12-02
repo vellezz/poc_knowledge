@@ -1,5 +1,7 @@
 using Materials.Application.Common;
 using Materials.Application.Features.Courses;
+using Materials.Application.Features.Courses.GetCourse;
+using Materials.Application.Features.Courses.ListCourses;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Read.Models;

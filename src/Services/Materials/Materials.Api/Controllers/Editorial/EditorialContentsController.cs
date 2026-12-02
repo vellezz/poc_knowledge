@@ -2,8 +2,12 @@ using System.Net.Mime;
 using Materials.Api.Auth;
 using Materials.Api.Http;
 using Materials.Application.Features.Contents;
-using Materials.Application.Features.Versions;
-using Materials.Application.Features.Workflow;
+using Materials.Application.Features.Contents.CreateContent;
+using Materials.Application.Features.Contents.DeleteContent;
+using Materials.Application.Features.Contents.GetContent;
+using Materials.Application.Features.Contents.ListContents;
+using Materials.Application.Features.ContentVersions.CreateVersion;
+using Materials.Application.Features.ContentVersions.GetWrittenVersion;
 using Materials.Application.Paging;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -74,5 +78,5 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     [RowVersionETag]
     public Task<IResult> AddVersion(Guid id, CreateVersionRequest body)
-        => SendThenRead(new CreateVersion(id, body.Language, body.FromVersionId), versionId => new GetVersion(versionId), created => EditorialResults.CreatedVersion(Response, created));
+        => SendThenRead(new CreateVersion(id, body.Language, body.FromVersionId), versionId => new GetWrittenVersion(versionId), created => EditorialResults.CreatedVersion(Response, created));
 }

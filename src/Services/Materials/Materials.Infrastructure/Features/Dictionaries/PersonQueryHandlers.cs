@@ -1,4 +1,6 @@
-using Materials.Application.Features.Dictionaries;
+using Materials.Application.Features.Persons;
+using Materials.Application.Features.Persons.GetPerson;
+using Materials.Application.Features.Persons.ListPersons;
 using Materials.Domain.Markup;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Read.Models;

@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json;
-using Materials.Application.Features.Versions;
+using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Infrastructure.Search;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;

@@ -4,7 +4,8 @@ using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Contracts;
 using Materials.Application.BuildingBlocks.Pipeline;
-using Materials.Application.Features.Versions;
+using Materials.Application.Features.ContentVersions.PublishVersion;
+using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Infrastructure.Outbox;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -322,6 +323,48 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         (await StateAsync(versionId)).Should().Be(VersionState.Withdrawn);
         (await OutboxAsync<ContentPublished>()).Select(e => e.VersionId).Should().Equal(versionId);
         (await OutboxAsync<ContentWithdrawn>()).Select(e => e.VersionId).Should().Equal(versionId);
+    }
+
+    // --- wycofanie a równoległe usunięcie materiału: jedno zdarzenie wycofania ---
+
+    [Fact]
+    public async Task A_withdrawal_decided_before_a_committed_deletion_announces_the_withdrawal_once()
+    {
+        var (contentId, versionId) = await VersionAsync("sen", "in_review", "approved", "published");
+        var gate = new PauseBeforeSave();
+        await using var host = fixture.WithDbInterceptor(gate);
+        using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
+
+        var withdraw = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Withdraw), Ct);
+        await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
+        (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        gate.Release.SetResult();
+
+        var response = await withdraw.WaitAsync(GateTimeout, Ct);
+        response.StatusCode.Should().BeOneOf(HttpStatusCode.NotFound, HttpStatusCode.Conflict);
+        (await StateAsync(versionId)).Should().Be(VersionState.Withdrawn);
+        (await OutboxAsync<ContentWithdrawn>()).Select(e => e.VersionId).Should().Equal(versionId);
+        (await LogsAsync(versionId)).Count(l => l.ToState == VersionState.Withdrawn).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_deletion_started_while_a_withdrawal_was_committing_announces_the_withdrawal_once()
+    {
+        var (contentId, versionId) = await VersionAsync("sen", "in_review", "approved", "published");
+        var gate = new PauseBeforeCommit();
+        await using var host = fixture.WithDbInterceptor(gate);
+        using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
+
+        var withdraw = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Withdraw), Ct);
+        await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
+        var delete = _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct);
+        gate.Release.SetResult();
+
+        (await withdraw.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await delete.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await IsDeletedAsync(contentId)).Should().BeTrue();
+        (await OutboxAsync<ContentWithdrawn>()).Select(e => e.VersionId).Should().Equal(versionId);
+        (await LogsAsync(versionId)).Count(l => l.ToState == VersionState.Withdrawn).Should().Be(1);
     }
 
     // --- przegrana rozstrzygana na świeżym stanie: zmiana między decyzją a zapisem ---

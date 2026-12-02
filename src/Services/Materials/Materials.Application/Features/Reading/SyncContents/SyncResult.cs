@@ -1,4 +1,4 @@
-namespace Materials.Application.Features.Reading;
+namespace Materials.Application.Features.Reading.SyncContents;
 
 /// <summary>
 /// Synchronizacja różnicowa: materiały widoczne teraz i opublikowane po tokenie, identyfikatory tych, które przestały

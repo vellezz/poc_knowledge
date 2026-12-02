@@ -19,10 +19,15 @@ public readonly partial record struct Collation
     [GeneratedRegex("^[A-Za-z0-9_]+$")]
     private static partial Regex Pattern();
 
+    /// <summary>Opis reguły formatu (komunikat błędu walidacji).</summary>
+    public const string FormatRule = "Kolacja musi pasować do ^[A-Za-z0-9_]+$.";
+
+    public static bool IsWellFormed(string? value) => !string.IsNullOrEmpty(value) && value.Length <= MaxLength && Pattern().IsMatch(value);
+
     public static Result<Collation> Create(string? value, string field = "collation")
-        => !string.IsNullOrEmpty(value) && value.Length <= MaxLength && Pattern().IsMatch(value)
-            ? new Collation(value)
-            : Failure.Validation(ValidationError.ForField(field, CatalogErrorCodes.InvalidValue, "Kolacja musi pasować do ^[A-Za-z0-9_]+$."));
+        => IsWellFormed(value)
+            ? new Collation(value!)
+            : Failure.Validation(ValidationError.ForField(field, CatalogErrorCodes.InvalidValue, FormatRule));
 
     /// <summary>Wartość już zapisana (odczyt z bazy).</summary>
     public static Collation FromTrusted(string value)

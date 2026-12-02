@@ -31,10 +31,4 @@ public sealed class Experience : AggregateRoot<ExperienceId>
         => new(ExperienceId.New(), code, DictionaryText.Required(name, NameMaxLength));
 
     public void Rename(string name) => Name = DictionaryText.Required(name, NameMaxLength);
-
-    public Result Delete(bool usedByVersions)
-    {
-        if (usedByVersions) return ExperienceErrors.InUse(Code);
-        return Result.Success();
-    }
 }

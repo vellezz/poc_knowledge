@@ -4,8 +4,14 @@ using Materials.Application.BuildingBlocks.Time;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
+using Materials.Domain.Courses;
+using Materials.Domain.CourseVersions;
+using Materials.Domain.Experiences;
+using Materials.Domain.Languages;
 using Materials.Domain.Markup;
+using Materials.Domain.Persons;
 using Materials.Domain.Tags;
+using Materials.Domain.Terms;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,7 +33,26 @@ internal sealed class PipelineHarness
 
     public FakeContentVersionRepository Versions { get; } = new();
 
+    public FakeCourseRepository Courses { get; } = new();
+
+    public FakeCourseVersionRepository CourseVersions { get; } = new();
+
     public FakeTagRepository Tags { get; } = new();
+
+    public FakePersonRepository Persons { get; } = new();
+
+    public FakeTermRepository Terms { get; } = new();
+
+    public FakeExperienceRepository Experiences { get; } = new();
+
+    public FakeLanguageRepository Languages { get; } = new();
+
+    /// <summary>Użytkownik z podanymi zakresami (poprzednie zakresy zostają).</summary>
+    public PipelineHarness WithScopes(params string[] scopes)
+    {
+        User.Scopes.UnionWith(scopes);
+        return this;
+    }
 
     public Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request)
     {
@@ -41,7 +66,13 @@ internal sealed class PipelineHarness
         services.AddSingleton<IClock>(Clock);
         services.AddSingleton<IContentRepository>(Contents);
         services.AddSingleton<IContentVersionRepository>(Versions);
+        services.AddSingleton<ICourseRepository>(Courses);
+        services.AddSingleton<ICourseVersionRepository>(CourseVersions);
         services.AddSingleton<ITagRepository>(Tags);
+        services.AddSingleton<IPersonRepository>(Persons);
+        services.AddSingleton<ITermRepository>(Terms);
+        services.AddSingleton<IExperienceRepository>(Experiences);
+        services.AddSingleton<ILanguageRepository>(Languages);
         services.AddSingleton<IReferenceDirectory, FakeReferenceDirectory>();
         services.AddSingleton<IMarkupProcessor, FakeMarkupProcessor>();
         using var provider = services.BuildServiceProvider();

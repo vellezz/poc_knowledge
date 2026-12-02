@@ -41,10 +41,4 @@ public sealed class Language : AggregateRoot<LanguageId>
         Name = DictionaryText.Required(name, NameMaxLength);
         Collation = collation;
     }
-
-    public Result Delete(bool inUse)
-    {
-        if (inUse) return LanguageErrors.InUse(Code);
-        return Result.Success();
-    }
 }

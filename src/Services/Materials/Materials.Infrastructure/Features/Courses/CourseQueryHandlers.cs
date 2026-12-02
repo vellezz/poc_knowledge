@@ -1,5 +1,9 @@
+using Materials.Application.Editorial;
 using Materials.Application.Features.Courses;
-using Materials.Application.Features.Workflow;
+using Materials.Application.Features.Courses.GetCourse;
+using Materials.Application.Features.Courses.ListCourses;
+using Materials.Application.Features.CourseVersions.GetCourseVersion;
+using Materials.Application.Features.CourseVersions.GetCourseWorkflowLog;
 using Materials.Infrastructure.Features.Workflow;
 using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;

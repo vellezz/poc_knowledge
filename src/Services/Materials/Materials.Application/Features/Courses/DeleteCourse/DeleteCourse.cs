@@ -1,7 +1,7 @@
 using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.BuildingBlocks.Security;
 
-namespace Materials.Application.Features.Courses;
+namespace Materials.Application.Features.Courses.DeleteCourse;
 
 /// <summary>Miękkie usunięcie kursu (<c>DELETE /v1/editorial/courses/{id}</c>).</summary>
 [RequiresScope(MaterialsScopes.ContentRead)]

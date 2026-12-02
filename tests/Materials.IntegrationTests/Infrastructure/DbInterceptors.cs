@@ -274,6 +274,28 @@ internal sealed class PauseBeforeSave : SaveChangesInterceptor
     }
 }
 
+/// <summary>
+/// Wstrzymuje żądanie tuż po pierwszym zatwierdzeniu transakcji hosta do zwolnienia bramki: zapis jest już widoczny dla
+/// innych, a odpowiedź jeszcze nie powstała.
+/// </summary>
+internal sealed class PauseAfterCommit : DbTransactionInterceptor
+{
+    private int _paused;
+
+    public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public override async Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+    {
+        if (Interlocked.Exchange(ref _paused, 1) == 0)
+        {
+            Reached.SetResult();
+            await Release.Task;
+        }
+    }
+}
+
 /// <summary>Wstrzymuje pierwsze zatwierdzenie transakcji hosta do zwolnienia bramki: zapisy są wykonane, transakcja otwarta.</summary>
 internal sealed class PauseBeforeCommit : DbTransactionInterceptor
 {

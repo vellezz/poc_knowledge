@@ -2,6 +2,7 @@ using System.Net.Mime;
 using Materials.Api.Auth;
 using Materials.Api.Http;
 using Materials.Application.Features.Reading;
+using Materials.Application.Features.Reading.SyncContents;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

@@ -14,15 +14,14 @@ public class DictionaryTests
     private static readonly DictionaryCode Sen = DictionaryCode.Create("sen").Value;
 
     [Fact]
-    public void A_tag_is_created_renamed_and_refuses_deletion_while_a_live_content_uses_it()
+    public void A_tag_is_created_and_renamed_and_its_in_use_error_names_it()
     {
         var tag = Tag.Create(Sen, Pl, "Sen");
         tag.Rename("Sen i odpoczynek");
 
         (tag.Code, tag.Language, tag.Name).Should().Be((Sen, Pl, "Sen i odpoczynek"));
         tag.Id.Value.Version.Should().Be(7);
-        tag.Delete(usedByLiveContent: false).IsSuccess.Should().BeTrue();
-        var refused = tag.Delete(usedByLiveContent: true).Failure!;
+        var refused = TagErrors.InUse(tag.Code, tag.Language);
         (refused.Kind, refused.Code, refused.Message).Should().Be((FailureKind.Conflict, "in_use", "Tag 'sen' (pl) jest przypisany do wersji materiału."));
     }
 
@@ -34,7 +33,7 @@ public class DictionaryTests
         person.Describe("Anna Nowak", null, null, null);
 
         (person.Name, person.Title, person.Bio, person.PhotoMediaId).Should().Be(("Anna Nowak", (string?)null, (string?)null, (Guid?)null));
-        person.Delete(usedByLiveContent: true).Failure!.Code.Should().Be("in_use");
+        PersonErrors.InUse(person.Code, person.Language).Code.Should().Be("in_use");
     }
 
     [Fact]
@@ -54,15 +53,13 @@ public class DictionaryTests
     }
 
     [Fact]
-    public void Experiences_and_languages_refuse_deletion_while_in_use()
+    public void Experience_and_language_in_use_errors_name_them()
     {
         var experience = Experience.Create(DictionaryCode.Create("fizjo").Value, "Fizjo");
-        experience.Delete(usedByVersions: true).Failure!.Message.Should().Be("Experience 'fizjo' jest używane przez wersje materiałów lub kursów.");
-        experience.Delete(usedByVersions: false).IsSuccess.Should().BeTrue();
+        ExperienceErrors.InUse(experience.Code).Message.Should().Be("Experience 'fizjo' jest używane przez wersje materiałów lub kursów.");
 
         var language = Language.Create(LanguageCode.Create("de").Value, "Deutsch", Collation.Create("German_PhoneBook_100_CI_AI").Value);
-        language.Delete(inUse: true).Failure!.Message.Should().Be("Język 'de' jest używany przez wersje lub słowniki.");
-        language.Delete(inUse: false).IsSuccess.Should().BeTrue();
+        LanguageErrors.InUse(language.Code).Message.Should().Be("Język 'de' jest używany przez wersje lub słowniki.");
     }
 
     [Fact]

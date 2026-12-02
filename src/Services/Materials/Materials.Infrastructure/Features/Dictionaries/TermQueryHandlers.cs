@@ -1,4 +1,6 @@
-using Materials.Application.Features.Dictionaries;
+using Materials.Application.Features.Terms;
+using Materials.Application.Features.Terms.GetTerm;
+using Materials.Application.Features.Terms.ListTerms;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;

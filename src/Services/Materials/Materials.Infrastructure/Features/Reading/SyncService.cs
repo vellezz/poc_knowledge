@@ -1,6 +1,7 @@
 using System.Data;
 using Materials.Application.Common;
 using Materials.Application.Features.Reading;
+using Materials.Application.Features.Reading.SyncContents;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;

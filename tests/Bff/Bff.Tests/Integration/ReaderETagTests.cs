@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Bff.Tests.Infrastructure;
-using Materials.Application.Features.Courses;
+using Materials.Application.Features.CourseVersions.SaveCourseVersion;
 using Materials.IntegrationTests.Infrastructure;
 using static Materials.IntegrationTests.Catalog.AdminApi;
 using static Materials.IntegrationTests.Catalog.CourseApi;

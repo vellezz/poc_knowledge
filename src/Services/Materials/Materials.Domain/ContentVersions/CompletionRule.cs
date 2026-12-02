@@ -42,4 +42,19 @@ public sealed record CompletionRule
 
         return errors.Count == 0 ? new CompletionRule(percent, minSec) : Failure.Validation(errors);
     }
+
+    public static bool IsValidPercent(int? percent) => percent is null or (>= MinPercent and <= MaxPercent);
+
+    public static bool IsValidMinSec(int? minSec) => minSec is null or >= MinSeconds;
+
+    /// <summary>Próg z pól, które przeszły walidację wejścia (<see cref="IsValidPercent"/>, <see cref="IsValidMinSec"/>).</summary>
+    public static CompletionRule FromValidated(int? percent, int? minSec)
+    {
+        if (!IsValidPercent(percent) || !IsValidMinSec(minSec))
+        {
+            throw new ArgumentOutOfRangeException(nameof(percent), "Próg ukończenia nie przeszedł walidacji wejścia.");
+        }
+
+        return new CompletionRule(percent, minSec);
+    }
 }

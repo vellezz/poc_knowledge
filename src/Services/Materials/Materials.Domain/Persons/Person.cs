@@ -52,11 +52,4 @@ public sealed class Person : AggregateRoot<PersonId>
         Bio = bio;
         PhotoMediaId = photoMediaId;
     }
-
-    /// <summary>Zgoda na usunięcie: nie, gdy osobę ma wersja nieusuniętego materiału.</summary>
-    public Result Delete(bool usedByLiveContent)
-    {
-        if (usedByLiveContent) return PersonErrors.InUse(Code, Language);
-        return Result.Success();
-    }
 }

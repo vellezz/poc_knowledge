@@ -6,7 +6,7 @@ using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
 
-namespace Materials.Application.Features.Courses;
+namespace Materials.Application.Features.Courses.DeleteCourse;
 
 /// <summary>
 /// Wczytuje żywy kurs i jego opublikowane wersje i woła <see cref="Course.Delete"/> — udokumentowany przypadek użycia

@@ -225,6 +225,7 @@ public class CompletionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_quiz_completion_without_a_user_or_quiz_is_rejected()
     {
         await using var scope = fixture.CreateScope();
+        scope.ServiceProvider.GetRequiredService<Materials.Application.BuildingBlocks.Security.ProcessingIdentity>().UseSystemIdentity();
         var sender = scope.ServiceProvider.GetRequiredService<MediatR.ISender>();
 
         (await sender.Send(new RecordQuizCompletion("", Quiz1, T0, Guid.NewGuid()), Ct)).Failure!.Code.Should().Be("invalid_message");

@@ -290,6 +290,7 @@ public class MassTransitTransportTests(MessagingFixture fixture) : IAsyncLifetim
         var command = new Materials.Application.Library.Features.Completion.RecordQuizCompletion(
             "user-6", Guid.NewGuid(), withTime ? T0 : default, withEventId ? Guid.NewGuid() : Guid.Empty);
 
+        scope.ServiceProvider.GetRequiredService<Materials.Application.BuildingBlocks.Security.ProcessingIdentity>().UseSystemIdentity();
         var result = await scope.ServiceProvider.GetRequiredService<MediatR.ISender>().Send(command, Ct);
 
         result.Failure!.Code.Should().Be("invalid_message");

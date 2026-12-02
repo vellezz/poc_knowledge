@@ -1,3 +1,6 @@
-namespace Materials.Application.Features.Reading;
+using Materials.Domain.BuildingBlocks;
 
+namespace Materials.Application.Features.Reading.GetPublishedCourse;
+
+[ContractName("ReadingCourseModuleDto")]
 public sealed record CourseModuleDto(Guid Id, string Title, IReadOnlyList<CourseLessonDto> Lessons);

@@ -140,11 +140,13 @@ public class ArchitectureTests
 
         handlers.Select(t => t.FullName).Should().Contain(
         [
-            Versions + "SubmitVersionForReviewHandler", Versions + "ApproveVersionHandler",
-            Versions + "RejectVersionHandler", Versions + "SendVersionBackToDraftHandler",
-            Versions + "PublishVersionHandler", Versions + "WithdrawVersionHandler", Versions + "SaveVersionHandler",
-            Versions + "CreateVersionHandler", "Materials.Application.Features.Courses.TransitionCourseVersionHandler",
-            "Materials.Application.Features.Contents.DeleteContentHandler", "Materials.Application.Features.Dictionaries.UpsertTagHandler",
+            Versions + "SubmitVersionForReview.SubmitVersionForReviewHandler", Versions + "ApproveVersion.ApproveVersionHandler",
+            Versions + "RejectVersion.RejectVersionHandler", Versions + "SendVersionBackToDraft.SendVersionBackToDraftHandler",
+            Versions + "PublishVersion.PublishVersionHandler", Versions + "WithdrawVersion.WithdrawVersionHandler",
+            Versions + "SaveVersion.SaveVersionHandler", Versions + "CreateVersion.CreateVersionHandler",
+            "Materials.Application.Features.CourseVersions.TransitionCourseVersion.TransitionCourseVersionHandler",
+            "Materials.Application.Features.Contents.DeleteContent.DeleteContentHandler",
+            "Materials.Application.Features.Tags.UpsertTag.UpsertTagHandler",
         ]);
         Check(nameof(Pipeline_command_handlers_leave_transactions_saving_and_conflicts_to_the_pipeline),
             handlers
@@ -154,7 +156,7 @@ public class ArchitectureTests
                 .ToList());
     }
 
-    private const string Versions = "Materials.Application.Features.Versions.";
+    private const string Versions = "Materials.Application.Features.ContentVersions.";
     private const string PipelineHandler = "Materials.Application.BuildingBlocks.Pipeline.ICommandHandler";
 
     private static bool IsTransactionMechanics(string fullName, string ns)

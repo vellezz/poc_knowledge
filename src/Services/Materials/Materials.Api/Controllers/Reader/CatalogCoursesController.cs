@@ -2,6 +2,8 @@ using System.Net.Mime;
 using Materials.Api.Auth;
 using Materials.Api.Http;
 using Materials.Application.Features.Reading;
+using Materials.Application.Features.Reading.GetPublishedCourse;
+using Materials.Application.Features.Reading.ListPublishedCourses;
 using Materials.Application.Paging;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;

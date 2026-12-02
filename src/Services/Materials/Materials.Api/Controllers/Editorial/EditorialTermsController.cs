@@ -1,7 +1,11 @@
 using System.Net.Mime;
 using Materials.Api.Auth;
 using Materials.Api.Http;
-using Materials.Application.Features.Dictionaries;
+using Materials.Application.Features.Terms;
+using Materials.Application.Features.Terms.DeleteTerm;
+using Materials.Application.Features.Terms.GetTerm;
+using Materials.Application.Features.Terms.ListTerms;
+using Materials.Application.Features.Terms.UpsertTerm;
 using Materials.Application.Paging;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;

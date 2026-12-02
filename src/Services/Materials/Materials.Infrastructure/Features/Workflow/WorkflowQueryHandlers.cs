@@ -1,5 +1,8 @@
 using Materials.Application.Common;
-using Materials.Application.Features.Workflow;
+using Materials.Application.Editorial;
+using Materials.Application.Features.ContentVersions.CompareVersions;
+using Materials.Application.Features.ContentVersions.GetWorkflowLog;
+using Materials.Application.Features.ContentVersions.ListReviewDue;
 using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;
 using MediatR;

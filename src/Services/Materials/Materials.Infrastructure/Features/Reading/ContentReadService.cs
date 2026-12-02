@@ -2,6 +2,8 @@ using System.Linq.Expressions;
 using System.Text.Json;
 using Materials.Application.Common;
 using Materials.Application.Features.Reading;
+using Materials.Application.Features.Reading.GetOfflinePackage;
+using Materials.Application.Features.Reading.ListPublishedContents;
 using Materials.Domain.Common;
 using Materials.Domain.Markup;
 using Materials.Infrastructure.Persistence.Read;

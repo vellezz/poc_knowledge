@@ -1,4 +1,4 @@
-using Materials.Application.Features.Search;
+using Materials.Application.Features.Search.ReindexSearch;
 using Materials.Application.Search;
 using Materials.Domain.BuildingBlocks;
 using MediatR;

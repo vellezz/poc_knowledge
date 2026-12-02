@@ -1,5 +1,7 @@
 using Materials.Application.Common;
 using Materials.Application.Features.Search;
+using Materials.Application.Features.Search.SearchContents;
+using Materials.Application.Features.Search.SuggestContents;
 using Materials.Application.Search;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Features.Reading;

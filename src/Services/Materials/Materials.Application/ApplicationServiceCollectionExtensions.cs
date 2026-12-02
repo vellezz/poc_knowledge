@@ -1,6 +1,7 @@
 using FluentValidation;
 using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.IntegrationEvents;
 using Materials.Application.Library.Courses;
 using Materials.Application.Library.Features.Completion;
@@ -20,8 +21,8 @@ public static class ApplicationServiceCollectionExtensions
 {
     /// <summary>
     /// Potok przypadków użycia w kolejności wzorca: Logging → Authorization (<c>[RequiresScope]</c>) → Validation
-    /// (walidatory FluentValidation tego zestawu) → Transaction (tylko komendy). Kolejność rejestracji jest kolejnością
-    /// wykonania zachowań MediatR.
+    /// (walidatory FluentValidation żądań tego zestawu) → Transaction (tylko komendy). Kolejność rejestracji jest kolejnością
+    /// wykonania zachowań MediatR. Walidatory pozycji list nie trafiają do kontenera: składa je walidator żądania.
     /// </summary>
     public static IServiceCollection AddApplicationPipeline(this IServiceCollection services)
     {
@@ -29,7 +30,11 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
-        services.AddValidatorsFromAssembly(typeof(MaterialsApplication).Assembly, includeInternalTypes: true);
+        services.AddValidatorsFromAssembly(
+            typeof(MaterialsApplication).Assembly,
+            filter: validator => typeof(IBaseRequest).IsAssignableFrom(validator.InterfaceType.GetGenericArguments()[0]),
+            includeInternalTypes: true);
+        services.AddScoped<ProcessingIdentity>();
         return services;
     }
 

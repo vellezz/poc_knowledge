@@ -1,4 +1,6 @@
-using Materials.Application.Features.Dictionaries;
+using Materials.Application.Features.Tags;
+using Materials.Application.Features.Tags.GetTag;
+using Materials.Application.Features.Tags.ListTags;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;

@@ -4,7 +4,7 @@ using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 
-namespace Materials.Application.Features.Contents;
+namespace Materials.Application.Features.Contents.CreateContent;
 
 /// <summary>
 /// Slug jest unikalny także wśród materiałów usuniętych; wyścig dwóch utworzeń z tym samym slugiem rozstrzyga indeks

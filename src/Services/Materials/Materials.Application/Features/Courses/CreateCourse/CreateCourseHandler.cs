@@ -4,7 +4,7 @@ using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Courses;
 
-namespace Materials.Application.Features.Courses;
+namespace Materials.Application.Features.Courses.CreateCourse;
 
 /// <summary>
 /// Slug jest unikalny także wśród kursów usuniętych; wyścig dwóch utworzeń z tym samym slugiem rozstrzyga indeks unikalny,

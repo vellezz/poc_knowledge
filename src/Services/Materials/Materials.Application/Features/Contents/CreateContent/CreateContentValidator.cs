@@ -3,7 +3,7 @@ using Materials.Application.Common;
 using Materials.Application.Validation;
 using Materials.Domain.Common;
 
-namespace Materials.Application.Features.Contents;
+namespace Materials.Application.Features.Contents.CreateContent;
 
 internal sealed class CreateContentValidator : AbstractValidator<CreateContent>
 {

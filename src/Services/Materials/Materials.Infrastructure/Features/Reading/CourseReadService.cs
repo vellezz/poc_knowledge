@@ -1,5 +1,7 @@
 using System.Linq.Expressions;
 using Materials.Application.Features.Reading;
+using Materials.Application.Features.Reading.GetPublishedCourse;
+using Materials.Application.Features.Reading.ListPublishedCourses;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Read.Models;

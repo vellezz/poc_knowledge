@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Materials.Application.Features.Courses;
+using Materials.Application.Features.CourseVersions.SaveCourseVersion;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Infrastructure.Outbox;

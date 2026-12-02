@@ -1,5 +1,5 @@
-using Materials.Application.Features.Contents;
-using Materials.Application.Features.Versions;
+using Materials.Application.Features.Contents.CreateContent;
+using Materials.Application.Features.ContentVersions.ApproveVersion;
 using Materials.Application.Tests.Fakes;
 using Materials.Domain.BuildingBlocks;
 

@@ -6,7 +6,7 @@ using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
 
-namespace Materials.Application.Features.Contents;
+namespace Materials.Application.Features.Contents.DeleteContent;
 
 /// <summary>
 /// Wczytuje żywy materiał, jego użycia i opublikowane wersje i woła <see cref="Content.Delete"/> — udokumentowany przypadek

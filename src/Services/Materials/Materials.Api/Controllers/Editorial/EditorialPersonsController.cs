@@ -1,7 +1,11 @@
 using System.Net.Mime;
 using Materials.Api.Auth;
 using Materials.Api.Http;
-using Materials.Application.Features.Dictionaries;
+using Materials.Application.Features.Persons;
+using Materials.Application.Features.Persons.DeletePerson;
+using Materials.Application.Features.Persons.GetPerson;
+using Materials.Application.Features.Persons.ListPersons;
+using Materials.Application.Features.Persons.UpsertPerson;
 using Materials.Application.Paging;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;

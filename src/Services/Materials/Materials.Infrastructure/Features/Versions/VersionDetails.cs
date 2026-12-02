@@ -1,5 +1,6 @@
-using Materials.Application.Features.Courses;
-using Materials.Application.Features.Versions;
+using Materials.Application.Features.ContentVersions.GetVersion;
+using Materials.Application.Features.ContentVersions.SaveVersion;
+using Materials.Application.Features.CourseVersions.GetCourseVersion;
 using Materials.Domain.Common;
 using Materials.Domain.Markup;
 using Materials.Infrastructure.Persistence.Read.Models;

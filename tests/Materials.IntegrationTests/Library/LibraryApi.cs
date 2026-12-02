@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Library.Features.Completion;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
@@ -128,6 +129,7 @@ internal static class LibraryApi
     {
         await using (scope)
         {
+            scope.ServiceProvider.GetRequiredService<ProcessingIdentity>().UseSystemIdentity();
             var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new RecordQuizCompletion(userId, quizId, at, Guid.NewGuid()), Ct);
             result.IsSuccess.Should().BeTrue();
             return result;

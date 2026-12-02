@@ -1,6 +1,9 @@
 using System.Globalization;
 using Materials.Application.Common;
-using Materials.Application.Features.Workflow;
+using Materials.Application.Editorial;
+using Materials.Application.Features.ContentVersions.CompareVersions;
+using Materials.Application.Features.ContentVersions.GetVersion;
+using Materials.Application.Features.ContentVersions.ListReviewDue;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Read.Models;
