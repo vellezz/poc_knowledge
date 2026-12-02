@@ -3,7 +3,6 @@ using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Favorites;
 using Materials.Domain.Library.Favorites.Events;
 using Materials.Domain.Library.Quizzes;
-using Materials.Domain.Library.Quizzes.Events;
 using Materials.Domain.Library.Ratings;
 using Materials.Domain.Library.Ratings.Events;
 using static Materials.Domain.Tests.Library.ActivitySamples;
@@ -61,12 +60,10 @@ public class EngagementTests
     }
 
     [Fact]
-    public void A_first_quiz_completion_raises_QuizPassed_and_later_deliveries_keep_the_earliest_time_without_events()
+    public void Later_deliveries_of_a_quiz_completion_keep_the_earliest_time_without_events()
     {
         var quiz = Guid.NewGuid();
         var completion = QuizCompletion.Record(User, quiz, T0);
-        completion.DomainEvents.Should().Equal(new QuizPassed(User, quiz, T0));
-        completion.ClearDomainEvents();
 
         completion.RecordAgain(T0.AddMinutes(5));
         completion.CompletedAt.Should().Be(T0);

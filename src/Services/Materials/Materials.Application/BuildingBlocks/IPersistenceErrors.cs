@@ -11,7 +11,4 @@ public interface IPersistenceErrors
 
     /// <summary>Naruszenie dowolnego indeksu unikalnego: wyścig, który rozstrzygnęła baza (ponowione wykonanie widzi zwycięzcę).</summary>
     bool IsUniqueViolation(Exception exception);
-
-    /// <summary>Baza wybrała transakcję jako ofiarę zakleszczenia i ją wycofała.</summary>
-    bool IsDeadlockVictim(Exception exception);
 }

@@ -34,7 +34,7 @@ internal static class LibraryTables
     private static readonly string[] Names =
     [
         "[favor_favorite]", "[ucsta_user_content_state]", "[ucpos_user_content_position]", "[enrol_enrollment]",
-        "[blkst_block_state]", "[crate_content_rating]", "[pcevt_processed_client_event]", "[uqcom_user_quiz_completion]",
+        "[blkst_block_state]", "[crate_content_rating]", "[pcevt_processed_client_event]", "[uqcom_user_quiz_completion]", "[lrner_learner]",
     ];
 
     public static bool Touches(string sql) => Names.Any(name => sql.Contains(name, StringComparison.Ordinal));

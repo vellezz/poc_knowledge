@@ -13,6 +13,7 @@ using Materials.Domain.Library.Checklists;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Enrollments;
 using Materials.Domain.Library.Favorites;
+using Materials.Domain.Library.Learners;
 using Materials.Domain.Library.Progress;
 using Materials.Domain.Library.Quizzes;
 using Materials.Domain.Library.Ratings;
@@ -69,15 +70,17 @@ internal sealed class PipelineHarness
 
     public FakeQuizCompletionRepository Quizzes { get; } = new();
 
+    public FakeLearnerRepository Learners { get; } = new();
+
     public FakeCatalogFacts Catalog { get; } = new();
 
     /// <summary>Agregaty biblioteki dodane przez komendę są zapisane dopiero przy zapisie jednostki pracy (porzucenie je usuwa).</summary>
     public PipelineHarness()
     {
         UnitOfWork.Saving.AddRange([Processed.Store.Commit, Progresses.Store.Commit, Enrollments.Store.Commit, Favorites.Store.Commit,
-            Ratings.Store.Commit, Checklists.Store.Commit, Quizzes.Store.Commit]);
+            Ratings.Store.Commit, Checklists.Store.Commit, Quizzes.Store.Commit, Learners.Store.Commit]);
         UnitOfWork.Discarding.AddRange([Processed.Store.Discard, Progresses.Store.Discard, Enrollments.Store.Discard, Favorites.Store.Discard,
-            Ratings.Store.Discard, Checklists.Store.Discard, Quizzes.Store.Discard]);
+            Ratings.Store.Discard, Checklists.Store.Discard, Quizzes.Store.Discard, Learners.Store.Discard]);
     }
 
     /// <summary>Użytkownik z podanymi zakresami (poprzednie zakresy zostają).</summary>
@@ -115,6 +118,7 @@ internal sealed class PipelineHarness
         services.AddSingleton<IChecklistStateRepository>(Checklists);
         services.AddSingleton<IQuizCompletionRepository>(Quizzes);
         services.AddSingleton<ICatalogFacts>(Catalog);
+        services.AddSingleton<ILearnerRepository>(Learners);
         await using var provider = services.BuildServiceProvider();
         return await provider.GetRequiredService<ISender>().Send(request, TestContext.Current.CancellationToken);
     }

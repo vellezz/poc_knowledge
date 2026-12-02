@@ -8,7 +8,4 @@ public sealed class SqlPersistenceErrors : IPersistenceErrors
 {
     public bool IsStaleWrite(Exception exception) => exception is DbUpdateConcurrencyException;
 
-    public bool IsUniqueViolation(Exception exception) => exception is DbUpdateException update && SqlErrors.IsUniqueViolation(update);
-
-    public bool IsDeadlockVictim(Exception exception) => SqlErrors.IsDeadlockVictim(exception);
-}
+    public bool IsUniqueViolation(Exception exception) => exception is DbUpdateException update && SqlErrors.IsUniqueViolation(update);}

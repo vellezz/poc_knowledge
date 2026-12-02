@@ -1155,6 +1155,10 @@ namespace Materials.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("enrol_last_lesson_id");
 
+                    b.Property<DateTime?>("MovedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("enrol_moved_at");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -1208,6 +1212,45 @@ namespace Materials.Infrastructure.Persistence.Migrations
                     b.ToTable("favor_favorite", "materials");
                 });
 
+            modelBuilder.Entity("Materials.Domain.Library.Learners.Learner", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("lrner_id");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("lrner_row_version");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("lrner_user_id");
+
+                    b.Property<string>("_completedContents")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("lrner_completed_contents");
+
+                    b.Property<string>("_followedCourses")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("lrner_followed_courses");
+
+                    b.HasKey("Id")
+                        .HasName("PK_lrner_learner");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_lrner_lrner_user_id");
+
+                    b.ToTable("lrner_learner", "materials");
+                });
+
             modelBuilder.Entity("Materials.Domain.Library.Progress.ContentProgress", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1245,6 +1288,16 @@ namespace Materials.Infrastructure.Persistence.Migrations
                     b.Property<int>("ProgressPercent")
                         .HasColumnType("int")
                         .HasColumnName("ucsta_progress_percent");
+
+                    b.Property<DateTime?>("ReadingThresholdMetAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ucsta_reading_threshold_met_at");
+
+                    b.Property<int>("RequiredQuizzesPassed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ucsta_required_quizzes_passed")
+                        .HasDefaultValue(0, "DF_ucsta_ucsta_required_quizzes_passed");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()

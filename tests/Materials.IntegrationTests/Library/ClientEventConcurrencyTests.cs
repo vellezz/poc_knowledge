@@ -97,9 +97,10 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
                     : Progress(_content, T0.AddSeconds((b * perBatch) + i), percent: (b * 7 + i) % 101, position: b * 100 + i, delta: b + i))
                 .ToArray()).ToList();
 
-            var results = await Task.WhenAll(clients.Select((c, b) => c.PostAsync(sent[b])));
+            var results = await Task.WhenAll(clients.Select((c, b) => c.PostRetryingAsync(sent[b])));
 
-            results.SelectMany(r => r).Should().HaveCount(batches * perBatch).And.OnlyContain(r => r.Status == "applied");
+            results.SelectMany(r => r).Should().HaveCount(batches * perBatch).And.OnlyContain(r => r.Status == "applied" || r.Status == "duplicate",
+                "partia odrzucona 503 retry_later wraca ponowiona; zdarzenia zatwierdzone wcześniej są duplikatami");
             var progress = sent.SelectMany(b => b).Where(e => e.Type == "progress").ToList();
             var state = await StateAsync(fixture, "user-1", _content.ContentId);
             state.TimeSpentSec.Should().Be(progress.Sum(e => e.TimeSpentSecDelta!.Value));

@@ -103,13 +103,16 @@ public class IngestClientEventsTests
     }
 
     [Fact]
-    public async Task Each_event_starts_from_fresh_state_of_the_unit_of_work()
+    public async Task Each_event_is_its_own_transaction_for_the_user_of_the_token()
     {
         var version = _app.Catalog.Version(ContentId);
 
-        await _app.SendAsync(new IngestClientEvents("mental", [Event(ClientEventTypes.ContentOpened, At, ContentId, version.VersionId)]));
+        await _app.SendAsync(new IngestClientEvents("mental", [
+            Event(ClientEventTypes.ContentOpened, At, ContentId, version.VersionId),
+            Event(ClientEventTypes.Progress, At.AddMinutes(1), ContentId, version.VersionId, delta: 5),
+        ]));
 
-        _app.UnitOfWork.Log.Should().StartWith("discard");
-        _app.Processed.Items.Should().ContainSingle().Which.UserId.Should().Be(UserId.From("user-1"));
+        _app.UnitOfWork.Log.Should().Equal("begin", "save", "commit", "begin", "save", "commit");
+        _app.Processed.Items.Should().HaveCount(2).And.OnlyContain(p => p.UserId == UserId.From("user-1"));
     }
 }

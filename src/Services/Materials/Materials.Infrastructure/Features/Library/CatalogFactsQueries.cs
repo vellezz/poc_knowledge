@@ -12,44 +12,34 @@ namespace Materials.Infrastructure.Features.Library;
 /// Fakty o materiałach i kursach dla przypadków użycia biblioteki, czytane z modelu odczytu serwisu. Wersja „dostępna” to
 /// wersja nieusuniętego materiału (kursu) w stanie <c>published</c> albo <c>withdrawn</c> z niepustym <c>PublishedAt</c>.
 /// Fakty pojedynczych wersji, materiałów i kursów są zapamiętywane na czas zakresu: partia wielu zdarzeń tej samej wersji
-/// (osobne komendy w jednym żądaniu) i reakcje na jej zdarzenia pytają Katalog raz.
+/// (osobne komendy w jednym żądaniu) pyta Katalog raz.
 /// </summary>
 internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogFacts
 {
-    private readonly Dictionary<Guid, VersionFacts?> _versions = [];
-    private readonly Dictionary<Guid, IReadOnlyList<ChecklistItemRef>> _checklists = [];
-    private readonly Dictionary<Guid, ContentFacts?> _contents = [];
-    private readonly Dictionary<Guid, CourseFacts?> _courses = [];
+    private readonly Dictionary<(string Kind, Guid Id), object?> _remembered = [];
 
-    public async Task<VersionFacts?> GetVersionAsync(Guid versionId, CancellationToken ct)
-    {
-        if (!_versions.TryGetValue(versionId, out var version))
-            _versions[versionId] = version = (await VersionsAsync([versionId], ct)).GetValueOrDefault(versionId);
-        return version;
-    }
+    public Task<VersionFacts?> GetVersionAsync(Guid versionId, CancellationToken ct)
+        => RememberedAsync("version", versionId, async () => (await VersionsAsync([versionId], ct)).GetValueOrDefault(versionId));
 
     public async Task<IReadOnlyDictionary<Guid, VersionFacts>> GetVersionsAsync(IReadOnlyCollection<Guid> versionIds, CancellationToken ct)
         => await VersionsAsync(versionIds, ct);
 
     public async Task<IReadOnlyList<ChecklistItemRef>> GetChecklistItemsAsync(Guid versionId, CancellationToken ct)
-    {
-        if (!_checklists.TryGetValue(versionId, out var items))
-            _checklists[versionId] = items = await ChecklistItemsAsync(versionId, ct);
-        return items;
-    }
+        => await RememberedAsync<IReadOnlyList<ChecklistItemRef>>("checklist", versionId, async () => await ChecklistItemsAsync(versionId, ct)) ?? [];
 
-    public async Task<ContentFacts?> GetContentAsync(Guid contentId, CancellationToken ct)
-    {
-        if (!_contents.TryGetValue(contentId, out var content))
-            _contents[contentId] = content = await ContentAsync(contentId, ct);
-        return content;
-    }
+    public Task<ContentFacts?> GetContentAsync(Guid contentId, CancellationToken ct)
+        => RememberedAsync("content", contentId, () => ContentAsync(contentId, ct));
 
-    public async Task<CourseFacts?> GetCourseVersionAsync(Guid courseVersionId, CancellationToken ct)
+    public Task<CourseFacts?> GetCourseVersionAsync(Guid courseVersionId, CancellationToken ct)
+        => RememberedAsync("course", courseVersionId, async () => (await CourseVersionsAsync([courseVersionId], ct)).GetValueOrDefault(courseVersionId));
+
+    /// <summary>Fakt zapamiętany w tym zakresie albo odczytany i zapamiętany (także brak).</summary>
+    private async Task<T?> RememberedAsync<T>(string kind, Guid id, Func<Task<T?>> read)
+        where T : class
     {
-        if (!_courses.TryGetValue(courseVersionId, out var course))
-            _courses[courseVersionId] = course = (await CourseVersionsAsync([courseVersionId], ct)).GetValueOrDefault(courseVersionId);
-        return course;
+        if (!_remembered.TryGetValue((kind, id), out var fact))
+            _remembered[(kind, id)] = fact = await read();
+        return (T?)fact;
     }
 
     private async Task<IReadOnlyList<ChecklistItemRef>> ChecklistItemsAsync(Guid versionId, CancellationToken ct)

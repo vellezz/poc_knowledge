@@ -1,6 +1,5 @@
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library.Common;
-using Materials.Domain.Library.Quizzes.Events;
 
 namespace Materials.Domain.Library.Quizzes;
 
@@ -28,15 +27,11 @@ public sealed class QuizCompletion : AggregateRoot<QuizCompletionId>
 
     public DateTimeOffset CompletedAt { get; private set; }
 
-    /// <summary>Pierwsze zaliczenie quizu: <see cref="QuizPassed"/> (po nim sprawdza się ukończenie materiałów, które go wymagają).</summary>
+    /// <summary>Pierwsze zaliczenie quizu.</summary>
     public static QuizCompletion Record(UserId userId, Guid quizId, DateTimeOffset completedAt)
-    {
-        var completion = new QuizCompletion(QuizCompletionId.New(), userId, quizId, completedAt);
-        completion.Raise(new QuizPassed(userId, quizId, completedAt));
-        return completion;
-    }
+        => new(QuizCompletionId.New(), userId, quizId, completedAt);
 
-    /// <summary>Kolejne dostarczenie tego samego zaliczenia: zostaje najwcześniejszy czas, bez zdarzenia.</summary>
+    /// <summary>Kolejne dostarczenie tego samego zaliczenia: zostaje najwcześniejszy czas.</summary>
     public Result RecordAgain(DateTimeOffset completedAt)
     {
         if (CompletedAt <= completedAt) return Result.Success();

@@ -19,21 +19,16 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    /// <summary>Aktualizacja, która przenosi stan do <c>completed</c> (jedyna, która ustawia <c>CompletedAt</c>).</summary>
-    internal static bool IsCompletionUpdate(string sql)
-        => sql.Contains("UPDATE", StringComparison.Ordinal)
-           && sql.Contains("[ucsta_completed_at]", StringComparison.Ordinal)
-           && sql.Contains("ucsta_user_content_state", StringComparison.Ordinal);
-
-    /// <summary>Blokujący odczyt zaliczonych quizów, od którego zaczyna się sprawdzenie ukończenia materiału z quizem.</summary>
-    internal static bool IsQuizCheck(string sql)
-        => sql.Contains("uqcom_user_quiz_completion", StringComparison.Ordinal) && sql.Contains("READCOMMITTEDLOCK", StringComparison.Ordinal);
+    /// <summary>Zapis zmiany istniejącego wiersza postępu.</summary>
+    internal static bool IsProgressUpdate(string sql) => sql.Contains("UPDATE [materials].[ucsta_user_content_state]", StringComparison.Ordinal);
 
     [Fact]
     public async Task Two_events_completing_the_same_content_concurrently_emit_one_ContentCompleted()
     {
+        // A rozstrzygnął ukończenie w pamięci i stoi przed zapisem pierwszego wiersza postępu; B robi to samo i zatwierdza.
+        // Wstawienie A przegrywa na indeksie unikalnym, ponowione A widzi ukończony postęp B: jedno ukończenie, czas B.
         var content = await SeedContentAsync(fixture, "sen");
-        var gate = new PauseBeforeCommand(IsCompletionUpdate);
+        var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         await using var gated = fixture.WithDbInterceptor(gate);
         using var first = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), gated);
         using var second = fixture.User("user-1");
@@ -42,16 +37,13 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
 
         var firstBatch = first.PostAsync(a);
         await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
-        var secondBatch = second.PostAsync(b);
-        await Task.Delay(300, Ct);
-        secondBatch.IsCompleted.Should().BeFalse("B czeka na wiersz stanu zablokowany przez A");
+        (await second.PostAsync(b)).Should().Equal(EventResult.Applied(b.ClientEventId!.Value));
         gate.Release.SetResult();
 
         (await firstBatch).Should().Equal(EventResult.Applied(a.ClientEventId!.Value));
-        (await secondBatch).Should().Equal(EventResult.Applied(b.ClientEventId!.Value));
         var state = await StateAsync(fixture, "user-1", content.ContentId);
         state.Status.Should().Be(UserContentStatus.Completed);
-        state.CompletedAt.Should().Be(T0, "ukończyło zdarzenie A");
+        state.CompletedAt.Should().Be(T0.AddSeconds(1), "próg spełniło zdarzenie B, zatwierdzone pierwsze");
         state.TimeSpentSec.Should().Be(120);
         (await OutboxAsync(fixture, "ContentCompleted")).Should().ContainSingle();
     }
@@ -68,9 +60,10 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
                 .Select(b => Enumerable.Range(0, 3).Select(i => Progress(content, T0.AddSeconds((b * 3) + i), percent: 95, delta: 30)).ToArray())
                 .ToList();
 
-            var results = await Task.WhenAll(clients.Select((c, b) => c.PostAsync(sent[b])));
+            var results = await Task.WhenAll(clients.Select((c, b) => c.PostRetryingAsync(sent[b])));
 
-            results.SelectMany(r => r).Should().OnlyContain(r => r.Status == "applied");
+            results.SelectMany(r => r).Should().OnlyContain(r => r.Status == "applied" || r.Status == "duplicate");
+            (await fixture.WithTestDbAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(batches * 3);
             var state = await StateAsync(fixture, "user-1", content.ContentId);
             state.Status.Should().Be(UserContentStatus.Completed);
             state.TimeSpentSec.Should().Be(batches * 3 * 30);
@@ -85,65 +78,55 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
     [Fact]
     public async Task A_quiz_completion_racing_with_the_progress_that_meets_the_threshold_completes_once_when_progress_checks_late()
     {
-        // P zapisał postęp (wiersz stanu zablokowany) i stoi przed blokującym odczytem zaliczonych quizów. Q zapisuje
-        // zaliczenie, a jego sprawdzenie postępu czeka na wiersz P. Po zwolnieniu P czeka na zaliczenie Q: z dwóch transakcji
-        // baza wycofuje jedną (zakleszczenie), potok wykonuje ją ponownie i ta widzi zmianę drugiej — ukończenie dokładnie raz.
+        // P przeczytał zaliczenia (brak) i stoi przed zapisem postępu. Q zapisuje zaliczenie i odnotowuje je w wierszu postępu.
+        // Zapis P przegrywa na wersji wiersza; ponowione P widzi zaliczenie i kończy — czas z faktów: później z progu (P) i quizu (Q).
         var content = await SeedRuleAsync(fixture, "oba", percent: 80, minSec: null, quizzes: [Quiz]);
         using var user = fixture.User("user-1");
         await user.PostAsync(Opened(content, T0));
-        var gate = new PauseBeforeCommand(IsQuizCheck);
+        var gate = new PauseBeforeCommand(IsProgressUpdate);
         await using var gated = fixture.WithDbInterceptor(gate);
         using var progressClient = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), gated);
         var progress = Progress(content, T0.AddMinutes(1), percent: 90);
 
         var progressBatch = progressClient.PostAsync(progress);
         await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
-        var quiz = CompleteQuizAsync(fixture, "user-1", Quiz, T0.AddMinutes(2));
-        await Task.Delay(300, Ct);
-        quiz.IsCompleted.Should().BeFalse("sprawdzenie po zaliczeniu czeka na wiersz postępu zapisany przez P");
+        await CompleteQuizAsync(fixture, "user-1", Quiz, T0.AddMinutes(2));
         gate.Release.SetResult();
 
         (await progressBatch).Should().Equal(EventResult.Applied(progress.ClientEventId!.Value));
-        await quiz;
-        await ShouldBeCompletedOnceAsync(content);
+        await ShouldBeCompletedOnceAtAsync(content, T0.AddMinutes(2));
     }
 
     [Fact]
     public async Task A_quiz_completion_racing_with_the_progress_that_meets_the_threshold_completes_once_when_the_quiz_checks_late()
     {
-        // Q zapisał zaliczenie i stoi przed blokującym odczytem postępu. P zapisuje postęp, a jego sprawdzenie quizów czeka na
-        // zaliczenie Q. Po zwolnieniu Q czeka na wiersz P: jedna transakcja jest wycofana i wykonana ponownie — ukończenie raz.
+        // Q odczytał postęp (próg niespełniony) i stoi przed zapisem zaliczenia i odnotowaniem w wierszu postępu. P zapisuje próg
+        // (bez quizu: nie kończy). Zapis Q przegrywa na wersji wiersza; ponowione Q widzi próg i kończy — ten sam czas z faktów.
         var content = await SeedRuleAsync(fixture, "oba", percent: 80, minSec: null, quizzes: [Quiz]);
         using var user = fixture.User("user-1");
         await user.PostAsync(Opened(content, T0));
-        var gate = new PauseBeforeCommand(IsUnfinishedProgressCheck);
+        var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [materials].[uqcom_user_quiz_completion]", StringComparison.Ordinal));
         await using var gated = fixture.WithDbInterceptor(gate);
 
         var quiz = CompleteQuizAsync(fixture, "user-1", Quiz, T0.AddMinutes(2), gated);
         await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
         var progress = Progress(content, T0.AddMinutes(1), percent: 90);
-        var progressBatch = user.PostAsync(progress);
-        await Task.Delay(300, Ct);
-        progressBatch.IsCompleted.Should().BeFalse("sprawdzenie quizów po postępie czeka na zaliczenie zapisane przez Q");
+        (await user.PostAsync(progress)).Should().Equal(EventResult.Applied(progress.ClientEventId!.Value));
+        (await StateAsync(fixture, "user-1", content.ContentId)).Status.Should().Be(UserContentStatus.Started, "quiz jeszcze niezatwierdzony");
         gate.Release.SetResult();
 
-        (await progressBatch).Should().Equal(EventResult.Applied(progress.ClientEventId!.Value));
         await quiz;
-        await ShouldBeCompletedOnceAsync(content);
+        await ShouldBeCompletedOnceAtAsync(content, T0.AddMinutes(2));
     }
 
-    /// <summary>Blokujący odczyt nieukończonych materiałów, od którego zaczyna się sprawdzenie po zaliczeniu quizu.</summary>
-    private static bool IsUnfinishedProgressCheck(string sql)
-        => sql.Contains("ucsta_user_content_state", StringComparison.Ordinal) && sql.Contains("READCOMMITTEDLOCK", StringComparison.Ordinal);
-
-    private async Task ShouldBeCompletedOnceAsync(SeededContent content)
+    private async Task ShouldBeCompletedOnceAtAsync(SeededContent content, DateTimeOffset completedAt)
     {
         var state = await StateAsync(fixture, "user-1", content.ContentId);
         state.Status.Should().Be(UserContentStatus.Completed);
-        state.CompletedAt.Should().BeOneOf(T0.AddMinutes(1), T0.AddMinutes(2));
+        state.CompletedAt.Should().Be(completedAt);
         (await QuizzesAsync(fixture, "user-1")).Should().ContainSingle();
         (await OutboxAsync(fixture, "ContentCompleted")).Should().ContainSingle()
-            .Which.GetProperty("occurredAt").GetDateTimeOffset().Should().Be(state.CompletedAt!.Value);
+            .Which.GetProperty("occurredAt").GetDateTimeOffset().Should().Be(completedAt);
     }
 
     [Fact]
@@ -158,7 +141,7 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
 
             await Task.WhenAll(users.SelectMany((u, i) => new Task[]
             {
-                clients[i].PostAsync(Progress(content, T0.AddMinutes(1), percent: 100)),
+                clients[i].PostRetryingAsync(Progress(content, T0.AddMinutes(1), percent: 100)),
                 CompleteQuizAsync(fixture, u, Quiz, T0.AddMinutes(1)),
             }));
 
@@ -170,16 +153,6 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
         finally
         {
             clients.ForEach(c => c.Dispose());
-        }
-    }
-
-    private static async Task WaitUntilAsync(Func<Task<bool>> condition)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (!await condition())
-        {
-            DateTime.UtcNow.Should().BeBefore(deadline, "warunek nie został spełniony w czasie");
-            await Task.Delay(20, Ct);
         }
     }
 }

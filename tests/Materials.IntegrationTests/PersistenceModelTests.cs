@@ -34,7 +34,7 @@ public class PersistenceModelTests
                     "Tags.Tag", "Persons.Person", "Terms.Term", "Experiences.Experience", "Languages.Language",
                     "Library.ClientEvents.ProcessedClientEvent", "Library.Favorites.Favorite", "Library.Ratings.ContentRating",
                     "Library.Checklists.ChecklistState", "Library.Quizzes.QuizCompletion", "Library.Enrollments.Enrollment",
-                    "Library.Progress.ContentProgress", "Library.Progress.ReadingPosition", "Workflow.WorkflowLog",
+                    "Library.Progress.ContentProgress", "Library.Progress.ReadingPosition", "Library.Learners.Learner", "Workflow.WorkflowLog",
                 }.Select(name => domain + name),
                 "MassTransit.EntityFrameworkCoreIntegration.InboxState", "MassTransit.EntityFrameworkCoreIntegration.OutboxMessage",
                 "MassTransit.EntityFrameworkCoreIntegration.OutboxState",

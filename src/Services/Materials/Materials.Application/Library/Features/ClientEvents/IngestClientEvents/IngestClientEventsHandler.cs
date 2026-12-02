@@ -15,7 +15,7 @@ namespace Materials.Application.Library.Features.ClientEvents.IngestClientEvents
 /// przegrało współbieżność przy każdej próbie, przerywa partię (503 <c>retry_later</c>).
 /// </summary>
 internal sealed class IngestClientEventsHandler(
-    ISender sender, IProcessedClientEventRepository processed, IUnitOfWork unitOfWork, ICurrentUser user, IClock clock)
+    ISender sender, IProcessedClientEventRepository processed, ICurrentUser user, IClock clock)
     : IRequestHandler<IngestClientEvents, Result<IReadOnlyList<ClientEventResult>>>
 {
     public async Task<Result<IReadOnlyList<ClientEventResult>>> Handle(IngestClientEvents request, CancellationToken cancellationToken)
@@ -45,9 +45,6 @@ internal sealed class IngestClientEventsHandler(
     {
         if (!ClientEventCommands.IsKnownType(e.Type)) return ClientEventResult.Ignored(e.ClientEventId, ClientEventResult.UnknownType);
         if (ClientEventCommands.From(e, experience, occurredAt) is not { } command) return ClientEventResult.Ignored(e.ClientEventId, ClientEventResult.InvalidValue);
-
-        // Jeden kontekst zapisu obsługuje całą partię: każde zdarzenie czyta agregaty od nowa, nie ze stanu poprzedniego zdarzenia.
-        unitOfWork.DiscardChanges();
         var outcome = await sender.Send(command, cancellationToken);
         if (!outcome.TryGetFailure(out var failure)) return ClientEventResult.Applied(e.ClientEventId);
         return failure.Code == PersistenceConflicts.ConcurrencyConflictCode ? null : ClientEventResult.Refused(e.ClientEventId, failure);

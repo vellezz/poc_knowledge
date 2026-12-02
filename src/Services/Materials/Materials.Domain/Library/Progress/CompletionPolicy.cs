@@ -30,13 +30,15 @@ public sealed class CompletionPolicy
     public static CompletionPolicy Create(int? completionPercent, int? completionMinSec, IEnumerable<Guid> requiredQuizIds)
         => new(completionPercent, completionPercent is null ? null : completionMinSec, [.. requiredQuizIds.Distinct()]);
 
+    /// <summary>Czy próg czytania jest spełniony (zawsze, gdy wersja go nie ma).</summary>
+    public bool ReadingSatisfiedBy(int progressPercent, long timeSpentSec)
+        => (RequiredPercent is not { } percent || progressPercent >= percent)
+           && (RequiredSeconds is not { } seconds || timeSpentSec >= seconds);
+
     /// <summary>
     /// Czy postęp (<paramref name="progressPercent"/>, <paramref name="timeSpentSec"/>) i liczba zaliczonych wymaganych quizów
     /// (<paramref name="passedRequiredQuizzes"/>) spełniają warunek.
     /// </summary>
     public bool IsSatisfiedBy(int progressPercent, long timeSpentSec, int passedRequiredQuizzes)
-        => CanComplete
-           && passedRequiredQuizzes >= RequiredQuizzes.Count
-           && (RequiredPercent is not { } percent || progressPercent >= percent)
-           && (RequiredSeconds is not { } seconds || timeSpentSec >= seconds);
+        => CanComplete && passedRequiredQuizzes >= RequiredQuizzes.Count && ReadingSatisfiedBy(progressPercent, timeSpentSec);
 }

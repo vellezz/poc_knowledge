@@ -18,6 +18,7 @@ internal sealed class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollm
         builder.Property(x => x.CourseVersionId).HasColumnName("enrol_course_version_id");
         builder.Property(x => x.LastLessonId).HasColumnName("enrol_last_lesson_id");
         builder.Property(x => x.EnrolledAt).HasColumnName("enrol_enrolled_at");
+        builder.Property(x => x.MovedAt).HasColumnName("enrol_moved_at");
         builder.Property(x => x.CompletedAt).HasColumnName("enrol_completed_at");
         builder.Property<byte[]>("RowVersion").HasColumnName("enrol_row_version").IsRowVersion().IsRequired();
 

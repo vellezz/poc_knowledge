@@ -3,7 +3,7 @@ using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Progress;
 using Materials.Domain.Library.Progress.Events;
-using Materials.Infrastructure.Persistence.Write;
+using Materials.Domain.Library.Quizzes;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,8 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Materials.IntegrationTests;
 
 /// <summary>
-/// Zdarzenia domenowe podniesione przez handlery zdarzeń (reakcje) nie giną po cichu: jednostka pracy przekazuje je dalej
-/// w tej samej transakcji, aż żadne nie zostanie, a łańcuch, który się nie kończy, przerywa zapis wyjątkiem.
+/// Jednostka pracy jak we wzorcu: zdarzenia domenowe → handlery → jeden zapis. Handler, który podniósłby nowe zdarzenie domenowe
+/// (zmieniłby agregat), kończy zapis wyjątkiem — zdarzenie zagnieżdżone nie ginie po cichu.
 /// </summary>
 [Collection("app")]
 public class UnitOfWorkDispatchTests(MaterialsAppFixture fixture)
@@ -22,33 +22,37 @@ public class UnitOfWorkDispatchTests(MaterialsAppFixture fixture)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task An_event_raised_by_a_reaction_reaches_its_handlers_in_the_same_save()
+    public async Task Events_are_handed_to_their_handlers_once_before_the_single_save()
     {
         var progress = NewProgress();
-        var reopen = new Reopen(progress, times: 1);
-        await using var host = fixture.WithServices(s => s.AddSingleton<IDomainEventHandler<ContentOpened>>(reopen));
+        var seen = new Reopen(progress, reopen: false);
+        await using var host = fixture.WithServices(s => s.AddSingleton<IDomainEventHandler<ContentOpened>>(seen));
 
         await SaveAsync(host, progress);
 
-        reopen.Seen.Should().Be(2, "zdarzenie podniesione przez reakcję doszło do handlera w następnej rundzie");
+        seen.Seen.Should().Be(1);
         progress.DomainEvents.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task Reactions_that_keep_raising_events_stop_the_save_after_the_round_limit()
+    public async Task A_handler_that_raises_a_new_domain_event_stops_the_save()
     {
         var progress = NewProgress();
-        var reopen = new Reopen(progress, times: int.MaxValue);
+        var reopen = new Reopen(progress, reopen: true);
         await using var host = fixture.WithServices(s => s.AddSingleton<IDomainEventHandler<ContentOpened>>(reopen));
 
         var save = () => SaveAsync(host, progress);
 
-        (await save.Should().ThrowAsync<InvalidOperationException>()).WithMessage($"*{MaterialsWriteDbContext.MaxDispatchRounds}*");
-        reopen.Seen.Should().Be(MaterialsWriteDbContext.MaxDispatchRounds - 1);
+        (await save.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*ContentOpened*");
+        reopen.Seen.Should().Be(1, "zdarzenie zagnieżdżone nie trafia do handlerów");
     }
 
     private static ContentProgress NewProgress()
-        => ContentProgress.StartWithOpening(UserId.From("dispatch-" + Guid.NewGuid().ToString("N")[..8]), Version, DateTimeOffset.UtcNow);
+    {
+        var progress = ContentProgress.NotStarted(UserId.From("dispatch-" + Guid.NewGuid().ToString("N")[..8]), Version.ContentId);
+        progress.Open(Version, ProgressReport.Opening(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow), PassedQuizzes.Of([]));
+        return progress;
+    }
 
     /// <summary>Zapis nowego postępu w transakcji, której test nie zatwierdza (nie zostawia danych).</summary>
     private static async Task SaveAsync(WebApplicationFactory<Program> host, ContentProgress progress)
@@ -60,14 +64,15 @@ public class UnitOfWorkDispatchTests(MaterialsAppFixture fixture)
         await unitOfWork.SaveChangesAsync(Ct);
     }
 
-    /// <summary>Reakcja na otwarcie, która <paramref name="times"/> razy otwiera ten sam materiał ponownie (nowe <see cref="ContentOpened"/>).</summary>
-    private sealed class Reopen(ContentProgress progress, int times) : IDomainEventHandler<ContentOpened>
+    /// <summary>Handler otwarcia, który (gdy <paramref name="reopen"/>) zmienia agregat — otwiera materiał ponownie.</summary>
+    private sealed class Reopen(ContentProgress progress, bool reopen) : IDomainEventHandler<ContentOpened>
     {
         public int Seen { get; private set; }
 
         public Task HandleAsync(ContentOpened opened, CancellationToken ct)
         {
-            if (++Seen <= times) progress.Open(Version, opened.OccurredAt.AddSeconds(1));
+            Seen++;
+            if (reopen) progress.Open(Version, ProgressReport.Opening(opened.OccurredAt.AddSeconds(1), opened.OccurredAt), PassedQuizzes.Of([]));
             return Task.CompletedTask;
         }
     }

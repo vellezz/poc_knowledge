@@ -30,6 +30,9 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         "crate_content_rating", "pcevt_processed_client_event", "uqcom_user_quiz_completion",
     ];
 
+    /// <summary>Tabele wyłącznie modelu zapisu: wiersz uczestnika kursów szereguje rozstrzygnięcia o ukończeniu kursu; nikt go nie czyta.</summary>
+    private static readonly string[] WriteOnlyTables = ["lrner_learner"];
+
     public async ValueTask InitializeAsync() => await fixture.ResetAsync();
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -42,11 +45,11 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .ToListAsync(TestContext.Current.CancellationToken));
 
         tables.Should().Contain(ExpectedTables);
-        tables.Where(t => !t.StartsWith("__")).Should().BeEquivalentTo([.. ExpectedTables, .. LibraryTables, .. MessagingTables]);
+        tables.Where(t => !t.StartsWith("__")).Should().BeEquivalentTo([.. ExpectedTables, .. LibraryTables, .. WriteOnlyTables, .. MessagingTables]);
     }
 
     [Fact]
-    public void Read_model_exposes_a_query_for_every_table_but_the_messaging_ones()
+    public void Read_model_exposes_a_query_for_every_table_but_the_messaging_and_write_only_ones()
     {
         var rowTypes = typeof(MaterialsReadDbContext).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
             .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition() == typeof(IQueryable<>))

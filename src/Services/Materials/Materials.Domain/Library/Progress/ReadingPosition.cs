@@ -30,7 +30,7 @@ public sealed class ReadingPosition
 
     public int Position { get; private set; }
 
-    /// <summary>Czas klienta zdarzenia, które ostatnio przesunęło pozycję.</summary>
+    /// <summary>Czas serwera przyjęcia zdarzenia, które ostatnio przesunęło pozycję.</summary>
     public DateTimeOffset UpdatedAt { get; private set; }
 
     /// <summary>Zgłoszona pozycja zastępuje zapisaną tylko wtedy, gdy jest dalej.</summary>

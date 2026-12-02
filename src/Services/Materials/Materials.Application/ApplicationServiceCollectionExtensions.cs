@@ -10,7 +10,6 @@ using MediatR;
 using Enrollments = Materials.Domain.Library.Enrollments.Events;
 using Favorites = Materials.Domain.Library.Favorites.Events;
 using Progress = Materials.Domain.Library.Progress.Events;
-using Quizzes = Materials.Domain.Library.Quizzes.Events;
 using Ratings = Materials.Domain.Library.Ratings.Events;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -55,12 +54,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IDomainEventHandler<Enrollments.CourseEnrolled>, CourseEnrolledTranslator>();
         services.AddScoped<IDomainEventHandler<Enrollments.CourseCompleted>, CourseCompletedTranslator>();
 
-        // Biblioteka: reakcje ukończenia w tej samej transakcji (postęp albo quiz → materiał → kurs; zapis na kurs → kurs).
-        services.AddScoped<IDomainEventHandler<Progress.ProgressRecorded>, CompleteContentAfterProgress>();
-        services.AddScoped<IDomainEventHandler<Quizzes.QuizPassed>, CompleteContentsRequiringPassedQuiz>();
-        services.AddScoped<IDomainEventHandler<Progress.ContentCompleted>, CompleteCoursesTeachingCompletedContent>();
-        services.AddScoped<IDomainEventHandler<Enrollments.CourseEnrolled>, CompleteCourseOfChangedEnrollment>();
-        services.AddScoped<IDomainEventHandler<Enrollments.EnrollmentMoved>, CompleteCourseOfChangedEnrollment>();
+        // Biblioteka: jawne drugie kroki komend (ukończenie kursu po materiale albo zapisie, materiału po quizie).
+        services.AddScoped<CourseCompletion>();
+        services.AddScoped<ContentCompletionByQuiz>();
         return services;
     }
 }

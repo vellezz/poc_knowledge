@@ -67,6 +67,29 @@ internal static class ActivityApi
         return [.. JsonDocument.Parse(text).RootElement.GetProperty("results").EnumerateArray().Select(EventResult.From)];
     }
 
+    /// <summary>
+    /// Partia wysłana tak, jak robi to aplikacja przy dużej współbieżności: na 503 <c>retry_later</c> (zdarzenie przegrało
+    /// wszystkie próby) cała partia jest wysyłana ponownie — zdarzenia zastosowane wcześniej wracają jako <c>duplicate</c>.
+    /// Nigdy 500. Zwraca wyniki ostatniej odpowiedzi 200.
+    /// </summary>
+    public static async Task<List<EventResult>> PostRetryingAsync(this HttpClient client, params Ev[] events)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var response = await SendAsync(client, new { events });
+            var text = await response.Content.ReadAsStringAsync(Ct);
+            if (response.StatusCode == HttpStatusCode.ServiceUnavailable && attempt < 20)
+            {
+                text.Should().Contain("retry_later");
+                await Task.Delay(20 * attempt, Ct);
+                continue;
+            }
+
+            response.StatusCode.Should().Be(HttpStatusCode.OK, text);
+            return [.. JsonDocument.Parse(text).RootElement.GetProperty("results").EnumerateArray().Select(EventResult.From)];
+        }
+    }
+
     public static Task<SeededContent> SeedContentAsync(
         MaterialsAppFixture fixture, string slug, string language = "pl", string experience = "mental",
         VersionState state = VersionState.Published, bool everPublished = true, bool deleted = false,

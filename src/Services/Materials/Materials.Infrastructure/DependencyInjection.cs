@@ -15,6 +15,7 @@ using Materials.Domain.Library.Checklists;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Enrollments;
 using Materials.Domain.Library.Favorites;
+using Materials.Domain.Library.Learners;
 using Materials.Domain.Library.Progress;
 using Materials.Domain.Library.Quizzes;
 using Materials.Domain.Library.Ratings;
@@ -92,6 +93,7 @@ public static class DependencyInjection
         services.AddScoped<IContentRatingRepository, ContentRatingRepository>();
         services.AddScoped<IChecklistStateRepository, ChecklistStateRepository>();
         services.AddScoped<IQuizCompletionRepository, QuizCompletionRepository>();
+        services.AddScoped<ILearnerRepository, LearnerRepository>();
 
         // Serwisy zapytań wołane z handlerów MediatR (handlery rejestruje host przez skan zestawu).
         services.AddScoped<ContentQueries>();

@@ -3,14 +3,15 @@ using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Library.Ports;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Library;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Enrollments;
 
 namespace Materials.Application.Library.Features.Enrollments.OpenLesson;
 
 /// <summary>
-/// Wczytuje zapis na kurs i wersję kursu z zapisu (dostępną w Katalogu) i woła <see cref="Enrollment.OpenLesson"/>. Razem ze
-/// skutkiem zapisuje znacznik zdarzenia (<see cref="ProcessedClientEvent"/>).
+/// Wczytuje zapis na kurs i wersję kursu z zapisu (dostępną w Katalogu i w experience czytelnika) i woła
+/// <see cref="Enrollment.OpenLesson"/>. Razem ze skutkiem zapisuje znacznik zdarzenia (<see cref="ProcessedClientEvent"/>).
 /// </summary>
 internal sealed class OpenLessonHandler(
     IProcessedClientEventRepository processed, IEnrollmentRepository enrollments, ICatalogFacts catalog, ICurrentUser user, IClock clock)
@@ -24,7 +25,8 @@ internal sealed class OpenLessonHandler(
         if (enrollment is null) return EnrollmentErrors.NotEnrolled;
         var course = await catalog.GetCourseVersionAsync(enrollment.CourseVersionId, cancellationToken);
         if (course is null) return EnrollmentErrors.UnknownCourse;
+        if (!course.Serves(command.Experience)) return LibraryErrors.NotInExperience;
         processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.UtcNow));
-        return enrollment.OpenLesson(course, command.Experience, command.LessonId);
+        return enrollment.OpenLesson(course, command.LessonId);
     }
 }

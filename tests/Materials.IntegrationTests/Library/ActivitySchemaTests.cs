@@ -17,7 +17,7 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private static readonly string[] ExpectedTables =
     [
         "favor_favorite", "ucsta_user_content_state", "ucpos_user_content_position", "enrol_enrollment",
-        "blkst_block_state", "crate_content_rating", "pcevt_processed_client_event", "uqcom_user_quiz_completion",
+        "blkst_block_state", "crate_content_rating", "pcevt_processed_client_event", "uqcom_user_quiz_completion", "lrner_learner",
     ];
 
     private static readonly string[] ExpectedUniqueIndexes =
@@ -30,6 +30,7 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         "UQ_crate_crate_user_id_crate_content_id",
         "UQ_pcevt_pcevt_user_id_pcevt_client_event_id",
         "UQ_uqcom_uqcom_user_id_uqcom_quiz_id",
+        "UQ_lrner_lrner_user_id",
     ];
 
     /// <summary>Lista tabel biblioteki jako literał SQL (<c>'favor_favorite', …</c>).</summary>

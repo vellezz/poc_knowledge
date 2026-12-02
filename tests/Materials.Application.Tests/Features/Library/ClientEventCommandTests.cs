@@ -132,10 +132,29 @@ public class ClientEventCommandTests
         (await _app.SendAsync(new EnrollInCourse(Guid.NewGuid(), At.AddDays(1), "mental", course.CourseId, newer.CourseVersionId))).IsSuccess.Should().BeTrue();
 
         var enrollment = _app.Enrollments.Items.Should().ContainSingle().Subject;
-        (enrollment.CourseVersionId, enrollment.EnrolledAt).Should().Be((newer.CourseVersionId, At));
-        enrollment.DomainEvents.Should().Equal(
-            new CourseEnrolled(User, course.CourseId, course.CourseVersionId, "pl", At),
-            new EnrollmentMoved(User, course.CourseId, newer.CourseVersionId, At.AddDays(1)));
+        (enrollment.CourseVersionId, enrollment.EnrolledAt, enrollment.MovedAt).Should().Be((newer.CourseVersionId, At, (DateTimeOffset?)At.AddDays(1)));
+        enrollment.DomainEvents.Should().Equal(new CourseEnrolled(User, course.CourseId, course.CourseVersionId, "pl", At));
+        _app.Learners.Items.Should().ContainSingle().Which.FollowedCourses.Should().Equal(
+            new Domain.Library.Learners.FollowedCourse(course.CourseId, newer.CourseVersionId));
+    }
+
+    [Fact]
+    public async Task Progress_completing_the_last_lesson_completes_the_course_in_the_same_command()
+    {
+        var other = Guid.NewGuid();
+        var course = _app.Catalog.Course(ContentId, other);
+        var version = _app.Catalog.Version(ContentId, percent: 80, minSec: null);
+        var otherVersion = _app.Catalog.Version(other, percent: 80, minSec: null);
+        await _app.SendAsync(new EnrollInCourse(Guid.NewGuid(), At, "mental", course.CourseId, course.CourseVersionId));
+        await _app.SendAsync(new RecordProgress(Guid.NewGuid(), At.AddMinutes(1), "mental", other, otherVersion.VersionId, 100, null, null));
+
+        (await _app.SendAsync(new RecordProgress(Guid.NewGuid(), At.AddMinutes(2), "mental", ContentId, version.VersionId, 90, null, null))).IsSuccess.Should().BeTrue();
+
+        _app.Progresses.Items.Single(p => p.ContentId == ContentId).CompletedAt.Should().Be(At.AddMinutes(2));
+        var enrollment = _app.Enrollments.Items.Single();
+        enrollment.CompletedAt.Should().Be(At.AddMinutes(2));
+        enrollment.DomainEvents.OfType<CourseCompleted>().Should().ContainSingle();
+        _app.Learners.Items.Single().CompletedContents.Select(c => c.ContentId).Should().BeEquivalentTo([other, ContentId]);
     }
 
     [Fact]

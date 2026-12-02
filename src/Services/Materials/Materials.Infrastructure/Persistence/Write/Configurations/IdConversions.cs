@@ -10,6 +10,7 @@ using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Enrollments;
 using Materials.Domain.Library.Favorites;
+using Materials.Domain.Library.Learners;
 using Materials.Domain.Library.Progress;
 using Materials.Domain.Library.Quizzes;
 using Materials.Domain.Library.Ratings;
@@ -69,6 +70,8 @@ internal static class IdConversions
     public static readonly ValueConverter<QuizCompletionId, Guid> QuizCompletionId = new(id => id.Value, value => Domain.Library.Quizzes.QuizCompletionId.From(value));
 
     public static readonly ValueConverter<EnrollmentId, Guid> EnrollmentId = new(id => id.Value, value => Domain.Library.Enrollments.EnrollmentId.From(value));
+
+    public static readonly ValueConverter<LearnerId, Guid> LearnerId = new(id => id.Value, value => Domain.Library.Learners.LearnerId.From(value));
 
     public static readonly ValueConverter<ContentProgressId, Guid> ContentProgressId =
         new(id => id.Value, value => Domain.Library.Progress.ContentProgressId.From(value));

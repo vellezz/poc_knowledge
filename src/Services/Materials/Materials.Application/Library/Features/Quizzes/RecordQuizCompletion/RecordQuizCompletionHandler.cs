@@ -1,5 +1,6 @@
 using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.BuildingBlocks.Time;
+using Materials.Application.Library.Completion;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Quizzes;
@@ -7,12 +8,14 @@ using Materials.Domain.Library.Quizzes;
 namespace Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
 
 /// <summary>
-/// Zapisuje pierwsze zaliczenie (<see cref="QuizCompletion.Record"/>; po nim sprawdza się ukończenie materiałów, które wymagają
-/// quizu) albo zostawia najwcześniejszy czas (<see cref="QuizCompletion.RecordAgain"/>). Czas wiadomości z przyszłości jest
-/// przycinany do czasu serwera. W Workerze komenda działa w transakcji inboxa konsumenta: przegrana współbieżność jest
-/// wyjątkiem i cała wiadomość jest ponawiana.
+/// Zapisuje pierwsze zaliczenie (<see cref="QuizCompletion.Record"/>) albo zostawia najwcześniejszy czas
+/// (<see cref="QuizCompletion.RecordAgain"/>). Po pierwszym zaliczeniu — jawny drugi krok, opisany wyjątek od „jedna komenda,
+/// jeden agregat”: materiały, które wymagają quizu, rozstrzygają ukończenie (<see cref="ContentCompletionByQuiz"/>). Czas
+/// wiadomości z przyszłości jest przycinany do czasu serwera. W Workerze komenda działa w transakcji inboxa konsumenta:
+/// przegrana współbieżność jest wyjątkiem i cała wiadomość jest ponawiana.
 /// </summary>
-internal sealed class RecordQuizCompletionHandler(IQuizCompletionRepository quizzes, IClock clock) : ICommandHandler<RecordQuizCompletion>
+internal sealed class RecordQuizCompletionHandler(IQuizCompletionRepository quizzes, ContentCompletionByQuiz contents, IClock clock)
+    : ICommandHandler<RecordQuizCompletion>
 {
     public async Task<Result> Handle(RecordQuizCompletion command, CancellationToken cancellationToken)
     {
@@ -23,7 +26,9 @@ internal sealed class RecordQuizCompletionHandler(IQuizCompletionRepository quiz
         var completedAt = ClientTime.Clamp(command.CompletedAt, clock.UtcNow);
         var completion = await quizzes.FindAsync(userId, command.QuizId, cancellationToken);
         if (completion is not null) return completion.RecordAgain(completedAt);
-        quizzes.Add(QuizCompletion.Record(userId, command.QuizId, completedAt));
+        completion = QuizCompletion.Record(userId, command.QuizId, completedAt);
+        quizzes.Add(completion);
+        await contents.NoteQuizPassedAsync(completion, cancellationToken);
         return Result.Success();
     }
 }

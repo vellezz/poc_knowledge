@@ -28,6 +28,18 @@ public partial class ApplicationStyleTests
             .Distinct()
             .Should().BeEmpty();
 
+    /// <summary>Jedyne miejsce, które tłumaczy wynik komendy na coś innego: partia zdarzeń klienta (status każdego zdarzenia).</summary>
+    private const string ResultTranslationRoot = "Materials.Application.Library.Features.ClientEvents.IngestClientEvents.";
+
+    [Fact]
+    public void Only_the_client_event_batch_reads_the_failure_of_a_result()
+        => CallSites.Of(Application)
+            .Where(c => c.DeclaringNamespace == "Materials.Domain.BuildingBlocks" && c.DeclaringType == "Result" && c.Method == "TryGetFailure")
+            .Select(c => c.Caller)
+            .Distinct()
+            .Should().OnlyContain(caller => caller.StartsWith(ResultTranslationRoot, StringComparison.Ordinal))
+            .And.ContainSingle(caller => caller == ResultTranslationRoot + "IngestClientEventsHandler", "wyjątek ma dokładnie jedno miejsce");
+
     /// <summary>Komendy biblioteki zwracają <c>Result</c> wzorca, nie <c>Result&lt;Done&gt;</c> (ani w żądaniach, ani w handlerach).</summary>
     [Fact]
     public void Library_application_code_does_not_use_the_done_result()

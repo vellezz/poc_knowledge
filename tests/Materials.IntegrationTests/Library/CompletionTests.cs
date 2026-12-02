@@ -192,6 +192,20 @@ public class CompletionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_passed_quiz_that_is_not_required_does_not_count_towards_completion()
+    {
+        var content = await SeedRuleAsync(fixture, "dwa", percent: null, minSec: null, quizzes: [Quiz1, Quiz2]);
+        await _user.PostAsync(Opened(content, T0));
+
+        await CompleteQuizAsync(fixture, "user-1", Guid.Parse("0198b000-0000-7000-8000-0000000000ff"), T0.AddMinutes(1));
+        await CompleteQuizAsync(fixture, "user-1", Quiz1, T0.AddMinutes(2));
+        await _user.PostAsync(Opened(content, T0.AddMinutes(3)));
+
+        (await StateAsync(fixture, "user-1", content.ContentId)).Status.Should().Be(UserContentStatus.Started, "drugi wymagany quiz niezaliczony");
+        (await OutboxAsync(fixture, "ContentCompleted")).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task A_quiz_nobody_requires_only_records_the_quiz_completion()
     {
         var content = await SeedRuleAsync(fixture, "sen", percent: 80, minSec: null);

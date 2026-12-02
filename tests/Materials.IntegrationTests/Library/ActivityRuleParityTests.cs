@@ -1,6 +1,7 @@
 using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Progress;
+using Materials.Domain.Library.Quizzes;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Library.ActivityApi;
@@ -50,14 +51,13 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
         };
         using var client = fixture.User(userId);
 
-        ContentProgress? expected = null;
+        var expected = ContentProgress.NotStarted(UserId.From(userId), pl.ContentId);
         foreach (var step in steps)
         {
             var seeded = step.Language == "pl" ? pl : en;
-            var report = new ProgressReport(T0.AddMinutes(step.Minutes), step.Percent, step.Position, step.Seconds);
+            var report = new ProgressReport(T0.AddMinutes(step.Minutes), T0, step.Percent, step.Position, step.Seconds);
             (await client.PostAsync(Progress(seeded, report.At, step.Percent, step.Position, step.Seconds))).Single().Status.Should().Be("applied");
-            if (expected is null) expected = ContentProgress.StartWithReport(UserId.From(userId), versions[step.Language], report);
-            else expected.Report(versions[step.Language], report);
+            expected.Report(versions[step.Language], report, PassedQuizzes.Of([]));
         }
 
         var state = await StateAsync(fixture, userId, pl.ContentId);
@@ -65,7 +65,7 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
             .Where(x => x.UserId == userId && x.ContentId == pl.ContentId).ToDictionaryAsync(x => x.Language, x => x.Position, Ct));
 
         (state.LastVersionId, state.ProgressPercent, state.MaxPosition, state.TimeSpentSec, state.Status, state.CompletedAt)
-            .Should().Be((expected!.LastVersionId, expected.ProgressPercent, expected.MaxPosition, expected.TimeSpentSec, expected.Status, expected.CompletedAt));
+            .Should().Be((expected.LastVersionId, expected.ProgressPercent, expected.MaxPosition, expected.TimeSpentSec, expected.Status, expected.CompletedAt));
         (state.FirstOpenedAt, state.LastActivityAt, state.ClientUpdatedAt)
             .Should().Be((expected.FirstOpenedAt, expected.LastActivityAt, expected.ClientUpdatedAt));
         positions.Should().BeEquivalentTo(expected.Positions.ToDictionary(p => p.Language, p => p.Position));

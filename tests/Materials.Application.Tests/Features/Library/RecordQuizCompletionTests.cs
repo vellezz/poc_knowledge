@@ -1,31 +1,51 @@
 using Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
 using Materials.Application.Tests.Fakes;
 using Materials.Domain.Library.Common;
+using Materials.Domain.Library.Progress;
+using Materials.Domain.Library.Progress.Events;
 using Materials.Domain.Library.Quizzes;
-using Materials.Domain.Library.Quizzes.Events;
 
 namespace Materials.Application.Tests.Features.Library;
 
-/// <summary>Zaliczenie quizu z wiadomości serwisu testów: wiadomość bez pól odrzucona, pierwsze zaliczenie z <see cref="QuizPassed"/>, kolejne — najwcześniejszy czas.</summary>
+/// <summary>
+/// Zaliczenie quizu z wiadomości serwisu testów: wiadomość bez pól odrzucona, pierwsze zaliczenie zapisane i jawnie odnotowane
+/// w postępie materiałów, które go wymagają; kolejne dostarczenie — najwcześniejszy czas, bez dalszych kroków.
+/// </summary>
 public class RecordQuizCompletionTests
 {
     private static readonly Guid Quiz = Guid.NewGuid();
+    private static readonly UserId User = UserId.From("user-1");
 
     private readonly PipelineHarness _app = new();
 
     public RecordQuizCompletionTests() => _app.User.Subject = null;
 
     [Fact]
-    public async Task The_first_completion_is_recorded_with_QuizPassed_and_a_later_delivery_keeps_the_earliest_time()
+    public async Task The_first_completion_is_recorded_and_a_later_delivery_keeps_the_earliest_time()
     {
         var first = FakeClock.T0.AddMinutes(-10);
 
         (await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, first, Guid.NewGuid()))).IsSuccess.Should().BeTrue();
         (await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, first.AddMinutes(5), Guid.NewGuid()))).IsSuccess.Should().BeTrue();
 
-        var completion = _app.Quizzes.Items.Should().ContainSingle().Subject;
-        completion.CompletedAt.Should().Be(first);
-        completion.DomainEvents.Should().Equal(new QuizPassed(UserId.From("user-1"), Quiz, first));
+        _app.Quizzes.Items.Should().ContainSingle().Which.CompletedAt.Should().Be(first);
+    }
+
+    [Fact]
+    public async Task A_first_completion_completes_the_started_contents_that_require_it_and_notes_them_for_courses()
+    {
+        var contentId = Guid.NewGuid();
+        var version = _app.Catalog.Version(contentId, percent: null, minSec: null, quizzes: [Quiz]);
+        var progress = ContentProgress.NotStarted(User, contentId);
+        progress.Open(version, ProgressReport.Opening(FakeClock.T0.AddMinutes(-20), FakeClock.T0), PassedQuizzes.Of([]));
+        progress.ClearDomainEvents();
+        _app.Progresses.Store.Add(progress);
+        _app.Progresses.Store.Commit();
+
+        await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, FakeClock.T0.AddMinutes(-5), Guid.NewGuid()));
+
+        progress.DomainEvents.Should().Equal(new ContentCompleted(User, contentId, version.VersionId, "pl", FakeClock.T0.AddMinutes(-5)));
+        _app.Learners.Items.Should().ContainSingle().Which.HasCompleted(contentId).Should().BeTrue();
     }
 
     [Fact]
