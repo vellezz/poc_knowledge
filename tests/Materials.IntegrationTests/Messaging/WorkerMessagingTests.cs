@@ -86,10 +86,11 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
 
         await MaterialsAppFixture.WaitUntilHealthyAsync(fixture.Worker);
 
-        await Eventually.ThatAsync(async () => await fixture.App.EngineDocumentAsync("pl", contentId) is not null, Patience,
-            "zdarzenie dostarczone po powrocie brokera i zaindeksowane");
+        await fixture.Search.WaitForAsync(contentId, 1, Patience); // próba zapisana przez sondę (po powrocie handlera)
+        (await fixture.App.EngineDocumentAsync("pl", contentId)).Should().NotBeNull("zdarzenie dostarczone po powrocie brokera i zaindeksowane");
         await Eventually.ThatAsync(async () => await fixture.App.OutboxCountAsync() == 0, Patience, "outbox opróżniony");
-        fixture.Search.Attempts(contentId).Should().Be(1, "jedno dostarczenie, bez ponowień");
+        fixture.Search.Failures(contentId).Should().Be(0, "jedno dostarczenie, bez ponowień");
+        fixture.Search.Attempts(contentId).Should().Be(1);
     }
 
     [Fact]
@@ -112,6 +113,8 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         }
 
         await Eventually.ThatAsync(async () => (await _reader.SearchSlugsAsync("melatonina")).SequenceEqual(["sen"]), Patience, "materiał w indeksie po ponowieniu");
+        // Udana próba poprzedziła indeksację, więc wszystkie nieudane są już zapisane; czekamy na zapis udanej.
+        await fixture.Search.WaitForAsync(contentId, fixture.Search.Failures(contentId) + 1, Patience);
         await Task.Delay(TimeSpan.FromSeconds(2), Ct);
         await probe.Invoking(p => p.NextAsync(TimeSpan.FromSeconds(3))).Should().ThrowAsync<TimeoutException>("ponowienia konsumenta nie publikują zdarzenia drugi raz");
         (await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), SearchErrorQueue)).Should().Be(errorsBefore);
