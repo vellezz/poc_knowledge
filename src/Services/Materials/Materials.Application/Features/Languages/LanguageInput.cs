@@ -1,5 +1,5 @@
-using Materials.Domain.BuildingBlocks;
+using System.ComponentModel.DataAnnotations;
 
 namespace Materials.Application.Features.Languages;
 
-public sealed record LanguageInput([property: ContractRequired] string? Name, [property: ContractRequired] string? Collation);
+public sealed record LanguageInput([property: Required] string? Name, [property: Required] string? Collation);

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Admin.Bff.Tests.Infrastructure;
 
 namespace Admin.Bff.Tests.Http;
 
@@ -25,9 +24,8 @@ public class EditorialRelayTests
     public async Task Reads_map_to_the_editorial_service_path_with_only_the_client_query(string bffPath, string servicePath, string query)
     {
         var downstream = StubDownstream.Json(HttpStatusCode.NotFound, """{"status":404,"code":"not_found"}""", "application/problem+json");
-        await using var bff = new AdminBffHost(downstream);
-        var client = bff.Client();
-        client.DefaultRequestHeaders.TryAddWithoutValidation("Accept-Language", "de");
+        await using var bff = new BffHost(downstream);
+        var client = bff.Client("de");
 
         var response = await client.GetAsync(bffPath, Ct);
 
@@ -40,7 +38,7 @@ public class EditorialRelayTests
     public async Task The_version_etag_passes_through_and_if_match_reaches_the_service_unchanged()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, """{"id":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","title":"t"}""", etag: "\"AAAAAAAAB9E=\"");
-        await using var bff = new AdminBffHost(downstream);
+        await using var bff = new BffHost(downstream);
         var client = bff.Client();
 
         var read = await client.GetAsync($"/v1/materials/editorial/versions/{VersionId}", Ct);
@@ -64,7 +62,7 @@ public class EditorialRelayTests
     {
         var problem = """{"status":428,"code":"if_match_required"}""";
         var downstream = StubDownstream.Json((HttpStatusCode)428, problem, "application/problem+json");
-        await using var bff = new AdminBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().PutAsJsonAsync($"/v1/materials/editorial/versions/{VersionId}", new { title = "t" }, Ct);
 
@@ -77,7 +75,7 @@ public class EditorialRelayTests
     public async Task A_created_content_is_201_with_the_service_body()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.Created, """{"id":"6f9619ff-8b86-d011-b42d-00cf4fc964ff"}""");
-        await using var bff = new AdminBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().PostAsJsonAsync("/v1/materials/editorial/contents", new { slug = "sen", type = "article" }, Ct);
 
@@ -99,7 +97,7 @@ public class EditorialRelayTests
     public async Task A_201_carries_the_location_of_the_created_resource_in_the_bff(string bffPath, string serviceLocation, string bffLocation, string body)
     {
         var downstream = StubDownstream.Json(HttpStatusCode.Created, $$"""{"id":"{{VersionId}}"}""", location: serviceLocation);
-        await using var bff = new AdminBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().PostAsync(bffPath, new StringContent(body, System.Text.Encoding.UTF8, "application/json"), Ct);
 
@@ -111,7 +109,7 @@ public class EditorialRelayTests
     public async Task An_upsert_201_points_at_the_same_bff_path()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.Created, """{"code":"sleep","language":"pl","name":"Sen"}""", location: "/v1/editorial/tags/sleep/pl");
-        await using var bff = new AdminBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().PutAsJsonAsync("/v1/materials/editorial/tags/sleep/pl", new { name = "Sen" }, Ct);
 
@@ -124,7 +122,7 @@ public class EditorialRelayTests
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK,
             $$"""{"id":"{{VersionId}}","title":"t","summary":null,"publishedAt":null,"reviewDueAt":null}""", etag: "\"AAAAAAAAB9E=\"");
-        await using var bff = new AdminBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().GetAsync($"/v1/materials/editorial/versions/{VersionId}", Ct);
 
@@ -139,7 +137,7 @@ public class EditorialRelayTests
     {
         var problem = """{"status":422,"code":"validation_failed","errors":[{"code":"slug_required","message":"m","field":"slug"}]}""";
         var downstream = StubDownstream.Json(HttpStatusCode.UnprocessableEntity, problem, "application/problem+json");
-        await using var bff = new AdminBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().PostAsJsonAsync("/v1/materials/editorial/contents", new { type = "article" }, Ct);
 
@@ -152,7 +150,7 @@ public class EditorialRelayTests
     public async Task A_delete_is_204_without_body()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.NoContent, "");
-        await using var bff = new AdminBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().DeleteAsync("/v1/materials/editorial/tags/sleep/pl", Ct);
 
@@ -165,7 +163,7 @@ public class EditorialRelayTests
     public async Task A_422_with_errors_passes_through_unchanged()
     {
         var problem = """{"status":422,"code":"validation_failed","errors":[{"code":"title_required","message":"m","field":"title"}]}""";
-        await using var bff = new AdminBffHost(StubDownstream.Json(HttpStatusCode.UnprocessableEntity, problem, "application/problem+json"));
+        await using var bff = new BffHost(StubDownstream.Json(HttpStatusCode.UnprocessableEntity, problem, "application/problem+json"));
 
         var response = await bff.Client().PostAsJsonAsync($"/v1/materials/editorial/versions/{VersionId}/publish", new { }, Ct);
 
@@ -177,8 +175,8 @@ public class EditorialRelayTests
     [Fact]
     public async Task A_failing_write_reaches_the_service_once_and_is_503()
     {
-        var downstream = new StubDownstream(_ => throw new HttpRequestException("Connection refused"));
-        await using var bff = new AdminBffHost(downstream);
+        var downstream = new StubDownstream((_, _) => throw new HttpRequestException("Connection refused"));
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().PostAsJsonAsync($"/v1/materials/editorial/versions/{VersionId}/submit", new { }, Ct);
 
@@ -191,9 +189,8 @@ public class EditorialRelayTests
     public async Task A_token_for_a_reader_bff_is_401()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, "{}");
-        await using var bff = new AdminBffHost(downstream);
-        var client = bff.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new("Bearer", TestTokens.For("mental-bff", TestTokens.ServiceAudience));
+        await using var bff = new BffHost(downstream);
+        var client = bff.ClientWithToken(TestTokens.For("user-1", "mental-bff", TestTokens.ServiceAudience));
 
         var response = await client.GetAsync("/v1/materials/editorial/contents", Ct);
 

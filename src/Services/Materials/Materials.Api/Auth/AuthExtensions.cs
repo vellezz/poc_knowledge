@@ -14,7 +14,7 @@ public static class AuthExtensions
     {
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 
-        var jwt = services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IConfiguration, IHostEnvironment>((options, config, environment) =>
             {
                 var authority = Required(config, "Auth:Authority");
@@ -51,12 +51,8 @@ public static class AuthExtensions
                 }
 
                 options.TokenValidationParameters = parameters;
-            });
-
-        if (System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
-        {
-            jwt.ValidateOnStart();
-        }
+            })
+            .ValidateOnStart();
 
         var authorization = services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());

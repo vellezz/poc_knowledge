@@ -2237,23 +2237,20 @@
         }
       },
       "EventRequest": {
-        "required": [
-          "clientEventId",
-          "type",
-          "occurredAt"
-        ],
         "type": "object",
         "properties": {
           "clientEventId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
           },
           "type": {
             "type": "string"
           },
           "occurredAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           },
           "contentId": {
             "type": "string",
@@ -2369,9 +2366,6 @@
         }
       },
       "EventsRequest": {
-        "required": [
-          "events"
-        ],
         "type": "object",
         "properties": {
           "events": {

@@ -12,5 +12,5 @@ public sealed record VersionDetail(
     string? MinAppVersion, bool AllowOffline, long? OfflineSizeBytes,
     string RowVersion,
     IReadOnlyList<string> Experiences, IReadOnlyList<string> Tags,
-    IReadOnlyList<VersionPersonDto> Persons, IReadOnlyList<SourceItem> Sources, IReadOnlyList<FollowUpDto> FollowUps,
+    IReadOnlyList<VersionPersonDto> Persons, IReadOnlyList<SourceItem> Sources, IReadOnlyList<VersionsFollowUpDto> FollowUps,
     IReadOnlyList<ReferenceDto> References, IReadOnlyList<string> MediaCodes, IReadOnlyList<string> RequiredQuizCodes);

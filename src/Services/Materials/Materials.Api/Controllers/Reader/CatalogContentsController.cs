@@ -33,7 +33,6 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet]
     [ProducesResponseType<Page<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> List([FromQuery] ReaderParameters reader, string? type, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit)
         => Send(new ListPublishedContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), new ContentListQuery(type, tag, level, ageBand, sort, cursor, limit)),
             ReaderResponses.Ok);
@@ -42,9 +41,7 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     /// <param name="slug">Slug materiału.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("{slug}")]
-    [ProducesResponseType<ContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ReadingContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get([FromQuery] ReaderParameters reader, string slug)
         => Send(new GetPublishedContent(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), slug), ReaderResponses.Ok);
 
@@ -53,8 +50,6 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpPost("batch")]
     [ProducesResponseType<IReadOnlyList<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     public Task<IResult> Batch([FromQuery] ReaderParameters reader, ContentBatchRequest body)
         => Send(new GetContentBatch(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), body.Ids, body.Slugs), ReaderResponses.Ok);
 
@@ -63,8 +58,6 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("{slug}/offline")]
     [ProducesResponseType<OfflinePackage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Offline([FromQuery] ReaderParameters reader, string slug)
         => Send(new GetOfflinePackage(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), slug), ReaderResponses.Ok);

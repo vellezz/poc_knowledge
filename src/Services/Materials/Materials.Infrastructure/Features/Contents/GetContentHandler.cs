@@ -9,9 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Contents;
 
-internal sealed class GetContentHandler(MaterialsReadDbContext db) : IRequestHandler<GetContent, Result<ContentDetail>>
+internal sealed class GetContentHandler(MaterialsReadDbContext db) : IRequestHandler<GetContent, Result<ContentsContentDetail>>
 {
-    public async Task<Result<ContentDetail>> Handle(GetContent query, CancellationToken cancellationToken)
+    public async Task<Result<ContentsContentDetail>> Handle(GetContent query, CancellationToken cancellationToken)
     {
         var content = await db.Contents.AsNoTracking().SingleOrDefaultAsync(c => c.Id == query.ContentId, cancellationToken);
         if (content is null) return Failure.NotFound($"Materiał {query.ContentId} nie istnieje.");
@@ -20,7 +20,7 @@ internal sealed class GetContentHandler(MaterialsReadDbContext db) : IRequestHan
             .OrderBy(v => v.Language).ThenByDescending(v => v.VersionNo)
             .ToListAsync(cancellationToken);
         var facts = versions.Select(v => new VersionFacts(v.Id, v.Language, v.VersionNo, v.State, v.IsMajorChange)).ToList();
-        return new ContentDetail(
+        return new ContentsContentDetail(
             content.Id, content.Slug, EnumText.ToText(content.Type), content.CreatedAt, content.UpdatedAt,
             [.. versions.Select(v => new ContentVersionSummary(
                 v.Id, v.Language.Value, v.VersionNo, EnumText.ToText(v.State), v.Title, v.IsMajorChange, v.PublishedAt, v.ReviewDueAt,

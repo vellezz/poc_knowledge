@@ -4,4 +4,4 @@ using MediatR;
 
 namespace Materials.Application.Features.Terms.GetTerm;
 
-public sealed record GetTerm(DictionaryCode? Code, LanguageCode? Language) : IRequest<Result<TermDto>>;
+public sealed record GetTerm(DictionaryCode? Code, LanguageCode? Language) : IRequest<Result<DictionariesTermDto>>;

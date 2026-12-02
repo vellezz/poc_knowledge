@@ -6,6 +6,7 @@ using Materials.Application;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Infrastructure;
 using Materials.Infrastructure.Messaging;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,8 +17,13 @@ builder.Services.AddApiProblems();
 builder.Services.AddExceptionHandler<DatabaseBusyExceptionHandler>(); // ofiara zakleszczenia z dowolnego endpointu: 503 retry_later
 builder.Services.AddExceptionHandler<SearchUnavailableExceptionHandler>(); // niedostępny silnik wyszukiwania: 503 search_unavailable
 
-builder.Services.AddApiControllers();
-builder.Services.AddMaterialsOpenApi(); // jeden dokument v1, generowany przy budowaniu do openapi/Materials.Api.json
+builder.Services.AddControllers(options => options.ModelValidatorProviders.Clear())
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.SuppressMapClientErrors = true;
+        options.InvalidModelStateResponseFactory = _ => new StatusCodeResult(StatusCodes.Status400BadRequest);
+    });
+builder.Services.AddMaterialsOpenApi();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, OutboxDelivery.Disabled);

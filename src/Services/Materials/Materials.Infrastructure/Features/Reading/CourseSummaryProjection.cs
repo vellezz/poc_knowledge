@@ -13,6 +13,6 @@ internal sealed record CourseSummaryProjection(
     public static readonly Expression<Func<CourseVersionRow, CourseRow, CourseSummaryProjection>> Projection = (v, c) => new CourseSummaryProjection(
         v.CourseId, c.Slug, v.Id, v.Language, v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand, v.PublishedAt!.Value);
 
-    public CourseSummary ToSummary(IReadOnlyList<TagDto> tags, int lessonCount) => new(
+    public CourseSummary ToSummary(IReadOnlyList<ReadingTagDto> tags, int lessonCount) => new(
         CourseId, Slug, VersionId, Language.Value, Title, Summary, DurationSec, Level, AgeBand, tags, PublishedAt, lessonCount);
 }

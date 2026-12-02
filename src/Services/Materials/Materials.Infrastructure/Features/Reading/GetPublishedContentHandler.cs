@@ -6,9 +6,9 @@ using MediatR;
 namespace Materials.Infrastructure.Features.Reading;
 
 internal sealed class GetPublishedContentHandler(ReaderDictionary dictionary, ContentDetailReader details)
-    : IRequestHandler<GetPublishedContent, Result<ContentDetail>>
+    : IRequestHandler<GetPublishedContent, Result<ReadingContentDetail>>
 {
-    public async Task<Result<ContentDetail>> Handle(GetPublishedContent query, CancellationToken cancellationToken)
+    public async Task<Result<ReadingContentDetail>> Handle(GetPublishedContent query, CancellationToken cancellationToken)
     {
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         if (await details.FindAsync(reader, query.Slug, cancellationToken) is not { } row) return Failure.NotFound($"Materiał '{query.Slug}' nie istnieje.");

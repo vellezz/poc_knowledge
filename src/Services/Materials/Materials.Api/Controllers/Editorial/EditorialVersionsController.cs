@@ -36,7 +36,6 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <param name="id">Identyfikator wersji.</param>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<VersionDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [RowVersionETag]
     public Task<IResult> Get(Guid id)
         => Send(new GetVersion(id), version => EditorialResults.Version(Response, version));
@@ -49,12 +48,8 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [BodySizeLimit(SaveBodyLimit)]
     [RequiresIfMatch]
     [ProducesResponseType<SavedVersionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     [ProducesProblem(StatusCodes.Status413PayloadTooLarge)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     [ProducesProblem(StatusCodes.Status428PreconditionRequired)]
     [RowVersionETag]
     public Task<IResult> Save(Guid id, SaveVersionCommand command)
@@ -65,11 +60,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <param name="body">Komentarz operacji.</param>
     [HttpPost("{id:guid}/submit")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Submit(Guid id, WorkflowRequest body)
         => SendThenRead(new SubmitVersionForReview(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
 
@@ -78,11 +69,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <param name="body">Komentarz operacji.</param>
     [HttpPost("{id:guid}/approve")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Approve(Guid id, WorkflowRequest body)
         => SendThenRead(new ApproveVersion(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
 
@@ -91,11 +78,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <param name="body">Komentarz operacji.</param>
     [HttpPost("{id:guid}/reject")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Reject(Guid id, RejectVersionRequest body)
         => SendThenRead(new RejectVersion(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
 
@@ -104,11 +87,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <param name="body">Komentarz operacji.</param>
     [HttpPost("{id:guid}/send-back")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> SendBack(Guid id, WorkflowRequest body)
         => SendThenRead(new SendVersionBackToDraft(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
 
@@ -117,11 +96,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <param name="body">Komentarz operacji.</param>
     [HttpPost("{id:guid}/publish")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Publish(Guid id, WorkflowRequest body)
         => SendThenRead(new PublishVersion(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
 
@@ -130,11 +105,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <param name="body">Komentarz operacji.</param>
     [HttpPost("{id:guid}/withdraw")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Withdraw(Guid id, WorkflowRequest body)
         => SendThenRead(new WithdrawVersion(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
 
@@ -142,7 +113,6 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <param name="id">Identyfikator wersji.</param>
     [HttpGet("{id:guid}/workflow-log")]
     [ProducesResponseType<ItemList<WorkflowLogItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> WorkflowLog(Guid id)
         => Send(new GetWorkflowLog(id), EditorialResults.Items);
 
@@ -151,8 +121,6 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <param name="right">Identyfikator drugiej wersji.</param>
     [HttpGet("compare")]
     [ProducesResponseType<VersionComparison>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> Compare(Guid? left, Guid? right)
         => Send(new CompareVersions(left, right), TypedResults.Ok);
 }

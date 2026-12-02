@@ -3,10 +3,8 @@ using Microsoft.AspNetCore.Mvc.Filters;
 namespace Materials.Api.Http;
 
 [AttributeUsage(AttributeTargets.Method)]
-public sealed class RequiresIfMatchAttribute : Attribute, IAsyncActionFilter, IOrderedFilter
+public sealed class RequiresIfMatchAttribute : Attribute, IAsyncActionFilter
 {
-    public int Order => FilterOrder.IfMatch;
-
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         if (IfMatch.TryEstablish(context.HttpContext) is { } problem)

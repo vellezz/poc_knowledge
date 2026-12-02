@@ -20,7 +20,6 @@ public sealed class CatalogSyncController(ISender sender) : ApiControllerBase(se
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet]
     [ProducesResponseType<SyncResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Sync([FromQuery] ReaderParameters reader, string? since)
         => Send(new SyncContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), since), ReaderResponses.Ok);
 }

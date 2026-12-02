@@ -38,8 +38,7 @@ Klient BFF-a (Refit/Refitter) generuje się z tego pliku. Tu nie powielamy listy
 ## Zakresy
 
 Claim `scope`, wartości rozdzielone spacją (może być kilka claimów `scope`); porównanie dokładne, z rozróżnianiem wielkości
-liter. Brak wymaganego zakresu → 403 `forbidden`. Wymagany zakres każdej operacji jest w OpenAPI (`x-required-scopes`
-operacji i opis operacji). Obsługiwany jest wyłącznie claim `scope` — zakresy w `scp` (lista JSON, np. Entra ID) nie są
+liter. Brak wymaganego zakresu → 403 `forbidden`. Obsługiwany jest wyłącznie claim `scope` — zakresy w `scp` (lista JSON, np. Entra ID) nie są
 czytane, więc taki token dostaje 403 (serwis zamyka się bezpiecznie); CIAM musi wydawać `scope`.
 
 | Zakres | Do czego |
@@ -100,10 +99,10 @@ operacji jest w OpenAPI.
 Gdy żądanie ma kilka błędów naraz, odpowiedź opisuje pierwszy z tej listy:
 
 1. uwierzytelnienie i zakres (middleware): 401 `unauthorized`, 403 `forbidden`;
-2. ciało żądania (przed filtrami akcji, jak dotąd): typ treści inny niż JSON → 415 `unsupported_media_type`, brak
-   wymaganego ciała albo nieczytelny JSON → 400 `bad_request`, za duże ciało → 413 `payload_too_large`;
-3. nieczytelna wartość parametru zapytania lub trasy innego niż `experience` i `language` (np. `limit=abc`, pusta
-   liczba, powtórzona liczba) → 400 `bad_request`;
+2. ciało żądania: typ treści inny niż JSON → 415 `unsupported_media_type`, za duże ciało → 413 `payload_too_large`;
+3. wiązanie MVC (`[ApiController]`): brak wymaganego ciała, nieczytelny JSON albo nieczytelna wartość parametru zapytania
+   lub trasy (np. `limit=abc`) → 400 `bad_request`; pusta wartość (`limit=`) to brak parametru, a z powtórzonego
+   parametru brana jest pierwsza wartość;
 4. `If-Match` przy zapisie wersji: brak → 428 `if_match_required`, nieczytelny → 400 `invalid_if_match`;
 5. `/v1/me/…` bez `sub` → 401 `unauthorized` (pierwszy strażnik przypadku użycia);
 6. `experience` → 400 `invalid_experience`;
@@ -113,7 +112,7 @@ Gdy żądanie ma kilka błędów naraz, odpowiedź opisuje pierwszy z tej listy:
 9. 503 `retry_later` (ofiara zakleszczenia, `Retry-After: 1`), 503 `search_unavailable` (`Retry-After: 5`),
    500 `internal_error`.
 
-Kolejność pilnują testy `tests/Materials.IntegrationTests/Http/ErrorPrecedenceTests.cs` i `BindingParityTests.cs`.
+Kolejność pilnuje test `tests/Materials.IntegrationTests/Http/ErrorPrecedenceTests.cs`.
 
 ## Co musi dodać BFF
 
@@ -152,10 +151,9 @@ kody problemów BFF-a i dokument OpenAPI BFF-a. BFF-y nie mają bazy i nie odwo�
   biorą ścieżki `/v1/catalog/` i `/v1/me/`, Admin — `/v1/editorial/`. Po zmianie API serwisu:
   `dotnet refitter --settings-file src/Bff/{Projekt}/Clients/Materials/materials.refitter` i zatwierdzić wynik; test
   `GeneratedClientTests` projektu testów BFF-a nie przechodzi, gdy zatwierdzony klient różni się od wygenerowanego.
-- **Dokument OpenAPI BFF-a:** publiczny dokument `src/Bff/{Projekt}/openapi/{Projekt}_public.json` generowany przy
-  budowaniu (`src/Bff/OpenApiDocument.targets`); po zmianie API BFF-a:
-  `dotnet build src/Bff/{Projekt} --no-incremental -p:UpdateOpenApiDocument=true` i zatwierdzić plik (test
-  `OpenApiDocumentTests`). Dokumentu wewnętrznego (`_internal`) nie ma — BFF-y nie mają API dla innych experience.
+- **Dokument OpenAPI BFF-a:** publiczny dokument `src/Bff/{Projekt}/openapi/{Projekt}_public.json`, zatwierdzony; test
+  `OpenApiDocumentTests` projektu testów BFF-a generuje go z hosta testowego i porównuje z plikiem, a z `UPDATE_OPENAPI=1`
+  najpierw go nadpisuje (procedura w README, sekcja „OpenAPI i klienci BFF-ów”). Dokumentu wewnętrznego (`_internal`) nie ma — BFF-y nie mają API dla innych experience.
 - **Odpowiedzi:** sukces — status serwisu i typowana treść (204 bez treści; nieznane pola zostają). `null` jest pomijany
   tylko w odpowiedziach czytelnika (Mental, Fizjo — tak jak serwis w `/v1/catalog` i `/v1/me`); Admin.Bff oddaje `null`
   tak, jak zapisał go serwis. Problem serwisu — status, `Content-Type` i treść **bez zmian**. Przechodzą nagłówki `ETag`
@@ -165,11 +163,10 @@ kody problemów BFF-a i dokument OpenAPI BFF-a. BFF-y nie mają bazy i nie odwo�
   JSON. Błędy, które BFF zgłasza sam, zanim zawoła serwis, mają kształt problemu serwisu `{ status, code }` (bez członu
   `errors`, który w kontrakcie jest listą błędów 422): nieczytelny JSON, brak ciała albo nieczytelna wartość zapytania → 400
   `bad_request`, inny typ treści → 415 `unsupported_media_type`, ciało ponad limit → 413 `payload_too_large`.
-- **Wymagane pola zdarzeń (Mental, Fizjo):** w `POST …/me/events` ciało bez `events` albo zdarzenie bez `clientEventId`,
-  `type` lub `occurredAt` (także `occurredAt: null`) to 400 `bad_request` od BFF-a — serwis nie jest wołany, więc
-  zdarzenie nie trafia do niego z wartością domyślną (np. czasem z roku 1). Serwis dla tego samego ciała odpowiada 400
-  `invalid_batch`: status jest ten sam, kod — `bad_request`. BFF-y czytelnika wymagają w ciałach żądań pól z listy
-  `required` OpenAPI (`RejectBodiesWithoutRequiredMembers` z `Bff.Common`).
+- **Wymagane pola zdarzeń (Mental, Fizjo):** BFF nie sprawdza pól wymaganych. W `POST …/me/events` ciało bez `events`
+  albo zdarzenie bez `clientEventId`, `type` lub `occurredAt` trafia do serwisu z brakującym polem jako `null` (pola
+  wymagane żądań są w OpenAPI nullowalne, więc wygenerowany klient nie podstawia wartości domyślnej, np. czasu z roku 1),
+  a BFF przekazuje odpowiedź serwisu: 400 `invalid_batch`.
 - **Admin.Bff:** `If-Match` panelu przechodzi do serwisu bez zmian (brak → 428 od serwisu), `ETag` odczytu i zapisu
   wersji wraca bez zmian; parametr `language` list redakcji to zwykły filtr zapytania (nie `Accept-Language`). Brak pola
   wymaganego w zapisie redakcji rozstrzyga serwis (422 `validation_failed` z `errors[]`), nie BFF.
@@ -215,20 +212,16 @@ przekazaniem. Klienci kolejnych serwisów: osobny plik `.refitter` w `Clients/<S
 
 ## Dokument OpenAPI
 
-- Plik: `src/Services/Materials/Materials.Api/openapi/Materials.Api.json` (OpenAPI 3.0, jeden dokument serwisu). Generuje go
-  `Microsoft.AspNetCore.OpenApi` z `Microsoft.Extensions.ApiDescription.Server` przy każdym `dotnet build` projektu
-  `src/Services/Materials/Materials.Api` (dokumentacja XML kontrolerów i typów wchodzi do opisów).
+- Plik: `src/Services/Materials/Materials.Api/openapi/Materials.Api.json` (OpenAPI 3.0, jeden dokument serwisu). Tworzy go
+  `Microsoft.AspNetCore.OpenApi` (dokumentacja XML kontrolerów i typów wchodzi do opisów).
 - `operationId` = `{Kontroler}_{Akcja}` (bez sufiksu `Controller`), stabilne i unikalne — z nich powstają nazwy metod klienta.
-- Schemat bezpieczeństwa `Bearer` (JWT) na każdej operacji, wymagane zakresy w `x-required-scopes`; zapis wersji ma
-  wymagany nagłówek `If-Match`, odczyt, utworzenie i zapis wersji zwracają nagłówek `ETag`.
-- `required` w schematach mówi prawdę: pole nullowalne nie jest wymagane (serwis pomija `null` w odpowiedziach
-  czytelnika i w błędach), a pola żądań, których brak serwis odrzuca, są wymagane i nienullowalne.
-- Plik jest taki sam na każdym systemie (LF, opisy bez końców linii systemu).
-- Każdy build zapisuje dokument do `src/Services/Materials/Materials.Api/obj/openapi/Materials.Api.json`; test `OpenApiDocumentTests` nie przechodzi,
-  gdy zatwierdzony plik różni się od niego bajt w bajt. Po zmianie API odświeżyć zatwierdzoną kopię:
-
-  ```
-  dotnet build src/Services/Materials/Materials.Api --no-incremental -p:UpdateOpenApiDocument=true
-  ```
-
-  i zatwierdzić zmieniony `src/Services/Materials/Materials.Api/openapi/Materials.Api.json` (różnica pliku jest częścią przeglądu zmiany kontraktu).
+- Schemat bezpieczeństwa `Bearer` (JWT) na każdej operacji; zapis wersji ma wymagany nagłówek `If-Match`, odczyt,
+  utworzenie i zapis wersji zwracają nagłówek `ETag`.
+- Odpowiedzi błędów: 400, 401, 403, 404, 422, 500 i 503 (`application/problem+json`) są zadeklarowane dla każdej
+  operacji; akcje dodają tylko statusy z treścią biznesową (409, 413, 428).
+- `required` w schematach: w odpowiedziach pole nullowalne nie jest wymagane (serwis pomija `null` w odpowiedziach
+  czytelnika i w błędach); w żądaniach pola, których brak serwis odrzuca (`[Required]`), są wymagane, ale nullowalne,
+  żeby klient przekazał brak zamiast wartości domyślnej.
+- Test `OpenApiDocumentTests` (`tests/Materials.IntegrationTests`) generuje dokument z hosta testowego i porównuje go z
+  zatwierdzonym plikiem (końce linii bez znaczenia). Po zmianie API odświeżyć zatwierdzoną kopię (procedura w README,
+  sekcja „OpenAPI i klienci BFF-ów”) i zatwierdzić zmieniony plik (różnica jest częścią przeglądu zmiany kontraktu).

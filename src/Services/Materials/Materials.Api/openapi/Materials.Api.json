@@ -12,7 +12,6 @@
           "MeLibrary"
         ],
         "summary": "Ulubione, od najnowszego dodania (stronicowanie kursorem).",
-        "description": "Wymagane zakresy: materials.activity.",
         "operationId": "MeLibrary_Favorites",
         "parameters": [
           {
@@ -52,6 +51,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -64,6 +73,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -101,25 +130,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.activity"
         ]
       }
     },
@@ -129,7 +145,6 @@
           "MeLibrary"
         ],
         "summary": "Historia, od najnowszej aktywności (stronicowanie kursorem).",
-        "description": "Wymagane zakresy: materials.activity.",
         "operationId": "MeLibrary_History",
         "parameters": [
           {
@@ -177,6 +192,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -189,6 +214,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -226,25 +271,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.activity"
         ]
       }
     },
@@ -254,7 +286,6 @@
           "MeLibrary"
         ],
         "summary": "„Kontynuuj”: rozpoczęte, nieukończone materiały, od najnowszej aktywności; bez kursora.",
-        "description": "Wymagane zakresy: materials.activity.",
         "operationId": "MeLibrary_Continue",
         "parameters": [
           {
@@ -286,6 +317,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -298,6 +339,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -335,25 +396,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.activity"
         ]
       }
     },
@@ -363,7 +411,6 @@
           "MeLibrary"
         ],
         "summary": "Stan materiału użytkownika.",
-        "description": "Wymagane zakresy: materials.activity.",
         "operationId": "MeLibrary_ContentState",
         "parameters": [
           {
@@ -396,6 +443,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -408,6 +465,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -445,35 +522,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.activity"
         ]
       }
     },
@@ -483,7 +537,6 @@
           "MeLibrary"
         ],
         "summary": "Kursy użytkownika z postępem, od najnowszego zapisu.",
-        "description": "Wymagane zakresy: materials.activity.",
         "operationId": "MeLibrary_Courses",
         "parameters": [
           {
@@ -506,6 +559,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -518,6 +581,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -555,25 +638,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.activity"
         ]
       }
     },
@@ -583,7 +653,6 @@
           "MeLibrary"
         ],
         "summary": "Kurs użytkownika z postępem; brak zapisu albo kurs niewidoczny to 404.",
-        "description": "Wymagane zakresy: materials.activity.",
         "operationId": "MeLibrary_Course",
         "parameters": [
           {
@@ -616,6 +685,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -628,6 +707,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -665,35 +764,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.activity"
         ]
       }
     },
@@ -703,7 +779,6 @@
           "CatalogContents"
         ],
         "summary": "Lista opublikowanych materiałów widocznych dla experience i języka żądania (stronicowanie kursorem).",
-        "description": "Wymagane zakresy: materials.catalog.read.",
         "operationId": "CatalogContents_List",
         "parameters": [
           {
@@ -783,6 +858,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -795,6 +880,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -832,25 +937,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.catalog.read"
         ]
       }
     },
@@ -860,7 +952,6 @@
           "CatalogContents"
         ],
         "summary": "Szczegóły materiału z blokami treści.",
-        "description": "Wymagane zakresy: materials.catalog.read.",
         "operationId": "CatalogContents_Get",
         "parameters": [
           {
@@ -892,6 +983,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -904,6 +1005,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -941,35 +1062,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.catalog.read"
         ]
       }
     },
@@ -979,7 +1077,6 @@
           "CatalogContents"
         ],
         "summary": "Wiele materiałów naraz, po identyfikatorach albo slugach; niewidoczne są pomijane.",
-        "description": "Wymagane zakresy: materials.catalog.read.",
         "operationId": "CatalogContents_Batch",
         "parameters": [
           {
@@ -1023,6 +1120,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -1035,6 +1142,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1075,35 +1202,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.catalog.read"
         ]
       }
     },
@@ -1113,7 +1217,6 @@
           "CatalogContents"
         ],
         "summary": "Paczka offline: szczegóły materiału i wszystkie pliki do pobrania.",
-        "description": "Wymagane zakresy: materials.catalog.read.",
         "operationId": "CatalogContents_Offline",
         "parameters": [
           {
@@ -1145,6 +1248,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -1157,6 +1270,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1195,26 +1328,6 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
             "content": {
@@ -1230,9 +1343,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.catalog.read"
         ]
       }
     },
@@ -1242,7 +1352,6 @@
           "CatalogCourses"
         ],
         "summary": "Lista opublikowanych kursów widocznych dla experience i języka żądania (stronicowanie kursorem).",
-        "description": "Wymagane zakresy: materials.catalog.read.",
         "operationId": "CatalogCourses_List",
         "parameters": [
           {
@@ -1314,6 +1423,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -1326,6 +1445,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1363,25 +1502,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.catalog.read"
         ]
       }
     },
@@ -1391,7 +1517,6 @@
           "CatalogCourses"
         ],
         "summary": "Szczegóły kursu: moduły i widoczne lekcje.",
-        "description": "Wymagane zakresy: materials.catalog.read.",
         "operationId": "CatalogCourses_Get",
         "parameters": [
           {
@@ -1423,6 +1548,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -1435,6 +1570,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1472,35 +1627,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.catalog.read"
         ]
       }
     },
@@ -1510,7 +1642,6 @@
           "CatalogReferences"
         ],
         "summary": "Opublikowane, widoczne materiały, które odwołują się do kodu.",
-        "description": "Wymagane zakresy: materials.catalog.read.",
         "operationId": "CatalogReferences_Find",
         "parameters": [
           {
@@ -1574,6 +1705,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -1586,6 +1727,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1623,25 +1784,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.catalog.read"
         ]
       }
     },
@@ -1651,7 +1799,6 @@
           "CatalogSearch"
         ],
         "summary": "Wyszukiwanie pełnotekstowe z filtrami (stronicowanie kursorem).",
-        "description": "Wymagane zakresy: materials.catalog.read.",
         "operationId": "CatalogSearch_Search",
         "parameters": [
           {
@@ -1731,6 +1878,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -1743,6 +1900,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1780,25 +1957,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.catalog.read"
         ]
       }
     },
@@ -1808,7 +1972,6 @@
           "CatalogSearch"
         ],
         "summary": "Podpowiedzi tytułów dla wpisywanego tekstu.",
-        "description": "Wymagane zakresy: materials.catalog.read.",
         "operationId": "CatalogSearch_Suggest",
         "parameters": [
           {
@@ -1839,6 +2002,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -1851,6 +2024,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1891,25 +2084,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.catalog.read"
         ]
       }
     },
@@ -1919,7 +2099,6 @@
           "CatalogSync"
         ],
         "summary": "Materiały zmienione od tokenu, identyfikatory tych, które przestały być widoczne, i token następnego wywołania.",
-        "description": "Wymagane zakresy: materials.catalog.read.",
         "operationId": "CatalogSync_Sync",
         "parameters": [
           {
@@ -1950,6 +2129,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -1962,6 +2151,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1999,25 +2208,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.catalog.read"
         ]
       }
     },
@@ -2027,7 +2223,6 @@
           "EditorialContents"
         ],
         "summary": "Tworzy materiał; 201 z adresem i identyfikatorem.",
-        "description": "Wymagane zakresy: materials.content.read, materials.content.write.",
         "operationId": "EditorialContents_Create",
         "requestBody": {
           "description": "Slug i typ materiału.",
@@ -2051,6 +2246,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -2063,6 +2268,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2101,38 +2326,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2146,10 +2341,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.content.write"
         ]
       },
       "get": {
@@ -2157,7 +2348,6 @@
           "EditorialContents"
         ],
         "summary": "Lista materiałów panelu z filtrami (stronicowanie kursorem).",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialContents_List",
         "parameters": [
           {
@@ -2203,6 +2393,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -2215,6 +2415,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2252,25 +2472,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -2280,7 +2487,6 @@
           "EditorialContents"
         ],
         "summary": "Materiał z wersjami we wszystkich językach.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialContents_Get",
         "parameters": [
           {
@@ -2295,6 +2501,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -2307,6 +2523,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2344,25 +2580,12 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       },
       "delete": {
@@ -2370,7 +2593,6 @@
           "EditorialContents"
         ],
         "summary": "Miękkie usunięcie materiału (operator); 204.",
-        "description": "Wymagane zakresy: materials.content.delete, materials.content.read.",
         "operationId": "EditorialContents_Delete",
         "parameters": [
           {
@@ -2385,6 +2607,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -2397,6 +2629,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2428,16 +2680,6 @@
           "204": {
             "description": "No Content"
           },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
             "content": {
@@ -2453,10 +2695,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.delete",
-          "materials.content.read"
         ]
       }
     },
@@ -2466,7 +2704,6 @@
           "EditorialContents"
         ],
         "summary": "Nowa wersja materiału w języku (pusta albo kopia wskazanej wersji); 201 z `ETag` = `rowVersion`.",
-        "description": "Wymagane zakresy: materials.content.read, materials.content.write.",
         "operationId": "EditorialContents_AddVersion",
         "parameters": [
           {
@@ -2502,6 +2739,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -2514,6 +2761,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2560,48 +2827,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2615,10 +2842,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.content.write"
         ]
       }
     },
@@ -2628,7 +2851,6 @@
           "EditorialCourses"
         ],
         "summary": "Tworzy kurs; 201 z adresem i identyfikatorem.",
-        "description": "Wymagane zakresy: materials.content.read, materials.content.write.",
         "operationId": "EditorialCourses_Create",
         "requestBody": {
           "description": "Slug kursu.",
@@ -2652,6 +2874,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -2664,6 +2896,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2702,38 +2954,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2747,10 +2969,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.content.write"
         ]
       },
       "get": {
@@ -2758,7 +2976,6 @@
           "EditorialCourses"
         ],
         "summary": "Lista kursów panelu z filtrami (stronicowanie kursorem).",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialCourses_List",
         "parameters": [
           {
@@ -2804,6 +3021,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -2816,6 +3043,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2853,25 +3100,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -2881,7 +3115,6 @@
           "EditorialCourses"
         ],
         "summary": "Kurs z wersjami we wszystkich językach.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialCourses_Get",
         "parameters": [
           {
@@ -2896,6 +3129,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -2908,6 +3151,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2945,25 +3208,12 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       },
       "delete": {
@@ -2971,7 +3221,6 @@
           "EditorialCourses"
         ],
         "summary": "Miękkie usunięcie kursu (operator); 204.",
-        "description": "Wymagane zakresy: materials.content.delete, materials.content.read.",
         "operationId": "EditorialCourses_Delete",
         "parameters": [
           {
@@ -2986,6 +3235,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -2998,6 +3257,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3029,16 +3308,6 @@
           "204": {
             "description": "No Content"
           },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
             "content": {
@@ -3054,10 +3323,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.delete",
-          "materials.content.read"
         ]
       }
     },
@@ -3067,7 +3332,6 @@
           "EditorialCourses"
         ],
         "summary": "Nowa wersja kursu w języku (pusta albo kopia wskazanej wersji); 201 z `ETag` = `rowVersion`.",
-        "description": "Wymagane zakresy: materials.content.read, materials.content.write.",
         "operationId": "EditorialCourses_AddVersion",
         "parameters": [
           {
@@ -3103,6 +3367,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -3115,6 +3389,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3161,8 +3455,66 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/v1/editorial/course-versions/{id}": {
+      "get": {
+        "tags": [
+          "EditorialCourseVersions"
+        ],
+        "summary": "Wersja kursu; `ETag` = `rowVersion` do nagłówka `If-Match` przy zapisie.",
+        "operationId": "EditorialCourseVersions_Get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identyfikator wersji kursu.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3181,81 +3533,8 @@
               }
             }
           },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Unprocessable Entity",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.content.write"
-        ]
-      }
-    },
-    "/v1/editorial/course-versions/{id}": {
-      "get": {
-        "tags": [
-          "EditorialCourseVersions"
-        ],
-        "summary": "Wersja kursu; `ETag` = `rowVersion` do nagłówka `If-Match` przy zapisie.",
-        "description": "Wymagane zakresy: materials.content.read.",
-        "operationId": "EditorialCourseVersions_Get",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Identyfikator wersji kursu.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3301,25 +3580,12 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       },
       "put": {
@@ -3327,7 +3593,6 @@
           "EditorialCourseVersions"
         ],
         "summary": "Zapis szkicu wersji kursu; wymaga `If-Match` z `rowVersion` (brak 428, konflikt 409).",
-        "description": "Wymagane zakresy: materials.content.read, materials.content.write.",
         "operationId": "EditorialCourseVersions_Save",
         "parameters": [
           {
@@ -3372,6 +3637,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -3384,6 +3659,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3430,26 +3725,6 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
             "content": {
@@ -3462,26 +3737,6 @@
           },
           "413": {
             "description": "Payload Too Large",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3505,10 +3760,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.content.write"
         ]
       }
     },
@@ -3518,7 +3769,6 @@
           "EditorialCourseVersions"
         ],
         "summary": "Przejście obiegu wersji kursu. Wymagane uprawnienie zależy od przejścia: do recenzji — `materials.content.write`; zatwierdzenie i odrzucenie — `materials.content.review`; publikacja, cofnięcie do szkicu i wycofanie — `materials.content.publish` (brak → 403).",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialCourseVersions_Transition",
         "parameters": [
           {
@@ -3554,6 +3804,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -3566,6 +3826,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3604,8 +3884,66 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/v1/editorial/course-versions/{id}/workflow-log": {
+      "get": {
+        "tags": [
+          "EditorialCourseVersions"
+        ],
+        "summary": "Dziennik obiegu wersji kursu w kopercie `{ items }`.",
+        "operationId": "EditorialCourseVersions_WorkflowLog",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identyfikator wersji kursu.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3624,80 +3962,8 @@
               }
             }
           },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Unprocessable Entity",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
-        ]
-      }
-    },
-    "/v1/editorial/course-versions/{id}/workflow-log": {
-      "get": {
-        "tags": [
-          "EditorialCourseVersions"
-        ],
-        "summary": "Dziennik obiegu wersji kursu w kopercie `{ items }`.",
-        "description": "Wymagane zakresy: materials.content.read.",
-        "operationId": "EditorialCourseVersions_WorkflowLog",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Identyfikator wersji kursu.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3735,25 +4001,12 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -3763,9 +4016,18 @@
           "EditorialExperiences"
         ],
         "summary": "Wszystkie wpisy słownika w kopercie `{ items }`.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialExperiences_List",
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -3778,6 +4040,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3821,9 +4103,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -3833,7 +4112,6 @@
           "EditorialExperiences"
         ],
         "summary": "Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.",
-        "description": "Wymagane zakresy: materials.content.read, materials.dictionaries.write.",
         "operationId": "EditorialExperiences_Upsert",
         "parameters": [
           {
@@ -3868,6 +4146,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -3880,6 +4168,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3928,38 +4236,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3973,10 +4251,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.dictionaries.write"
         ]
       },
       "delete": {
@@ -3984,7 +4258,6 @@
           "EditorialExperiences"
         ],
         "summary": "Usuwa wpis; 204.",
-        "description": "Wymagane zakresy: materials.content.read, materials.dictionaries.write.",
         "operationId": "EditorialExperiences_Delete",
         "parameters": [
           {
@@ -3998,6 +4271,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -4010,6 +4293,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4041,16 +4344,6 @@
           "204": {
             "description": "No Content"
           },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
             "content": {
@@ -4066,10 +4359,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.dictionaries.write"
         ]
       }
     },
@@ -4079,9 +4368,18 @@
           "EditorialLanguages"
         ],
         "summary": "Wszystkie wpisy słownika w kopercie `{ items }`.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialLanguages_List",
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -4094,6 +4392,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4137,9 +4455,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -4149,7 +4464,6 @@
           "EditorialLanguages"
         ],
         "summary": "Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.",
-        "description": "Wymagane zakresy: materials.content.read, materials.dictionaries.write.",
         "operationId": "EditorialLanguages_Upsert",
         "parameters": [
           {
@@ -4184,6 +4498,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -4196,6 +4520,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4244,38 +4588,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4289,10 +4603,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.dictionaries.write"
         ]
       },
       "delete": {
@@ -4300,7 +4610,6 @@
           "EditorialLanguages"
         ],
         "summary": "Usuwa wpis; 204.",
-        "description": "Wymagane zakresy: materials.content.read, materials.dictionaries.write.",
         "operationId": "EditorialLanguages_Delete",
         "parameters": [
           {
@@ -4314,6 +4623,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -4326,6 +4645,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4357,16 +4696,6 @@
           "204": {
             "description": "No Content"
           },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
             "content": {
@@ -4382,10 +4711,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.dictionaries.write"
         ]
       }
     },
@@ -4395,7 +4720,6 @@
           "EditorialPersons"
         ],
         "summary": "Lista wpisów słownika (stronicowanie kursorem).",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialPersons_List",
         "parameters": [
           {
@@ -4425,6 +4749,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -4437,6 +4771,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4470,17 +4824,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageOfPersonDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "$ref": "#/components/schemas/PageOfDictionariesPersonDto"
                 }
               }
             }
@@ -4490,9 +4834,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -4502,7 +4843,6 @@
           "EditorialPersons"
         ],
         "summary": "Wpis słownika w języku.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialPersons_Get",
         "parameters": [
           {
@@ -4525,6 +4865,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -4537,6 +4887,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4574,25 +4944,12 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       },
       "put": {
@@ -4600,7 +4957,6 @@
           "EditorialPersons"
         ],
         "summary": "Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.",
-        "description": "Wymagane zakresy: materials.content.read, materials.dictionaries.write.",
         "operationId": "EditorialPersons_Upsert",
         "parameters": [
           {
@@ -4644,6 +5000,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -4656,6 +5022,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4704,38 +5090,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4749,10 +5105,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.dictionaries.write"
         ]
       },
       "delete": {
@@ -4760,7 +5112,6 @@
           "EditorialPersons"
         ],
         "summary": "Usuwa wpis; 204.",
-        "description": "Wymagane zakresy: materials.content.read, materials.dictionaries.write.",
         "operationId": "EditorialPersons_Delete",
         "parameters": [
           {
@@ -4783,6 +5134,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -4795,6 +5156,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4826,16 +5207,6 @@
           "204": {
             "description": "No Content"
           },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
             "content": {
@@ -4851,10 +5222,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.dictionaries.write"
         ]
       }
     },
@@ -4864,7 +5231,6 @@
           "EditorialReviewDue"
         ],
         "summary": "Wersje z terminem przeglądu przed datą (stronicowanie kursorem).",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialReviewDue_List",
         "parameters": [
           {
@@ -4894,6 +5260,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -4906,6 +5282,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4943,25 +5339,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -4971,7 +5354,6 @@
           "EditorialSearchIndex"
         ],
         "summary": "Przebudowuje indeks języka z opublikowanych wersji; zwraca liczbę zaindeksowanych dokumentów.",
-        "description": "Wymagane zakresy: materials.content.read, materials.search.reindex.",
         "operationId": "EditorialSearchIndex_Reindex",
         "parameters": [
           {
@@ -4984,6 +5366,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -4996,6 +5388,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5033,26 +5445,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.search.reindex"
         ]
       }
     },
@@ -5062,7 +5460,6 @@
           "EditorialTags"
         ],
         "summary": "Lista wpisów słownika (stronicowanie kursorem).",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialTags_List",
         "parameters": [
           {
@@ -5092,6 +5489,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -5104,6 +5511,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5137,17 +5564,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageOfTagDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "$ref": "#/components/schemas/PageOfDictionariesTagDto"
                 }
               }
             }
@@ -5157,9 +5574,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -5169,7 +5583,6 @@
           "EditorialTags"
         ],
         "summary": "Wpis słownika w języku.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialTags_Get",
         "parameters": [
           {
@@ -5192,6 +5605,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -5204,6 +5627,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5241,25 +5684,12 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       },
       "put": {
@@ -5267,7 +5697,6 @@
           "EditorialTags"
         ],
         "summary": "Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.",
-        "description": "Wymagane zakresy: materials.content.read, materials.dictionaries.write.",
         "operationId": "EditorialTags_Upsert",
         "parameters": [
           {
@@ -5311,6 +5740,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -5323,6 +5762,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5371,38 +5830,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5416,10 +5845,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.dictionaries.write"
         ]
       },
       "delete": {
@@ -5427,7 +5852,6 @@
           "EditorialTags"
         ],
         "summary": "Usuwa wpis; 204.",
-        "description": "Wymagane zakresy: materials.content.read, materials.dictionaries.write.",
         "operationId": "EditorialTags_Delete",
         "parameters": [
           {
@@ -5450,6 +5874,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -5462,6 +5896,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5493,16 +5947,6 @@
           "204": {
             "description": "No Content"
           },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
             "content": {
@@ -5518,10 +5962,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.dictionaries.write"
         ]
       }
     },
@@ -5531,7 +5971,6 @@
           "EditorialTerms"
         ],
         "summary": "Lista wpisów słownika (stronicowanie kursorem).",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialTerms_List",
         "parameters": [
           {
@@ -5561,6 +6000,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -5573,6 +6022,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5606,17 +6075,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageOfTermDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
+                  "$ref": "#/components/schemas/PageOfDictionariesTermDto"
                 }
               }
             }
@@ -5626,9 +6085,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -5638,7 +6094,6 @@
           "EditorialTerms"
         ],
         "summary": "Wpis słownika w języku.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialTerms_Get",
         "parameters": [
           {
@@ -5661,6 +6116,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -5673,6 +6138,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5710,25 +6195,12 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       },
       "put": {
@@ -5736,7 +6208,6 @@
           "EditorialTerms"
         ],
         "summary": "Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.",
-        "description": "Wymagane zakresy: materials.content.read, materials.dictionaries.write.",
         "operationId": "EditorialTerms_Upsert",
         "parameters": [
           {
@@ -5780,6 +6251,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -5792,6 +6273,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5840,38 +6341,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5885,10 +6356,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.dictionaries.write"
         ]
       },
       "delete": {
@@ -5896,7 +6363,6 @@
           "EditorialTerms"
         ],
         "summary": "Usuwa wpis; 204.",
-        "description": "Wymagane zakresy: materials.content.read, materials.dictionaries.write.",
         "operationId": "EditorialTerms_Delete",
         "parameters": [
           {
@@ -5919,6 +6385,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -5931,6 +6407,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5962,16 +6458,6 @@
           "204": {
             "description": "No Content"
           },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
             "content": {
@@ -5987,10 +6473,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.dictionaries.write"
         ]
       }
     },
@@ -6000,7 +6482,6 @@
           "EditorialVersions"
         ],
         "summary": "Wersja materiału; `ETag` = `rowVersion` do nagłówka `If-Match` przy zapisie.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialVersions_Get",
         "parameters": [
           {
@@ -6015,6 +6496,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -6027,6 +6518,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6072,25 +6583,12 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       },
       "put": {
@@ -6098,7 +6596,6 @@
           "EditorialVersions"
         ],
         "summary": "Zapis szkicu wersji; wymaga `If-Match` z `rowVersion` (brak 428, konflikt 409).",
-        "description": "Wymagane zakresy: materials.content.read, materials.content.write.",
         "operationId": "EditorialVersions_Save",
         "parameters": [
           {
@@ -6143,6 +6640,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -6155,6 +6662,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6201,26 +6728,6 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
             "content": {
@@ -6233,26 +6740,6 @@
           },
           "413": {
             "description": "Payload Too Large",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6276,10 +6763,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read",
-          "materials.content.write"
         ]
       }
     },
@@ -6289,7 +6772,6 @@
           "EditorialVersions"
         ],
         "summary": "Autor oddaje szkic do recenzji (`draft → in_review`); wymaga `materials.content.write`. Uwaga z poprzedniej recenzji znika. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialVersions_Submit",
         "parameters": [
           {
@@ -6325,6 +6807,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -6337,6 +6829,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6375,48 +6887,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6430,9 +6902,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -6442,7 +6911,6 @@
           "EditorialVersions"
         ],
         "summary": "Recenzent zatwierdza wersję w recenzji (`in_review → approved`); wymaga `materials.content.review`. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialVersions_Approve",
         "parameters": [
           {
@@ -6478,6 +6946,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -6490,6 +6968,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6528,48 +7026,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6583,9 +7041,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -6595,7 +7050,6 @@
           "EditorialVersions"
         ],
         "summary": "Recenzent odrzuca wersję w recenzji (`in_review → draft`); wymaga `materials.content.review` i komentarza, który zostaje przy wersji jako uwaga recenzji. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialVersions_Reject",
         "parameters": [
           {
@@ -6631,6 +7085,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -6643,6 +7107,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6681,48 +7165,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6736,9 +7180,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -6748,7 +7189,6 @@
           "EditorialVersions"
         ],
         "summary": "Redaktor cofa zatwierdzoną wersję do szkicu (`approved → draft`); wymaga `materials.content.publish`. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialVersions_SendBack",
         "parameters": [
           {
@@ -6784,6 +7224,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -6796,6 +7246,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6834,48 +7304,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6889,9 +7319,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -6901,7 +7328,6 @@
           "EditorialVersions"
         ],
         "summary": "Redaktor publikuje zatwierdzoną wersję (`approved → published`); wymaga `materials.content.publish`. Poprzednia opublikowana wersja w tym języku zostaje zastąpiona. Blokady publikacji to 409: `experience_required`, `completion_condition_required`, `invalid_body`, `broken_reference`. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialVersions_Publish",
         "parameters": [
           {
@@ -6937,6 +7363,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -6949,6 +7385,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6987,48 +7443,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7042,9 +7458,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -7054,7 +7467,6 @@
           "EditorialVersions"
         ],
         "summary": "Redaktor wycofuje opublikowaną wersję (`published → withdrawn`); wymaga `materials.content.publish`. Stan końcowy. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialVersions_Withdraw",
         "parameters": [
           {
@@ -7090,6 +7502,16 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -7102,6 +7524,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7140,8 +7582,66 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/v1/editorial/versions/{id}/workflow-log": {
+      "get": {
+        "tags": [
+          "EditorialVersions"
+        ],
+        "summary": "Dziennik obiegu wersji w kopercie `{ items }`.",
+        "operationId": "EditorialVersions_WorkflowLog",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identyfikator wersji.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7160,80 +7660,8 @@
               }
             }
           },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "422": {
             "description": "Unprocessable Entity",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
-        ]
-      }
-    },
-    "/v1/editorial/versions/{id}/workflow-log": {
-      "get": {
-        "tags": [
-          "EditorialVersions"
-        ],
-        "summary": "Dziennik obiegu wersji w kopercie `{ items }`.",
-        "description": "Wymagane zakresy: materials.content.read.",
-        "operationId": "EditorialVersions_WorkflowLog",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "Identyfikator wersji.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7271,25 +7699,12 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -7299,7 +7714,6 @@
           "EditorialVersions"
         ],
         "summary": "Porównanie dwóch wersji materiału.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialVersions_Compare",
         "parameters": [
           {
@@ -7322,6 +7736,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -7334,6 +7758,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7371,35 +7815,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -7409,7 +7830,6 @@
           "EditorialWhereUsed"
         ],
         "summary": "Wersje używające kodu w kopercie `{ items }`.",
-        "description": "Wymagane zakresy: materials.content.read.",
         "operationId": "EditorialWhereUsed_Find",
         "parameters": [
           {
@@ -7430,6 +7850,16 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -7442,6 +7872,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7479,25 +7929,12 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
           }
         },
         "security": [
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.content.read"
         ]
       }
     },
@@ -7507,7 +7944,6 @@
           "MeEvents"
         ],
         "summary": "Zapisuje partię zdarzeń; zdarzenie powtórzone albo odrzucone ma swój wynik, partia nie przerywa się.",
-        "description": "Wymagane zakresy: materials.activity.",
         "operationId": "MeEvents_Ingest",
         "parameters": [
           {
@@ -7571,6 +8007,16 @@
           }
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -7583,6 +8029,26 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7621,28 +8087,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
           "413": {
             "description": "Payload Too Large",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7656,9 +8102,6 @@
           {
             "Bearer": [ ]
           }
-        ],
-        "x-required-scopes": [
-          "materials.activity"
         ]
       }
     }
@@ -8427,11 +8870,13 @@
         "properties": {
           "slug": {
             "type": "string",
-            "description": "Slug materiału."
+            "description": "Slug materiału.",
+            "nullable": true
           },
           "type": {
             "type": "string",
-            "description": "Typ materiału."
+            "description": "Typ materiału.",
+            "nullable": true
           }
         },
         "description": "Ciało tworzenia materiału."
@@ -8444,7 +8889,8 @@
         "properties": {
           "slug": {
             "type": "string",
-            "description": "Slug kursu."
+            "description": "Slug kursu.",
+            "nullable": true
           }
         },
         "description": "Ciało tworzenia kursu."
@@ -8457,7 +8903,8 @@
         "properties": {
           "language": {
             "type": "string",
-            "description": "Kod języka wersji."
+            "description": "Kod języka wersji.",
+            "nullable": true
           },
           "fromVersionId": {
             "type": "string",
@@ -8490,7 +8937,8 @@
         "properties": {
           "language": {
             "type": "string",
-            "description": "Kod języka wersji."
+            "description": "Kod języka wersji.",
+            "nullable": true
           },
           "fromVersionId": {
             "type": "string",
@@ -8590,16 +9038,19 @@
           "clientEventId": {
             "type": "string",
             "description": "Identyfikator zdarzenia nadany przez klienta (idempotencja).",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
           },
           "type": {
             "type": "string",
-            "description": "Typ zdarzenia."
+            "description": "Typ zdarzenia.",
+            "nullable": true
           },
           "occurredAt": {
             "type": "string",
             "description": "Czas zdarzenia na urządzeniu.",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           },
           "contentId": {
             "type": "string",
@@ -8684,7 +9135,8 @@
             "items": {
               "$ref": "#/components/schemas/EventRequest"
             },
-            "description": "Zdarzenia w kolejności z kolejki klienta."
+            "description": "Zdarzenia w kolejności z kolejki klienta.",
+            "nullable": true
           }
         },
         "description": "Ciało `POST /v1/me/events`: partia zdarzeń z kolejki telefonu."
@@ -8727,7 +9179,8 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -8841,10 +9294,12 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "collation": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -9100,7 +9555,7 @@
           }
         }
       },
-      "PageOfPersonDto": {
+      "PageOfDictionariesPersonDto": {
         "required": [
           "items"
         ],
@@ -9110,6 +9565,42 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DictionariesPersonDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PageOfDictionariesTagDto": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionariesTagDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PageOfDictionariesTermDto": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DictionariesTermDto"
             }
           },
           "nextCursor": {
@@ -9136,42 +9627,6 @@
           }
         }
       },
-      "PageOfTagDto": {
-        "required": [
-          "items"
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DictionariesTagDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          }
-        }
-      },
-      "PageOfTermDto": {
-        "required": [
-          "items"
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DictionariesTermDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          }
-        }
-      },
       "PersonInput": {
         "required": [
           "name"
@@ -9179,7 +9634,8 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "title": {
             "type": "string",
@@ -9488,7 +9944,8 @@
         "properties": {
           "comment": {
             "type": "string",
-            "description": "Uwaga recenzji dla autora (wymagana, do 2000 znaków); trafia też do dziennika obiegu."
+            "description": "Uwaga recenzji dla autora (wymagana, do 2000 znaków); trafia też do dziennika obiegu.",
+            "nullable": true
           }
         },
         "description": "Ciało odrzucenia wersji w recenzji."
@@ -9847,7 +10304,8 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -9859,10 +10317,12 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "definition": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -9874,7 +10334,8 @@
         "properties": {
           "to": {
             "type": "string",
-            "description": "Stan docelowy."
+            "description": "Stan docelowy.",
+            "nullable": true
           },
           "comment": {
             "type": "string",

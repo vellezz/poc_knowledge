@@ -27,9 +27,7 @@ public sealed class MeEventsController(ISender sender) : ApiControllerBase(sende
     [HttpPost]
     [BodySizeLimit(MaxBodyBytes)]
     [ProducesResponseType<EventsResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     [ProducesProblem(StatusCodes.Status413PayloadTooLarge)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     public Task<IResult> Ingest([FromQuery] ExperienceParameter parameters, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] EventsRequest? body)
         => Send(EventsRequest.ToCommand(body, parameters.Experience), results => ReaderResponses.Ok(new EventsResponse(results)));
 }

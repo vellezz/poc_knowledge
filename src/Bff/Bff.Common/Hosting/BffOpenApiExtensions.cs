@@ -32,19 +32,8 @@ public static class BffOpenApiExtensions
             {
                 if (context.Description.ActionDescriptor is ControllerActionDescriptor action)
                     operation.OperationId = $"{action.ControllerName}_{action.ActionName}";
-                operation.Summary = Lf(operation.Summary);
-                operation.Description = Lf(operation.Description);
-                foreach (var parameter in operation.Parameters?.OfType<OpenApiParameter>() ?? [])
-                    parameter.Description = Lf(parameter.Description);
                 operation.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(BearerScheme, context.Document)] = [] }];
                 return Task.CompletedTask;
             });
-            options.AddSchemaTransformer((schema, _, _) =>
-            {
-                schema.Description = Lf(schema.Description);
-                return Task.CompletedTask;
-            });
         });
-
-    private static string? Lf(string? text) => text?.Replace("\r\n", "\n", StringComparison.Ordinal);
 }

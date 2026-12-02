@@ -91,10 +91,10 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Theory]
     [InlineData(Routes.Catalog.Contents + "?experience=mental&experience=fizjo")]
     [InlineData(Routes.Me.Favorites + "?experience=mental&experience=fizjo")]
-    public async Task A_repeated_experience_is_one_unknown_code(string url)
+    public async Task A_repeated_experience_binds_its_first_value(string url)
     {
         using var client = Reader(null, "pl");
-        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
+        (await client.GetAsync(url, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Theory]

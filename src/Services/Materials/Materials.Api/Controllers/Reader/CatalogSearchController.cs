@@ -26,7 +26,6 @@ public sealed class CatalogSearchController(ISender sender) : ApiControllerBase(
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet]
     [ProducesResponseType<SearchPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Search([FromQuery] ReaderParameters reader, string? q, string? type, string? tag, string? level, string? ageBand, string? cursor, int? limit)
         => Send(new SearchContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), q, type, tag, level, ageBand, cursor, limit), ReaderResponses.Ok);
 
@@ -35,7 +34,6 @@ public sealed class CatalogSearchController(ISender sender) : ApiControllerBase(
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("suggest")]
     [ProducesResponseType<IReadOnlyList<Suggestion>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Suggest([FromQuery] ReaderParameters reader, string? q)
         => Send(new SuggestContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), q), ReaderResponses.Ok);
 }

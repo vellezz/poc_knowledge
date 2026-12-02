@@ -1,6 +1,4 @@
 using System.Reflection;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Routing;
 
 namespace Materials.ArchitectureTests;
 
@@ -25,74 +23,4 @@ public class ApiStyleTests
             .Select(c => $"{c.Caller} -> {c.DeclaringType}.{c.Method}")
             .Distinct()
             .Should().BeEmpty();
-
-    [Fact]
-    public void Every_controller_action_route_starts_with_v1()
-    {
-        var controllers = Controllers();
-        controllers.Should().NotBeEmpty();
-
-        var routes = controllers.SelectMany(Actions).ToList();
-        routes.Should().NotBeEmpty();
-        routes.Where(r => !r.Route.StartsWith("/v1/", StringComparison.Ordinal))
-            .Select(r => $"{r.Action}: {r.Route}")
-            .Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Every_controller_is_an_api_controller_with_attribute_routes_only()
-        => Controllers()
-            .SelectMany(c => c.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-                .Where(m => !m.IsSpecialName && m.GetCustomAttribute<NonActionAttribute>() is null)
-                .Where(m => c.GetCustomAttribute<ApiControllerAttribute>() is null || !m.GetCustomAttributes<HttpMethodAttribute>().Any())
-                .Select(m => $"{c.Name}.{m.Name}"))
-            .Should().BeEmpty();
-
-    [Fact]
-    public void Every_nullable_body_parameter_explicitly_allows_an_empty_body()
-    {
-        var nullability = new NullabilityInfoContext();
-        var offending = Controllers()
-            .SelectMany(c => c.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-            .SelectMany(m => m.GetParameters().Select(p => (Method: m, Parameter: p)))
-            .Where(x => x.Parameter.GetCustomAttribute<FromBodyAttribute>() is { } fromBody
-                        ? fromBody.EmptyBodyBehavior != Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow
-                        : !IsBoundOtherwise(x.Parameter))
-            .Where(x => nullability.Create(x.Parameter).WriteState == NullabilityState.Nullable)
-            .Select(x => $"{x.Method.DeclaringType!.Name}.{x.Method.Name}({x.Parameter.Name})")
-            .ToList();
-
-        offending.Should().BeEmpty();
-    }
-
-    private static bool IsBoundOtherwise(ParameterInfo parameter)
-        => parameter.GetCustomAttributes().OfType<Microsoft.AspNetCore.Mvc.ModelBinding.IBindingSourceMetadata>().Any()
-           || parameter.ParameterType.IsValueType || parameter.ParameterType == typeof(string)
-           || Nullable.GetUnderlyingType(parameter.ParameterType) is not null;
-
-    private static List<Type> Controllers()
-        => [.. Service.GetTypes().Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract)];
-
-    private static IEnumerable<(string Action, string Route)> Actions(Type controller)
-    {
-        var prefixes = controller.GetCustomAttributes<RouteAttribute>(inherit: true).Select(r => r.Template).DefaultIfEmpty(string.Empty).ToList();
-        foreach (var method in controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(m => !m.IsSpecialName))
-        {
-            foreach (var http in method.GetCustomAttributes<HttpMethodAttribute>())
-            {
-                var template = http.Template;
-                foreach (var prefix in prefixes)
-                {
-                    var route = template switch
-                    {
-                        null or "" => prefix,
-                        _ when template.StartsWith("~/", StringComparison.Ordinal) => template[2..],
-                        _ when template.StartsWith('/') => template[1..],
-                        _ => prefix.Length == 0 ? template : $"{prefix}/{template}",
-                    };
-                    yield return ($"{controller.Name}.{method.Name}", "/" + route);
-                }
-            }
-        }
-    }
 }

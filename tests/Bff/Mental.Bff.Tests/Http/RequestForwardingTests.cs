@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Mental.Bff.Tests.Infrastructure;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Mental.Bff.Tests.Http;
@@ -18,7 +17,7 @@ public class RequestForwardingTests
     public async Task A_list_goes_to_the_catalog_with_the_fixed_experience_the_accept_language_and_the_client_filters()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, Page);
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client("pl").GetAsync("/v1/materials/contents?type=article&tag=sleep&limit=5&experience=fizjo&language=en", Ct);
 
@@ -47,7 +46,7 @@ public class RequestForwardingTests
     public async Task Every_reader_read_maps_to_its_service_path_with_experience_and_language(string bffPath, string servicePath)
     {
         var downstream = StubDownstream.Json(HttpStatusCode.NotFound, """{"status":404,"code":"not_found"}""", "application/problem+json");
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         await bff.Client("en").GetAsync(bffPath, Ct);
 
@@ -63,7 +62,7 @@ public class RequestForwardingTests
     public async Task An_accept_language_that_is_not_one_code_sends_an_empty_language_for_the_service_to_reject(string? acceptLanguage)
     {
         var downstream = StubDownstream.Json(HttpStatusCode.BadRequest, """{"status":400,"code":"invalid_language"}""", "application/problem+json");
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client(acceptLanguage).GetAsync("/v1/materials/contents", Ct);
 
@@ -76,7 +75,7 @@ public class RequestForwardingTests
     public async Task The_authorization_header_reaches_the_service_unchanged()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, Page);
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
         var token = TestTokens.For("user-42");
 
         await bff.ClientWithToken(token).GetAsync("/v1/materials/me/favorites", Ct);
@@ -89,7 +88,7 @@ public class RequestForwardingTests
     public async Task Events_are_posted_with_the_fixed_experience_and_without_language()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, """{"results":[]}""");
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
         var eventId = Guid.NewGuid();
 
         var response = await bff.Client().PostAsJsonAsync("/v1/materials/me/events",
@@ -106,7 +105,7 @@ public class RequestForwardingTests
     public async Task A_batch_is_posted_to_the_catalog_with_its_ids()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, "[]");
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().PostAsJsonAsync("/v1/materials/contents/batch", new { slugs = new[] { "a", "b" } }, Ct);
 

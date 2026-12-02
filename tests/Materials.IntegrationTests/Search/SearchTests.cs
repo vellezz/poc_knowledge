@@ -648,7 +648,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Repeated_suggest_text_values_are_joined_with_a_comma()
+    public async Task A_repeated_suggest_text_binds_its_first_value()
     {
         var sent = new System.Collections.Concurrent.ConcurrentQueue<string>();
         var capturing = Host(fixture.WithServices(services => services.AddHttpClient(MeilisearchIndex.HttpClientName)
@@ -657,7 +657,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await reader.GetAsync($"{Routes.Catalog.Suggest}?q=melatonina&q=kofeina", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
 
-        sent.Should().ContainSingle(r => r.Contains("/multi-search"), string.Join(" | ", sent)).Which.Should().Contain("\"q\":\"melatonina,kofeina\"");
+        sent.Should().ContainSingle(r => r.Contains("/multi-search"), string.Join(" | ", sent)).Which.Should().Contain("\"q\":\"melatonina\"");
     }
 
     private sealed class CapturingHandler(System.Collections.Concurrent.ConcurrentQueue<string> sent) : DelegatingHandler

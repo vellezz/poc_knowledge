@@ -3,4 +3,4 @@ using MediatR;
 
 namespace Materials.Application.Features.Contents.GetContent;
 
-public sealed record GetContent(Guid ContentId) : IRequest<Result<ContentDetail>>;
+public sealed record GetContent(Guid ContentId) : IRequest<Result<ContentsContentDetail>>;

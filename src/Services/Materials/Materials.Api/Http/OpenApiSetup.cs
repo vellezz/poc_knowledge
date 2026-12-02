@@ -1,11 +1,4 @@
-using System.Reflection;
-using System.Text.Json.Nodes;
-using Materials.Application;
-using Materials.Application.BuildingBlocks;
-using Materials.Domain;
-using Materials.Domain.BuildingBlocks;
-using Materials.Infrastructure;
-using Microsoft.AspNetCore.Authorization;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -18,23 +11,14 @@ public static class OpenApiSetup
 {
     public const string DocumentName = "v1";
     public const string BearerScheme = "Bearer";
-    public const string RequiredScopesExtension = "x-required-scopes";
 
     public static IServiceCollection AddMaterialsOpenApi(this IServiceCollection services)
     {
-        Assembly[] service =
-            [typeof(MaterialsDomain).Assembly, typeof(MaterialsApplication).Assembly, typeof(DependencyInjection).Assembly, typeof(OpenApiSetup).Assembly];
-        var duplicateNames = service.SelectMany(a => a.GetExportedTypes())
-            .GroupBy(t => t.Name)
-            .Where(g => g.Count() > 1)
-            .Select(g => g.Key)
-            .ToHashSet(StringComparer.Ordinal);
         var requestTypes = RequestBodyTypes();
 
         return services.AddOpenApi(DocumentName, options =>
         {
             options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
-            options.CreateSchemaReferenceId = type => SchemaId(type, duplicateNames);
             options.AddSchemaTransformer((schema, _, _) =>
             {
                 if (schema.Type is { } type && type.HasFlag(JsonSchemaType.String)
@@ -49,7 +33,6 @@ public static class OpenApiSetup
             options.AddSchemaTransformer((schema, context, _) =>
             {
                 ApplyRequired(schema, context.JsonTypeInfo, requestTypes);
-                schema.Description = Lf(schema.Description);
                 return Task.CompletedTask;
             });
             options.AddDocumentTransformer((document, _, _) =>
@@ -74,43 +57,15 @@ public static class OpenApiSetup
             });
             options.AddOperationTransformer((operation, context, _) =>
             {
-                operation.Summary = Lf(operation.Summary);
-                operation.Description = Lf(operation.Description);
-                foreach (var response in operation.Responses?.Values.OfType<OpenApiResponse>() ?? [])
-                {
-                    response.Description = Lf(response.Description);
-                }
-
-                if (operation.RequestBody is OpenApiRequestBody body)
-                {
-                    body.Description = Lf(body.Description);
-                }
-
                 if (context.Description.ActionDescriptor is ControllerActionDescriptor action)
                 {
                     operation.OperationId = $"{action.ControllerName}_{action.ActionName}";
                 }
 
-                var scopes = context.Description.ActionDescriptor.EndpointMetadata
-                    .OfType<AuthorizeAttribute>()
-                    .Select(a => a.Policy)
-                    .OfType<string>()
-                    .Distinct(StringComparer.Ordinal)
-                    .Order(StringComparer.Ordinal)
-                    .ToList();
                 operation.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(BearerScheme, context.Document)] = [] }];
-                if (scopes.Count > 0)
-                {
-                    operation.Extensions ??= new Dictionary<string, IOpenApiExtension>();
-                    operation.Extensions[RequiredScopesExtension] = new JsonNodeExtension(new JsonArray([.. scopes.Select(s => (JsonNode)s)]));
-                    var required = $"Wymagane zakresy: {string.Join(", ", scopes)}.";
-                    operation.Description = string.IsNullOrEmpty(operation.Description) ? required : $"{operation.Description}\n\n{required}";
-                }
-
                 DescribeRowVersion(operation, context.Description.ActionDescriptor.EndpointMetadata);
                 foreach (var parameter in operation.Parameters?.OfType<OpenApiParameter>() ?? [])
                 {
-                    parameter.Description = Lf(parameter.Description);
                     if (parameter.In == ParameterLocation.Query && IsRequiredByContract(context, parameter.Name))
                     {
                         parameter.Required = true;
@@ -144,14 +99,9 @@ public static class OpenApiSetup
             }
 
             var member = property.AttributeProvider as System.Reflection.PropertyInfo;
-            if (member?.IsDefined(typeof(ContractRequiredAttribute), inherit: true) == true)
+            if (member?.IsDefined(typeof(RequiredAttribute), inherit: true) == true)
             {
                 required.Add(property.Name);
-                if (propertySchema is OpenApiSchema inline && inline.Type is { } type)
-                {
-                    inline.Type = type & ~JsonSchemaType.Null;
-                }
-
                 continue;
             }
 
@@ -246,20 +196,9 @@ public static class OpenApiSetup
         }
     }
 
-    private static string? Lf(string? text) => text?.Replace("\r\n", "\n", StringComparison.Ordinal);
-
     private static bool IsRequiredByContract(OpenApiOperationTransformerContext context, string? name)
         => context.Description.ParameterDescriptions.Any(p =>
             string.Equals(p.Name, name, StringComparison.Ordinal)
             && p.ModelMetadata?.ContainerType is { } container
             && (container == typeof(ReaderParameters) || container == typeof(ExperienceParameter)));
-
-    private static string? SchemaId(System.Text.Json.Serialization.Metadata.JsonTypeInfo type, HashSet<string> duplicateNames)
-    {
-        var id = OpenApiOptions.CreateDefaultSchemaReferenceId(type);
-        var clr = type.Type;
-        if (id is null || !duplicateNames.Contains(clr.Name)) return id;
-        return clr.GetCustomAttribute<ContractNameAttribute>()?.Name
-               ?? throw new InvalidOperationException($"Typ {clr.FullName} ma nazwę powtórzoną w serwisie i potrzebuje [ContractName].");
-    }
 }

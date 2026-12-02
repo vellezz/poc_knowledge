@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text.Json;
-using Mental.Bff.Tests.Infrastructure;
 
 namespace Mental.Bff.Tests.Http;
 
@@ -12,7 +11,7 @@ public class ResponseRelayTests
     public async Task A_typed_response_keeps_unknown_members()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, """{"items":[{"id":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","slug":"a","future":{"x":1}}],"nextCursor":"c2","added":true}""");
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().GetAsync("/v1/materials/contents", Ct);
 
@@ -32,7 +31,7 @@ public class ResponseRelayTests
     [InlineData(HttpStatusCode.UnprocessableEntity, """{"status":422,"code":"validation_failed","errors":[{"code":"a","message":"b","line":3}],"extra":null}""")]
     public async Task A_service_problem_passes_through_unchanged(HttpStatusCode status, string problem)
     {
-        await using var bff = new MentalBffHost(StubDownstream.Json(status, problem, "application/problem+json"));
+        await using var bff = new BffHost(StubDownstream.Json(status, problem, "application/problem+json"));
 
         var response = await bff.Client().GetAsync("/v1/materials/contents/a", Ct);
 
@@ -52,7 +51,7 @@ public class ResponseRelayTests
             answer.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(5));
             return Task.FromResult(answer);
         });
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().GetAsync("/v1/materials/search?q=sen", Ct);
 
@@ -70,7 +69,7 @@ public class ResponseRelayTests
             answer.Headers.WwwAuthenticate.ParseAdd("Bearer error=\"invalid_token\"");
             return Task.FromResult(answer);
         });
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().GetAsync("/v1/materials/me/courses", Ct);
 
@@ -82,7 +81,7 @@ public class ResponseRelayTests
     public async Task An_unknown_bff_path_is_a_404_problem_of_the_bff()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, "{}");
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().GetAsync("/v1/catalog/contents", Ct);
 

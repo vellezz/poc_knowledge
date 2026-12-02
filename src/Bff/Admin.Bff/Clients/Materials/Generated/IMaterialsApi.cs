@@ -20,7 +20,6 @@ namespace Admin.Bff.Clients.Materials
     public partial interface IMaterialsApi
     {
         /// <summary>Tworzy materiał; 201 z adresem i identyfikatorem.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.content.write.</remarks>
         /// <param name="body">Slug i typ materiału.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -29,7 +28,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<CreatedResponse>> EditorialContentsCreateAsync([Body] CreateContentRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Lista materiałów panelu z filtrami (stronicowanie kursorem).</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="state">Stan wersji.</param>
         /// <param name="language">Kod języka wersji.</param>
         /// <param name="q">Fragment sluga albo tytułu.</param>
@@ -42,7 +40,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<PageOfContentListItem>> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>Materiał z wersjami we wszystkich językach.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="id">Identyfikator materiału.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -51,7 +48,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<ContentsContentDetail>> EditorialContentsGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <summary>Miękkie usunięcie materiału (operator); 204.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.delete, materials.content.read.</remarks>
         /// <param name="id">Identyfikator materiału.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -60,7 +56,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse> EditorialContentsDeleteAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <summary>Nowa wersja materiału w języku (pusta albo kopia wskazanej wersji); 201 z `ETag` = `rowVersion`.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.content.write.</remarks>
         /// <param name="id">Identyfikator materiału.</param>
         /// <param name="body">Język i opcjonalna wersja źródłowa.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -70,7 +65,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<VersionCreatedResponse>> EditorialContentsAddVersionAsync(System.Guid id, [Body] CreateVersionRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Tworzy kurs; 201 z adresem i identyfikatorem.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.content.write.</remarks>
         /// <param name="body">Slug kursu.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -79,7 +73,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<CreatedResponse>> EditorialCoursesCreateAsync([Body] CreateCourseRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Lista kursów panelu z filtrami (stronicowanie kursorem).</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="state">Stan wersji.</param>
         /// <param name="language">Kod języka wersji.</param>
         /// <param name="q">Fragment sluga albo tytułu.</param>
@@ -92,7 +85,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<PageOfCourseListItem>> EditorialCoursesListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>Kurs z wersjami we wszystkich językach.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="id">Identyfikator kursu.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -101,7 +93,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<CoursesCourseDetail>> EditorialCoursesGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <summary>Miękkie usunięcie kursu (operator); 204.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.delete, materials.content.read.</remarks>
         /// <param name="id">Identyfikator kursu.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -110,7 +101,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse> EditorialCoursesDeleteAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <summary>Nowa wersja kursu w języku (pusta albo kopia wskazanej wersji); 201 z `ETag` = `rowVersion`.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.content.write.</remarks>
         /// <param name="id">Identyfikator kursu.</param>
         /// <param name="body">Język i opcjonalna wersja źródłowa.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -120,7 +110,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<VersionCreatedResponse>> EditorialCoursesAddVersionAsync(System.Guid id, [Body] CreateCourseVersionRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Wersja kursu; `ETag` = `rowVersion` do nagłówka `If-Match` przy zapisie.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="id">Identyfikator wersji kursu.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -129,7 +118,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<CourseVersionDetail>> EditorialCourseVersionsGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <summary>Zapis szkicu wersji kursu; wymaga `If-Match` z `rowVersion` (brak 428, konflikt 409).</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.content.write.</remarks>
         /// <param name="id">Identyfikator wersji kursu.</param>
         /// <param name="body">Pełna treść wersji kursu.</param>
         /// <param name="if_Match">rowVersion wersji (base64, z cudzysłowami ETag albo bez) z ostatniego odczytu lub zapisu; brak — 428 if_match_required, nieczytelny — 400 invalid_if_match, nieaktualny — 409.</param>
@@ -140,7 +128,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<SavedCourseVersionResponse>> EditorialCourseVersionsSaveAsync(System.Guid id, [Body] SaveCourseVersionCommand body, [Header("If-Match")] string if_Match, CancellationToken cancellationToken = default);
 
         /// <summary>Przejście obiegu wersji kursu. Wymagane uprawnienie zależy od przejścia: do recenzji — `materials.content.write`; zatwierdzenie i odrzucenie — `materials.content.review`; publikacja, cofnięcie do szkicu i wycofanie — `materials.content.publish` (brak → 403).</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="id">Identyfikator wersji kursu.</param>
         /// <param name="body">Stan docelowy i komentarz.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -150,7 +137,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<TransitionResult>> EditorialCourseVersionsTransitionAsync(System.Guid id, [Body] TransitionRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Dziennik obiegu wersji kursu w kopercie `{ items }`.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="id">Identyfikator wersji kursu.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -159,7 +145,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<ItemListOfWorkflowLogItem>> EditorialCourseVersionsWorkflowLogAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <summary>Wszystkie wpisy słownika w kopercie `{ items }`.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json")]
@@ -167,7 +152,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<ItemListOfExperienceDto>> EditorialExperiencesListAsync(CancellationToken cancellationToken = default);
 
         /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.dictionaries.write.</remarks>
         /// <param name="code">Kod wpisu.</param>
         /// <param name="body">Treść wpisu.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -177,7 +161,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<ExperienceDto>> EditorialExperiencesUpsertAsync(string code, [Body] ExperienceInput body, CancellationToken cancellationToken = default);
 
         /// <summary>Usuwa wpis; 204.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.dictionaries.write.</remarks>
         /// <param name="code">Kod wpisu.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -186,7 +169,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse> EditorialExperiencesDeleteAsync(string code, CancellationToken cancellationToken = default);
 
         /// <summary>Wszystkie wpisy słownika w kopercie `{ items }`.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json")]
@@ -194,7 +176,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<ItemListOfLanguageDto>> EditorialLanguagesListAsync(CancellationToken cancellationToken = default);
 
         /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.dictionaries.write.</remarks>
         /// <param name="code">Kod wpisu.</param>
         /// <param name="body">Treść wpisu.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -204,7 +185,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<LanguageDto>> EditorialLanguagesUpsertAsync(string code, [Body] LanguageInput body, CancellationToken cancellationToken = default);
 
         /// <summary>Usuwa wpis; 204.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.dictionaries.write.</remarks>
         /// <param name="code">Kod wpisu.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -213,7 +193,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse> EditorialLanguagesDeleteAsync(string code, CancellationToken cancellationToken = default);
 
         /// <summary>Lista wpisów słownika (stronicowanie kursorem).</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="language">Kod języka wpisów.</param>
         /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
         /// <param name="limit">Rozmiar strony.</param>
@@ -221,10 +200,9 @@ namespace Admin.Bff.Clients.Materials
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/editorial/persons")]
-        Task<IApiResponse<PageOfPersonDto>> EditorialPersonsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<IApiResponse<PageOfDictionariesPersonDto>> EditorialPersonsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>Wpis słownika w języku.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="code">Kod wpisu.</param>
         /// <param name="language">Kod języka.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -234,7 +212,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<DictionariesPersonDto>> EditorialPersonsGetAsync(string code, string language, CancellationToken cancellationToken = default);
 
         /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.dictionaries.write.</remarks>
         /// <param name="code">Kod wpisu.</param>
         /// <param name="language">Kod języka.</param>
         /// <param name="body">Treść wpisu.</param>
@@ -245,7 +222,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<DictionariesPersonDto>> EditorialPersonsUpsertAsync(string code, string language, [Body] PersonInput body, CancellationToken cancellationToken = default);
 
         /// <summary>Usuwa wpis; 204.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.dictionaries.write.</remarks>
         /// <param name="code">Kod wpisu.</param>
         /// <param name="language">Kod języka.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -255,7 +231,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse> EditorialPersonsDeleteAsync(string code, string language, CancellationToken cancellationToken = default);
 
         /// <summary>Wersje z terminem przeglądu przed datą (stronicowanie kursorem).</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="before">Data graniczna (`yyyy-MM-dd`).</param>
         /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
         /// <param name="limit">Rozmiar strony.</param>
@@ -266,7 +241,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<PageOfReviewDueItem>> EditorialReviewDueListAsync([Query] string? before = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>Przebudowuje indeks języka z opublikowanych wersji; zwraca liczbę zaindeksowanych dokumentów.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.search.reindex.</remarks>
         /// <param name="language">Kod języka indeksu.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -275,7 +249,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<ReindexResult>> EditorialSearchIndexReindexAsync([Query] string? language = default, CancellationToken cancellationToken = default);
 
         /// <summary>Lista wpisów słownika (stronicowanie kursorem).</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="language">Kod języka wpisów.</param>
         /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
         /// <param name="limit">Rozmiar strony.</param>
@@ -283,10 +256,9 @@ namespace Admin.Bff.Clients.Materials
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/editorial/tags")]
-        Task<IApiResponse<PageOfTagDto>> EditorialTagsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<IApiResponse<PageOfDictionariesTagDto>> EditorialTagsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>Wpis słownika w języku.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="code">Kod wpisu.</param>
         /// <param name="language">Kod języka.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -296,7 +268,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<DictionariesTagDto>> EditorialTagsGetAsync(string code, string language, CancellationToken cancellationToken = default);
 
         /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.dictionaries.write.</remarks>
         /// <param name="code">Kod wpisu.</param>
         /// <param name="language">Kod języka.</param>
         /// <param name="body">Treść wpisu.</param>
@@ -307,7 +278,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<DictionariesTagDto>> EditorialTagsUpsertAsync(string code, string language, [Body] TagInput body, CancellationToken cancellationToken = default);
 
         /// <summary>Usuwa wpis; 204.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.dictionaries.write.</remarks>
         /// <param name="code">Kod wpisu.</param>
         /// <param name="language">Kod języka.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -317,7 +287,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse> EditorialTagsDeleteAsync(string code, string language, CancellationToken cancellationToken = default);
 
         /// <summary>Lista wpisów słownika (stronicowanie kursorem).</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="language">Kod języka wpisów.</param>
         /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
         /// <param name="limit">Rozmiar strony.</param>
@@ -325,10 +294,9 @@ namespace Admin.Bff.Clients.Materials
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/editorial/terms")]
-        Task<IApiResponse<PageOfTermDto>> EditorialTermsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<IApiResponse<PageOfDictionariesTermDto>> EditorialTermsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>Wpis słownika w języku.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="code">Kod wpisu.</param>
         /// <param name="language">Kod języka.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -338,7 +306,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<DictionariesTermDto>> EditorialTermsGetAsync(string code, string language, CancellationToken cancellationToken = default);
 
         /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.dictionaries.write.</remarks>
         /// <param name="code">Kod wpisu.</param>
         /// <param name="language">Kod języka.</param>
         /// <param name="body">Treść wpisu.</param>
@@ -349,7 +316,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<DictionariesTermDto>> EditorialTermsUpsertAsync(string code, string language, [Body] TermInput body, CancellationToken cancellationToken = default);
 
         /// <summary>Usuwa wpis; 204.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.dictionaries.write.</remarks>
         /// <param name="code">Kod wpisu.</param>
         /// <param name="language">Kod języka.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -359,7 +325,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse> EditorialTermsDeleteAsync(string code, string language, CancellationToken cancellationToken = default);
 
         /// <summary>Wersja materiału; `ETag` = `rowVersion` do nagłówka `If-Match` przy zapisie.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="id">Identyfikator wersji.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -368,7 +333,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<VersionDetail>> EditorialVersionsGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <summary>Zapis szkicu wersji; wymaga `If-Match` z `rowVersion` (brak 428, konflikt 409).</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read, materials.content.write.</remarks>
         /// <param name="id">Identyfikator wersji.</param>
         /// <param name="body">Pełna treść wersji.</param>
         /// <param name="if_Match">rowVersion wersji (base64, z cudzysłowami ETag albo bez) z ostatniego odczytu lub zapisu; brak — 428 if_match_required, nieczytelny — 400 invalid_if_match, nieaktualny — 409.</param>
@@ -379,7 +343,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<SavedVersionResponse>> EditorialVersionsSaveAsync(System.Guid id, [Body] SaveVersionCommand body, [Header("If-Match")] string if_Match, CancellationToken cancellationToken = default);
 
         /// <summary>Autor oddaje szkic do recenzji (`draft → in_review`); wymaga `materials.content.write`. Uwaga z poprzedniej recenzji znika. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="id">Identyfikator wersji.</param>
         /// <param name="body">Komentarz operacji.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -389,7 +352,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<TransitionResult>> EditorialVersionsSubmitAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Recenzent zatwierdza wersję w recenzji (`in_review → approved`); wymaga `materials.content.review`. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="id">Identyfikator wersji.</param>
         /// <param name="body">Komentarz operacji.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -399,7 +361,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<TransitionResult>> EditorialVersionsApproveAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Recenzent odrzuca wersję w recenzji (`in_review → draft`); wymaga `materials.content.review` i komentarza, który zostaje przy wersji jako uwaga recenzji. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="id">Identyfikator wersji.</param>
         /// <param name="body">Komentarz operacji.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -409,7 +370,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<TransitionResult>> EditorialVersionsRejectAsync(System.Guid id, [Body] RejectVersionRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Redaktor cofa zatwierdzoną wersję do szkicu (`approved → draft`); wymaga `materials.content.publish`. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="id">Identyfikator wersji.</param>
         /// <param name="body">Komentarz operacji.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -419,7 +379,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<TransitionResult>> EditorialVersionsSendBackAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Redaktor publikuje zatwierdzoną wersję (`approved → published`); wymaga `materials.content.publish`. Poprzednia opublikowana wersja w tym języku zostaje zastąpiona. Blokady publikacji to 409: `experience_required`, `completion_condition_required`, `invalid_body`, `broken_reference`. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="id">Identyfikator wersji.</param>
         /// <param name="body">Komentarz operacji.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -429,7 +388,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<TransitionResult>> EditorialVersionsPublishAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Redaktor wycofuje opublikowaną wersję (`published → withdrawn`); wymaga `materials.content.publish`. Stan końcowy. Zły stan wersji to 409 `invalid_transition`, brak uprawnienia — 403.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="id">Identyfikator wersji.</param>
         /// <param name="body">Komentarz operacji.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -439,7 +397,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<TransitionResult>> EditorialVersionsWithdrawAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Dziennik obiegu wersji w kopercie `{ items }`.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="id">Identyfikator wersji.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
@@ -448,7 +405,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<ItemListOfWorkflowLogItem>> EditorialVersionsWorkflowLogAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <summary>Porównanie dwóch wersji materiału.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="left">Identyfikator pierwszej wersji.</param>
         /// <param name="right">Identyfikator drugiej wersji.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -458,7 +414,6 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<VersionComparison>> EditorialVersionsCompareAsync([Query] System.Guid? left = default, [Query] System.Guid? right = default, CancellationToken cancellationToken = default);
 
         /// <summary>Wersje używające kodu w kopercie `{ items }`.</summary>
-        /// <remarks>Wymagane zakresy: materials.content.read.</remarks>
         /// <param name="kind">Rodzaj odwołania (np. `quiz`, `media`, `term`, `content`).</param>
         /// <param name="code">Kod.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -993,14 +948,12 @@ namespace Admin.Bff.Clients.Materials
         /// Slug materiału.
         /// </summary>
         [JsonPropertyName("slug")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Slug { get; set; }
 
         /// <summary>
         /// Typ materiału.
         /// </summary>
         [JsonPropertyName("type")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Type { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
@@ -1025,7 +978,6 @@ namespace Admin.Bff.Clients.Materials
         /// Slug kursu.
         /// </summary>
         [JsonPropertyName("slug")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Slug { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
@@ -1050,7 +1002,6 @@ namespace Admin.Bff.Clients.Materials
         /// Kod języka wersji.
         /// </summary>
         [JsonPropertyName("language")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Language { get; set; }
 
         /// <summary>
@@ -1106,7 +1057,6 @@ namespace Admin.Bff.Clients.Materials
         /// Kod języka wersji.
         /// </summary>
         [JsonPropertyName("language")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Language { get; set; }
 
         /// <summary>
@@ -1252,7 +1202,6 @@ namespace Admin.Bff.Clients.Materials
     {
 
         [JsonPropertyName("name")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
@@ -1406,11 +1355,9 @@ namespace Admin.Bff.Clients.Materials
     {
 
         [JsonPropertyName("name")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; }
 
         [JsonPropertyName("collation")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Collation { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
@@ -1495,12 +1442,56 @@ namespace Admin.Bff.Clients.Materials
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class PageOfPersonDto
+    public partial class PageOfDictionariesPersonDto
     {
 
         [JsonPropertyName("items")]
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<DictionariesPersonDto> Items { get; set; } = new System.Collections.ObjectModel.Collection<DictionariesPersonDto>();
+
+        [JsonPropertyName("nextCursor")]
+        public string NextCursor { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PageOfDictionariesTagDto
+    {
+
+        [JsonPropertyName("items")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<DictionariesTagDto> Items { get; set; } = new System.Collections.ObjectModel.Collection<DictionariesTagDto>();
+
+        [JsonPropertyName("nextCursor")]
+        public string NextCursor { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PageOfDictionariesTermDto
+    {
+
+        [JsonPropertyName("items")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<DictionariesTermDto> Items { get; set; } = new System.Collections.ObjectModel.Collection<DictionariesTermDto>();
 
         [JsonPropertyName("nextCursor")]
         public string NextCursor { get; set; }
@@ -1539,55 +1530,10 @@ namespace Admin.Bff.Clients.Materials
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class PageOfTagDto
-    {
-
-        [JsonPropertyName("items")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public ICollection<DictionariesTagDto> Items { get; set; } = new System.Collections.ObjectModel.Collection<DictionariesTagDto>();
-
-        [JsonPropertyName("nextCursor")]
-        public string NextCursor { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class PageOfTermDto
-    {
-
-        [JsonPropertyName("items")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public ICollection<DictionariesTermDto> Items { get; set; } = new System.Collections.ObjectModel.Collection<DictionariesTermDto>();
-
-        [JsonPropertyName("nextCursor")]
-        public string NextCursor { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PersonInput
     {
 
         [JsonPropertyName("name")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; }
 
         [JsonPropertyName("title")]
@@ -1735,7 +1681,6 @@ namespace Admin.Bff.Clients.Materials
         /// Uwaga recenzji dla autora (wymagana, do 2000 znaków); trafia też do dziennika obiegu.
         /// </summary>
         [JsonPropertyName("comment")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Comment { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
@@ -2013,7 +1958,6 @@ namespace Admin.Bff.Clients.Materials
     {
 
         [JsonPropertyName("name")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
@@ -2032,11 +1976,9 @@ namespace Admin.Bff.Clients.Materials
     {
 
         [JsonPropertyName("name")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Name { get; set; }
 
         [JsonPropertyName("definition")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Definition { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
@@ -2061,7 +2003,6 @@ namespace Admin.Bff.Clients.Materials
         /// Stan docelowy.
         /// </summary>
         [JsonPropertyName("to")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string To { get; set; }
 
         /// <summary>

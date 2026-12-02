@@ -31,10 +31,7 @@ public sealed class EditorialLanguagesController(ISender sender) : ApiController
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType<LanguageDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<LanguageDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Upsert(string code, LanguageInput input)
         => Send(new UpsertLanguage(RequestCodes.Language(code), input), result => EditorialResults.Upserted(Request, result));
 
@@ -43,7 +40,6 @@ public sealed class EditorialLanguagesController(ISender sender) : ApiController
     [HttpDelete("{code}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(string code)
         => Send(new DeleteLanguage(RequestCodes.Language(code)), EditorialResults.NoContent);

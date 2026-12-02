@@ -28,10 +28,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [HttpPost]
     [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Create(CreateContentRequest body)
         => Send(new CreateContent(body.Slug, body.Type), EditorialResults.CreatedContent);
 
@@ -43,15 +40,13 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     /// <param name="limit">Rozmiar strony.</param>
     [HttpGet]
     [ProducesResponseType<Page<ContentListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> List(string? state, string? language, string? q, string? cursor, int? limit)
         => Send(new ListContents(state, language, q, cursor, limit), TypedResults.Ok);
 
     /// <summary>Materiał z wersjami we wszystkich językach.</summary>
     /// <param name="id">Identyfikator materiału.</param>
     [HttpGet("{id:guid}")]
-    [ProducesResponseType<ContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ContentsContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get(Guid id)
         => Send(new GetContent(id), TypedResults.Ok);
 
@@ -60,7 +55,6 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = MaterialsScopes.ContentDelete)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(Guid id)
         => Send(new DeleteContent(id), EditorialResults.NoContent);
@@ -71,11 +65,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [HttpPost("{id:guid}/versions")]
     [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<VersionCreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     [RowVersionETag]
     public Task<IResult> AddVersion(Guid id, CreateVersionRequest body)
         => SendThenRead(new CreateVersion(id, RequestCodes.Language(body.Language), body.FromVersionId), versionId => new GetWrittenVersion(versionId), created => EditorialResults.CreatedVersion(Response, created));

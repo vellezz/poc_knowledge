@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Languages;
@@ -8,9 +9,9 @@ using MediatR;
 namespace Materials.Application.Features.Persons.UpsertPerson;
 
 internal sealed class UpsertPersonHandler(IPersonRepository persons, IReferenceDirectory directory)
-    : IRequestHandler<UpsertPerson, Result<Upserted<PersonDto>>>
+    : IRequestHandler<UpsertPerson, Result<Upserted<DictionariesPersonDto>>>
 {
-    public async Task<Result<Upserted<PersonDto>>> Handle(UpsertPerson command, CancellationToken cancellationToken)
+    public async Task<Result<Upserted<DictionariesPersonDto>>> Handle(UpsertPerson command, CancellationToken cancellationToken)
     {
         if (command.Language is not { } language || !await directory.LanguageExistsAsync(language, cancellationToken)) return LanguageErrors.Unknown(command.Language);
         var code = command.Code!.Value;
@@ -20,14 +21,14 @@ internal sealed class UpsertPersonHandler(IPersonRepository persons, IReferenceD
         if (person is not null)
         {
             person.Describe(input.Name!, input.Title, input.Bio, photo);
-            return new Upserted<PersonDto>(ToDto(person), Created: false);
+            return new Upserted<DictionariesPersonDto>(ToDto(person), Created: false);
         }
 
         person = Person.Create(code, language, input.Name!, input.Title, input.Bio, photo);
         persons.Add(person);
-        return new Upserted<PersonDto>(ToDto(person), Created: true);
+        return new Upserted<DictionariesPersonDto>(ToDto(person), Created: true);
     }
 
-    private static PersonDto ToDto(Person p)
+    private static DictionariesPersonDto ToDto(Person p)
         => new(p.Code.Value, p.Language.Value, p.Name, p.Title, p.Bio, p.PhotoMediaId is { } id ? ExternalId.Format(id) : null);
 }

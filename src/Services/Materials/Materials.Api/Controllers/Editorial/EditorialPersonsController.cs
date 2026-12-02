@@ -24,8 +24,7 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
     /// <param name="limit">Rozmiar strony.</param>
     [HttpGet]
-    [ProducesResponseType<Page<PersonDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<Page<DictionariesPersonDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List(string? language, string? cursor, int? limit)
         => Send(new ListPersons(language, cursor, limit), TypedResults.Ok);
 
@@ -33,8 +32,7 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     /// <param name="code">Kod wpisu.</param>
     /// <param name="language">Kod języka.</param>
     [HttpGet("{code}/{language}")]
-    [ProducesResponseType<PersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<DictionariesPersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get(string code, string language)
         => Send(new GetPerson(RequestCodes.Dictionary(code), RequestCodes.Language(language)), TypedResults.Ok);
 
@@ -44,12 +42,9 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     /// <param name="input">Treść wpisu.</param>
     [HttpPut("{code}/{language}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
-    [ProducesResponseType<PersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<PersonDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<DictionariesPersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<DictionariesPersonDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Upsert(string code, string language, PersonInput input)
         => Send(new UpsertPerson(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), result => EditorialResults.Upserted(Request, result));
 
@@ -59,7 +54,6 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     [HttpDelete("{code}/{language}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(string code, string language)
         => Send(new DeletePerson(RequestCodes.Dictionary(code), RequestCodes.Language(language)), EditorialResults.NoContent);

@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Languages;
@@ -7,9 +8,9 @@ using MediatR;
 namespace Materials.Application.Features.Terms.UpsertTerm;
 
 internal sealed class UpsertTermHandler(ITermRepository terms, IReferenceDirectory directory, TimeProvider clock)
-    : IRequestHandler<UpsertTerm, Result<Upserted<TermDto>>>
+    : IRequestHandler<UpsertTerm, Result<Upserted<DictionariesTermDto>>>
 {
-    public async Task<Result<Upserted<TermDto>>> Handle(UpsertTerm command, CancellationToken cancellationToken)
+    public async Task<Result<Upserted<DictionariesTermDto>>> Handle(UpsertTerm command, CancellationToken cancellationToken)
     {
         if (command.Language is not { } language || !await directory.LanguageExistsAsync(language, cancellationToken)) return LanguageErrors.Unknown(command.Language);
         var code = command.Code!.Value;
@@ -19,13 +20,13 @@ internal sealed class UpsertTermHandler(ITermRepository terms, IReferenceDirecto
         {
             var revived = term.IsDeleted;
             term.Revise(input.Name!, input.Definition!, clock.GetUtcNow());
-            return new Upserted<TermDto>(ToDto(term), Created: revived);
+            return new Upserted<DictionariesTermDto>(ToDto(term), Created: revived);
         }
 
         term = Term.Create(code, language, input.Name!, input.Definition!, clock.GetUtcNow());
         terms.Add(term);
-        return new Upserted<TermDto>(ToDto(term), Created: true);
+        return new Upserted<DictionariesTermDto>(ToDto(term), Created: true);
     }
 
-    private static TermDto ToDto(Term term) => new(term.Code.Value, term.Language.Value, term.Name, term.Definition, term.UpdatedAt);
+    private static DictionariesTermDto ToDto(Term term) => new(term.Code.Value, term.Language.Value, term.Name, term.Definition, term.UpdatedAt);
 }

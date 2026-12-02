@@ -17,7 +17,6 @@ public static class MessagingModule
         this IServiceCollection services, IConfiguration configuration, OutboxDelivery outboxDelivery,
         Action<IBusRegistrationConfigurator>? configureConsumers)
     {
-        if (BuildTimeDocumentGeneration.IsActive) return services;
 
         services.AddMassTransit(bus =>
         {

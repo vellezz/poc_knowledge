@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Mental.Bff.Tests.Infrastructure;
 
 namespace Mental.Bff.Tests.Http;
 
@@ -14,7 +13,7 @@ public class DownstreamFailureTests
     public async Task An_unreachable_service_is_503_downstream_unavailable_after_retrying_the_read()
     {
         var downstream = Unreachable();
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().GetAsync("/v1/materials/contents", Ct);
 
@@ -28,7 +27,7 @@ public class DownstreamFailureTests
     public async Task A_failing_post_reaches_the_service_exactly_once()
     {
         var downstream = Unreachable();
-        await using var bff = new MentalBffHost(downstream);
+        await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().PostAsJsonAsync("/v1/materials/me/events", new { events = Array.Empty<object>() }, Ct);
 
@@ -49,7 +48,7 @@ public class DownstreamFailureTests
         var downstream = new StubDownstream((_, _) => Task.FromResult(searchDown
             ? StubDownstream.Response(HttpStatusCode.ServiceUnavailable, """{"status":503,"code":"search_unavailable"}""", "application/problem+json")
             : StubDownstream.Response(HttpStatusCode.OK, """{"items":[]}""")));
-        await using var bff = new MentalBffHost(downstream, SensitiveBreaker);
+        await using var bff = new BffHost(downstream, SensitiveBreaker);
         var client = bff.Client();
 
         for (var i = 0; i < 5; i++)
@@ -64,7 +63,7 @@ public class DownstreamFailureTests
     public async Task Repeated_500s_open_the_circuit()
     {
         var downstream = StubDownstream.Json(HttpStatusCode.InternalServerError, """{"status":500,"code":"internal_error"}""", "application/problem+json");
-        await using var bff = new MentalBffHost(downstream, SensitiveBreaker);
+        await using var bff = new BffHost(downstream, SensitiveBreaker);
         var client = bff.Client();
 
         for (var i = 0; i < 3; i++)
@@ -85,7 +84,7 @@ public class DownstreamFailureTests
             await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken);
             return StubDownstream.Response(HttpStatusCode.OK, "{}");
         });
-        await using var bff = new MentalBffHost(downstream,
+        await using var bff = new BffHost(downstream,
             ("Downstream:Materials:Resilience:AttemptTimeout:Timeout", "00:00:00.200"),
             ("Downstream:Materials:Resilience:TotalRequestTimeout:Timeout", "00:00:00.500"));
 

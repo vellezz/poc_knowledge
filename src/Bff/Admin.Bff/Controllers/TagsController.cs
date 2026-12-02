@@ -17,7 +17,7 @@ public sealed class TagsController(IMaterialsApi materials) : ControllerBase
 {
     /// <summary>Lista tagów (stronicowanie kursorem).</summary>
     [HttpGet]
-    [ProducesResponseType<PageOfTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<PageOfDictionariesTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IActionResult> List(
         [FromQuery] string? language, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
         => this.ToActionResult(await materials.EditorialTagsListAsync(language, cursor, limit, cancellationToken));

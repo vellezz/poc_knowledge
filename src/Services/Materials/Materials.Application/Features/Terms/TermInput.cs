@@ -1,5 +1,5 @@
-using Materials.Domain.BuildingBlocks;
+using System.ComponentModel.DataAnnotations;
 
 namespace Materials.Application.Features.Terms;
 
-public sealed record TermInput([property: ContractRequired] string? Name, [property: ContractRequired] string? Definition);
+public sealed record TermInput([property: Required] string? Name, [property: Required] string? Definition);

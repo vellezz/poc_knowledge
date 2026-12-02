@@ -17,7 +17,7 @@ public sealed class TermsController(IMaterialsApi materials) : ControllerBase
 {
     /// <summary>Lista pojęć (stronicowanie kursorem).</summary>
     [HttpGet]
-    [ProducesResponseType<PageOfTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<PageOfDictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IActionResult> List(
         [FromQuery] string? language, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
         => this.ToActionResult(await materials.EditorialTermsListAsync(language, cursor, limit, cancellationToken));

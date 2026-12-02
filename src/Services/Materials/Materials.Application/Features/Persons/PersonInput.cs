@@ -1,5 +1,5 @@
-using Materials.Domain.BuildingBlocks;
+using System.ComponentModel.DataAnnotations;
 
 namespace Materials.Application.Features.Persons;
 
-public sealed record PersonInput([property: ContractRequired] string? Name, string? Title, string? Bio, string? PhotoMediaCode);
+public sealed record PersonInput([property: Required] string? Name, string? Title, string? Bio, string? PhotoMediaCode);

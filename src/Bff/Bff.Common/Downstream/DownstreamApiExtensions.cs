@@ -1,5 +1,4 @@
 using System.Net;
-using Bff.Common.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
@@ -16,9 +15,7 @@ public static class DownstreamApiExtensions
         where TApi : class
     {
         var section = $"Downstream:{name}";
-        var options = services.AddOptions<DownstreamOptions>(name).BindConfiguration(section).ValidateDataAnnotations();
-        if (!BuildTimeDocumentGeneration.IsRunning)
-            options.ValidateOnStart();
+        services.AddOptions<DownstreamOptions>(name).BindConfiguration(section).ValidateDataAnnotations().ValidateOnStart();
 
         var client = services
             .AddHttpClient(name, (provider, http) =>

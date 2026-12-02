@@ -6,6 +6,6 @@ namespace Materials.Infrastructure.Features.Persons;
 
 internal static class PersonRows
 {
-    public static PersonDto ToDto(PersonRow p)
+    public static DictionariesPersonDto ToDto(PersonRow p)
         => new(p.Code, p.Language.Value, p.Name, p.Title, p.Bio, p.PhotoMediaId is { } id ? ExternalId.Format(id) : null);
 }

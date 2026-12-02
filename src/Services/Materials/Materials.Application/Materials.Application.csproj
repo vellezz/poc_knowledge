@@ -1,7 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Materials.Domain\Materials.Domain.csproj" />
     <ProjectReference Include="..\Materials.Contracts\Materials.Contracts.csproj" />

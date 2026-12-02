@@ -1,4 +1,4 @@
-using Materials.Domain.BuildingBlocks;
+using System.ComponentModel.DataAnnotations;
 
 namespace Materials.Api.Controllers.ClientEvents;
 
@@ -22,7 +22,7 @@ namespace Materials.Api.Controllers.ClientEvents;
 /// <param name="CourseVersionId">Wersja kursu.</param>
 /// <param name="LessonId">Lekcja kursu.</param>
 public sealed record EventRequest(
-    [property: ContractRequired] Guid? ClientEventId, [property: ContractRequired] string? Type, [property: ContractRequired] DateTimeOffset? OccurredAt,
+    [property: Required] Guid? ClientEventId, [property: Required] string? Type, [property: Required] DateTimeOffset? OccurredAt,
     Guid? ContentId, Guid? VersionId, int? ProgressPercent, int? Position, int? TimeSpentSecDelta,
     string? BlockId, string? ItemId, bool? Done, int? Rating,
     Guid? CourseId, Guid? CourseVersionId, Guid? LessonId);
