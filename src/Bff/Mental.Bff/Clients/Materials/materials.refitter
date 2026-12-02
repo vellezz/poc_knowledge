@@ -1,0 +1,31 @@
+{
+  "openApiPath": "../../../../Services/Materials/Materials.Api/openapi/Materials.Api.json",
+  "namespace": "Mental.Bff.Clients.Materials",
+  "naming": {
+    "useOpenApiTitle": false,
+    "interfaceName": "MaterialsApi"
+  },
+  "outputFolder": "./Generated",
+  "outputFilename": "IMaterialsApi.cs",
+  "includePathMatches": [
+    "^/v1/catalog/",
+    "^/v1/me/"
+  ],
+  "trimUnusedSchema": true,
+  "operationNameGenerator": "SingleClientFromOperationId",
+  "operationNameTemplate": "{operationName}Async",
+  "returnIApiResponse": true,
+  "generateContracts": true,
+  "typeAccessibility": "Public",
+  "useCancellationTokens": true,
+  "optionalParameters": true,
+  "generateStatusCodeComments": false,
+  "additionalNamespaces": [
+    "System.Text.Json"
+  ],
+  "codeGeneratorSettings": {
+    "excludedTypeNames": [
+      "JsonElement"
+    ]
+  }
+}

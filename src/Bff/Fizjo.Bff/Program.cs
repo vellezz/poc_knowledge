@@ -1,12 +1,22 @@
-using Bff.Experience.Shared.Composition;
+using System.Text.Json.Serialization;
+using Bff.Common.Downstream;
+using Bff.Common.Hosting;
+using Bff.Common.Http;
+using Fizjo.Bff.Clients.Materials;
 
-// BFF experience fizjo: experience jest stałą tego hosta (klient nie może jej zmienić), reszta to konfiguracja
-// (Auth z własnym odbiorcą fizjo-bff, Downstream:Materials:BaseAddress). Logika BFF-a jest w Bff.Experience.Shared.
 var builder = WebApplication.CreateBuilder(args);
-builder.AddExperienceBff(experience: "fizjo");
+
+builder.Services.AddBffDefaults();
+builder.Services.AddBffOpenApi("Fizjo BFF", "BFF experience fizjo: materiały czytelnika i dane użytkownika z serwisu materiałów.");
+// BFF niczego nie waliduje — reguły rozstrzyga serwis; ciało bez wymaganego pola się nie wiąże (400), a null jest
+// pomijany jak w odpowiedziach czytelnika serwisu.
+builder.Services.AddControllers(options => options.ModelValidatorProviders.Clear())
+    .AddJsonOptions(options => options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)
+    .RejectBodiesWithoutRequiredMembers();
+builder.Services.AddDownstreamApi<IMaterialsApi>(builder.Configuration, "Materials").AddUserTokenForwarding();
 
 var app = builder.Build();
-app.UseExperienceBff();
+app.UseBffDefaults();
 app.Run();
 
 /// <summary>Punkt wejścia hosta (dla testów: <c>WebApplicationFactory</c>).</summary>

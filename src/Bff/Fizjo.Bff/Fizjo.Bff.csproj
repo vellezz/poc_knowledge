@@ -1,9 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <!-- BFF experience fizjo: sam host (Program.cs + konfiguracja). Cały kod jest w Bff.Experience.Shared. -->
+  <!-- BFF experience fizjo: kontrolery czytelnika, klient serwisu materiałów (Refitter) i host. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+  <Import Project="..\OpenApiDocument.targets" />
   <ItemGroup>
-    <ProjectReference Include="..\Bff.Experience.Shared\Bff.Experience.Shared.csproj" />
+    <ProjectReference Include="..\Bff.Common\Bff.Common.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Ustawienia generatora; wynik (Generated/) jest zatwierdzony, test GeneratedClientTests pilnuje zgodności. -->
+    <None Include="Clients\Materials\materials.refitter" />
   </ItemGroup>
 </Project>
