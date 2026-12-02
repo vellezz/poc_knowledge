@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Materials.Infrastructure.Persistence.Write;
 
@@ -10,6 +11,6 @@ public sealed class DesignTimeWriteDbContextFactory : IDesignTimeDbContextFactor
     {
         var options = new DbContextOptionsBuilder<MaterialsWriteDbContext>();
         MaterialsWriteDbContext.Configure(options, "Server=localhost;Database=materials-design-time;Trusted_Connection=True;TrustServerCertificate=True");
-        return new MaterialsWriteDbContext(options.Options, []);
+        return new MaterialsWriteDbContext(options.Options, new ServiceCollection().BuildServiceProvider());
     }
 }

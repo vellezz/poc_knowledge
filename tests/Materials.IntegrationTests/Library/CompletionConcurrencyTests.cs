@@ -123,7 +123,7 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
         var gate = new PauseBeforeCommand(IsCompletionUpdate);
         await using var gated = fixture.WithDbInterceptor(gate);
 
-        var quiz = CompleteQuizAsync(gated, "user-1", Quiz, T0.AddMinutes(2));
+        var quiz = CompleteQuizAsync(fixture, "user-1", Quiz, T0.AddMinutes(2), gated);
         await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
         var progress = Progress(content, T0.AddMinutes(1), percent: 90);
         (await user.PostAsync(progress)).Should().Equal(EventResult.Applied(progress.ClientEventId!.Value));

@@ -6,7 +6,6 @@ using Materials.Contracts;
 using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.Features.ContentVersions.PublishVersion;
 using Materials.Application.Features.ContentVersions.SaveVersion;
-using Materials.Infrastructure.Outbox;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;
@@ -86,12 +85,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         => fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking()
             .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ThenBy(l => l.Id).ToListAsync(Ct));
 
-    private async Task<List<T>> OutboxAsync<T>() where T : class
-    {
-        var rows = await fixture.WithWriteModelAsync(db => db.Set<OutboxMessage>().AsNoTracking()
-            .Where(m => m.Type == typeof(T).Name).OrderBy(m => m.CreatedAt).ThenBy(m => m.Id).ToListAsync(Ct));
-        return [.. rows.Select(r => JsonSerializer.Deserialize<T>(r.Payload, JsonSerializerOptions.Web)!)];
-    }
+    private Task<List<T>> OutboxAsync<T>() where T : class => fixture.OutboxAsync<T>();
 
     private Task<bool> IsDeletedAsync(Guid contentId)
         => fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == contentId).Select(c => c.IsDeleted).SingleAsync(Ct));
@@ -199,7 +193,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     {
         var (contentId, versionId) = await VersionAsync("sen", path);
         var logsBefore = (await LogsAsync(versionId)).Count;
-        var outboxBefore = await fixture.WithWriteModelAsync(db => db.Set<OutboxMessage>().CountAsync(Ct));
+        var outboxBefore = await fixture.OutboxCountAsync();
 
         var responses = await TogetherAsync([.. Enumerable.Range(0, Contenders)
             .Select(_ => (Func<Task<HttpResponseMessage>>)(() => VersionWorkflow.PostAsync(_operator, versionId, action, "powód")))]);
@@ -213,7 +207,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         (await StateAsync(versionId)).Should().Be(target);
         (await LogsAsync(versionId)).Skip(logsBefore).Select(l => l.ToState).Should().Equal([target], "jeden wpis dziennika na zmianę stanu");
         var expectedEvents = action is Actions.Publish or Actions.Withdraw ? 1 : 0;
-        (await fixture.WithWriteModelAsync(db => db.Set<OutboxMessage>().CountAsync(Ct))).Should().Be(outboxBefore + expectedEvents);
+        (await fixture.OutboxCountAsync()).Should().Be(outboxBefore + expectedEvents);
         (await PublishedAsync(contentId)).Should().HaveCount(target == VersionState.Published ? 1 : 0);
     }
 

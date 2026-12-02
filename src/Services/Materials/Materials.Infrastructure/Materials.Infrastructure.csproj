@@ -1,25 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Trwałość (EF Core, SQL Server, migracje), handlery zapytań (Features/), wyszukiwanie (Meilisearch), outbox i transport
-    zdarzeń (MassTransit) oraz DependencyInjection — składanie warstwy dla hostów.
+    Trwałość (EF Core, SQL Server, migracje), handlery zapytań (Features/), wyszukiwanie (Meilisearch), outbox i inbox
+    MassTransit na RabbitMQ oraz DependencyInjection — składanie warstwy dla hostów (Api, Worker). Bez ASP.NET Core:
+    tylko pakiety rozszerzeń hosta Microsoft.Extensions.*.
   -->
   <ItemGroup>
     <ProjectReference Include="..\Materials.Application\Materials.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Hosting, konfiguracja, opcje, logowanie i health checks ze wspólnego frameworka hostów (te same wersje co w Api i Worker). -->
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- Kod powstał w projekcie Web SDK; te same niejawne przestrzenie nazw rozszerzeń hosta. -->
-    <Using Include="Microsoft.Extensions.Configuration" />
-    <Using Include="Microsoft.Extensions.DependencyInjection" />
-    <Using Include="Microsoft.Extensions.Hosting" />
-    <Using Include="Microsoft.Extensions.Logging" />
-  </ItemGroup>
-  <ItemGroup>
     <PackageReference Include="Markdig" />
     <PackageReference Include="MassTransit" />
+    <PackageReference Include="MassTransit.EntityFrameworkCore" />
     <PackageReference Include="MassTransit.RabbitMQ" />
     <PackageReference Include="MeiliSearch" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
@@ -29,6 +20,12 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
     <PackageReference Include="Morfologik.Stemming" />
     <PackageReference Include="Morfologik.Polish" />
   </ItemGroup>

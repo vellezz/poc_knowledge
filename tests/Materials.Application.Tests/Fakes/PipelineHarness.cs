@@ -58,8 +58,7 @@ internal sealed class PipelineHarness
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(MaterialsApplication).Assembly));
-        services.AddApplicationPipeline();
+        services.AddApplication();
         services.AddSingleton<IUnitOfWork>(UnitOfWork);
         services.AddSingleton<IPersistenceErrors, FakePersistenceErrors>();
         services.AddSingleton<ICurrentUser>(User);

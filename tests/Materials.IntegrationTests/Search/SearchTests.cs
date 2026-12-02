@@ -3,9 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Infrastructure.Search;
-using Materials.Infrastructure.Search.Indexing;
+using Materials.Application.Features.Search.RefreshSearchDocument;
+using Materials.Application.Search;
 using Materials.Contracts;
-using Materials.Infrastructure.Outbox;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +19,8 @@ namespace Materials.IntegrationTests.Search;
 /// <summary>
 /// Wyszukiwanie przez API czytelnika na prawdziwym Meilisearch: diakrytyki, literówki, prefiksy, odmiana (D14),
 /// fragmenty, podpowiedzi, filtry, stronicowanie, brak wycieków, zasilanie zdarzeniami outboxa i niedostępny silnik.
-/// Materiały są publikowane przez API panelu, a indeksowane przez <c>DispatchOnceAsync</c>, który czeka na zadanie silnika.
+/// Materiały są publikowane przez API panelu, a indeksowane przez <c>IndexPendingAsync</c> (komenda konsumentów Workera dla
+/// zdarzeń z outboxa), która czeka na zadanie silnika.
 /// </summary>
 [Collection("app")]
 public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
@@ -43,16 +44,11 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         string slug, SaveVersionCommand command, string language = "pl", string type = "article")
     {
         var published = await PublishAsync(_operator, slug, command, language, type);
-        await DispatchAllAsync();
+        await IndexPendingAsync();
         return published;
     }
 
-    private async Task DispatchAllAsync()
-    {
-        while (await fixture.DispatchOnceAsync() > 0)
-        {
-        }
-    }
+    private Task<int> IndexPendingAsync() => fixture.IndexPendingAsync();
 
     private WebApplicationFactory<Program> Host(WebApplicationFactory<Program> host)
     {
@@ -296,7 +292,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         for (var i = 0; i < titles.Length; i++)
             await PublishAsync(_operator, $"bez-{i}", Body(titles[i], "Treść."));
         await PublishAsync(_operator, "kawa", Body("Kawa po południu", "Treść o czymś bez znaczenia."));
-        await DispatchAllAsync();
+        await IndexPendingAsync();
 
         var suggestions = await _reader.SuggestOkAsync("bez");
 
@@ -370,7 +366,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await _reader.SearchSlugsAsync("melatonina")).Should().Equal("wycofany");
 
         await WithdrawAsync(_operator, versionId);
-        await DispatchAllAsync();
+        await IndexPendingAsync();
 
         (await _reader.SearchSlugsAsync("melatonina")).Should().BeEmpty();
         (await fixture.EngineDocumentAsync("pl", (await IdOfAsync("wycofany")))).Should().BeNull();
@@ -382,7 +378,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, _) = await PublishIndexedAsync("usuniety", Body("Melatonina", "Treść."));
 
         await DeleteContentAsync(_operator, contentId);
-        await DispatchAllAsync();
+        await IndexPendingAsync();
 
         (await _reader.SearchSlugsAsync("melatonina")).Should().BeEmpty();
         (await fixture.EngineDocumentAsync("pl", contentId)).Should().BeNull();
@@ -410,7 +406,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, _) = await PublishIndexedAsync("sen", Body("Stary tytuł melatonina", "Treść."));
 
         await PublishVersionAsync(_operator, contentId, Body("Nowy tytuł melatonina", "Treść."));
-        await DispatchAllAsync();
+        await IndexPendingAsync();
 
         var items = (await _reader.SearchOkAsync("melatonina")).Items();
         items.Should().ContainSingle();
@@ -424,7 +420,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, _) = await PublishIndexedAsync("sen", Body("Melatonina", "Treść.", ["mental", "fizjo"]));
 
         await PublishVersionAsync(_operator, contentId, Body("Melatonina", "Treść.", ["fizjo"]));
-        await DispatchAllAsync();
+        await IndexPendingAsync();
 
         (await _reader.SearchSlugsAsync("melatonina")).Should().BeEmpty();
         using var fizjo = fixture.Reader("fizjo");
@@ -433,28 +429,35 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         doc.GetProperty("experiences").EnumerateArray().Select(e => e.GetString()).Should().Equal("fizjo");
     }
 
-    // ---- Subskrybent: uzgadnianie stanu, nie odtwarzanie zdarzeń ----
+    // ---- Odświeżenie dokumentu: uzgadnianie stanu, nie odtwarzanie zdarzeń ----
 
     [Fact]
-    public async Task Subscriber_reconciles_current_state_regardless_of_event_kind_duplicates_and_order()
+    public async Task Refreshing_a_document_reconciles_current_state_however_often_and_in_whatever_order_it_comes()
     {
         var (contentId, versionId) = await PublishIndexedAsync("sen", Body("Melatonina", "Treść."));
-        await using var scope = fixture.CreateScope();
-        var subscriber = scope.ServiceProvider.GetServices<IEventSubscriber>().OfType<SearchIndexingSubscriber>().Single();
 
-        // Spóźnione wycofanie starej wersji i powtórzona publikacja nie zmieniają stanu: materiał jest opublikowany.
-        await subscriber.HandleAsync(new ContentWithdrawn(Guid.NewGuid(), DateTimeOffset.UtcNow, contentId, "sen", Guid.NewGuid(), "pl"), Ct);
-        await subscriber.HandleAsync(new ContentWithdrawn(Guid.NewGuid(), DateTimeOffset.UtcNow, contentId, "sen", versionId, "pl"), Ct);
+        // Spóźnione wycofanie starej wersji i powtórzona publikacja (to samo odświeżenie) nie zmieniają stanu: materiał jest opublikowany.
+        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, "pl"))).IsSuccess.Should().BeTrue();
+        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, "pl"))).IsSuccess.Should().BeTrue();
         (await _reader.SearchSlugsAsync("melatonina")).Should().Equal("sen");
 
         // Publikacja dostarczona po wycofaniu (zła kolejność): materiał wycofany, więc dokumentu nie ma.
         await WithdrawAsync(_operator, versionId);
-        await subscriber.HandleAsync(new ContentPublished(Guid.NewGuid(), DateTimeOffset.UtcNow, contentId, "sen", versionId, "pl",
-            "article", ["mental"], [], false), Ct);
+        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, "pl"))).IsSuccess.Should().BeTrue();
         (await fixture.EngineDocumentAsync("pl", contentId)).Should().BeNull();
 
-        // Zdarzenie o nieznanym materiale w języku bez indeksu nie jest błędem.
-        await subscriber.HandleAsync(new ContentWithdrawn(Guid.NewGuid(), DateTimeOffset.UtcNow, Guid.NewGuid(), "x", Guid.NewGuid(), "en"), Ct);
+        // Materiał nieznany w języku bez indeksu nie jest błędem.
+        (await fixture.SendAsSystemAsync(new RefreshSearchDocument(Guid.NewGuid(), "en"))).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Refreshing_a_document_needs_the_reindex_scope_so_a_reader_cannot_send_it()
+    {
+        await using var scope = fixture.CreateScope();
+
+        var result = await scope.ServiceProvider.GetRequiredService<MediatR.ISender>().Send(new RefreshSearchDocument(Guid.NewGuid(), "pl"), Ct);
+
+        result.Failure!.Code.Should().Be("forbidden");
     }
 
     // ---- Filtry, stronicowanie, walidacja ----
@@ -503,7 +506,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         for (var i = 0; i < 25; i++)
             await PublishAsync(_operator, $"m-{i:00}", Body($"Melatonina {i:00}", "Treść."));
-        await DispatchAllAsync();
+        await IndexPendingAsync();
 
         // Forma odmieniona: każdy materiał trafia kilka zapytań federacji (tekst, lemat); silnik zwraca go raz.
         var pages = await _reader.WalkAsync($"{Routes.Catalog.Search}?q=melatoniny&limit=10");
@@ -518,7 +521,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         for (var i = 0; i < 21; i++)
             await PublishAsync(_operator, $"m-{i:00}", Body($"Melatonina {i:00}", "Treść."));
-        await DispatchAllAsync();
+        await IndexPendingAsync();
 
         var page = await _reader.SearchOkAsync("melatonina");
 
@@ -604,18 +607,16 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     // ---- Niedostępny silnik (Review Focus 5) ----
 
     [Fact]
-    public async Task Indexing_with_the_engine_down_keeps_the_message_and_a_later_dispatch_indexes()
+    public async Task Refreshing_a_document_with_the_engine_down_throws_so_the_consumer_retries_and_a_later_refresh_indexes()
     {
         var down = Host(fixture.WithSetting("Meilisearch:Url", "http://127.0.0.1:9"));
-        var dispatcherDown = down.Services.GetRequiredService<Materials.Infrastructure.Outbox.OutboxDispatcher>();
-
         var (contentId, _) = await PublishAsync(_operator, "sen", Body("Melatonina", "Treść."));
-        (await dispatcherDown.DispatchOnceAsync(Ct)).Should().Be(0);
-        (await UnsentAsync()).Should().Be(1);
-        (await fixture.EngineDocumentAsync("pl", contentId)).Should().BeNull();
 
-        (await fixture.DispatchOnceAsync()).Should().Be(1);
-        (await UnsentAsync()).Should().Be(0);
+        var refresh = () => fixture.SendAsSystemAsync(new RefreshSearchDocument(contentId, "pl"), down);
+
+        await refresh.Should().ThrowAsync<SearchUnavailableException>();
+        (await fixture.EngineDocumentAsync("pl", contentId)).Should().BeNull();
+        (await IndexPendingAsync()).Should().Be(1);
         (await _reader.SearchSlugsAsync("melatonina")).Should().Equal("sen");
     }
 
@@ -692,9 +693,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
             return await base.SendAsync(request, cancellationToken);
         }
     }
-    private Task<int> UnsentAsync()
-        => fixture.WithWriteModelAsync(db => db.OutboxMessages.CountAsync(m => m.SentAt == null, Ct));
-
     private Task<Guid> IdOfAsync(string slug)
         => fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Slug == slug).Select(c => c.Id).SingleAsync(Ct));
 

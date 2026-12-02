@@ -117,23 +117,14 @@ internal static class LibraryApi
     public static Ev Finish(SeededContent content, DateTimeOffset at, Guid? id = null)
         => Progress(content, at, percent: 100, delta: 60, id: id);
 
-    // --- quizy (żądanie MediatR; konsument magistrali to późniejsze zadanie) ---
+    // --- quizy (komenda konsumenta QuizCompleted, wysłana jak z Workera) ---
 
-    public static Task<Result<Done>> CompleteQuizAsync(MaterialsAppFixture fixture, string userId, Guid quizId, DateTimeOffset at)
-        => CompleteQuizAsync(fixture.CreateScope(), userId, quizId, at);
-
-    public static Task<Result<Done>> CompleteQuizAsync(WebApplicationFactory<Program> host, string userId, Guid quizId, DateTimeOffset at)
-        => CompleteQuizAsync(host.Services.CreateAsyncScope(), userId, quizId, at);
-
-    private static async Task<Result<Done>> CompleteQuizAsync(AsyncServiceScope scope, string userId, Guid quizId, DateTimeOffset at)
+    public static async Task<Result<Done>> CompleteQuizAsync(
+        MaterialsAppFixture fixture, string userId, Guid quizId, DateTimeOffset at, WebApplicationFactory<Program>? host = null)
     {
-        await using (scope)
-        {
-            scope.ServiceProvider.GetRequiredService<ProcessingIdentity>().UseSystemIdentity();
-            var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new RecordQuizCompletion(userId, quizId, at, Guid.NewGuid()), Ct);
-            result.IsSuccess.Should().BeTrue();
-            return result;
-        }
+        var result = await fixture.SendAsSystemAsync(new RecordQuizCompletion(userId, quizId, at, Guid.NewGuid()), host);
+        result.IsSuccess.Should().BeTrue();
+        return result;
     }
 
     // --- odczyt bazy Aktywności ---

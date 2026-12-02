@@ -240,27 +240,6 @@ public class ClientEventTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await OutboxCountAsync(fixture)).Should().Be(1, "usunięcie z ulubionych nie emituje zdarzenia");
     }
 
-    [Fact]
-    public async Task Activity_events_reach_the_transport_through_the_dispatcher()
-    {
-        var transport = new Outbox.RecordingTransport();
-        await using var host = fixture.WithServices(s => s.AddSingleton<Materials.Infrastructure.Outbox.IEventTransport>(transport));
-        var published = new List<object>();
-        transport.OnPublish = (_, message, _) =>
-        {
-            published.Add(message);
-            return Task.CompletedTask;
-        };
-        await _user.PostAsync(Opened(_content, T0), Favorite(_content, T0));
-
-        var delivered = await host.Services.GetRequiredService<Materials.Infrastructure.Outbox.OutboxDispatcher>().DispatchOnceAsync(Ct);
-
-        delivered.Should().Be(2);
-        published.Should().ContainSingle(m => m is Materials.Contracts.ContentOpened);
-        published.Should().ContainSingle(m => m is Materials.Contracts.FavoriteAdded);
-        (await fixture.WithWriteModelAsync(db => db.OutboxMessages.CountAsync(m => m.SentAt == null, Ct))).Should().Be(0);
-    }
-
     private Task<List<(string Language, int Position)>> Positions()
         => fixture.WithTestDbAsync(async db => (await db.UserContentPositions.AsNoTracking()
                 .Where(p => p.UserId == "user-1" && p.ContentId == _content.ContentId).ToListAsync(Ct))

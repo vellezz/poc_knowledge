@@ -4,7 +4,6 @@ using System.Text.Json;
 using Materials.Application.Features.CourseVersions.SaveCourseVersion;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
-using Materials.Infrastructure.Outbox;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;
@@ -131,12 +130,7 @@ internal static class CourseApi
         => fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking()
             .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ThenBy(l => l.Id).ToListAsync(Ct));
 
-    public static async Task<List<T>> OutboxAsync<T>(MaterialsAppFixture fixture) where T : class
-    {
-        var rows = await fixture.WithWriteModelAsync(db => db.Set<OutboxMessage>().AsNoTracking()
-            .Where(m => m.Type == typeof(T).Name).OrderBy(m => m.CreatedAt).ToListAsync(Ct));
-        return [.. rows.Select(r => JsonSerializer.Deserialize<T>(r.Payload, JsonSerializerOptions.Web)!)];
-    }
+    public static Task<List<T>> OutboxAsync<T>(MaterialsAppFixture fixture) where T : class => fixture.OutboxAsync<T>();
 
     /// <summary>Kurs z wersją wprost w bazie, w danym stanie (do układów, których API nie pozwala zbudować).</summary>
     public static Task<Guid> InsertCourseVersionAsync(

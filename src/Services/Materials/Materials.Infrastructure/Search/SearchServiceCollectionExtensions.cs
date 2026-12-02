@@ -2,6 +2,7 @@ using Materials.Application.Search;
 using Materials.Infrastructure.Search.Engine;
 using Materials.Infrastructure.Search.Lemmas;
 using Meilisearch;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Materials.Infrastructure.Search;

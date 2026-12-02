@@ -37,13 +37,13 @@ public class HealthTests(MaterialsAppFixture fixture)
     }
 
     [Fact]
-    public async Task The_monitoring_report_covers_every_dependency_and_no_broker_without_a_transport()
+    public async Task The_monitoring_report_covers_every_dependency()
     {
         var report = await ReportAsync("/health");
 
         report.GetProperty("status").GetString().Should().Be("Healthy");
         report.GetProperty("checks").EnumerateObject().Select(c => (c.Name, c.Value.GetString()))
-            .Should().BeEquivalentTo([("sqlserver", "Healthy"), ("meilisearch", "Healthy")]);
+            .Should().BeEquivalentTo([("sqlserver", "Healthy"), ("meilisearch", "Healthy"), ("rabbitmq", "Healthy")]);
     }
 
     [Fact]

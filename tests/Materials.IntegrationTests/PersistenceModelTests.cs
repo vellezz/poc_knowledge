@@ -3,6 +3,7 @@ using Materials.Infrastructure.Persistence.Write;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Materials.IntegrationTests;
 
@@ -21,7 +22,7 @@ public class PersistenceModelTests
         const string records = "Materials.Infrastructure.Persistence.Write.Records.";
         var write = new DbContextOptionsBuilder<MaterialsWriteDbContext>();
         MaterialsWriteDbContext.Configure(write, FakeConnection);
-        using (var db = new MaterialsWriteDbContext(write.Options, []))
+        using (var db = new MaterialsWriteDbContext(write.Options, new ServiceCollection().BuildServiceProvider()))
         {
             EntityNames(db.GetService<IDesignTimeModel>().Model).Should().BeEquivalentTo(
             [
@@ -36,7 +37,8 @@ public class PersistenceModelTests
                     "Library.Checklists.ChecklistState", "Library.Quizzes.QuizCompletion", "Library.Enrollments.Enrollment",
                 }.Select(name => domain + name),
                 records + "WorkflowLog", records + "UserContentState", records + "UserContentPosition",
-                "Materials.Infrastructure.Outbox.OutboxMessage",
+                "MassTransit.EntityFrameworkCoreIntegration.InboxState", "MassTransit.EntityFrameworkCoreIntegration.OutboxMessage",
+                "MassTransit.EntityFrameworkCoreIntegration.OutboxState",
             ]);
         }
 

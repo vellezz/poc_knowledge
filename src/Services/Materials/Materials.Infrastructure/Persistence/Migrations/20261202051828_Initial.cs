@@ -10,7 +10,7 @@ namespace Materials.Infrastructure.Persistence.Migrations
     /// <summary>
     /// Schemat <c>materials</c> serwisu od zera: materiały, kursy i ich wersje, słowniki (z językami i experience
     /// początkowymi), dziennik obiegu, biblioteka użytkownika (postęp, ulubione, oceny, listy, zapisy, quizy, znaczniki
-    /// zdarzeń klienta) i outbox.
+    /// zdarzeń klienta) oraz outbox i inbox MassTransit (<c>OutboxMessage</c>, <c>OutboxState</c>, <c>InboxState</c>).
     /// </summary>
     public partial class Initial : Migration
     {
@@ -79,24 +79,6 @@ namespace Materials.Infrastructure.Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "coutb_outbox_message",
-                schema: "materials",
-                columns: table => new
-                {
-                    coutb_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    coutb_type = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    coutb_payload = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    coutb_created_at = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    coutb_published_at = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    coutb_handled_at = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    coutb_sent_at = table.Column<DateTime>(type: "datetime2", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_coutb_outbox_message", x => x.coutb_id);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "crate_content_rating",
                 schema: "materials",
                 columns: table => new
@@ -161,6 +143,30 @@ namespace Materials.Infrastructure.Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "InboxState",
+                schema: "materials",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    MessageId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ConsumerId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    LockId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    RowVersion = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: true),
+                    Received = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ReceiveCount = table.Column<int>(type: "int", nullable: false),
+                    ExpirationTime = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    Consumed = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    Delivered = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    LastSequenceNumber = table.Column<long>(type: "bigint", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_InboxState", x => x.Id);
+                    table.UniqueConstraint("AK_InboxState_MessageId_ConsumerId", x => new { x.MessageId, x.ConsumerId });
+                });
+
+            migrationBuilder.CreateTable(
                 name: "langu_language",
                 schema: "materials",
                 columns: table => new
@@ -173,6 +179,23 @@ namespace Materials.Infrastructure.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_langu_language", x => x.langu_id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "OutboxState",
+                schema: "materials",
+                columns: table => new
+                {
+                    OutboxId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    LockId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    RowVersion = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: true),
+                    Created = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Delivered = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    LastSequenceNumber = table.Column<long>(type: "bigint", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_OutboxState", x => x.OutboxId);
                 });
 
             migrationBuilder.CreateTable(
@@ -419,6 +442,51 @@ namespace Materials.Infrastructure.Persistence.Migrations
                         principalTable: "cuvex_course_version",
                         principalColumn: "cuvex_id",
                         onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "OutboxMessage",
+                schema: "materials",
+                columns: table => new
+                {
+                    SequenceNumber = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    EnqueueTime = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    SentTime = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Headers = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Properties = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    InboxMessageId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    InboxConsumerId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    OutboxId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    MessageId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ContentType = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
+                    MessageType = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Body = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    ConversationId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    CorrelationId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    InitiatorId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    RequestId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    SourceAddress = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                    DestinationAddress = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                    ResponseAddress = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                    FaultAddress = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                    ExpirationTime = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_OutboxMessage", x => x.SequenceNumber);
+                    table.ForeignKey(
+                        name: "FK_OutboxMessage_InboxState_InboxMessageId_InboxConsumerId",
+                        columns: x => new { x.InboxMessageId, x.InboxConsumerId },
+                        principalSchema: "materials",
+                        principalTable: "InboxState",
+                        principalColumns: new[] { "MessageId", "ConsumerId" });
+                    table.ForeignKey(
+                        name: "FK_OutboxMessage_OutboxState_OutboxId",
+                        column: x => x.OutboxId,
+                        principalSchema: "materials",
+                        principalTable: "OutboxState",
+                        principalColumn: "OutboxId");
                 });
 
             migrationBuilder.CreateTable(
@@ -728,27 +796,6 @@ namespace Materials.Infrastructure.Persistence.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_coutb_coutb_created_at",
-                schema: "materials",
-                table: "coutb_outbox_message",
-                column: "coutb_created_at",
-                filter: "[coutb_sent_at] IS NULL");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_coutb_coutb_created_at_unhandled",
-                schema: "materials",
-                table: "coutb_outbox_message",
-                column: "coutb_created_at",
-                filter: "[coutb_handled_at] IS NULL");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_coutb_coutb_created_at_unpublished",
-                schema: "materials",
-                table: "coutb_outbox_message",
-                column: "coutb_created_at",
-                filter: "[coutb_published_at] IS NULL");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_covex_contx_id",
                 schema: "materials",
                 table: "covex_content_version",
@@ -898,6 +945,12 @@ namespace Materials.Infrastructure.Persistence.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_InboxState_Delivered",
+                schema: "materials",
+                table: "InboxState",
+                column: "Delivered");
+
+            migrationBuilder.CreateIndex(
                 name: "UQ_langu_langu_code",
                 schema: "materials",
                 table: "langu_language",
@@ -915,6 +968,40 @@ namespace Materials.Infrastructure.Persistence.Migrations
                 schema: "materials",
                 table: "lesso_lesson",
                 column: "cumod_id");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OutboxMessage_EnqueueTime",
+                schema: "materials",
+                table: "OutboxMessage",
+                column: "EnqueueTime");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OutboxMessage_ExpirationTime",
+                schema: "materials",
+                table: "OutboxMessage",
+                column: "ExpirationTime");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OutboxMessage_InboxMessageId_InboxConsumerId_SequenceNumber",
+                schema: "materials",
+                table: "OutboxMessage",
+                columns: new[] { "InboxMessageId", "InboxConsumerId", "SequenceNumber" },
+                unique: true,
+                filter: "[InboxMessageId] IS NOT NULL AND [InboxConsumerId] IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OutboxMessage_OutboxId_SequenceNumber",
+                schema: "materials",
+                table: "OutboxMessage",
+                columns: new[] { "OutboxId", "SequenceNumber" },
+                unique: true,
+                filter: "[OutboxId] IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OutboxState_Created",
+                schema: "materials",
+                table: "OutboxState",
+                column: "Created");
 
             migrationBuilder.CreateIndex(
                 name: "UQ_pcevt_pcevt_user_id_pcevt_client_event_id",
@@ -980,10 +1067,6 @@ namespace Materials.Infrastructure.Persistence.Migrations
                 schema: "materials");
 
             migrationBuilder.DropTable(
-                name: "coutb_outbox_message",
-                schema: "materials");
-
-            migrationBuilder.DropTable(
                 name: "crate_content_rating",
                 schema: "materials");
 
@@ -1044,6 +1127,10 @@ namespace Materials.Infrastructure.Persistence.Migrations
                 schema: "materials");
 
             migrationBuilder.DropTable(
+                name: "OutboxMessage",
+                schema: "materials");
+
+            migrationBuilder.DropTable(
                 name: "pcevt_processed_client_event",
                 schema: "materials");
 
@@ -1081,6 +1168,14 @@ namespace Materials.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropTable(
                 name: "cumod_course_module",
+                schema: "materials");
+
+            migrationBuilder.DropTable(
+                name: "InboxState",
+                schema: "materials");
+
+            migrationBuilder.DropTable(
+                name: "OutboxState",
                 schema: "materials");
 
             migrationBuilder.DropTable(

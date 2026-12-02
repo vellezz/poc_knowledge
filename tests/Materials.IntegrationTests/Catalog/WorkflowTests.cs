@@ -6,7 +6,6 @@ using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Contracts;
-using Materials.Infrastructure.Outbox;
 using Materials.Domain.Tests.Markup;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -122,14 +121,9 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         => fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking()
             .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ToListAsync(Ct));
 
-    private async Task<List<T>> OutboxAsync<T>() where T : class
-    {
-        var rows = await fixture.WithWriteModelAsync(db => db.Set<OutboxMessage>().AsNoTracking()
-            .Where(m => m.Type == typeof(T).Name).OrderBy(m => m.CreatedAt).ToListAsync(Ct));
-        return [.. rows.Select(r => JsonSerializer.Deserialize<T>(r.Payload, JsonSerializerOptions.Web)!)];
-    }
+    private Task<List<T>> OutboxAsync<T>() where T : class => fixture.OutboxAsync<T>();
 
-    private Task<int> OutboxCountAsync() => fixture.WithWriteModelAsync(db => db.Set<OutboxMessage>().CountAsync(Ct));
+    private Task<int> OutboxCountAsync() => fixture.OutboxCountAsync();
 
     private Task<VersionState> StateAsync(Guid versionId)
         => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
@@ -379,7 +373,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         published.EventId.Should().NotBeEmpty();
         published.OccurredAt.Should().BeOnOrAfter(before.AddSeconds(-1)).And.BeOnOrBefore(DateTimeOffset.UtcNow);
         (await OutboxAsync<ContentWithdrawn>()).Should().BeEmpty();
-        (await fixture.WithWriteModelAsync(db => db.Set<OutboxMessage>().Where(m => m.SentAt != null).CountAsync(Ct))).Should().Be(0);
     }
 
     [Fact]

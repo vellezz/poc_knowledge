@@ -1,4 +1,3 @@
-using Materials.Application;
 using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Time;
 using Materials.Domain.Markup;
@@ -28,9 +27,8 @@ using Materials.Infrastructure.Features.Library;
 using Materials.Infrastructure.Features.Reading;
 using Materials.Infrastructure.Features.Versions;
 using Materials.Infrastructure.Features.Workflow;
+using MassTransit;
 using Materials.Infrastructure.Messaging;
-using Materials.Infrastructure.Messaging.Library;
-using Materials.Infrastructure.Outbox;
 using Materials.Infrastructure.Persistence;
 using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Write;
@@ -38,21 +36,29 @@ using Materials.Infrastructure.Persistence.Write.Configurations;
 using Materials.Infrastructure.Persistence.Write.Repositories;
 using Materials.Infrastructure.Search;
 using Materials.Infrastructure.Search.Indexing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Materials.Infrastructure;
 
-/// <summary>Składanie warstwy infrastruktury dla hosta: model zapisu i odczytu, repozytoria, zapytania, outbox, transport i wyszukiwanie.</summary>
+/// <summary>
+/// Składanie warstwy infrastruktury dla hostów (Api i Worker wołają <see cref="AddInfrastructure"/> w <c>Program.cs</c>, obok
+/// <c>AddApplication</c>): model zapisu i odczytu, repozytoria, handlery zapytań, wyszukiwanie, komunikaty i sprawdzenia zdrowia.
+/// </summary>
 public static class DependencyInjection
 {
-    /// <summary>Konsumenci magistrali (rejestruje je <c>AddMessaging</c>, gdy transport to <c>rabbitmq</c>).</summary>
-    private static readonly MessagingConsumer[] MessagingConsumers = [new(typeof(QuizCompletedConsumer), QuizCompletedConsumer.QueueName)];
-
     /// <summary>
-    /// Rejestruje infrastrukturę serwisu. Oba konteksty EF biorą połączenie <c>ConnectionStrings:Materials</c>; transport
-    /// zdarzeń wybiera <c>Events:Transport</c> (<c>none</c>|<c>rabbitmq</c>).
+    /// Rejestruje infrastrukturę serwisu. Oba konteksty EF biorą połączenie <c>ConnectionStrings:Materials</c>, magistrala —
+    /// <c>ConnectionStrings:RabbitMq</c>.
     /// </summary>
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    /// <param name="services">Kontener hosta.</param>
+    /// <param name="configuration">Konfiguracja hosta.</param>
+    /// <param name="outboxDelivery"><see cref="OutboxDelivery.Disabled"/> w Api, <see cref="OutboxDelivery.Enabled"/> w Workerze.</param>
+    /// <param name="configureConsumers">Konsumenci magistrali (Worker); <c>null</c> w Api.</param>
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services, IConfiguration configuration, OutboxDelivery outboxDelivery,
+        Action<IBusRegistrationConfigurator>? configureConsumers = null)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IClock, SystemClock>();
@@ -97,15 +103,13 @@ public static class DependencyInjection
         services.AddScoped<ActivityReader>();
         services.AddScoped<ICatalogFacts, CatalogFactsQueries>();
 
-        // Potok przypadków użycia, tłumacze zdarzeń na kontrakty i serwisy przypadków użycia (typy wewnętrzne warstwy aplikacji).
-        services.AddApplicationPipeline();
-        services.AddCatalogApplication();
-        services.AddLibraryApplication();
+        // Handlery zapytań (strona odczytu) i przebudowy indeksu leżą w tym zestawie.
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
 
-        services.AddEfOutboxSource<MaterialsWriteDbContext>(MaterialsWriteDbContext.Schema);
-        services.AddOutbox(configuration);
-        services.AddMessaging(configuration, MessagingConsumers);
+        services.AddMessaging(configuration, outboxDelivery, configureConsumers);
         services.AddSearch(configuration);
+        // /health/ready: tylko SQL Server. Raport /health dodaje Meilisearch (AddSearch) i RabbitMQ (AddMessaging).
+        services.AddHealthChecks().AddDbContextCheck<MaterialsWriteDbContext>("sqlserver", tags: [HealthTags.Ready]);
         return services;
     }
 

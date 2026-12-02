@@ -6,6 +6,7 @@ using Materials.Infrastructure.Search.Engine;
 using Materials.Infrastructure.Search.Lemmas;
 using Meilisearch;
 using Meilisearch.QueryParameters;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SearchQuery = Materials.Application.Search.SearchQuery;
 

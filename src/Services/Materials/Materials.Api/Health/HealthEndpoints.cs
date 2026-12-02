@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Materials.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -10,8 +11,7 @@ namespace Materials.Api.Health;
 /// <item><c>/health/live</c> (liveness) — tylko proces, bez zależności: 200, dopóki proces odpowiada;</item>
 /// <item><c>/health/ready</c> (readiness) — wyłącznie SQL Server (sprawdzenia ze znacznikiem <see cref="HealthTags.Ready"/>):
 /// serwis obsługuje HTTP bez brokera (zapisy idą do outboxa), a bez Meilisearch nie działa tylko wyszukiwanie;</item>
-/// <item><c>/health</c> (monitoring) — pełny raport: SQL Server, RabbitMQ (przy <c>Events:Transport = rabbitmq</c>),
-/// Meilisearch.</item>
+/// <item><c>/health</c> (monitoring) — pełny raport: SQL Server, RabbitMQ (połączenie magistrali), Meilisearch.</item>
 /// </list>
 /// Stan zdegradowany albo niezdrowy któregokolwiek sprawdzenia → 503, inaczej 200. Odpowiedź:
 /// <c>{"status": …, "checks": {nazwa: stan}}</c> — bez opisów i wyjątków (żadnych adresów, łańcuchów połączeń, komunikatów).

@@ -27,7 +27,7 @@ Klient BFF-a (Refit/Refitter) generuje się z tego pliku. Tu nie powielamy listy
 - Każdy endpoint wymaga uwierzytelnienia (polityka domyślna); bez tokenu albo ze złym tokenem → 401 `unauthorized`.
   Wyjątek: sprawdzenia zdrowia dla platformy (poza `/v1` i poza OpenAPI): liveness = `/health/live` (tylko proces),
   readiness = `/health/ready` (tylko SQL Server; broker i Meilisearch nie wpływają), monitoring = `/health` (SQL Server,
-  Meilisearch, RabbitMQ przy `Events:Transport=rabbitmq`; niezdrowe lub zdegradowane → 503). Szczegóły: `docs/contracts/events.md`.
+  Meilisearch, RabbitMQ; niezdrowe lub zdegradowane → 503). Szczegóły: `docs/contracts/events.md`.
 - Użytkownik to claim `sub`. Endpointy `/v1/me/…` bez `sub` (albo z `sub` dłuższym niż 64 znaki) → 401 `unauthorized`.
   Zakresy redakcji wymagają `sub` (działający użytkownik trafia do dziennika obiegu); bez niego → 403 `forbidden`.
   Odczyty `/v1/catalog/…` nie potrzebują `sub`.

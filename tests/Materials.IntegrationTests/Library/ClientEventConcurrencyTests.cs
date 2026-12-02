@@ -27,7 +27,7 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
         // i zatwierdza. Wstawienie A narusza indeks unikalny, więc A ponawia zdarzenie, które staje się aktualizacją.
         var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         var inserts = new MatchingCommands(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
-        var logs = new Outbox.CapturingLoggerProvider();
+        var logs = new CapturingLoggerProvider();
         await using var gatedHost = fixture.WithServices(s => s.AddSingleton<ILoggerProvider>(logs))
             .WithDbInterceptor(gate).WithDbInterceptor(inserts);
         using var first = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), gatedHost);
@@ -123,7 +123,7 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
             sql => sql.Contains("[materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         losing.Arm();
         var attempts = new MatchingCommands(sql => sql.Contains("[materials].[ucsta_user_content_state]", StringComparison.Ordinal));
-        var logs = new Outbox.CapturingLoggerProvider();
+        var logs = new CapturingLoggerProvider();
         await using var host = fixture.WithServices(s => s.AddSingleton<ILoggerProvider>(logs))
             .WithDbInterceptor(attempts).WithDbInterceptor(losing);
         using var client = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), host);

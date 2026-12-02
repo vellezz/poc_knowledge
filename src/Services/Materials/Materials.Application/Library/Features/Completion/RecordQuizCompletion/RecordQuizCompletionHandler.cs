@@ -4,6 +4,10 @@ using MediatR;
 
 namespace Materials.Application.Library.Features.Completion;
 
+/// <summary>
+/// Wadliwa wiadomość to porażka <c>invalid_message</c>. Wyczerpane ponowienia współbieżności
+/// (<see cref="ActivityRetriesExhaustedException"/>) to błąd techniczny: wyjątek wraca do konsumenta, który ponawia wiadomość.
+/// </summary>
 internal sealed class RecordQuizCompletionHandler(QuizCompletedHandler handler) : IRequestHandler<RecordQuizCompletion, Result<Done>>
 {
     public async Task<Result<Done>> Handle(RecordQuizCompletion request, CancellationToken ct)
@@ -11,14 +15,7 @@ internal sealed class RecordQuizCompletionHandler(QuizCompletedHandler handler) 
         if (!UserId.IsWellFormed(request.UserId) || request.QuizId == Guid.Empty || request.EventId == Guid.Empty || request.CompletedAt == default)
             return Failure.BadRequest(RecordQuizCompletion.InvalidMessage, "Zaliczenie quizu wymaga eventId, userId (do 64 znaków), quizId i completedAt.");
 
-        try
-        {
-            await handler.HandleAsync(UserId.From(request.UserId), request.QuizId, request.CompletedAt, ct);
-            return Done.Value;
-        }
-        catch (ActivityRetriesExhaustedException)
-        {
-            return Failure.Unavailable(RecordQuizCompletion.RetryLater, "Zapis koliduje z równoległym żądaniem. Ponów.");
-        }
+        await handler.HandleAsync(UserId.From(request.UserId), request.QuizId, request.CompletedAt, ct);
+        return Done.Value;
     }
 }

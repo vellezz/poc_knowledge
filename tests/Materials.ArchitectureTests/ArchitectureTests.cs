@@ -1,3 +1,4 @@
+extern alias worker;
 using System.Reflection;
 using Materials.Application;
 using Materials.Contracts;
@@ -39,16 +40,16 @@ public class ArchitectureTests
         [ApplicationProject] = typeof(MaterialsApplication).Assembly,
         [InfrastructureProject] = typeof(DependencyInjection).Assembly,
         [ApiProject] = typeof(Program).Assembly,
-        // Program workera jest wewnętrzny (instrukcje najwyższego poziomu), więc zestaw po nazwie; referencja projektu kopiuje go obok testów.
-        [WorkerProject] = Assembly.Load(new AssemblyName(WorkerProject)),
+        [WorkerProject] = typeof(worker::Program).Assembly,
     };
 
-    /// <summary>Kod serwisu z IL: projekty z kodem aplikacji (worker ma tylko własny <c>Program</c> i referencje zestawów).</summary>
+    /// <summary>Kod serwisu z IL: wszystkie projekty serwisu.</summary>
     private static TypeDependencies Service
-        => Of(Projects[DomainProject], Projects[ContractsProject], Projects[ApplicationProject], Projects[InfrastructureProject], Projects[ApiProject]);
+        => Of(Projects[DomainProject], Projects[ContractsProject], Projects[ApplicationProject], Projects[InfrastructureProject], Projects[ApiProject],
+            Projects[WorkerProject]);
 
     private static Type[] ServiceTypes
-        => [.. new[] { DomainProject, ContractsProject, ApplicationProject, InfrastructureProject, ApiProject }.SelectMany(p => Projects[p].GetTypes())];
+        => [.. new[] { DomainProject, ContractsProject, ApplicationProject, InfrastructureProject, ApiProject, WorkerProject }.SelectMany(p => Projects[p].GetTypes())];
 
     public static string? ReportDirectory => Environment.GetEnvironmentVariable("MATERIALS_ARCH_REPORT");
 
@@ -67,6 +68,30 @@ public class ArchitectureTests
     public void Project_references_only_the_projects_below_it(string project, params string[] allowed)
         => Check(nameof(Project_references_only_the_projects_below_it) + "_" + project,
             [.. ReferencedAssemblies(project).Where(name => IsIn(name, "Materials") && !allowed.Contains(name))]);
+
+    /// <summary>
+    /// Worker: konsumenci znają kontrakty, przypadki użycia (komendy aplikacji) i typ wyniku (<c>Materials.Domain.BuildingBlocks</c>
+    /// — zestaw domeny jest w referencjach tylko przez niego); infrastrukturę zna wyłącznie <c>Program</c> (składanie). Api nie zna.
+    /// </summary>
+    [Fact]
+    public void Worker_knows_contracts_application_and_results_and_only_its_program_composes_infrastructure()
+        => Check(nameof(Worker_knows_contracts_application_and_results_and_only_its_program_composes_infrastructure),
+            [.. Service.TypeViolations(t => t.Assembly == WorkerProject && !IsWorkerProgram(t.FullName),
+                    d => IsIn(d.Namespace, "Materials") && !IsAllowedForWorker(d.Namespace)),
+                .. Service.TypeViolations(t => t.Assembly == WorkerProject && IsWorkerProgram(t.FullName),
+                    d => IsIn(d.Namespace, "Materials") && !(IsAllowedForWorker(d.Namespace) || IsIn(d.Namespace, InfrastructureProject)))]);
+
+    private static bool IsWorkerProgram(string fullName) => fullName.StartsWith("Program", StringComparison.Ordinal);
+
+    private static bool IsAllowedForWorker(string ns)
+        => IsIn(ns, WorkerProject) || IsIn(ns, ContractsProject) || IsIn(ns, ApplicationProject) || IsIn(ns, "Materials.Domain.BuildingBlocks");
+
+    /// <summary>Infrastruktura bez ASP.NET Core: tylko pakiety rozszerzeń hosta <c>Microsoft.Extensions.*</c> (hosty dokładają HTTP).</summary>
+    [Fact]
+    public void Infrastructure_references_no_AspNetCore()
+        => Check(nameof(Infrastructure_references_no_AspNetCore),
+            [.. ReferencedAssemblies(InfrastructureProject).Where(name => IsIn(name, "Microsoft.AspNetCore")),
+                .. Service.TypeViolations(t => t.Assembly == InfrastructureProject, d => IsIn(d.Namespace, "Microsoft.AspNetCore"))]);
 
     /// <summary>Domena zależy tylko od BCL; parser treści (Markdig) stoi za portem <c>IMarkupProcessor</c> w infrastrukturze.</summary>
     [Fact]
@@ -234,14 +259,19 @@ public class ArchitectureTests
                 d => AreaOf(d.Namespace, d.FullName) is Area.Catalog or Area.Library or Area.Persistence));
 
     /// <summary>
-    /// MassTransit i klient RabbitMQ tylko w infrastrukturze komunikatów (<c>Materials.Infrastructure.Messaging</c>) i w klasach
-    /// konsumentów (<c>*Consumer</c> w <c>Materials.Infrastructure.Messaging.*</c>); reszta serwisu zna port
-    /// <c>IEventTransport</c> i komendy.
+    /// MassTransit i klient RabbitMQ tylko w infrastrukturze komunikatów (<c>Materials.Infrastructure.Messaging</c>), w kontekście
+    /// zapisu (encje outboxa i inboxa w modelu, stan inboxa przy porzucaniu zmian), w Workerze (konsumenci) i w składaniu
+    /// (<c>AddInfrastructure</c> przyjmuje rejestrację konsumentów, <c>Program</c> hostów ją podaje); reszta serwisu zna port
+    /// <c>IIntegrationEventPublisher</c> i komendy.
     /// </summary>
     [Fact]
-    public void MassTransit_is_used_only_by_the_messaging_infrastructure_and_consumer_classes()
-        => Check(nameof(MassTransit_is_used_only_by_the_messaging_infrastructure_and_consumer_classes),
-            Service.TypeViolations(t => t.Namespace != Messaging && !IsConsumer(t), d => IsMessagingFramework(d.Namespace)));
+    public void MassTransit_is_used_only_by_the_messaging_infrastructure_the_write_context_the_worker_and_composition()
+        => Check(nameof(MassTransit_is_used_only_by_the_messaging_infrastructure_the_write_context_the_worker_and_composition),
+            Service.TypeViolations(t => t.Namespace != Messaging && t.Assembly != WorkerProject && !t.FullName.StartsWith(WriteContext, StringComparison.Ordinal)
+                                        && !CompositionTypes.Contains(t.FullName) && !t.FullName.StartsWith("Program", StringComparison.Ordinal),
+                d => IsMessagingFramework(d.Namespace)));
+
+    private const string WriteContext = "Materials.Infrastructure.Persistence.Write.MaterialsWriteDbContext";
 
     /// <summary>Domena i aplikacja nie wiedzą o magistrali: ani MassTransit/RabbitMQ, ani infrastruktury komunikatów.</summary>
     [Fact]
@@ -251,21 +281,19 @@ public class ArchitectureTests
                 d => IsMessagingFramework(d.Namespace) || IsIn(d.Namespace, Messaging)));
 
     /// <summary>
-    /// Zaliczenie quizu przychodzi wyłącznie z magistrali: komenda systemowa <c>RecordQuizCompletion</c> (użytkownik z treści
-    /// wiadomości, bez tokenu) nie jest osiągalna z API HTTP.
+    /// Komendy systemowe przychodzą wyłącznie z magistrali (Worker): <c>RecordQuizCompletion</c> (użytkownik z treści
+    /// wiadomości, bez tokenu) i <c>RefreshSearchDocument</c> (własne zdarzenia) nie są osiągalne z API HTTP.
     /// </summary>
     [Fact]
     public void System_initiated_commands_are_not_reachable_from_http()
         => Check(nameof(System_initiated_commands_are_not_reachable_from_http),
             Service.TypeViolations(t => t.Assembly == ApiProject,
-                d => d.FullName == typeof(Materials.Application.Library.Features.Completion.RecordQuizCompletion).FullName));
+                d => d.FullName == typeof(Materials.Application.Library.Features.Completion.RecordQuizCompletion).FullName
+                     || d.FullName == typeof(Materials.Application.Features.Search.RefreshSearchDocument.RefreshSearchDocument).FullName));
 
     private const string Messaging = "Materials.Infrastructure.Messaging";
 
     private static bool IsMessagingFramework(string name) => IsIn(name, "MassTransit") || IsIn(name, "RabbitMQ");
-
-    private static bool IsConsumer(TypeDependencies.TypeInfo type)
-        => type.FullName.EndsWith("Consumer", StringComparison.Ordinal) && IsIn(type.Namespace, Messaging);
 
     /// <summary>
     /// Kontrolery obszaru zależą tylko od aplikacji własnego obszaru (<c>ISender</c>, komendy, zapytania, DTO) i pomocników HTTP
@@ -328,12 +356,14 @@ public class ArchitectureTests
     [
         "Materials.Domain.MaterialsDomain", "Materials.Application.MaterialsApplication",
         "Materials.Application.ApplicationServiceCollectionExtensions", "Materials.Infrastructure.DependencyInjection",
+        "Materials.Infrastructure.HealthTags", "Materials.Infrastructure.BuildTimeDocumentGeneration",
+        "Materials.Infrastructure.Messaging.MessagingModule",
     ];
 
     private static readonly string[] SharedNamespaces =
     [
         "Materials.Domain.BuildingBlocks", "Materials.Application.BuildingBlocks", "Materials.Application.Paging",
-        "Materials.Infrastructure.Outbox", "Materials.Api.Http", "Materials.Api.Auth", "Materials.Api.Health",
+        "Materials.Api.Http", "Materials.Api.Auth", "Materials.Api.Health",
     ];
 
     /// <summary>
@@ -347,7 +377,7 @@ public class ArchitectureTests
     private static readonly string[] LibraryNamespaces =
     [
         "Materials.Domain.Library", "Materials.Application.Library",
-        "Materials.Infrastructure.Features.Library", "Materials.Infrastructure.Messaging.Library", "Materials.Api.Controllers.ClientEvents",
+        "Materials.Infrastructure.Features.Library", "Materials.Api.Controllers.ClientEvents",
     ];
 
     private static Area AreaOf(Type type)

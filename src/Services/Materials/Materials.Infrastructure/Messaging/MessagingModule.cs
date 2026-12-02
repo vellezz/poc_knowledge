@@ -1,89 +1,90 @@
+using System.Data;
 using MassTransit;
-using Materials.Infrastructure.Outbox;
+using Materials.Application.BuildingBlocks;
+using Materials.Infrastructure.Persistence.Write;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Options;
 
 namespace Materials.Infrastructure.Messaging;
 
 /// <summary>
-/// Transport zdarzeń wg <c>Events:Transport</c>: <c>none</c> — <see cref="NullEventTransport"/>, bez magistrali;
-/// <c>rabbitmq</c> — MassTransit na RabbitMQ: <see cref="MassTransitEventTransport"/> dla dispatchera outboxa (outbox zostaje
-/// własny, D2), konsumenci zgłoszeni przez konteksty, sprawdzenie zdrowia brokera w raporcie <c>/health</c> (nie w <c>/health/ready</c>).
+/// Komunikaty serwisu jak we wzorcu organizacji: MassTransit na RabbitMQ z outboxem i inboxem EF na
+/// <see cref="MaterialsWriteDbContext"/>. Opis dla odbiorców: <c>docs/contracts/events.md</c>.
 /// </summary>
 /// <remarks>
-/// Topologia (domyślna MassTransit, nazwy stałe): exchange typu wiadomości <see cref="MessagingTopology.ExchangeFor"/>;
-/// konsument dostaje kolejkę <see cref="MessagingConsumer.QueueName"/> (i exchange o tej nazwie) związaną z exchange'ami
-/// typów, które konsumuje. Błąd techniczny — ponowienia przyrostowe (<see cref="RabbitMqOptions.RetryLimit"/>), potem
-/// kolejka <c>{kolejka}_error</c>; wiadomość odrzucona jako wadliwa (<see cref="MessageRejectedException"/> bez
-/// <c>Retryable</c>) idzie do <c>_error</c> od razu. Start hosta nie czeka na brokera: niedostępny broker nie blokuje
-/// żądań HTTP, a wiadomości czekają w outboxie.
+/// <list type="bullet">
+/// <item><b>Outbox transakcyjny:</b> zdarzenia publikowane w trakcie komendy trafiają do <c>OutboxMessage</c> w tej samej
+/// transakcji co zmiana danych; na brokera wysyła je proces z <see cref="OutboxDelivery.Enabled"/> (Worker).</item>
+/// <item><b>Inbox na każdym konsumencie:</b> odebrana wiadomość jest zapisywana (<c>InboxState</c>, klucz
+/// <c>MessageId</c> + konsument), więc ponowne dostarczenie tej samej wiadomości przetwarza się raz; komenda konsumenta i jej
+/// wychodzące zdarzenia dzielą jedną transakcję.</item>
+/// <item><b>Ponowienia:</b> po 100 ms, 500 ms, 1 s i 5 s, potem kolejka <c>{kolejka}_error</c>.</item>
+/// <item><b>Kolejki kworum</b> i nazwy kebab-case z prefiksem <see cref="QueuePrefix"/> (np. <c>materials-quiz-completed</c>).</item>
+/// <item>Exchange typu kontraktu: <see cref="MessagingTopology.ExchangeFor"/> (stała nazwa, na której polegają inne serwisy).</item>
+/// <item>Transakcje outboxa i inboxa w READ COMMITTED (decyzja organizacji; domyślne MassTransit to REPEATABLE READ).</item>
+/// </list>
+/// Połączenie: <c>ConnectionStrings:RabbitMq</c> (<c>amqp://użytkownik:hasło@host/vhost</c>, sekret ze środowiska). Start hosta
+/// nie czeka na brokera: niedostępny broker nie blokuje żądań HTTP ani zapisów, a wiadomości czekają w outboxie.
 /// </remarks>
 public static class MessagingModule
 {
+    /// <summary>Prefiks kolejek konsumentów serwisu (nazwa schematu).</summary>
+    public const string QueuePrefix = MaterialsWriteDbContext.Schema;
+
+    /// <summary>Nazwa sprawdzenia zdrowia połączenia magistrali (tylko raport <c>/health</c>).</summary>
     public const string HealthCheckName = "rabbitmq";
 
+    /// <param name="services">Kontener hosta.</param>
+    /// <param name="configuration">Konfiguracja z łańcuchem połączenia <c>RabbitMq</c>.</param>
+    /// <param name="outboxDelivery">Czy ten proces wysyła wiadomości outboxa na brokera (Worker) czy tylko je zapisuje (Api).</param>
+    /// <param name="configureConsumers">Rejestracja konsumentów (Worker); <c>null</c> w Api, które tylko publikuje.</param>
     public static IServiceCollection AddMessaging(
-        this IServiceCollection services, IConfiguration configuration, IEnumerable<MessagingConsumer> consumers)
+        this IServiceCollection services, IConfiguration configuration, OutboxDelivery outboxDelivery,
+        Action<IBusRegistrationConfigurator>? configureConsumers)
     {
-        var transport = configuration.GetSection(EventsOptions.Section)[nameof(EventsOptions.Transport)] ?? EventsOptions.NoTransport;
-        if (!string.Equals(transport, EventsOptions.RabbitMqTransport, StringComparison.Ordinal))
-        {
-            // Inna wartość niż none/rabbitmq zatrzymuje start (walidacja EventsOptions w AddOutbox).
-            services.AddSingleton<IEventTransport, NullEventTransport>();
-            return services;
-        }
+        services.AddScoped<IIntegrationEventPublisher, IntegrationEventPublisher>();
+        if (BuildTimeDocumentGeneration.IsActive) return services;
 
-        services.AddOptions<RabbitMqOptions>()
-            .Bind(configuration.GetSection(RabbitMqOptions.Section))
-            .ValidateDataAnnotations()
-            .Validate(o => !string.IsNullOrWhiteSpace(o.Host),
-                $"Events:Transport={EventsOptions.RabbitMqTransport} wymaga ustawienia {RabbitMqOptions.Section}:{nameof(RabbitMqOptions.Host)}.")
-            .ValidateOnStart();
-
-        services.AddSingleton<IEventTransport, MassTransitEventTransport>();
         services.AddMassTransit(bus =>
         {
-            foreach (var consumer in consumers)
-                bus.AddConsumer(consumer.ConsumerType).Endpoint(e => e.Name = consumer.QueueName);
+            bus.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter(QueuePrefix, includeNamespace: false));
+            configureConsumers?.Invoke(bus);
+
+            bus.AddEntityFrameworkOutbox<MaterialsWriteDbContext>(outbox =>
+            {
+                outbox.UseSqlServer();
+                outbox.IsolationLevel = IsolationLevel.ReadCommitted;
+                outbox.UseBusOutbox(busOutbox =>
+                {
+                    if (outboxDelivery == OutboxDelivery.Disabled) busOutbox.DisableDeliveryService();
+                });
+            });
 
             bus.AddConfigureEndpointsCallback((context, _, endpoint) =>
             {
-                var options = context.GetRequiredService<IOptions<RabbitMqOptions>>().Value;
-                endpoint.UseMessageRetry(retry =>
-                {
-                    retry.Ignore<MessageRejectedException>(e => !e.Retryable);
-                    retry.Incremental(options.RetryLimit, options.RetryInitialInterval, options.RetryIntervalIncrement);
-                });
+                endpoint.UseMessageRetry(retry => retry.Intervals(100, 500, 1000, 5000));
+                endpoint.UseEntityFrameworkOutbox<MaterialsWriteDbContext>(context);
+                if (endpoint is IRabbitMqReceiveEndpointConfigurator rabbitMq) rabbitMq.SetQuorumQueue();
             });
 
             bus.ConfigureHealthCheckOptions(health =>
             {
                 health.Name = HealthCheckName;
                 health.MinimalFailureStatus = HealthStatus.Unhealthy;
-                // Tylko raport /health (monitoring): serwis obsługuje HTTP bez brokera, więc broker nie wpływa na /health/ready.
+                // Tylko raport /health (monitoring): proces pracuje bez brokera, więc broker nie wpływa na /health/ready.
                 health.Tags.Clear();
             });
 
-            bus.UsingRabbitMq((context, rabbit) =>
+            bus.UsingRabbitMq((context, rabbitMq) =>
             {
-                var options = context.GetRequiredService<IOptions<RabbitMqOptions>>().Value;
-                rabbit.Host(options.Host, (ushort)options.Port, options.VirtualHost, host =>
-                {
-                    if (options.Username is { Length: > 0 } username)
-                        host.Username(username);
-                    if (options.Password is { Length: > 0 } password)
-                        host.Password(password);
-                    if (options.UseSsl)
-                        host.UseSsl(_ => { });
-                    host.PublisherConfirmation = true; // publikacja kończy się po potwierdzeniu brokera
-                });
-                rabbit.MessageTopology.SetEntityNameFormatter(new ContractEntityNameFormatter(rabbit.MessageTopology.EntityNameFormatter));
-                rabbit.ConfigureEndpoints(context);
+                var connectionString = configuration.GetConnectionString("RabbitMq");
+                if (string.IsNullOrWhiteSpace(connectionString)) throw new InvalidOperationException("Brak ConnectionStrings:RabbitMq.");
+                rabbitMq.Host(new Uri(connectionString));
+                rabbitMq.MessageTopology.SetEntityNameFormatter(new ContractEntityNameFormatter(rabbitMq.MessageTopology.EntityNameFormatter));
+                rabbitMq.ConfigureEndpoints(context);
             });
         });
-
-        // Start hosta nie czeka na połączenie z brokerem (domyślne MassTransit, zapisane jawnie).
-        services.Configure<MassTransitHostOptions>(o => o.WaitUntilStarted = false);
         return services;
     }
 }

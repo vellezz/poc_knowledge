@@ -9,8 +9,8 @@ using static Materials.IntegrationTests.Catalog.AdminApi;
 namespace Materials.IntegrationTests.Catalog;
 
 /// <summary>
-/// Tożsamość poza żądaniem HTTP: zakres bez kontekstu HTTP to nieuwierzytelniony użytkownik bez zakresów (odmowa zamknięta),
-/// a tożsamość systemową dostaje tylko zakres przetwarzania, który ją jawnie przyjmie (konsument, procesor outboxa).
+/// Tożsamość poza żądaniem HTTP w Api: zakres bez kontekstu HTTP to nieuwierzytelniony użytkownik bez zakresów (odmowa
+/// zamknięta). Tożsamość systemową ma tylko Worker (<c>WorkerHostTests</c>).
 /// </summary>
 [Collection("app")]
 public class CurrentUserTests(MaterialsAppFixture fixture) : IAsyncLifetime
@@ -28,16 +28,5 @@ public class CurrentUserTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (user.IsAuthenticated, user.Subject, user.HasScope(MaterialsScopes.ContentWrite)).Should().Be((false, (string?)null, false));
         var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new CreateContent("sen", "article"), Ct);
         result.Failure!.Code.Should().Be("forbidden");
-    }
-
-    [Fact]
-    public async Task A_processing_scope_that_takes_the_system_identity_is_allowed()
-    {
-        await using var scope = fixture.CreateScope();
-        scope.ServiceProvider.GetRequiredService<ProcessingIdentity>().UseSystemIdentity();
-
-        scope.ServiceProvider.GetRequiredService<ICurrentUser>().Should().BeSameAs(SystemCurrentUser.Instance);
-        var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new CreateContent("sen", "article"), Ct);
-        result.IsSuccess.Should().BeTrue();
     }
 }

@@ -14,7 +14,6 @@ namespace Materials.Application.Library.Features.Completion;
 /// </summary>
 public sealed record RecordQuizCompletion(string UserId, Guid QuizId, DateTimeOffset CompletedAt, Guid EventId) : IRequest<Result<Done>>
 {
-    public const string RetryLater = "retry_later";
     public const string InvalidMessage = "invalid_message";
     public const int MaxUserIdLength = Domain.Library.Common.UserId.MaxLength;
 }

@@ -26,10 +26,7 @@ public class ExperienceTests(BffAppFixture fixture) : IAsyncLifetime
         await PublishAsync(_operator, "tylko-mental", Publishable("Melatonina mental", "Melatonina i sen.", "mental"));
         await PublishAsync(_operator, "tylko-fizjo", Publishable("Melatonina fizjo", "Melatonina i ruch.", "fizjo"));
         await PublishAsync(_operator, "wspolny", Publishable("Melatonina wspólna", "Melatonina dla obu.", "mental", "fizjo"));
-        while (await fixture.Service.DispatchOnceAsync() > 0)
-        {
-            // indeks wyszukiwania dostaje wszystkie zdarzenia
-        }
+        await fixture.Service.IndexPendingAsync(); // indeks wyszukiwania dostaje wszystkie zdarzenia
     }
 
     public ValueTask DisposeAsync()

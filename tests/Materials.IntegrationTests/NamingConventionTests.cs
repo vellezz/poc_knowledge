@@ -3,6 +3,7 @@ using Materials.Infrastructure.Persistence.Write;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Materials.IntegrationTests;
 
@@ -22,6 +23,12 @@ public class NamingConventionTests
     [Fact]
     public void Write_model_is_not_empty()
         => WriteModel().GetEntityTypes().Should().NotBeEmpty();
+
+    [Fact]
+    public void MassTransit_outbox_and_inbox_tables_keep_the_library_names_in_the_service_schema()
+        => WriteModel().GetEntityTypes().Where(NamingConventionVerifier.IsMassTransit)
+            .Select(e => (e.GetSchema(), e.GetTableName()))
+            .Should().BeEquivalentTo([("materials", "InboxState"), ("materials", "OutboxMessage"), ("materials", "OutboxState")]);
 
     [Fact]
     public void Verifier_reports_violations_for_a_model_with_default_ef_names()
@@ -187,7 +194,7 @@ public class NamingConventionTests
     {
         var builder = new DbContextOptionsBuilder<MaterialsWriteDbContext>();
         MaterialsWriteDbContext.Configure(builder, FakeConnection);
-        using var db = new MaterialsWriteDbContext(builder.Options, []);
+        using var db = new MaterialsWriteDbContext(builder.Options, new ServiceCollection().BuildServiceProvider());
         return db.GetService<IDesignTimeModel>().Model;
     }
 

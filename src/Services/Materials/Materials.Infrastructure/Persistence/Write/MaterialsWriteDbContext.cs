@@ -1,3 +1,5 @@
+using MassTransit;
+using MassTransit.EntityFrameworkCoreIntegration;
 using Materials.Application.BuildingBlocks;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Contents;
@@ -16,30 +18,35 @@ using Materials.Domain.Persons;
 using Materials.Domain.Tags;
 using Materials.Domain.Terms;
 using Materials.Domain.Workflow.Events;
-using Materials.Infrastructure.Outbox;
 using Materials.Infrastructure.Persistence.Write.Records;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Materials.Infrastructure.Persistence.Write;
 
 /// <summary>
 /// Model zapisu serwisu: agregaty (materiały, kursy, ich wersje, słowniki, biblioteka użytkownika), dziennik obiegu, wiersze
-/// postępu i outbox w schemacie <see cref="Schema"/>. Jedyny właściciel schematu i migracji.
+/// postępu oraz tabele outboxa i inboxa MassTransit (<c>OutboxMessage</c>, <c>OutboxState</c>, <c>InboxState</c> — nazwy
+/// biblioteki) w schemacie <see cref="Schema"/>. Jedyny właściciel schematu i migracji.
 /// <para>
 /// Jednostka pracy (<see cref="IUnitOfWork"/>): przed zapisem zbiera zdarzenia domenowe agregatów wydanych przez repozytoria
-/// i nowych, w kolejności ich podniesienia dopisuje wiersz dziennika obiegu dla każdej zmiany stanu wersji i wiadomość outboxa
-/// dla każdego zdarzenia z tłumaczem na kontrakt — w tym samym zapisie (i transakcji) co zmiana stanu.
+/// i nowych, w kolejności ich podniesienia dopisuje wiersz dziennika obiegu dla każdej zmiany stanu wersji i publikuje
+/// (<see cref="IIntegrationEventPublisher"/>) kontrakt każdego zdarzenia z tłumaczem — publikacja trafia do outboxa tego
+/// kontekstu, więc zapisuje się w tym samym zapisie (i transakcji) co zmiana stanu.
 /// </para>
 /// </summary>
-public sealed class MaterialsWriteDbContext(
-    DbContextOptions<MaterialsWriteDbContext> options, IEnumerable<IIntegrationEventTranslator> translators)
+/// <param name="services">
+/// Zakres DI kontekstu: tłumacze zdarzeń i wydawca zdarzeń integracyjnych są brani dopiero przy zapisie, bo wydawca pisze do
+/// outboxa tego właśnie kontekstu (zależy od niego).
+/// </param>
+public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbContext> options, IServiceProvider services)
     : DbContext(options), IUnitOfWork
 {
     public const string Schema = "materials";
 
-    private readonly Dictionary<Type, IIntegrationEventTranslator> _translators = translators.ToDictionary(t => t.EventType);
     private readonly List<IHasDomainEvents> _enlisted = [];
 
     internal DbSet<Content> Contents => Set<Content>();
@@ -60,7 +67,6 @@ public sealed class MaterialsWriteDbContext(
     internal DbSet<Enrollment> Enrollments => Set<Enrollment>();
     internal DbSet<UserContentState> ContentStates => Set<UserContentState>();
     internal DbSet<UserContentPosition> ContentPositions => Set<UserContentPosition>();
-    internal DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     /// <summary>
     /// SQL Server z tabelą historii migracji w schemacie serwisu. Błędy poleceń i zapisu EF logowane są na poziomie Debug:
@@ -74,12 +80,17 @@ public sealed class MaterialsWriteDbContext(
                 (RelationalEventId.CommandError, LogLevel.Debug),
                 (CoreEventId.SaveChangesFailed, LogLevel.Debug)));
 
+    /// <summary>
+    /// Własna transakcja (READ COMMITTED), a w transakcji, którą otworzył już ktoś inny — konsument z inboxem MassTransit —
+    /// udział w niej: zatwierdza ją jej właściciel razem ze stanem inboxa i wiadomościami outboxa konsumenta.
+    /// </summary>
     async Task<IUnitOfWorkTransaction> IUnitOfWork.BeginTransactionAsync(CancellationToken ct)
-        => new Transaction(await Database.BeginTransactionAsync(ct));
+        => Database.CurrentTransaction is null ? new Transaction(await Database.BeginTransactionAsync(ct)) : JoinedTransaction.Instance;
 
     async Task IUnitOfWork.SaveChangesAsync(CancellationToken ct)
     {
         var sources = EventSources();
+        var translators = services.GetServices<IIntegrationEventTranslator>().ToDictionary(t => t.EventType);
         foreach (var domainEvent in sources.SelectMany(s => s.DomainEvents))
         {
             if (domainEvent is VersionStateChanged change)
@@ -91,9 +102,9 @@ public sealed class MaterialsWriteDbContext(
                 });
             }
 
-            if (_translators.TryGetValue(domainEvent.GetType(), out var translator))
+            if (translators.TryGetValue(domainEvent.GetType(), out var translator))
             {
-                this.AddOutbox(translator.Translate(domainEvent));
+                await services.GetRequiredService<IIntegrationEventPublisher>().PublishAsync(translator.Translate(domainEvent), ct);
             }
         }
 
@@ -104,11 +115,20 @@ public sealed class MaterialsWriteDbContext(
         }
     }
 
-    /// <summary>Porzuca śledzone zmiany i wydane agregaty.</summary>
+    /// <summary>
+    /// Porzuca śledzone zmiany i wydane agregaty. Wiersze stanu MassTransit zostają śledzone w swoim stanie: stan inboxa
+    /// konsumenta zapisuje i zatwierdza potok konsumenta po zakończeniu komendy, a stan outboxa zakresu MassTransit zakłada raz
+    /// i używa go dla każdej następnej wiadomości (także w ponownym wykonaniu komendy).
+    /// </summary>
     void IUnitOfWork.DiscardChanges()
     {
+        var bookkeeping = ChangeTracker.Entries().Where(e => e.Entity is InboxState or OutboxState).Select(e => (e.Entity, e.State)).ToList();
         ChangeTracker.Clear();
         _enlisted.Clear();
+        foreach (var (entity, state) in bookkeeping)
+        {
+            Entry(entity).State = state;
+        }
     }
 
     /// <summary>Agregat wydany przez repozytorium (także bez śledzenia zmian): jego zdarzenia zbierze jednostka pracy.</summary>
@@ -137,6 +157,10 @@ public sealed class MaterialsWriteDbContext(
         // Kontekst odczytu jest w tym samym zestawie: tylko konfiguracje modelu zapisu.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MaterialsWriteDbContext).Assembly,
             type => type.Namespace == typeof(MaterialsWriteDbContext).Namespace + ".Configurations");
+        // Outbox i inbox MassTransit: nazwy tabel i kolumn biblioteki (wyjątek od konwencji nazw bazy).
+        modelBuilder.AddInboxStateEntity();
+        modelBuilder.AddOutboxMessageEntity();
+        modelBuilder.AddOutboxStateEntity();
     }
 
     private sealed class Transaction(IDbContextTransaction transaction) : IUnitOfWorkTransaction
@@ -144,5 +168,15 @@ public sealed class MaterialsWriteDbContext(
         public Task CommitAsync(CancellationToken ct) => transaction.CommitAsync(ct);
 
         public ValueTask DisposeAsync() => transaction.DisposeAsync();
+    }
+
+    /// <summary>Udział w cudzej transakcji: zatwierdzenie i zwolnienie należą do jej właściciela.</summary>
+    private sealed class JoinedTransaction : IUnitOfWorkTransaction
+    {
+        public static readonly JoinedTransaction Instance = new();
+
+        public Task CommitAsync(CancellationToken ct) => Task.CompletedTask;
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }

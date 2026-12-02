@@ -19,7 +19,8 @@ public static partial class NamingConventionVerifier
 
     /// <summary>
     /// Zwraca listę naruszeń (pustą, gdy model jest zgodny). Kilka modeli naraz sprawdza dodatkowo
-    /// unikalność prefiksów w całym serwisie.
+    /// unikalność prefiksów w całym serwisie. Tabele outboxa i inboxa MassTransit zachowują nazwy biblioteki (decyzja) i nie
+    /// są sprawdzane.
     /// </summary>
     public static IReadOnlyList<string> Verify(params IModel[] models)
     {
@@ -27,11 +28,14 @@ public static partial class NamingConventionVerifier
         var prefixOwners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var model in models)
-            foreach (var entity in model.GetEntityTypes().Where(e => e.BaseType is null))
+            foreach (var entity in model.GetEntityTypes().Where(e => e.BaseType is null && !IsMassTransit(e)))
                 VerifyEntity(entity, violations, prefixOwners);
 
         return violations;
     }
+
+    /// <summary>Encja outboxa albo inboxa MassTransit (<c>InboxState</c>, <c>OutboxMessage</c>, <c>OutboxState</c>).</summary>
+    public static bool IsMassTransit(IEntityType entity) => entity.ClrType.Namespace?.StartsWith("MassTransit", StringComparison.Ordinal) == true;
 
     private static void VerifyEntity(IEntityType entity, List<string> violations, Dictionary<string, string> prefixOwners)
     {

@@ -123,13 +123,9 @@ internal static class ActivityApi
         => fixture.WithTestDbAsync(db => db.UserContentStates.AsNoTracking().SingleAsync(s => s.UserId == userId && s.ContentId == contentId, Ct));
 
     /// <summary>Wiadomości outboxa danego typu (payload jako JSON).</summary>
-    public static Task<List<JsonElement>> OutboxAsync(MaterialsAppFixture fixture, string type)
-        => fixture.WithWriteModelAsync(async db => (await db.OutboxMessages.AsNoTracking()
-                .Where(m => m.Type == type).OrderBy(m => m.CreatedAt).ThenBy(m => m.Id).Select(m => m.Payload).ToListAsync(Ct))
-            .Select(p => JsonDocument.Parse(p).RootElement).ToList());
+    public static Task<List<JsonElement>> OutboxAsync(MaterialsAppFixture fixture, string type) => fixture.OutboxAsync(type);
 
-    public static Task<int> OutboxCountAsync(MaterialsAppFixture fixture)
-        => fixture.WithWriteModelAsync(db => db.OutboxMessages.CountAsync(Ct));
+    public static Task<int> OutboxCountAsync(MaterialsAppFixture fixture) => fixture.OutboxCountAsync();
 }
 
 internal sealed record EventResult(Guid ClientEventId, string Status, string? Reason)

@@ -16,9 +16,12 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         "tagxx_tag", "termx_term", "persx_person", "cvper_content_version_person", "cvsrc_content_version_source",
         "cvfol_content_version_follow_up", "cvref_content_version_reference", "cvmed_content_version_media",
         "courx_course", "cuvex_course_version", "cuexp_course_version_experience", "cutag_course_version_tag",
-        "cumod_course_module", "lesso_lesson", "wflog_workflow_log", "coutb_outbox_message",
+        "cumod_course_module", "lesso_lesson", "wflog_workflow_log",
         "exper_experience", "langu_language",
     ];
+
+    /// <summary>Outbox i inbox MassTransit (nazwy biblioteki); model odczytu ich nie czyta.</summary>
+    private static readonly string[] MessagingTables = ["InboxState", "OutboxMessage", "OutboxState"];
 
     /// <summary>Tabele biblioteki użytkownika w tym samym schemacie (szczegóły w <c>ActivitySchemaTests</c>).</summary>
     private static readonly string[] LibraryTables =
@@ -39,18 +42,18 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .ToListAsync(TestContext.Current.CancellationToken));
 
         tables.Should().Contain(ExpectedTables);
-        tables.Where(t => !t.StartsWith("__")).Should().BeEquivalentTo([.. ExpectedTables, .. LibraryTables]);
+        tables.Where(t => !t.StartsWith("__")).Should().BeEquivalentTo([.. ExpectedTables, .. LibraryTables, .. MessagingTables]);
     }
 
     [Fact]
-    public void Read_model_exposes_a_query_for_every_table_but_the_outbox()
+    public void Read_model_exposes_a_query_for_every_table_but_the_messaging_ones()
     {
         var rowTypes = typeof(MaterialsReadDbContext).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
             .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition() == typeof(IQueryable<>))
             .Select(p => p.PropertyType.GetGenericArguments()[0])
             .ToList();
 
-        rowTypes.Should().HaveCount(ExpectedTables.Length - 1 + LibraryTables.Length).And.OnlyHaveUniqueItems();
+        rowTypes.Should().HaveCount(ExpectedTables.Length + LibraryTables.Length).And.OnlyHaveUniqueItems();
     }
 
     [Fact]

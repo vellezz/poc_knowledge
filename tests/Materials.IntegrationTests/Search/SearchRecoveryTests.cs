@@ -42,12 +42,7 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return published;
     }
 
-    private async Task DispatchAllAsync()
-    {
-        while (await fixture.DispatchOnceAsync() > 0)
-        {
-        }
-    }
+    private Task DispatchAllAsync() => fixture.IndexPendingAsync();
 
     private Task DeleteIndexAsync() => fixture.EngineChangeAsync(HttpMethod.Delete, PlIndex);
 

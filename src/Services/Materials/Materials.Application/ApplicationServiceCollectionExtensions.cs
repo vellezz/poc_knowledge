@@ -1,7 +1,6 @@
 using FluentValidation;
 using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Pipeline;
-using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.IntegrationEvents;
 using Materials.Application.Library.Courses;
 using Materials.Application.Library.Features.Completion;
@@ -14,18 +13,21 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Materials.Application;
 
 /// <summary>
-/// Rejestracje typów warstwy aplikacji, które nie są handlerami MediatR (te rejestruje host skanem zestawu): zachowanie
-/// potoku, tłumacze zdarzeń na kontrakty i serwisy przypadków użycia. Typy są wewnętrzne, więc rejestruje je ich własny zestaw.
+/// Składanie warstwy aplikacji dla hostów (Api i Worker wołają <see cref="AddApplication"/> w <c>Program.cs</c>): handlery
+/// MediatR tego zestawu, potok, walidatory, tłumacze zdarzeń na kontrakty i serwisy przypadków użycia. Typy są
+/// wewnętrzne, więc rejestruje je ich własny zestaw.
 /// </summary>
 public static class ApplicationServiceCollectionExtensions
 {
     /// <summary>
-    /// Potok przypadków użycia w kolejności wzorca: Logging → Authorization (<c>[RequiresScope]</c>) → Validation
-    /// (walidatory FluentValidation żądań tego zestawu) → Transaction (tylko komendy). Kolejność rejestracji jest kolejnością
-    /// wykonania zachowań MediatR. Walidatory pozycji list nie trafiają do kontenera: składa je walidator żądania.
+    /// Rejestruje warstwę aplikacji. Potok w kolejności wzorca: Logging → Authorization (<c>[RequiresScope]</c>) →
+    /// Validation (walidatory FluentValidation żądań tego zestawu) → Transaction (tylko komendy); kolejność rejestracji jest
+    /// kolejnością wykonania zachowań MediatR. Walidatory pozycji list nie trafiają do kontenera: składa je walidator żądania.
+    /// Handlery zapytań (infrastruktura) rejestruje <c>AddInfrastructure</c>.
     /// </summary>
-    public static IServiceCollection AddApplicationPipeline(this IServiceCollection services)
+    public static IServiceCollection AddApplication(this IServiceCollection services)
     {
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(MaterialsApplication).Assembly));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
@@ -34,24 +36,14 @@ public static class ApplicationServiceCollectionExtensions
             typeof(MaterialsApplication).Assembly,
             filter: validator => typeof(IBaseRequest).IsAssignableFrom(validator.InterfaceType.GetGenericArguments()[0]),
             includeInternalTypes: true);
-        services.AddScoped<ProcessingIdentity>();
-        return services;
-    }
 
-    /// <summary>Katalog: tłumacze zdarzeń domenowych katalogu na kontrakty.</summary>
-    public static IServiceCollection AddCatalogApplication(this IServiceCollection services)
-    {
-
+        // Tłumacze zdarzeń domenowych na kontrakty: katalog.
         services.AddSingleton<IIntegrationEventTranslator, ContentVersionPublishedTranslator>();
         services.AddSingleton<IIntegrationEventTranslator, ContentVersionWithdrawnTranslator>();
         services.AddSingleton<IIntegrationEventTranslator, CourseVersionPublishedTranslator>();
         services.AddSingleton<IIntegrationEventTranslator, CourseVersionWithdrawnTranslator>();
-        return services;
-    }
 
-    /// <summary>Aktywność: tłumacze zdarzeń na kontrakty i serwisy przypadków użycia wołane z handlerów MediatR.</summary>
-    public static IServiceCollection AddLibraryApplication(this IServiceCollection services)
-    {
+        // Biblioteka: tłumacze zdarzeń i serwisy przypadków użycia wołane z handlerów MediatR.
         services.AddSingleton<IIntegrationEventTranslator, ContentOpenedTranslator>();
         services.AddSingleton<IIntegrationEventTranslator, ContentCompletedTranslator>();
         services.AddSingleton<IIntegrationEventTranslator, FavoriteAddedTranslator>();

@@ -215,22 +215,20 @@ public class CompletionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var catalog = new CommandCounter(sql => !LibraryTables.Touches(sql));
         await using var host = fixture.WithDbInterceptor(catalog);
 
-        await CompleteQuizAsync(host, "user-1", Quiz1, T0.AddHours(1));
+        await CompleteQuizAsync(fixture, "user-1", Quiz1, T0.AddHours(1), host);
 
         catalog.Count.Should().Be(1, "fakty wersji wszystkich rozpoczętych materiałów jednym wywołaniem portu");
         (await QuizzesAsync(fixture, "user-1")).Should().ContainSingle();
     }
 
     [Fact]
-    public async Task A_quiz_completion_without_a_user_or_quiz_is_rejected()
+    public async Task A_quiz_completion_without_a_user_quiz_event_id_or_completion_time_is_rejected()
     {
-        await using var scope = fixture.CreateScope();
-        scope.ServiceProvider.GetRequiredService<Materials.Application.BuildingBlocks.Security.ProcessingIdentity>().UseSystemIdentity();
-        var sender = scope.ServiceProvider.GetRequiredService<MediatR.ISender>();
-
-        (await sender.Send(new RecordQuizCompletion("", Quiz1, T0, Guid.NewGuid()), Ct)).Failure!.Code.Should().Be("invalid_message");
-        (await sender.Send(new RecordQuizCompletion(new string('u', 65), Quiz1, T0, Guid.NewGuid()), Ct)).Failure!.Code.Should().Be("invalid_message");
-        (await sender.Send(new RecordQuizCompletion("user-1", Guid.Empty, T0, Guid.NewGuid()), Ct)).Failure!.Code.Should().Be("invalid_message");
+        (await fixture.SendAsSystemAsync(new RecordQuizCompletion("", Quiz1, T0, Guid.NewGuid()))).Failure!.Code.Should().Be("invalid_message");
+        (await fixture.SendAsSystemAsync(new RecordQuizCompletion(new string('u', 65), Quiz1, T0, Guid.NewGuid()))).Failure!.Code.Should().Be("invalid_message");
+        (await fixture.SendAsSystemAsync(new RecordQuizCompletion("user-1", Guid.Empty, T0, Guid.NewGuid()))).Failure!.Code.Should().Be("invalid_message");
+        (await fixture.SendAsSystemAsync(new RecordQuizCompletion("user-1", Quiz1, default, Guid.NewGuid()))).Failure!.Code.Should().Be("invalid_message");
+        (await fixture.SendAsSystemAsync(new RecordQuizCompletion("user-1", Quiz1, T0, Guid.Empty))).Failure!.Code.Should().Be("invalid_message");
         (await fixture.WithTestDbAsync(db => db.UserQuizCompletions.CountAsync(Ct))).Should().Be(0);
     }
 
