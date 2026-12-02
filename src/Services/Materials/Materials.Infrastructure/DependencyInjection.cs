@@ -22,6 +22,8 @@ using Materials.Domain.Tags;
 using Materials.Domain.Terms;
 using Materials.Infrastructure.Features.ContentVersions;
 using Materials.Infrastructure.Features.Library;
+using Materials.Infrastructure.Features.Library.MyCourses;
+using Materials.Infrastructure.Features.Library.MyLibrary;
 using Materials.Infrastructure.Features.Reading;
 using Materials.Infrastructure.Markup;
 using Materials.Infrastructure.Messaging;

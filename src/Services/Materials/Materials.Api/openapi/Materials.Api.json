@@ -6,339 +6,6 @@
     "version": "v1"
   },
   "paths": {
-    "/v1/me/favorites": {
-      "get": {
-        "tags": [
-          "MeLibrary"
-        ],
-        "operationId": "MeLibrary_Favorites",
-        "parameters": [
-          {
-            "name": "experience",
-            "in": "query",
-            "description": "Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "language",
-            "in": "query",
-            "description": "Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MyContentPage"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/v1/me/history": {
-      "get": {
-        "tags": [
-          "MeLibrary"
-        ],
-        "operationId": "MeLibrary_History",
-        "parameters": [
-          {
-            "name": "experience",
-            "in": "query",
-            "description": "Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "language",
-            "in": "query",
-            "description": "Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MyContentPage"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/v1/me/continue": {
-      "get": {
-        "tags": [
-          "MeLibrary"
-        ],
-        "operationId": "MeLibrary_Continue",
-        "parameters": [
-          {
-            "name": "experience",
-            "in": "query",
-            "description": "Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "language",
-            "in": "query",
-            "description": "Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MyContentList"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/v1/me/contents/{contentId}/state": {
-      "get": {
-        "tags": [
-          "MeLibrary"
-        ],
-        "operationId": "MeLibrary_ContentState",
-        "parameters": [
-          {
-            "name": "experience",
-            "in": "query",
-            "description": "Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "language",
-            "in": "query",
-            "description": "Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "contentId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContentStateDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/v1/me/courses": {
-      "get": {
-        "tags": [
-          "MeLibrary"
-        ],
-        "operationId": "MeLibrary_Courses",
-        "parameters": [
-          {
-            "name": "experience",
-            "in": "query",
-            "description": "Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "language",
-            "in": "query",
-            "description": "Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MyCourseList"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/v1/me/courses/{courseId}": {
-      "get": {
-        "tags": [
-          "MeLibrary"
-        ],
-        "operationId": "MeLibrary_Course",
-        "parameters": [
-          {
-            "name": "experience",
-            "in": "query",
-            "description": "Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "language",
-            "in": "query",
-            "description": "Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "courseId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MyCourseDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
     "/v1/catalog/contents": {
       "get": {
         "tags": [
@@ -1020,6 +687,339 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SyncResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/v1/me/favorites": {
+      "get": {
+        "tags": [
+          "MeLibrary"
+        ],
+        "operationId": "MeLibrary_Favorites",
+        "parameters": [
+          {
+            "name": "experience",
+            "in": "query",
+            "description": "Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyContentPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/v1/me/history": {
+      "get": {
+        "tags": [
+          "MeLibrary"
+        ],
+        "operationId": "MeLibrary_History",
+        "parameters": [
+          {
+            "name": "experience",
+            "in": "query",
+            "description": "Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyContentPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/v1/me/continue": {
+      "get": {
+        "tags": [
+          "MeLibrary"
+        ],
+        "operationId": "MeLibrary_Continue",
+        "parameters": [
+          {
+            "name": "experience",
+            "in": "query",
+            "description": "Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyContentList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/v1/me/contents/{contentId}/state": {
+      "get": {
+        "tags": [
+          "MeLibrary"
+        ],
+        "operationId": "MeLibrary_ContentState",
+        "parameters": [
+          {
+            "name": "experience",
+            "in": "query",
+            "description": "Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentStateDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/v1/me/courses": {
+      "get": {
+        "tags": [
+          "MeLibrary"
+        ],
+        "operationId": "MeLibrary_Courses",
+        "parameters": [
+          {
+            "name": "experience",
+            "in": "query",
+            "description": "Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCourseList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/v1/me/courses/{courseId}": {
+      "get": {
+        "tags": [
+          "MeLibrary"
+        ],
+        "operationId": "MeLibrary_Course",
+        "parameters": [
+          {
+            "name": "experience",
+            "in": "query",
+            "description": "Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCourseDto"
                 }
               }
             }
@@ -5824,9 +5824,6 @@
   },
   "tags": [
     {
-      "name": "MeLibrary"
-    },
-    {
       "name": "CatalogContents"
     },
     {
@@ -5840,6 +5837,9 @@
     },
     {
       "name": "CatalogSync"
+    },
+    {
+      "name": "MeLibrary"
     },
     {
       "name": "EditorialContents"

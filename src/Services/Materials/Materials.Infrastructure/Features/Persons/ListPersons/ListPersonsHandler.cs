@@ -1,0 +1,31 @@
+using Materials.Application.Features.Persons;
+using Materials.Application.Paging;
+using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Markup;
+using Materials.Infrastructure.Features.Common;
+using Materials.Infrastructure.Persistence;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using ListPersonsQuery = Materials.Application.Features.Persons.ListPersons.ListPersons;
+
+namespace Materials.Infrastructure.Features.Persons.ListPersons;
+
+internal sealed class ListPersonsHandler(MaterialsDbContext db) : IRequestHandler<ListPersonsQuery, Result<Page<DictionariesPersonDto>>>
+{
+    public async Task<Result<Page<DictionariesPersonDto>>> Handle(ListPersonsQuery query, CancellationToken cancellationToken)
+    {
+        if (!DictionaryPaging.Parse(query.Cursor, query.Limit).TryGetValue(out var paging, out var invalidPaging)) return invalidPaging;
+        var (take, afterCode, afterId) = paging;
+        var people = db.People.AsNoTracking();
+        if (query.Language is { } language) people = people.Where(p => p.Language == LanguageFilter.Parse(language));
+        if (afterCode is not null)
+        {
+            people = people.Where(p => string.Compare((string)(object)p.Code, afterCode) > 0
+                || ((string)(object)p.Code == afterCode && ((Guid)(object)p.Id).CompareTo(afterId) > 0));
+        }
+
+        var rows = await people.OrderBy(p => p.Code).ThenBy(p => p.Id).Take(take + 1).ToListAsync(cancellationToken);
+        return DictionaryPaging.ToPage(rows, take, p => p.Code.Value, p => p.Id.Value, p => new DictionariesPersonDto(
+            p.Code.Value, p.Language.Value, p.Name, p.Title, p.Bio, p.PhotoMediaId is { } photo ? ExternalId.Format(photo) : null));
+    }
+}

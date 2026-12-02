@@ -1,5 +1,5 @@
 using Materials.Api.Auth;
-using Materials.Api.Controllers;
+using Materials.Api.ExceptionHandlers;
 using Materials.Api.Http;
 using Materials.Application;
 using Materials.Application.BuildingBlocks.Security;

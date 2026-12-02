@@ -21,68 +21,6 @@ namespace Mental.Bff.Clients.Materials
     {
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
-        /// <param name="cursor">cursor parameter</param>
-        /// <param name="limit">limit parameter</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>OK</returns>
-        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json")]
-        [Get("/v1/me/favorites")]
-        Task<MyContentPage> MeLibraryFavoritesAsync([Query] string experience, [Query] string language, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
-
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
-        /// <param name="status">status parameter</param>
-        /// <param name="cursor">cursor parameter</param>
-        /// <param name="limit">limit parameter</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>OK</returns>
-        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json")]
-        [Get("/v1/me/history")]
-        Task<MyContentPage> MeLibraryHistoryAsync([Query] string experience, [Query] string language, [Query] string? status = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
-
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
-        /// <param name="limit">limit parameter</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>OK</returns>
-        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json")]
-        [Get("/v1/me/continue")]
-        Task<MyContentList> MeLibraryContinueAsync([Query] string experience, [Query] string language, [Query] int? limit = default, CancellationToken cancellationToken = default);
-
-        /// <param name="contentId">contentId parameter</param>
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>OK</returns>
-        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json")]
-        [Get("/v1/me/contents/{contentId}/state")]
-        Task<ContentStateDto> MeLibraryContentStateAsync(System.Guid contentId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
-
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>OK</returns>
-        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json")]
-        [Get("/v1/me/courses")]
-        Task<MyCourseList> MeLibraryCoursesAsync([Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
-
-        /// <param name="courseId">courseId parameter</param>
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>OK</returns>
-        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json")]
-        [Get("/v1/me/courses/{courseId}")]
-        Task<MyCourseDto> MeLibraryCourseAsync(System.Guid courseId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
-
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
         /// <param name="type">type parameter</param>
         /// <param name="tag">tag parameter</param>
         /// <param name="level">level parameter</param>
@@ -201,6 +139,68 @@ namespace Mental.Bff.Clients.Materials
         [Headers("Accept: application/json")]
         [Get("/v1/catalog/sync")]
         Task<SyncResult> CatalogSyncSyncAsync([Query] string experience, [Query] string language, [Query] string? since = default, CancellationToken cancellationToken = default);
+
+        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
+        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="cursor">cursor parameter</param>
+        /// <param name="limit">limit parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Get("/v1/me/favorites")]
+        Task<MyContentPage> MeLibraryFavoritesAsync([Query] string experience, [Query] string language, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+
+        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
+        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="status">status parameter</param>
+        /// <param name="cursor">cursor parameter</param>
+        /// <param name="limit">limit parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Get("/v1/me/history")]
+        Task<MyContentPage> MeLibraryHistoryAsync([Query] string experience, [Query] string language, [Query] string? status = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+
+        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
+        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="limit">limit parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Get("/v1/me/continue")]
+        Task<MyContentList> MeLibraryContinueAsync([Query] string experience, [Query] string language, [Query] int? limit = default, CancellationToken cancellationToken = default);
+
+        /// <param name="contentId">contentId parameter</param>
+        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
+        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Get("/v1/me/contents/{contentId}/state")]
+        Task<ContentStateDto> MeLibraryContentStateAsync(System.Guid contentId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
+
+        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
+        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Get("/v1/me/courses")]
+        Task<MyCourseList> MeLibraryCoursesAsync([Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
+
+        /// <param name="courseId">courseId parameter</param>
+        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
+        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Get("/v1/me/courses/{courseId}")]
+        Task<MyCourseDto> MeLibraryCourseAsync(System.Guid courseId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="body">body parameter</param>

@@ -1,5 +1,8 @@
 using System.Net.Mime;
+using Materials.Api.Filters;
 using Materials.Api.Http;
+using Materials.Api.Requests;
+using Materials.Api.Responses;
 using Materials.Application;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;

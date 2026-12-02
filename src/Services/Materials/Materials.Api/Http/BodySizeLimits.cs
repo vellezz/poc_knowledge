@@ -1,3 +1,4 @@
+using Materials.Api.Filters;
 using Microsoft.AspNetCore.Http.Features;
 
 namespace Materials.Api.Http;

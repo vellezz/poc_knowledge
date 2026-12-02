@@ -1,5 +1,6 @@
 using System.Net.Mime;
 using Materials.Api.Http;
+using Materials.Api.Requests;
 using Materials.Application;
 using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.GetContentBatch;

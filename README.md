@@ -17,8 +17,9 @@ src/
     Materials.Domain/          agregaty, obiekty wartości, zdarzenia domenowe, interfejsy repozytoriów (tylko BCL)
     Materials.Contracts/       zdarzenia integracyjne (rekordy, bez zależności)
     Materials.Application/     Features/{Agregat}/{PrzypadekUżycia}/, walidatory, translatory zdarzeń, potok
-    Materials.Infrastructure/  Persistence (zapis i odczyt), Features (zapytania), Search, Messaging, Storage, Migrations
-    Materials.Api/             kontrolery MVC, żądania, Program.cs, openapi/Materials.Api.json
+    Materials.Infrastructure/  Persistence (zapis i odczyt), Features (zapytania; ta sama ścieżka co zapytanie w Application), Search, Messaging, Storage, Migrations
+    Materials.Api/             Controllers/{Editorial,Reader,ClientEvents,Library}, Requests, Responses, ExceptionHandlers,
+                               Filters, Http (wspólna obsługa HTTP), Program.cs, openapi/Materials.Api.json
     Materials.Worker/          konsumenci MassTransit i dostarczanie outboxa
   Bff/
     Mental.Bff/  Fizjo.Bff/  Admin.Bff/   samodzielne: kontrolery, Clients/Materials (Refitter), Program.cs
