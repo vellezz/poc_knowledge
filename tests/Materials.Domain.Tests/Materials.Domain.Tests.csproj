@@ -14,6 +14,9 @@
     <InternalsVisibleTo Include="Materials.IntegrationTests" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\Shared\Codes.cs;..\Shared\ResultTestExtensions.cs" LinkBase="Shared" />
+  </ItemGroup>
+  <ItemGroup>
     <None Remove="Markup\Samples\**" />
     <None Include="Markup\Samples\**" Link="Samples\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

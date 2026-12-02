@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Materials.Api.Auth;
+using Materials.Tests;
 
 namespace Materials.ArchitectureTests;
 
@@ -9,18 +10,7 @@ public class OpenApiDocumentTests
 
     private static readonly string[] Methods = ["get", "put", "post", "delete", "patch"];
 
-    private static string Root
-    {
-        get
-        {
-            var directory = new DirectoryInfo(AppContext.BaseDirectory);
-            while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Materials.sln")))
-                directory = directory.Parent;
-            return directory?.FullName ?? throw new InvalidOperationException("Nie znaleziono katalogu repozytorium (Materials.sln).");
-        }
-    }
-
-    private static string ApiProjectPath => Path.Combine(Root, "src", "Services", "Materials", "Materials.Api");
+    private static string ApiProjectPath => Path.Combine(Repository.Root(), "src", "Services", "Materials", "Materials.Api");
 
     private static string CommittedPath => Path.Combine(ApiProjectPath, "openapi", "Materials.Api.json");
 

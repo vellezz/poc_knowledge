@@ -19,4 +19,7 @@
     <ProjectReference Include="..\..\src\Services\Materials\Materials.Worker\Materials.Worker.csproj" Aliases="worker" />
     <ProjectReference Include="..\Materials.Domain.Tests\Materials.Domain.Tests.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\Repository.cs" LinkBase="Shared" />
+  </ItemGroup>
 </Project>

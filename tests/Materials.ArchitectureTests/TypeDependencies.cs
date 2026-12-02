@@ -19,9 +19,6 @@ internal sealed class TypeDependencies
     public static TypeDependencies Of(params IEnumerable<Assembly> assemblies)
         => new([.. assemblies.SelectMany(a => Of(a).Types)]);
 
-    public IReadOnlyList<string> Violations(Func<string, bool> subject, Func<string, bool> forbidden)
-        => TypeViolations(t => subject(t.Namespace), d => forbidden(d.Namespace));
-
     public IReadOnlyList<string> TypeViolations(Func<TypeInfo, bool> subject, Func<Dependency, bool> forbidden)
         => Types
             .Where(subject)

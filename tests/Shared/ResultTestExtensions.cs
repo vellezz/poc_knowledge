@@ -1,6 +1,6 @@
 using Materials.Domain.BuildingBlocks;
 
-namespace Materials.Domain.Tests;
+namespace Materials.Tests;
 
 internal static class ResultTestExtensions
 {

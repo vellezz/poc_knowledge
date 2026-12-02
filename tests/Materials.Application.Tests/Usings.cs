@@ -1,3 +1,4 @@
 global using AwesomeAssertions;
+global using Materials.Tests;
 global using Xunit;
-global using static Materials.Application.Tests.Codes;
+global using static Materials.Tests.Codes;

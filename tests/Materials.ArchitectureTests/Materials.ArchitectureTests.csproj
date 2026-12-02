@@ -12,4 +12,7 @@
     <ProjectReference Include="..\..\src\Services\Materials\Materials.Api\Materials.Api.csproj" />
     <ProjectReference Include="..\..\src\Services\Materials\Materials.Worker\Materials.Worker.csproj" Aliases="worker" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\Repository.cs" LinkBase="Shared" />
+  </ItemGroup>
 </Project>

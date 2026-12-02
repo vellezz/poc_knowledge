@@ -1,6 +1,6 @@
 using Materials.Domain.Codes;
 
-namespace Materials.Application.Tests;
+namespace Materials.Tests;
 
 internal static class Codes
 {

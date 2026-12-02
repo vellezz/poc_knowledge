@@ -195,12 +195,7 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private sealed class JsonDocumentLoader
     {
         private readonly Lazy<JsonNode> _document = new(() =>
-        {
-            var directory = new DirectoryInfo(AppContext.BaseDirectory);
-            while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Materials.sln")))
-                directory = directory.Parent;
-            return JsonNode.Parse(File.ReadAllText(Path.Combine(directory!.FullName, "src", "Services", "Materials", "Materials.Api", "openapi", "Materials.Api.json")))!;
-        });
+            JsonNode.Parse(File.ReadAllText(Path.Combine(Repository.Root(), "src", "Services", "Materials", "Materials.Api", "openapi", "Materials.Api.json")))!);
 
         private JsonNode Document => _document.Value;
 
