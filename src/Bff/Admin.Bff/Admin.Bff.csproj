@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- BFF panelu redakcyjnego: kontrolery redakcji, klient serwisu materiałów (Refitter) i host. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <Import Project="..\OpenApiDocument.targets" />
+  <ItemGroup>
+    <ProjectReference Include="..\Bff.Common\Bff.Common.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Ustawienia generatora; wynik (Generated/) jest zatwierdzony, test GeneratedClientTests pilnuje zgodności. -->
+    <None Include="Clients\Materials\materials.refitter" />
+  </ItemGroup>
+</Project>

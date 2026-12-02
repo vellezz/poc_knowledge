@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Testy wspólnej biblioteki technicznej BFF-ów: reguły Accept-Language i granice biblioteki (bez kontrolerów i klientów serwisu). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Bff.Common.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="AwesomeAssertions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Bff\Bff.Common\Bff.Common.csproj" />
+  </ItemGroup>
+</Project>

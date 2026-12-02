@@ -123,70 +123,78 @@ Kolejność pilnują testy `tests/Materials.IntegrationTests/Http/ErrorPrecedenc
 - Przekazywanie tokenu użytkownika bez zmian, statusów i problemów serwisu bez zmian; 503/504 przy niedostępności i
   przekroczeniu czasu.
 
-## BFF-y experience w tym repozytorium (R6a)
+## BFF-y w tym repozytorium
 
-Każde experience ma własny BFF: `src/Bff/Mental.Bff` (`experience=mental`, odbiorca tokenu `mental-bff`) i `src/Bff/Fizjo.Bff`
-(`experience=fizjo`, odbiorca `fizjo-bff`). Hosty to sam `Program.cs` (stały kod experience) i `appsettings.json`
-(`Auth:Authority`, `Auth:Audiences`, `Downstream:Materials:BaseAddress`, opcjonalnie `Downstream:Materials:Resilience`);
-cały kod jest we wspólnej bibliotece `src/Bff/Bff.Experience.Shared`.
+Każde experience ma własny BFF, a panel redakcyjny — swój:
+
+| Projekt | Ścieżki BFF-a | Ścieżki serwisu | `experience` | Odbiorca tokenu |
+|---|---|---|---|---|
+| `src/Bff/Mental.Bff` | `/v1/materials/…`, `/v1/materials/me/…` | `/v1/catalog/…`, `/v1/me/…` | `mental` (stała hosta) | `mental-bff` |
+| `src/Bff/Fizjo.Bff` | `/v1/materials/…`, `/v1/materials/me/…` | `/v1/catalog/…`, `/v1/me/…` | `fizjo` (stała hosta) | `fizjo-bff` |
+| `src/Bff/Admin.Bff` | `/v1/materials/editorial/…` | `/v1/editorial/…` | nie dotyczy | `admin-bff` |
+
+Każdy BFF to osobny projekt MVC (jak `Example.Bff` wzorca): własne `Controllers/`, własny klient serwisu w
+`Clients/Materials/` i własny `Program.cs`; konfiguracja w `appsettings.json` (`Auth:Authority`, `Auth:Audiences`,
+`Downstream:Materials:BaseAddress`, opcjonalnie `Downstream:Materials:Resilience`). Akcja kontrolera to jedno wywołanie
+wygenerowanego klienta i `ToActionResult` — bez logiki, walidacji i własnego parsowania parametrów. Wspólny kod techniczny
+jest w małej bibliotece `src/Bff/Bff.Common` **bez kontrolerów i bez wywołań serwisu**: uwierzytelnienie
+(`AddBffDefaults`/`UseBffDefaults`), rejestracja klienta (`AddDownstreamApi<T>(…).AddUserTokenForwarding()`), odpowiedź
+klienta jako wynik akcji (`ToActionResult`, `ToActionResultWithETag`), język z `Accept-Language` (`RequestLanguage`),
+kody problemów BFF-a i dokument OpenAPI BFF-a. BFF-y nie mają bazy i nie odwołują się do żadnego projektu serwisu (także
+`Materials.Contracts`) — pilnują tego testy `BoundaryTests` w `tests/Bff/{Projekt}.Tests`.
 
 - **Klient serwisu:** `Clients/Materials/materials.refitter` → `Clients/Materials/Generated/IMaterialsApi.cs`, generowany
-  narzędziem Refitter (lokalne narzędzie z `dotnet-tools.json`) z tego dokumentu OpenAPI, tylko ścieżki `/v1/catalog/` i
-  `/v1/me/`. Po zmianie API serwisu: `dotnet refitter --settings-file src/Bff/Bff.Experience.Shared/Clients/Materials/materials.refitter`
-  i zatwierdzić wynik; test `GeneratedClientTests` nie przechodzi, gdy zatwierdzony klient różni się od wygenerowanego.
-- **Ścieżki:** `/v1/materials/…` odwzorowuje `/v1/catalog/…` (np. `/v1/materials/contents/{slug}`), a `/v1/materials/me/…`
-  odwzorowuje `/v1/me/…`. Treści nie są przekształcane: ciało odpowiedzi i problemu serwisu przechodzi bajt w bajt
-  (z `Content-Type`, `Retry-After` i `WWW-Authenticate`), ciało żądania klienta (batch, zdarzenia) też, strumieniowo —
-  nieznane pola i `null` zostają.
+  narzędziem Refitter (lokalne narzędzie z `dotnet-tools.json`) z tego dokumentu OpenAPI: typowane DTO
+  (`generateContracts`, nieznane pola zostają w `AdditionalProperties`), metody zwracają `IApiResponse<T>`. Mental i Fizjo
+  biorą ścieżki `/v1/catalog/` i `/v1/me/`, Admin — `/v1/editorial/`. Po zmianie API serwisu:
+  `dotnet refitter --settings-file src/Bff/{Projekt}/Clients/Materials/materials.refitter` i zatwierdzić wynik; test
+  `GeneratedClientTests` projektu testów BFF-a nie przechodzi, gdy zatwierdzony klient różni się od wygenerowanego.
+- **Dokument OpenAPI BFF-a:** publiczny dokument `src/Bff/{Projekt}/openapi/{Projekt}_public.json` generowany przy
+  budowaniu (`src/Bff/OpenApiDocument.targets`); po zmianie API BFF-a:
+  `dotnet build src/Bff/{Projekt} --no-incremental -p:UpdateOpenApiDocument=true` i zatwierdzić plik (test
+  `OpenApiDocumentTests`). Dokumentu wewnętrznego (`_internal`) nie ma — BFF-y nie mają API dla innych experience.
+- **Odpowiedzi:** sukces — status serwisu i typowana treść (204 bez treści; `null` pomijane, nieznane pola zostają);
+  problem serwisu — status, `Content-Type` i treść **bez zmian**. Przechodzą nagłówki `ETag` (wersja redakcyjna),
+  `Retry-After` i `WWW-Authenticate`. Ciało żądania (batch, zdarzenia, zapisy redakcji) BFF wiąże do typu z klienta i
+  wysyła serwisowi jako JSON; nieczytelny JSON albo inny typ treści to 400/415 od BFF-a.
+- **Admin.Bff:** `If-Match` panelu przechodzi do serwisu bez zmian (brak → 428 od serwisu), `ETag` odczytu i zapisu
+  wersji wraca bez zmian; parametr `language` list redakcji to zwykły filtr zapytania (nie `Accept-Language`).
 - **Token — wymaganie wobec CIAM:** BFF przekazuje token klienta **bez zmian**, więc ten sam token musi mieć w `aud`
-  **oba** odbiorców: BFF-a (`mental-bff` albo `fizjo-bff`) i serwisu (wartość z `Auth:Audiences` serwisu). Token tylko
+  **oba** odbiorców: BFF-a (`mental-bff`, `fizjo-bff` albo `admin-bff`) i serwisu (wartość z `Auth:Audiences` serwisu). Token tylko
   dla BFF-a dostaje 401 od serwisu (przekazane klientowi z `WWW-Authenticate`), token tylko dla serwisu — 401 od BFF-a.
 - **Konfiguracja sprawdzana przy starcie:** `Auth:Authority`, `Auth:Audiences` oraz `Downstream:Materials:BaseAddress`
   (bezwzględny adres http/https) — host z brakującą albo złą wartością nie wstaje. `Auth:SigningKey` (klucz testowy)
   tylko w `Development`/`Testing`. Sekcja `Downstream:Materials:Resilience` jest opcjonalna.
-- **Limity ciała żądania** jak w serwisie: `POST …/me/events` 1 MiB (`MeEventsController.MaxBodyBytes`), `POST
-  …/contents/batch` 30 000 000 bajtów (serwis nie ma własnego limitu, obowiązuje domyślny Kestrela). Przekroczenie (także
-  ciała bez `Content-Length`) → 413 `payload_too_large` od BFF-a, bez wołania serwisu albo z przerwaniem przekazywania.
-- **Experience:** parametry `experience`/`experiences` od klienta są **ignorowane** (BFF przekazuje tylko parametry, które
-  zna, i zawsze dokłada swój kod).
-- **Język:** wyłącznie z `Accept-Language`: dokładnie jeden nagłówek z jednym kodem `^[a-z0-9-]{1,10}$` (bez listy, wag,
+- **Limit ciała żądania:** `POST …/me/events` 1 MiB jak w serwisie (`[RequestSizeLimit]` akcji); pozostałe — domyślny
+  limit Kestrela. Przekroczenie → 413 `payload_too_large` od BFF-a.
+- **Experience:** parametry `experience`/`experiences` od klienta są **ignorowane** (akcje nie mają takiego parametru, a
+  experience to stała hosta, np. `MentalExperience.Code`).
+- **Język:** wyłącznie z `Accept-Language`: jeden kod `^[a-z0-9-]{1,10}$` (bez listy — także dwóch nagłówków — wag,
   wielkich liter, `*`). Gdy nagłówek tych reguł nie spełnia, BFF podaje serwisowi pusty `language`, więc 400
-  `invalid_language` (z zachowaniem kolejności błędów z tego dokumentu) wystawia serwis. Parametr `language` od klienta
-  jest ignorowany.
-- **Wartości zapytania:** przechodzą tak, jak przyszły (powtórzony parametr: wartości po przecinku, jak w serwisie). Wyjątek:
-  `limit` (klient Refit jest typowany) — nieczytelna wartość to 400 `bad_request` BFF-a, a przy nierozpoznanym języku
-  parametr jest pomijany i odpowiada serwis (400 `invalid_language`). Różnica względem serwisu: przy poprawnym języku,
-  ale braku zakresu albo `sub`, zła liczba daje 400 `bad_request` BFF-a zamiast 403/401 serwisu.
+  `invalid_language` wystawia serwis. Parametr `language` od klienta jest ignorowany.
+- **Wartości zapytania:** MVC wiąże parametry akcji, klient Refit przekazuje je dalej. Nieczytelna liczba (`limit=abc`) to
+  400 `bad_request` BFF-a, zanim serwis zostanie zawołany (także przy braku zakresu albo nierozpoznanym języku); powtórzony
+  parametr tekstowy — pierwsza wartość.
 - **ETag:** `GET /v1/materials/contents/{slug}` i `GET /v1/materials/courses/{slug}` — silny ETag z ciała odpowiedzi
   BFF-a, 304 na pasujące `If-None-Match` (także `W/"…"`, lista, `*`), `Cache-Control: private, no-cache`,
   `Vary: Accept-Language, Authorization` (experience nie jest w `Vary`, bo nie pochodzi z żądania).
 - **Błędy BFF-a:** 401 `unauthorized` (token bez odbiorcy BFF-a, zły podpis, brak), 404 `not_found` (nieznana ścieżka),
   503 `downstream.unavailable`, 504 `downstream.timeout`. Zakresy sprawdza wyłącznie serwis (jego 403 przechodzi).
 - **Odporność:** `Microsoft.Extensions.Http.Resilience`, potok standardowy (limit czasu próby 10 s, całości 30 s, wyłącznik,
-  do 3 ponowień z wykładniczym odstępem); ponowienia wyłącznie dla GET i HEAD — `POST …/contents/batch` i
-  `POST …/me/events` trafiają do serwisu najwyżej raz. Limity czasu obejmują też **ciało** odpowiedzi (BFF wczytuje je
-  w obrębie próby): serwis, który wyśle nagłówki i zamilknie → 504 `downstream.timeout`, zerwane ciało → 503
-  `downstream.unavailable`. Wczytywane ciało odpowiedzi ma górną granicę `Downstream:Materials:MaxResponseBodyBytes`
-  (domyślnie 64 MiB: największe prawidłowe odpowiedzi — szczegóły i paczka offline treści do 2 MiB markdownu, pełna
-  synchronizacja ok. 1–2 KiB na materiał — są o rząd wielkości mniejsze); większe → 502
-  `downstream.response_too_large` (logowane, bez ponowień). **503 serwisu** w `application/problem+json` z
-  `Retry-After` i kodem `retry_later` albo `search_unavailable` to odpowiedź dla klienta, nie awaria transportu: BFF jej
-  nie ponawia i nie liczy jej do wyłącznika (seria `search_unavailable` nie odetnie pozostałych endpointów). Inny 503 —
-  także z `Retry-After`, np. z proxy albo load balancera — jest awarią. Wyłącznik i ponowienia liczą błędy połączenia,
-  przekroczenia czasu i 5xx/408/429, ale **nie** awarie spowodowane żądaniem klienta (ciało ponad limit, nieczytelne
-  ciało, przerwane żądanie) — jeden klient nie może otworzyć wyłącznika dla wszystkich.
+  do 3 ponowień z wykładniczym odstępem); ponowienia wyłącznie dla bezpiecznych odczytów (GET, HEAD, OPTIONS) — POST, PUT
+  i DELETE trafiają do serwisu najwyżej raz. Ponowienia i wyłącznik liczą błędy połączenia, przekroczenia czasu i
+  5xx/408/429 (także 503 `retry_later`/`search_unavailable` serwisu; jeśli ponowienia się wyczerpią, klient dostaje
+  ostatnią odpowiedź serwisu z `Retry-After`). Limity czasu obejmują nagłówki odpowiedzi; ciało czyta klient Refit.
 
 ### Miejsce rozszerzenia: składanie ekranów
 
-BFF-y w R6a niczego nie składają — przekazują identyfikatory mediów, testów (quizów) i ćwiczeń tak, jak podaje je serwis
+BFF-y niczego nie składają — przekazują identyfikatory mediów, testów (quizów) i ćwiczeń tak, jak podaje je serwis
 (np. `followUps`, `references`, kody w `body`). Gdy powstaną rejestr mediów i serwisy testów i ćwiczeń, składanie
-dochodzi w `Bff.Experience.Shared` jako **osobne endpointy ekranów** (np. `/v1/materials/screens/content/{slug}`), które
-równolegle wołają serwis materiałów i pozostałe serwisy, każdy z własnym limitem czasu, i zwracają odpowiedź z wynikiem
-każdej części (`ok`/`forbidden`/`unavailable`/`timeout`). Istniejące endpointy `/v1/materials/…` zostają przekazaniem
-bez zmian (kontrakt dla klientów, którym wystarczą dane domenowe). Odczyty typowane, potrzebne do składania, wymagają
-włączenia kontraktów w `materials.refitter` (`generateContracts: true`, z `additionalProperties`, żeby nieznane pola nie
-ginęły) albo czytania `JsonElement`. Klienci kolejnych serwisów: osobny plik `.refitter` w `Clients/<Serwis>/` i osobny
-klient nazwany w `IHttpClientFactory`, z tym samym przekazywaniem tokenu i odpornością.
+dochodzi w kontrolerach BFF-a experience jako **osobne endpointy ekranów** (np. `/v1/materials/screens/content/{slug}`),
+które równolegle wołają serwis materiałów i pozostałe serwisy (wzorzec: `PartialResponseFetcher`, część z własnym limitem
+czasu, wynik każdej części `ok`/`forbidden`/`unavailable`/`timeout`). Istniejące endpointy `/v1/materials/…` zostają
+przekazaniem. Klienci kolejnych serwisów: osobny plik `.refitter` w `Clients/<Serwis>/` i osobna rejestracja
+`AddDownstreamApi<I…Api>(…, "<Serwis>").AddUserTokenForwarding()`.
 
 ## Dokument OpenAPI
 

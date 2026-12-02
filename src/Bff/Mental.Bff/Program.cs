@@ -1,12 +1,19 @@
-using Bff.Experience.Shared.Composition;
+using System.Text.Json.Serialization;
+using Bff.Common.Downstream;
+using Bff.Common.Hosting;
+using Mental.Bff.Clients.Materials;
 
-// BFF experience mental: experience jest stałą tego hosta (klient nie może jej zmienić), reszta to konfiguracja
-// (Auth z własnym odbiorcą mental-bff, Downstream:Materials:BaseAddress). Logika BFF-a jest w Bff.Experience.Shared.
 var builder = WebApplication.CreateBuilder(args);
-builder.AddExperienceBff(experience: "mental");
+
+builder.Services.AddBffDefaults();
+builder.Services.AddBffOpenApi("Mental BFF", "BFF experience mental: materiały czytelnika i dane użytkownika z serwisu materiałów.");
+// BFF niczego nie waliduje — reguły rozstrzyga serwis; null pomijane jak w odpowiedziach serwisu.
+builder.Services.AddControllers(options => options.ModelValidatorProviders.Clear())
+    .AddJsonOptions(options => options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
+builder.Services.AddDownstreamApi<IMaterialsApi>(builder.Configuration, "Materials").AddUserTokenForwarding();
 
 var app = builder.Build();
-app.UseExperienceBff();
+app.UseBffDefaults();
 app.Run();
 
 /// <summary>Punkt wejścia hosta (dla testów: <c>WebApplicationFactory</c>).</summary>
