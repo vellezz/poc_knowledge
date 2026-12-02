@@ -14,7 +14,7 @@ internal sealed record SummaryProjection(
         v.ContentId, c.Slug, c.Type, v.Id, v.Language, v.Title, v.Summary, v.DurationSec,
         v.Level, v.AgeBand, v.PublishedAt!.Value, v.MinAppVersion, v.AllowOffline);
 
-    public ContentSummary ToSummary(IReadOnlyList<TagDto> tags) => new(
+    public ContentSummary ToSummary(IReadOnlyList<ReadingTagDto> tags) => new(
         ContentId, Slug, EnumText.ToText(Type), VersionId, Language.Value, Title, Summary, DurationSec, Level, AgeBand,
         tags, PublishedAt, MinAppVersion, AllowOffline);
 }

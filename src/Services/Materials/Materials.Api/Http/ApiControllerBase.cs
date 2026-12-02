@@ -1,4 +1,3 @@
-using System.Net.Mime;
 using Materials.Domain.BuildingBlocks;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -6,10 +5,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace Materials.Api.Http;
 
 [ApiController]
-[ProducesResponseType<ProblemResponse>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)]
-[ProducesResponseType<ProblemResponse>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)]
-[ProducesResponseType<ProblemResponse>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson)]
-[ProducesResponseType<ProblemResponse>(StatusCodes.Status503ServiceUnavailable, MediaTypeNames.Application.ProblemJson)]
+[ProducesProblem(StatusCodes.Status400BadRequest)]
+[ProducesProblem(StatusCodes.Status401Unauthorized)]
+[ProducesProblem(StatusCodes.Status403Forbidden)]
+[ProducesProblem(StatusCodes.Status404NotFound)]
+[ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
+[ProducesProblem(StatusCodes.Status500InternalServerError)]
+[ProducesProblem(StatusCodes.Status503ServiceUnavailable)]
 public abstract class ApiControllerBase(ISender sender) : ControllerBase
 {
     protected async Task<IResult> Send<T>(IRequest<Result<T>> request, Func<T, IResult> onSuccess)

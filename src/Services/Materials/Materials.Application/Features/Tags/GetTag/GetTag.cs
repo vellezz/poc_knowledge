@@ -6,4 +6,4 @@ using MediatR;
 namespace Materials.Application.Features.Tags.GetTag;
 
 [RequiresScope(MaterialsScopes.ContentRead)]
-public sealed record GetTag(DictionaryCode? Code, LanguageCode? Language) : IRequest<Result<TagDto>>;
+public sealed record GetTag(DictionaryCode? Code, LanguageCode? Language) : IRequest<Result<DictionariesTagDto>>;

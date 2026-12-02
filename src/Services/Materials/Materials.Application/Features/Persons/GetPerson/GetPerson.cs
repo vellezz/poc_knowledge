@@ -6,4 +6,4 @@ using MediatR;
 namespace Materials.Application.Features.Persons.GetPerson;
 
 [RequiresScope(MaterialsScopes.ContentRead)]
-public sealed record GetPerson(DictionaryCode? Code, LanguageCode? Language) : IRequest<Result<PersonDto>>;
+public sealed record GetPerson(DictionaryCode? Code, LanguageCode? Language) : IRequest<Result<DictionariesPersonDto>>;

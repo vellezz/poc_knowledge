@@ -17,7 +17,7 @@ public sealed class PersonsController(IMaterialsApi materials) : ControllerBase
 {
     /// <summary>Lista osób (stronicowanie kursorem).</summary>
     [HttpGet]
-    [ProducesResponseType<PageOfPersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<PageOfDictionariesPersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IActionResult> List(
         [FromQuery] string? language, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
         => this.ToActionResult(await materials.EditorialPersonsListAsync(language, cursor, limit, cancellationToken));

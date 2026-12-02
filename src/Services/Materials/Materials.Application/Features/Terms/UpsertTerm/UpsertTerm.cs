@@ -6,4 +6,4 @@ using Materials.Domain.Codes;
 namespace Materials.Application.Features.Terms.UpsertTerm;
 
 [RequiresScope(MaterialsScopes.DictionariesWrite)]
-public sealed record UpsertTerm(DictionaryCode? Code, LanguageCode? Language, TermInput Input) : ICommand<Result<Upserted<TermDto>>>, IRerunnableCommand;
+public sealed record UpsertTerm(DictionaryCode? Code, LanguageCode? Language, TermInput Input) : ICommand<Result<Upserted<DictionariesTermDto>>>, IRerunnableCommand;

@@ -31,7 +31,6 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("favorites")]
     [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Favorites([FromQuery] ReaderParameters reader, string? cursor, int? limit)
         => Send(new GetMyFavorites(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), cursor, limit), ReaderResponses.Ok);
 
@@ -42,7 +41,6 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("history")]
     [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> History([FromQuery] ReaderParameters reader, string? status, string? cursor, int? limit)
         => Send(new GetMyHistory(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), status, cursor, limit), ReaderResponses.Ok);
 
@@ -51,7 +49,6 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("continue")]
     [ProducesResponseType<MyContentList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Continue([FromQuery] ReaderParameters reader, int? limit)
         => Send(new GetMyContinue(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), limit), ReaderResponses.Ok);
 
@@ -60,8 +57,6 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("contents/{contentId:guid}/state")]
     [ProducesResponseType<ContentStateDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> ContentState([FromQuery] ReaderParameters reader, Guid contentId)
         => Send(new GetMyContentState(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), contentId), ReaderResponses.Ok);
 
@@ -69,7 +64,6 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("courses")]
     [ProducesResponseType<MyCourseList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Courses([FromQuery] ReaderParameters reader)
         => Send(new GetMyCourses(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language)), ReaderResponses.Ok);
 
@@ -78,8 +72,6 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("courses/{courseId:guid}")]
     [ProducesResponseType<MyCourseDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> Course([FromQuery] ReaderParameters reader, Guid courseId)
         => Send(new GetMyCourse(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), courseId), ReaderResponses.Ok);
 }

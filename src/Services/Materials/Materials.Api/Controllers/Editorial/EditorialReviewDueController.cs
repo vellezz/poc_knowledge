@@ -21,7 +21,6 @@ public sealed class EditorialReviewDueController(ISender sender) : ApiController
     /// <param name="limit">Rozmiar strony.</param>
     [HttpGet]
     [ProducesResponseType<Page<ReviewDueItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> List(string? before, string? cursor, int? limit)
         => Send(new ListReviewDue(before, cursor, limit), TypedResults.Ok);
 }

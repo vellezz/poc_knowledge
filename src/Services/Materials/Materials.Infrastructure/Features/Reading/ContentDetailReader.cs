@@ -20,7 +20,7 @@ internal sealed class ContentDetailReader(MaterialsReadDbContext db, ContentSumm
                 v.BodySchemaVersion, v.BodyJson, v.CompletionPercent, v.CompletionMinSec, v.OfflineSizeBytes))
             .SingleOrDefaultAsync(ct);
 
-    public async Task<(ContentDetail Detail, IReadOnlyList<Guid> PhotoMediaIds)> DetailAsync(PublishedContentRow row, LanguageCode language, CancellationToken ct)
+    public async Task<(ReadingContentDetail Detail, IReadOnlyList<Guid> PhotoMediaIds)> DetailAsync(PublishedContentRow row, LanguageCode language, CancellationToken ct)
     {
         var versionId = row.Summary.VersionId;
         var summary = (await summaries.SummariesAsync([row.Summary], language, ct)).Single();
@@ -49,7 +49,7 @@ internal sealed class ContentDetailReader(MaterialsReadDbContext db, ContentSumm
         var terms = await db.Terms.AsNoTracking()
             .Where(t => t.Language == language && termCodes.Contains(t.Code))
             .OrderBy(t => t.Code)
-            .Select(t => new TermDto(t.Code, t.Name, t.Definition))
+            .Select(t => new ReadingTermDto(t.Code, t.Name, t.Definition))
             .ToListAsync(ct);
 
         var requiredQuizIds = await db.ContentVersionReferences.AsNoTracking()
@@ -64,14 +64,14 @@ internal sealed class ContentDetailReader(MaterialsReadDbContext db, ContentSumm
             .ToListAsync(ct);
 
         using var body = JsonDocument.Parse(row.BodyJson);
-        var detail = new ContentDetail(
+        var detail = new ReadingContentDetail(
             summary,
             row.BodySchemaVersion,
             body.RootElement.Clone(),
-            [.. persons.Select(p => new PersonDto(p.Code, p.Name, p.Title, p.Bio,
+            [.. persons.Select(p => new ReadingPersonDto(p.Code, p.Name, p.Title, p.Bio,
                 p.PhotoMediaId is { } photo ? ExternalId.Format(photo) : null, EnumText.ToText(p.Role)))],
             sources,
-            [.. followUps.Select(f => new FollowUpDto(EnumText.ToText(f.Kind), ExternalId.Format(f.ExternalId), f.Label, EnumText.ToText(f.Role)))],
+            [.. followUps.Select(f => new ReadingFollowUpDto(EnumText.ToText(f.Kind), ExternalId.Format(f.ExternalId), f.Label, EnumText.ToText(f.Role)))],
             terms,
             new CompletionDto(row.CompletionPercent, row.CompletionMinSec,
                 [.. requiredQuizIds.Select(ExternalId.Format).Order(StringComparer.Ordinal)]),

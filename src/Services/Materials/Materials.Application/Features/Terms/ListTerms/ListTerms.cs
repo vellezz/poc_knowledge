@@ -6,4 +6,4 @@ using MediatR;
 namespace Materials.Application.Features.Terms.ListTerms;
 
 [RequiresScope(MaterialsScopes.ContentRead)]
-public sealed record ListTerms(string? Language, string? Cursor, int? Limit) : IRequest<Result<Page<TermDto>>>;
+public sealed record ListTerms(string? Language, string? Cursor, int? Limit) : IRequest<Result<Page<DictionariesTermDto>>>;

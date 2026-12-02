@@ -1,5 +1,5 @@
-using Materials.Domain.BuildingBlocks;
+using System.ComponentModel.DataAnnotations;
 
 namespace Materials.Application.Features.Experiences;
 
-public sealed record ExperienceInput([property: ContractRequired] string? Name);
+public sealed record ExperienceInput([property: Required] string? Name);

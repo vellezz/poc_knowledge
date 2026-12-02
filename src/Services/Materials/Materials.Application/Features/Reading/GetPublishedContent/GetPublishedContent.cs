@@ -7,4 +7,4 @@ using MediatR;
 namespace Materials.Application.Features.Reading.GetPublishedContent;
 
 [RequiresScope(MaterialsScopes.CatalogRead)]
-public sealed record GetPublishedContent(ExperienceCode? Experience, LanguageCode? Language, string Slug) : IRequest<Result<ContentDetail>>;
+public sealed record GetPublishedContent(ExperienceCode? Experience, LanguageCode? Language, string Slug) : IRequest<Result<ReadingContentDetail>>;

@@ -6,4 +6,4 @@ using MediatR;
 namespace Materials.Application.Features.Tags.ListTags;
 
 [RequiresScope(MaterialsScopes.ContentRead)]
-public sealed record ListTags(string? Language, string? Cursor, int? Limit) : IRequest<Result<Page<TagDto>>>;
+public sealed record ListTags(string? Language, string? Cursor, int? Limit) : IRequest<Result<Page<DictionariesTagDto>>>;

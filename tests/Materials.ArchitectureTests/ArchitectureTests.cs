@@ -302,7 +302,7 @@ public class ArchitectureTests
     [
         "Materials.Domain.MaterialsDomain", "Materials.Application.MaterialsApplication",
         "Materials.Application.ApplicationServiceCollectionExtensions", "Materials.Infrastructure.DependencyInjection",
-        "Materials.Infrastructure.HealthTags", "Materials.Infrastructure.BuildTimeDocumentGeneration",
+        "Materials.Infrastructure.HealthTags",
         "Materials.Infrastructure.Messaging.MessagingModule",
     ];
 

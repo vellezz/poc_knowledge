@@ -6,4 +6,4 @@ using Materials.Domain.Codes;
 namespace Materials.Application.Features.Tags.UpsertTag;
 
 [RequiresScope(MaterialsScopes.DictionariesWrite)]
-public sealed record UpsertTag(DictionaryCode? Code, LanguageCode? Language, TagInput Input) : ICommand<Result<Upserted<TagDto>>>, IRerunnableCommand;
+public sealed record UpsertTag(DictionaryCode? Code, LanguageCode? Language, TagInput Input) : ICommand<Result<Upserted<DictionariesTagDto>>>, IRerunnableCommand;

@@ -27,7 +27,6 @@ public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet]
     [ProducesResponseType<Page<CourseSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> List([FromQuery] ReaderParameters reader, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit)
         => Send(new ListPublishedCourses(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), new CourseListQuery(tag, level, ageBand, sort, cursor, limit)),
             ReaderResponses.Ok);
@@ -36,9 +35,7 @@ public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase
     /// <param name="slug">Slug kursu.</param>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("{slug}")]
-    [ProducesResponseType<CourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ReadingCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get([FromQuery] ReaderParameters reader, string slug)
         => Send(new GetPublishedCourse(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), slug), ReaderResponses.Ok);
 }

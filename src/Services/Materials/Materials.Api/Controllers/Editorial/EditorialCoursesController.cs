@@ -26,10 +26,7 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [HttpPost]
     [Authorize(Policy = Scopes.ContentWrite)]
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Create(CreateCourseRequest body)
         => Send(new CreateCourse(body.Slug), EditorialResults.CreatedCourse);
 
@@ -41,15 +38,13 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     /// <param name="limit">Rozmiar strony.</param>
     [HttpGet]
     [ProducesResponseType<Page<CourseListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> List(string? state, string? language, string? q, string? cursor, int? limit)
         => Send(new ListCourses(state, language, q, cursor, limit), TypedResults.Ok);
 
     /// <summary>Kurs z wersjami we wszystkich językach.</summary>
     /// <param name="id">Identyfikator kursu.</param>
     [HttpGet("{id:guid}")]
-    [ProducesResponseType<CourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<CoursesCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get(Guid id)
         => Send(new GetCourse(id), TypedResults.Ok);
 
@@ -58,7 +53,6 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = Scopes.ContentDelete)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(Guid id)
         => Send(new DeleteCourse(id), EditorialResults.NoContent);
@@ -69,11 +63,7 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [HttpPost("{id:guid}/versions")]
     [Authorize(Policy = Scopes.ContentWrite)]
     [ProducesResponseType<VersionCreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     [RowVersionETag]
     public Task<IResult> AddVersion(Guid id, CreateCourseVersionRequest body)
         => SendThenRead(new CreateCourseVersion(id, RequestCodes.Language(body.Language), body.FromVersionId), versionId => new GetWrittenCourseVersion(versionId),

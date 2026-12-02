@@ -6,4 +6,4 @@ using Materials.Domain.Codes;
 namespace Materials.Application.Features.Persons.UpsertPerson;
 
 [RequiresScope(MaterialsScopes.DictionariesWrite)]
-public sealed record UpsertPerson(DictionaryCode? Code, LanguageCode? Language, PersonInput Input) : ICommand<Result<Upserted<PersonDto>>>, IRerunnableCommand;
+public sealed record UpsertPerson(DictionaryCode? Code, LanguageCode? Language, PersonInput Input) : ICommand<Result<Upserted<DictionariesPersonDto>>>, IRerunnableCommand;

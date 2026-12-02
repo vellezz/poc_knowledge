@@ -19,7 +19,6 @@ public static class MessagingModule
         Action<IBusRegistrationConfigurator>? configureConsumers)
     {
         services.AddScoped<IIntegrationEventPublisher, IntegrationEventPublisher>();
-        if (BuildTimeDocumentGeneration.IsActive) return services;
 
         services.AddMassTransit(bus =>
         {

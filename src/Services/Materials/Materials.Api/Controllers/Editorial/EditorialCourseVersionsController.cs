@@ -30,7 +30,6 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     /// <param name="id">Identyfikator wersji kursu.</param>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<CourseVersionDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [RowVersionETag]
     public Task<IResult> Get(Guid id)
         => Send(new GetCourseVersion(id), version => EditorialResults.CourseVersion(Response, version));
@@ -43,12 +42,8 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     [BodySizeLimit(SaveBodyLimit)]
     [RequiresIfMatch]
     [ProducesResponseType<SavedCourseVersionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     [ProducesProblem(StatusCodes.Status413PayloadTooLarge)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     [ProducesProblem(StatusCodes.Status428PreconditionRequired)]
     [RowVersionETag]
     public Task<IResult> Save(Guid id, SaveCourseVersionCommand command)
@@ -60,11 +55,7 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     /// <param name="body">Stan docelowy i komentarz.</param>
     [HttpPost("{id:guid}/transitions")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status400BadRequest)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
-    [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     public Task<IResult> Transition(Guid id, TransitionRequest body)
         => SendThenRead(new TransitionCourseVersion(id, body.To, body.Comment), new GetWrittenCourseVersion(id), EditorialResults.Transitioned);
 
@@ -72,7 +63,6 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     /// <param name="id">Identyfikator wersji kursu.</param>
     [HttpGet("{id:guid}/workflow-log")]
     [ProducesResponseType<ItemList<WorkflowLogItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> WorkflowLog(Guid id)
         => Send(new GetCourseWorkflowLog(id), EditorialResults.Items);
 }

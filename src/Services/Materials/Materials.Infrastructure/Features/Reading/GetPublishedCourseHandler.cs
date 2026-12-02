@@ -8,9 +8,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Materials.Infrastructure.Features.Reading;
 
 internal sealed class GetPublishedCourseHandler(MaterialsReadDbContext db, ReaderDictionary dictionary, ContentSummaryReader contents)
-    : IRequestHandler<GetPublishedCourse, Result<CourseDetail>>
+    : IRequestHandler<GetPublishedCourse, Result<ReadingCourseDetail>>
 {
-    public async Task<Result<CourseDetail>> Handle(GetPublishedCourse query, CancellationToken cancellationToken)
+    public async Task<Result<ReadingCourseDetail>> Handle(GetPublishedCourse query, CancellationToken cancellationToken)
     {
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         var row = await db.VisibleCourseVersions(reader)
@@ -32,11 +32,11 @@ internal sealed class GetPublishedCourseHandler(MaterialsReadDbContext db, Reade
         var modules = visibleLessons
             .GroupBy(l => (l.CourseModuleId, l.ModuleOrder, l.ModuleTitle))
             .OrderBy(g => g.Key.ModuleOrder)
-            .Select(g => new CourseModuleDto(g.Key.CourseModuleId, g.Key.ModuleTitle,
+            .Select(g => new ReadingCourseModuleDto(g.Key.CourseModuleId, g.Key.ModuleTitle,
                 [.. g.OrderBy(l => l.Order).Select(l => new CourseLessonDto(l.Id, lessonContents[l.ContentId]))]))
             .ToList();
 
         var tags = await ReaderTags.ForCourseVersionsAsync(db, [row.VersionId], reader.Language, cancellationToken);
-        return new CourseDetail(row.ToSummary(tags.GetValueOrDefault(row.VersionId) ?? [], visibleLessons.Count), modules);
+        return new ReadingCourseDetail(row.ToSummary(tags.GetValueOrDefault(row.VersionId) ?? [], visibleLessons.Count), modules);
     }
 }

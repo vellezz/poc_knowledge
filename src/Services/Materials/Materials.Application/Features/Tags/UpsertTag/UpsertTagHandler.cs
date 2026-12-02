@@ -6,9 +6,9 @@ using Materials.Domain.Tags;
 
 namespace Materials.Application.Features.Tags.UpsertTag;
 
-internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory directory) : ICommandHandler<UpsertTag, Result<Upserted<TagDto>>>
+internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory directory) : ICommandHandler<UpsertTag, Result<Upserted<DictionariesTagDto>>>
 {
-    public async Task<Result<Upserted<TagDto>>> Handle(UpsertTag command, CancellationToken cancellationToken)
+    public async Task<Result<Upserted<DictionariesTagDto>>> Handle(UpsertTag command, CancellationToken cancellationToken)
     {
         if (command.Language is not { } language || !await directory.LanguageExistsAsync(language, cancellationToken)) return LanguageErrors.Unknown(command.Language);
         var code = command.Code!.Value;
@@ -17,13 +17,13 @@ internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory 
         if (tag is not null)
         {
             tag.Rename(name);
-            return new Upserted<TagDto>(ToDto(tag), Created: false);
+            return new Upserted<DictionariesTagDto>(ToDto(tag), Created: false);
         }
 
         tag = Tag.Create(code, language, name);
         tags.Add(tag);
-        return new Upserted<TagDto>(ToDto(tag), Created: true);
+        return new Upserted<DictionariesTagDto>(ToDto(tag), Created: true);
     }
 
-    private static TagDto ToDto(Tag tag) => new(tag.Code.Value, tag.Language.Value, tag.Name);
+    private static DictionariesTagDto ToDto(Tag tag) => new(tag.Code.Value, tag.Language.Value, tag.Name);
 }

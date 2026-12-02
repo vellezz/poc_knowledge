@@ -9,9 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Persons;
 
-internal sealed class ListPersonsHandler(MaterialsReadDbContext db) : IRequestHandler<ListPersons, Result<Page<PersonDto>>>
+internal sealed class ListPersonsHandler(MaterialsReadDbContext db) : IRequestHandler<ListPersons, Result<Page<DictionariesPersonDto>>>
 {
-    public async Task<Result<Page<PersonDto>>> Handle(ListPersons query, CancellationToken cancellationToken)
+    public async Task<Result<Page<DictionariesPersonDto>>> Handle(ListPersons query, CancellationToken cancellationToken)
     {
         if (!DictionaryPaging.Parse(query.Cursor, query.Limit).TryGetValue(out var paging, out var invalidPaging)) return invalidPaging;
         var (take, afterCode, afterId) = paging;
