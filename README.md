@@ -143,8 +143,8 @@ sprawdza zależności, więc awaria bazy czy brokera nie restartuje podów. Co w
 
 | Host | `livenessProbe` | `readinessProbe` |
 |---|---|---|
-| Api | `/health` | `/healthz`: SQL Server, migracje zastosowane, magazyn (gdy skonfigurowany) |
-| Worker | `/health` | `/healthz`: SQL Server, migracje zastosowane, magazyn (gdy skonfigurowany), RabbitMQ |
+| Api | `/health` | `/healthz`: SQL Server, magazyn (gdy skonfigurowany) |
+| Worker | `/health` | `/healthz`: SQL Server, RabbitMQ, magazyn (gdy skonfigurowany) |
 | BFF-y | `/health` | `/healthz`: bez zależności (serwis obsługuje wyłącznik) |
 
 Api i Worker (port kontenera `8080`):

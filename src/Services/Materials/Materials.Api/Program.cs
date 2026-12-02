@@ -32,8 +32,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, OutboxDelivery.Disabled);
 
 var healthChecks = builder.Services.AddHealthChecks()
-    .AddCheck<SqlServerHealthCheck>(SqlServerHealthCheck.Name)
-    .AddCheck<MigrationsAppliedHealthCheck>(MigrationsAppliedHealthCheck.Name);
+    .AddCheck<SqlServerHealthCheck>(SqlServerHealthCheck.Name);
 if (builder.Configuration.GetSection(S3StorageOptions.Section).Exists())
     healthChecks.AddCheck<S3StorageHealthCheck>(S3StorageHealthCheck.Name);
 
@@ -47,7 +46,7 @@ app.UseAuthorization();
 app.UseBodySizeLimits();
 
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
-app.MapHealthChecks("/healthz").AllowAnonymous();
+app.MapHealthChecks("/healthz", new HealthCheckOptions { Predicate = check => check.Name != MessagingModule.BusHealthCheckName }).AllowAnonymous();
 if (app.Configuration.GetValue<bool>("OpenApi:Enabled"))
 {
     app.MapOpenApi().AllowAnonymous();

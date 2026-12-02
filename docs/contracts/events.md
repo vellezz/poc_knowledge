@@ -106,23 +106,23 @@ QuizCompleted(Guid EventId, DateTimeOffset CompletedAt, string UserId, Guid Quiz
 
 ## Zdrowie
 
-Sondy Kubernetes: każdy host rejestruje sprawdzenia i mapuje adresy wprost w swoim `Program.cs`. Każde sprawdzenie
-zależności to osobna klasa `IHealthCheck` ze stałą `Name`. Wszystkie adresy poza `/v1`, bez uwierzytelnienia, poza
-OpenAPI; odpowiedź to tekst z samym stanem (bez opisów i wyjątków).
+Sondy Kubernetes: każdy host rejestruje sprawdzenia i mapuje adresy wprost w swoim `Program.cs`. `sqlserver` i `storage`
+to klasy `IHealthCheck` ze stałą `Name`; `rabbitmq` to wbudowane sprawdzenie magistrali MassTransit (nazwa nadana przez
+`ConfigureHealthCheckOptions` w `MessagingModule`). Wszystkie adresy poza `/v1`, bez uwierzytelnienia, poza OpenAPI;
+odpowiedź to tekst z samym stanem (bez opisów i wyjątków).
 
 | Adres | Sonda | Api | Worker | BFF-y |
 |---|---|---|---|---|
 | `/health` | liveness | nic (proces) | nic (proces) | nic (proces) |
-| `/healthz` | readiness | `sqlserver`, `migrations`, `storage` (gdy skonfigurowany) | `sqlserver`, `migrations`, `storage` (gdy skonfigurowany), `rabbitmq` (magistrala) | nic (żadnego serwisu) |
+| `/healthz` | readiness | `sqlserver`, `storage` (gdy skonfigurowany) | `sqlserver`, `rabbitmq` (magistrala), `storage` (gdy skonfigurowany) | nic (żadnego serwisu) |
 
 Kod: 200 albo 503.
 
-- **Api** nie czeka na brokera (zapisy idą do outboxa) ani na Meilisearch (bez silnika nie działa tylko wyszukiwanie: 503
+- **Api** nie czeka na brokera (zapisy idą do outboxa; sprawdzenie `rabbitmq` jest zarejestrowane przez MassTransit, ale
+  `/healthz` Api je pomija) ani na Meilisearch (bez silnika nie działa tylko wyszukiwanie: 503
   `search_unavailable`). Magazyn plików wpływa: `storage` przy każdym wywołaniu listuje kubełek, więc awaria magazynu albo
   brak kubełka wyłącza gotowość. Kubełek zakłada wdrożenie (np. Job Kubernetes albo hook Helm), nie serwis.
 - **Worker** bez brokera nie ma czego robić (dostarcza outbox i konsumuje), więc magistrala jest w jego gotowości.
-- **Migracje:** serwis nigdy nie migruje bazy sam (Migrator albo skrypt DBA), więc `migrations` w gotowości trzyma pod poza
-  ruchem, dopóki schemat nie ma wszystkich migracji jego wersji; liveness w tym czasie nie restartuje poda.
 - **BFF-y** nie sprawdzają serwisu w gotowości: chwilowa niedostępność serwisu wyłączyłaby z rotacji wszystkie pody BFF-a
   naraz i klient dostałby błąd bramy zamiast 503 `downstream.unavailable`. Awarię serwisu obsługuje wyłącznik klienta serwisu
   (`docs/contracts/bff-materials.md`).

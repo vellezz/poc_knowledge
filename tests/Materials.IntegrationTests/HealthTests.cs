@@ -1,4 +1,5 @@
 using System.Net;
+using Materials.Infrastructure.Messaging;
 using Materials.Infrastructure.Persistence;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.Data.SqlClient;
@@ -22,17 +23,23 @@ public class HealthTests(MaterialsAppFixture fixture)
     }
 
     [Fact]
-    public async Task Readiness_checks_the_database_and_the_migrations()
+    public async Task The_api_registers_the_database_and_the_bus_checks()
     {
         await using var host = fixture.Derive(_ => { });
 
         var report = await host.Services.GetRequiredService<HealthCheckService>().CheckHealthAsync(Ct);
 
-        report.Entries.Select(e => (e.Key, e.Value.Status)).Should().BeEquivalentTo(
-        [
-            (SqlServerHealthCheck.Name, HealthStatus.Healthy),
-            (MigrationsAppliedHealthCheck.Name, HealthStatus.Healthy),
-        ]);
+        report.Entries.Keys.Should().BeEquivalentTo([SqlServerHealthCheck.Name, MessagingModule.BusHealthCheckName]);
+        report.Entries[SqlServerHealthCheck.Name].Status.Should().Be(HealthStatus.Healthy);
+    }
+
+    [Fact]
+    public async Task Without_the_broker_the_api_stays_ready()
+    {
+        await using var host = fixture.WithSetting("ConnectionStrings:RabbitMq", "amqp://guest:guest@127.0.0.1:1/");
+        using var client = host.CreateClient();
+
+        (await client.GetAsync("/healthz", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]

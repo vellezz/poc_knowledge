@@ -214,7 +214,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_worker_exposes_liveness_and_readiness_covering_the_database_migrations_and_the_bus()
+    public async Task The_worker_exposes_liveness_and_readiness_covering_the_database_and_the_bus()
     {
         using var client = fixture.Worker.CreateClient();
 
@@ -224,8 +224,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         report.Entries.Select(e => (e.Key, e.Value.Status)).Should().BeEquivalentTo(
         [
             (SqlServerHealthCheck.Name, HealthStatus.Healthy),
-            (MigrationsAppliedHealthCheck.Name, HealthStatus.Healthy),
-            (RabbitMqHealthCheck.Name, HealthStatus.Healthy),
+            (MessagingModule.BusHealthCheckName, HealthStatus.Healthy),
         ]);
     }
 

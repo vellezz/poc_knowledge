@@ -27,7 +27,7 @@ Klient BFF-a (Refit/Refitter) generuje się z tego pliku. Tu nie powielamy listy
   i pracy lokalnej: poza środowiskami `Development` i `Testing` serwis z nim nie wystartuje.
 - Każdy endpoint wymaga uwierzytelnienia (polityka domyślna); bez tokenu albo ze złym tokenem → 401 `unauthorized`.
   Wyjątek: sprawdzenia zdrowia dla platformy (poza `/v1` i poza OpenAPI): liveness = `/health` (tylko proces),
-  readiness = `/healthz` (SQL Server, migracje zastosowane i magazyn plików, gdy skonfigurowany; broker i Meilisearch nie
+  readiness = `/healthz` (SQL Server i magazyn plików, gdy skonfigurowany; broker i Meilisearch nie
   wpływają; niezdrowe → 503). BFF-y wystawiają `/health` i `/healthz` bez sprawdzania serwisu.
   Szczegóły: `docs/contracts/events.md`.
 - Użytkownik to claim `sub`. Endpointy `/v1/me/…` bez `sub` (albo z `sub` dłuższym niż 64 znaki) → 401 `unauthorized`.
