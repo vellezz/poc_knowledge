@@ -40,6 +40,48 @@ public class DownstreamFailureTests
         downstream.Calls.Should().Be(1);
     }
 
+    /// <summary>Wyłącznik czuły jak najbardziej się da: otwiera się po 2 przebiegach i 10% awarii.</summary>
+    private static readonly (string, string)[] SensitiveBreaker =
+    [
+        ("Downstream:Materials:Resilience:CircuitBreaker:MinimumThroughput", "2"),
+        ("Downstream:Materials:Resilience:CircuitBreaker:FailureRatio", "0.1"),
+    ];
+
+    [Fact]
+    public async Task Repeated_service_503_answers_do_not_open_the_circuit()
+    {
+        var searchDown = true;
+        var downstream = new StubDownstream((_, _) => Task.FromResult(searchDown
+            ? StubDownstream.Response(HttpStatusCode.ServiceUnavailable, """{"status":503,"code":"search_unavailable"}""", "application/problem+json")
+            : StubDownstream.Response(HttpStatusCode.OK, """{"items":[]}""")));
+        await using var bff = new MentalBffHost(downstream, SensitiveBreaker);
+        var client = bff.Client();
+
+        for (var i = 0; i < 5; i++)
+            (await (await client.GetAsync("/v1/materials/search?q=sen", Ct)).Content.ReadAsStringAsync(Ct)).Should().Contain("search_unavailable");
+        searchDown = false;
+        var afterwards = await client.GetAsync("/v1/materials/contents", Ct);
+
+        afterwards.StatusCode.Should().Be(HttpStatusCode.OK, "503 serwisu nie otwiera wyłącznika dla pozostałych odczytów");
+    }
+
+    [Fact]
+    public async Task Repeated_500s_open_the_circuit()
+    {
+        var downstream = StubDownstream.Json(HttpStatusCode.InternalServerError, """{"status":500,"code":"internal_error"}""", "application/problem+json");
+        await using var bff = new MentalBffHost(downstream, SensitiveBreaker);
+        var client = bff.Client();
+
+        for (var i = 0; i < 3; i++)
+            await client.GetAsync("/v1/materials/contents", Ct);
+        var calls = downstream.Calls;
+        var response = await client.GetAsync("/v1/materials/contents", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"downstream.unavailable\"");
+        downstream.Calls.Should().Be(calls, "otwarty wyłącznik nie woła serwisu");
+    }
+
     [Fact]
     public async Task A_service_that_does_not_answer_in_time_is_504_downstream_timeout()
     {

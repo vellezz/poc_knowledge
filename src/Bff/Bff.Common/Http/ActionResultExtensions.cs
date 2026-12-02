@@ -19,7 +19,7 @@ namespace Bff.Common.Http;
 /// wyłącznik): 503 <c>downstream.unavailable</c>.</item>
 /// </list>
 /// Nagłówki serwisu ważne dla klienta przechodzą: <c>ETag</c> (wersja przy zapisie redakcyjnym), <c>Retry-After</c>,
-/// <c>WWW-Authenticate</c>.
+/// <c>WWW-Authenticate</c>, a <c>Location</c> utworzonego zasobu — przetłumaczony na adres BFF-a.
 /// </summary>
 public static class ActionResultExtensions
 {
@@ -76,6 +76,34 @@ public static class ActionResultExtensions
                 controller.Response.Headers[name] = values.ToArray();
         }
 
+        if (BffLocation(controller.Request.Path.Value ?? "", response) is { } location)
+            controller.Response.Headers.Location = location;
+
         return result;
+    }
+
+    /// <summary>
+    /// <c>Location</c> serwisu (np. <c>/v1/editorial/contents/{id}</c>) jako adres BFF-a
+    /// (<c>/v1/materials/editorial/contents/{id}</c>): ścieżki żądania BFF-a i serwisu różnią się tylko początkiem
+    /// (wspólna końcówka od granicy segmentu), więc początek serwisu zamienia się na początek BFF-a. Adres spoza tego
+    /// początku nie wychodzi do klienta.
+    /// </summary>
+    private static string? BffLocation(string bffPath, IApiResponse response)
+    {
+        var location = response.Headers?.Location?.OriginalString;
+        var servicePath = response.RequestMessage?.RequestUri?.AbsolutePath;
+        if (location is null || servicePath is null)
+            return null;
+
+        var common = 0;
+        while (common < servicePath.Length && common < bffPath.Length && servicePath[^(common + 1)] == bffPath[^(common + 1)])
+            common++;
+        while (common > 0 && servicePath[^common] != '/')
+            common--;
+
+        var servicePrefix = servicePath[..^common];
+        return location.StartsWith(servicePrefix + "/", StringComparison.Ordinal) || location == servicePrefix
+            ? bffPath[..^common] + location[servicePrefix.Length..]
+            : null;
     }
 }

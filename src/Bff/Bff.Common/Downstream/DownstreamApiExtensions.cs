@@ -1,8 +1,11 @@
+using System.Net;
 using Bff.Common.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
+using Polly;
+using Polly.Timeout;
 using Refit;
 
 namespace Bff.Common.Downstream;
@@ -33,10 +36,23 @@ public static class DownstreamApiExtensions
         {
             configuration.GetSection($"{section}:Resilience").Bind(options); // sekcja opcjonalna: jej brak to wartości domyślne
             options.Retry.DisableForUnsafeHttpMethods();
+            options.CircuitBreaker.ShouldHandle = args => ValueTask.FromResult(IsServiceFailure(args.Outcome));
         });
 
         return client;
     }
+
+    /// <summary>
+    /// Co otwiera wyłącznik: brak połączenia, przekroczony czas próby i 500/502/504. Nie liczy się 503, którym serwis
+    /// odpowiada sam (<c>retry_later</c>, <c>search_unavailable</c>) — niedostępna wyszukiwarka nie może odciąć odczytów
+    /// z bazy — ani inne odpowiedzi serwisu, ani żądanie przerwane przez klienta.
+    /// </summary>
+    private static bool IsServiceFailure(Outcome<HttpResponseMessage> outcome) => outcome switch
+    {
+        { Exception: HttpRequestException or TimeoutRejectedException } => true,
+        { Result.StatusCode: HttpStatusCode.InternalServerError or HttpStatusCode.BadGateway or HttpStatusCode.GatewayTimeout } => true,
+        _ => false,
+    };
 
     public static IHttpClientBuilder AddUserTokenForwarding(this IHttpClientBuilder client)
     {

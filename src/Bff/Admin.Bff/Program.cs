@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using Admin.Bff.Clients.Materials;
 using Bff.Common.Downstream;
 using Bff.Common.Hosting;
@@ -7,9 +6,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddBffDefaults();
 builder.Services.AddBffOpenApi("Admin BFF", "BFF panelu redakcyjnego: materiały, kursy, wersje, obieg i słowniki serwisu materiałów.");
-// BFF niczego nie waliduje — reguły rozstrzyga serwis; null pomijane jak w odpowiedziach serwisu.
-builder.Services.AddControllers(options => options.ModelValidatorProviders.Clear())
-    .AddJsonOptions(options => options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
+// BFF niczego nie waliduje — reguły (także brak wymaganych pól: 422 serwisu) rozstrzyga serwis; null zostaje, jak w
+// odpowiedziach redakcji serwisu.
+builder.Services.AddControllers(options => options.ModelValidatorProviders.Clear());
 builder.Services.AddDownstreamApi<IMaterialsApi>(builder.Configuration, "Materials").AddUserTokenForwarding();
 
 var app = builder.Build();

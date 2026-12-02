@@ -1,15 +1,18 @@
 using System.Text.Json.Serialization;
 using Bff.Common.Downstream;
 using Bff.Common.Hosting;
+using Bff.Common.Http;
 using Fizjo.Bff.Clients.Materials;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddBffDefaults();
 builder.Services.AddBffOpenApi("Fizjo BFF", "BFF experience fizjo: materiały czytelnika i dane użytkownika z serwisu materiałów.");
-// BFF niczego nie waliduje — reguły rozstrzyga serwis; null pomijane jak w odpowiedziach serwisu.
+// BFF niczego nie waliduje — reguły rozstrzyga serwis; ciało bez wymaganego pola się nie wiąże (400), a null jest
+// pomijany jak w odpowiedziach czytelnika serwisu.
 builder.Services.AddControllers(options => options.ModelValidatorProviders.Clear())
-    .AddJsonOptions(options => options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
+    .AddJsonOptions(options => options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)
+    .RejectBodiesWithoutRequiredMembers();
 builder.Services.AddDownstreamApi<IMaterialsApi>(builder.Configuration, "Materials").AddUserTokenForwarding();
 
 var app = builder.Build();

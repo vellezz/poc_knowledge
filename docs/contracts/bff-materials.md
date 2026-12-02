@@ -153,12 +153,23 @@ kody problemów BFF-a i dokument OpenAPI BFF-a. BFF-y nie mają bazy i nie odwo�
   budowaniu (`src/Bff/OpenApiDocument.targets`); po zmianie API BFF-a:
   `dotnet build src/Bff/{Projekt} --no-incremental -p:UpdateOpenApiDocument=true` i zatwierdzić plik (test
   `OpenApiDocumentTests`). Dokumentu wewnętrznego (`_internal`) nie ma — BFF-y nie mają API dla innych experience.
-- **Odpowiedzi:** sukces — status serwisu i typowana treść (204 bez treści; `null` pomijane, nieznane pola zostają);
-  problem serwisu — status, `Content-Type` i treść **bez zmian**. Przechodzą nagłówki `ETag` (wersja redakcyjna),
-  `Retry-After` i `WWW-Authenticate`. Ciało żądania (batch, zdarzenia, zapisy redakcji) BFF wiąże do typu z klienta i
-  wysyła serwisowi jako JSON; nieczytelny JSON albo inny typ treści to 400/415 od BFF-a.
+- **Odpowiedzi:** sukces — status serwisu i typowana treść (204 bez treści; nieznane pola zostają). `null` jest pomijany
+  tylko w odpowiedziach czytelnika (Mental, Fizjo — tak jak serwis w `/v1/catalog` i `/v1/me`); Admin.Bff oddaje `null`
+  tak, jak zapisał go serwis. Problem serwisu — status, `Content-Type` i treść **bez zmian**. Przechodzą nagłówki `ETag`
+  (wersja redakcyjna), `Retry-After` i `WWW-Authenticate`; `Location` utworzonego zasobu (201) jest tłumaczony na adres
+  BFF-a (np. `/v1/editorial/versions/{id}` → `/v1/materials/editorial/versions/{id}`).
+- **Ciało żądania** (batch, zdarzenia, zapisy redakcji) BFF wiąże do typu z wygenerowanego klienta i wysyła serwisowi jako
+  JSON. Błędy, które BFF zgłasza sam, zanim zawoła serwis, mają kształt problemu serwisu `{ status, code }` (bez członu
+  `errors`, który w kontrakcie jest listą błędów 422): nieczytelny JSON, brak ciała albo nieczytelna wartość zapytania → 400
+  `bad_request`, inny typ treści → 415 `unsupported_media_type`, ciało ponad limit → 413 `payload_too_large`.
+- **Wymagane pola zdarzeń (Mental, Fizjo):** w `POST …/me/events` ciało bez `events` albo zdarzenie bez `clientEventId`,
+  `type` lub `occurredAt` (także `occurredAt: null`) to 400 `bad_request` od BFF-a — serwis nie jest wołany, więc
+  zdarzenie nie trafia do niego z wartością domyślną (np. czasem z roku 1). Serwis dla tego samego ciała odpowiada 400
+  `invalid_batch`: status jest ten sam, kod — `bad_request`. BFF-y czytelnika wymagają w ciałach żądań pól z listy
+  `required` OpenAPI (`RejectBodiesWithoutRequiredMembers` z `Bff.Common`).
 - **Admin.Bff:** `If-Match` panelu przechodzi do serwisu bez zmian (brak → 428 od serwisu), `ETag` odczytu i zapisu
-  wersji wraca bez zmian; parametr `language` list redakcji to zwykły filtr zapytania (nie `Accept-Language`).
+  wersji wraca bez zmian; parametr `language` list redakcji to zwykły filtr zapytania (nie `Accept-Language`). Brak pola
+  wymaganego w zapisie redakcji rozstrzyga serwis (422 `validation_failed` z `errors[]`), nie BFF.
 - **Token — wymaganie wobec CIAM:** BFF przekazuje token klienta **bez zmian**, więc ten sam token musi mieć w `aud`
   **oba** odbiorców: BFF-a (`mental-bff`, `fizjo-bff` albo `admin-bff`) i serwisu (wartość z `Auth:Audiences` serwisu). Token tylko
   dla BFF-a dostaje 401 od serwisu (przekazane klientowi z `WWW-Authenticate`), token tylko dla serwisu — 401 od BFF-a.
@@ -173,8 +184,8 @@ kody problemów BFF-a i dokument OpenAPI BFF-a. BFF-y nie mają bazy i nie odwo�
   wielkich liter, `*`). Gdy nagłówek tych reguł nie spełnia, BFF podaje serwisowi pusty `language`, więc 400
   `invalid_language` wystawia serwis. Parametr `language` od klienta jest ignorowany.
 - **Wartości zapytania:** MVC wiąże parametry akcji, klient Refit przekazuje je dalej. Nieczytelna liczba (`limit=abc`) to
-  400 `bad_request` BFF-a, zanim serwis zostanie zawołany (także przy braku zakresu albo nierozpoznanym języku); powtórzony
-  parametr tekstowy — pierwsza wartość.
+  400 `bad_request` BFF-a (`{ status, code }`, bez `errors`), zanim serwis zostanie zawołany (także przy braku zakresu albo
+  nierozpoznanym języku); powtórzony parametr tekstowy — pierwsza wartość.
 - **ETag:** `GET /v1/materials/contents/{slug}` i `GET /v1/materials/courses/{slug}` — silny ETag z ciała odpowiedzi
   BFF-a, 304 na pasujące `If-None-Match` (także `W/"…"`, lista, `*`), `Cache-Control: private, no-cache`,
   `Vary: Accept-Language, Authorization` (experience nie jest w `Vary`, bo nie pochodzi z żądania).
@@ -182,9 +193,12 @@ kody problemów BFF-a i dokument OpenAPI BFF-a. BFF-y nie mają bazy i nie odwo�
   503 `downstream.unavailable`, 504 `downstream.timeout`. Zakresy sprawdza wyłącznie serwis (jego 403 przechodzi).
 - **Odporność:** `Microsoft.Extensions.Http.Resilience`, potok standardowy (limit czasu próby 10 s, całości 30 s, wyłącznik,
   do 3 ponowień z wykładniczym odstępem); ponowienia wyłącznie dla bezpiecznych odczytów (GET, HEAD, OPTIONS) — POST, PUT
-  i DELETE trafiają do serwisu najwyżej raz. Ponowienia i wyłącznik liczą błędy połączenia, przekroczenia czasu i
-  5xx/408/429 (także 503 `retry_later`/`search_unavailable` serwisu; jeśli ponowienia się wyczerpią, klient dostaje
-  ostatnią odpowiedź serwisu z `Retry-After`). Limity czasu obejmują nagłówki odpowiedzi; ciało czyta klient Refit.
+  i DELETE trafiają do serwisu najwyżej raz (także `POST …/contents/batch`, choć jest odczytem). Ponowienia liczą błędy
+  połączenia, przekroczenia czasu i 5xx/408/429 (także 503 `retry_later`/`search_unavailable` serwisu; jeśli ponowienia
+  się wyczerpią, klient dostaje ostatnią odpowiedź serwisu z `Retry-After`). **Wyłącznik** (jeden na klienta serwisu)
+  liczy wyłącznie błędy połączenia, przekroczenia czasu i 500/502/504 — 503, którym odpowiada serwis (np.
+  `search_unavailable` przy niedostępnej wyszukiwarce), go nie otwiera, więc nie odcina pozostałych odczytów. Limity czasu
+  obejmują nagłówki odpowiedzi; ciało czyta klient Refit.
 
 ### Miejsce rozszerzenia: składanie ekranów
 

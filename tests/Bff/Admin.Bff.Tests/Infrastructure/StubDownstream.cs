@@ -29,8 +29,9 @@ public sealed class StubDownstream(Func<HttpRequestMessage, HttpResponseMessage>
         return response;
     }
 
-    /// <summary>Odpowiedź o podanym statusie, ciele (bajty dokładnie te z tekstu, UTF-8) i opcjonalnym <c>ETag</c>.</summary>
-    public static StubDownstream Json(HttpStatusCode status, string json, string mediaType = "application/json", string? etag = null)
+    /// <summary>Odpowiedź o podanym statusie, ciele (bajty dokładnie te z tekstu, UTF-8), opcjonalnym <c>ETag</c> i <c>Location</c>.</summary>
+    public static StubDownstream Json(
+        HttpStatusCode status, string json, string mediaType = "application/json", string? etag = null, string? location = null)
         => new(_ =>
         {
             var response = new HttpResponseMessage(status);
@@ -38,6 +39,8 @@ public sealed class StubDownstream(Func<HttpRequestMessage, HttpResponseMessage>
                 response.Content = new ByteArrayContent(Encoding.UTF8.GetBytes(json)) { Headers = { { "Content-Type", mediaType } } };
             if (etag is not null)
                 response.Headers.TryAddWithoutValidation("ETag", etag);
+            if (location is not null)
+                response.Headers.TryAddWithoutValidation("Location", location);
             return response;
         });
 }

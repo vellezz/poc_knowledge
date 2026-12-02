@@ -92,6 +92,67 @@ public class EditorialRelayTests
         downstream.Last.Body.Should().Contain("\"slug\":\"sen\"");
     }
 
+    public static TheoryData<string, string, string, string> Creations => new()
+    {
+        { "/v1/materials/editorial/contents", "/v1/editorial/contents/" + VersionId, "/v1/materials/editorial/contents/" + VersionId, """{"slug":"sen","type":"article"}""" },
+        { "/v1/materials/editorial/contents/" + VersionId + "/versions", "/v1/editorial/versions/" + VersionId, "/v1/materials/editorial/versions/" + VersionId, """{"language":"pl"}""" },
+        { "/v1/materials/editorial/courses/" + VersionId + "/versions", "/v1/editorial/course-versions/" + VersionId, "/v1/materials/editorial/course-versions/" + VersionId, """{"language":"pl"}""" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Creations))]
+    public async Task A_201_carries_the_location_of_the_created_resource_in_the_bff(string bffPath, string serviceLocation, string bffLocation, string body)
+    {
+        var downstream = StubDownstream.Json(HttpStatusCode.Created, $$"""{"id":"{{VersionId}}"}""", location: serviceLocation);
+        await using var bff = new AdminBffHost(downstream);
+
+        var response = await bff.Client().PostAsync(bffPath, new StringContent(body, System.Text.Encoding.UTF8, "application/json"), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Headers.Location!.OriginalString.Should().Be(bffLocation);
+    }
+
+    [Fact]
+    public async Task An_upsert_201_points_at_the_same_bff_path()
+    {
+        var downstream = StubDownstream.Json(HttpStatusCode.Created, """{"code":"sleep","language":"pl","name":"Sen"}""", location: "/v1/editorial/tags/sleep/pl");
+        await using var bff = new AdminBffHost(downstream);
+
+        var response = await bff.Client().PutAsJsonAsync("/v1/materials/editorial/tags/sleep/pl", new { name = "Sen" }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Headers.Location!.OriginalString.Should().Be("/v1/materials/editorial/tags/sleep/pl");
+    }
+
+    [Fact]
+    public async Task Null_members_of_an_editorial_response_survive()
+    {
+        var downstream = StubDownstream.Json(HttpStatusCode.OK,
+            $$"""{"id":"{{VersionId}}","title":"t","summary":null,"publishedAt":null,"reviewDueAt":null}""", etag: "\"AAAAAAAAB9E=\"");
+        await using var bff = new AdminBffHost(downstream);
+
+        var response = await bff.Client().GetAsync($"/v1/materials/editorial/versions/{VersionId}", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var json = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
+        foreach (var member in new[] { "summary", "publishedAt", "reviewDueAt" })
+            json.RootElement.GetProperty(member).ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null, member);
+    }
+
+    [Fact]
+    public async Task A_create_without_a_required_member_still_reaches_the_service_for_its_422()
+    {
+        var problem = """{"status":422,"code":"validation_failed","errors":[{"code":"slug_required","message":"m","field":"slug"}]}""";
+        var downstream = StubDownstream.Json(HttpStatusCode.UnprocessableEntity, problem, "application/problem+json");
+        await using var bff = new AdminBffHost(downstream);
+
+        var response = await bff.Client().PostAsJsonAsync("/v1/materials/editorial/contents", new { type = "article" }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Be(problem);
+        downstream.Calls.Should().Be(1);
+    }
+
     [Fact]
     public async Task A_delete_is_204_without_body()
     {
