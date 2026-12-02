@@ -6,7 +6,9 @@ using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Contracts;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.Workflow;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;
@@ -51,34 +53,35 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     private Task<Guid> InsertVersionAsync(Guid contentId, int versionNo, VersionState state, Guid? id = null)
         => fixture.WithTestDbAsync(async db =>
         {
-            var version = new ContentVersionRow
+            var version = db.Seed<ContentVersion>(new
             {
-                Id = id ?? Guid.CreateVersion7(), ContentId = contentId, Language = Lang("pl"), VersionNo = versionNo, State = state,
-                Title = $"Wersja {versionNo}", BodyMarkdown = "Treść.", BodyJson = "{}", BodyText = "Treść.",
-                BodyFormatVersion = 1, BodySchemaVersion = 1, CompletionPercent = 100,
-                PublishedAt = state == VersionState.Published ? DateTimeOffset.UtcNow : null,
-            };
-            db.ContentVersions.Add(version);
-            db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = Exp("mental") });
+                Id = id ?? Guid.CreateVersion7(), ContentId = contentId, Language = "pl", VersionNo = versionNo, State = state,
+                Title = $"Wersja {versionNo}",
+                Body = new { Markdown = "Treść.", Json = "{}", Text = "Treść.", FormatVersion = 1, SchemaVersion = 1 },
+                Completion = new { Percent = (int?)100, MinSec = (int?)null },
+                PublishedAt = state == VersionState.Published ? DateTimeOffset.UtcNow : (DateTimeOffset?)null,
+            });
+            db.Seed<VersionExperience>(new { VersionId = version.Id, Code = "mental" });
             await db.SaveChangesAsync(Ct);
-            return version.Id;
+            return version.Id.Value;
         });
 
     private Task<VersionState> StateAsync(Guid versionId)
-        => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == ContentVersionId.From(versionId)).Select(v => v.State).SingleAsync(Ct));
 
     private Task<List<Guid>> PublishedAsync(Guid contentId)
-        => fixture.WithTestDbAsync(db => db.ContentVersions
-            .Where(v => v.ContentId == contentId && v.State == VersionState.Published).Select(v => v.Id).ToListAsync(Ct));
+        => fixture.WithTestDbAsync(async db => (await db.ContentVersions
+            .Where(v => v.ContentId == ContentId.From(contentId) && v.State == VersionState.Published).Select(v => v.Id).ToListAsync(Ct))
+            .Select(id => id.Value).ToList());
 
-    private Task<List<WorkflowLogRow>> LogsAsync(Guid versionId)
+    private Task<List<WorkflowLog>> LogsAsync(Guid versionId)
         => fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking()
             .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ThenBy(l => l.Id).ToListAsync(Ct));
 
     private Task<List<T>> OutboxAsync<T>() where T : class => fixture.OutboxAsync<T>();
 
     private Task<bool> IsDeletedAsync(Guid contentId)
-        => fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == contentId).Select(c => c.IsDeleted).SingleAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == ContentId.From(contentId)).Select(c => c.IsDeleted).SingleAsync(Ct));
 
     private static async Task<HttpResponseMessage[]> TogetherAsync(params Func<Task<HttpResponseMessage>>[] calls)
     {
@@ -412,7 +415,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
 
         var publish = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Publish), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        await fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
+        await fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == ContentVersionId.From(versionId))
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.IsMajorChange, true), Ct));
         gate.Release.SetResult();
 

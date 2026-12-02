@@ -1,0 +1,25 @@
+using Materials.Domain.Codes;
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.Courses;
+using Materials.Domain.CourseVersions;
+using Materials.Domain.Experiences;
+using Microsoft.EntityFrameworkCore;
+
+namespace Materials.Infrastructure.Persistence.Repositories;
+
+internal sealed class ExperienceRepository(MaterialsDbContext db) : IExperienceRepository
+{
+    public Task<Experience?> FindAsync(ExperienceCode code, CancellationToken ct) => db.Experiences.SingleOrDefaultAsync(e => e.Code == code, ct);
+
+    public void Add(Experience experience) => db.Experiences.Add(experience);
+
+    public void Remove(Experience experience) => db.Experiences.Remove(experience);
+
+    public async Task<bool> IsUsedByVersionsAsync(Experience experience, CancellationToken ct)
+    {
+        var code = experience.Code;
+        return await db.Set<VersionExperience>().AnyAsync(e => e.Code == code, ct)
+               || await db.Set<CourseExperience>().AnyAsync(e => e.Code == code, ct);
+    }
+}

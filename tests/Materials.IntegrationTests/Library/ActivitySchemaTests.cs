@@ -1,6 +1,7 @@
+using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Progress;
-using Materials.Infrastructure.Persistence.Read;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.Library.Ratings;
+using Materials.Infrastructure.Persistence;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -71,7 +72,7 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Activity_has_no_foreign_keys_but_the_one_inside_the_progress_aggregate_and_the_language_dictionary()
     {
-        var model = await fixture.WithWriteModelAsync(db => Task.FromResult(db.Model.GetEntityTypes()
+        var model = await fixture.WithTestDbAsync(db => Task.FromResult(db.Model.GetEntityTypes()
             .Where(e => ExpectedTables.Contains(e.GetTableName()))
             .SelectMany(e => e.GetForeignKeys().Concat(e.GetReferencingForeignKeys()))
             .Select(fk => fk.GetConstraintName())
@@ -106,7 +107,7 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await fixture.WithTestDbAsync(async db =>
         {
-            db.UserContentStates.Add(State("u-1", progress: 40));
+            db.Seed<ContentProgress>(State("u-1", progress: 40, UserContentStatus.Started));
             await db.SaveChangesAsync(Ct);
         });
 
@@ -114,17 +115,9 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .SqlQueryRaw<string>("SELECT ucsta_status AS Value FROM materials.ucsta_user_content_state").SingleAsync(Ct));
         status.Should().Be("started");
 
-        await Rejected(db => db.UserContentStates.Add(State("u-2", progress: 101)));
-        await Rejected(db => db.ContentRatings.Add(new ContentRatingRow
-        {
-            Id = Guid.NewGuid(), UserId = "u-1", ContentId = Guid.NewGuid(), Rating = 6, At = ActivityApi.T0,
-        }));
-        await Rejected(db =>
-        {
-            var state = State("u-3", progress: 10);
-            state.Status = (UserContentStatus)7; // poza CHECK: zapisane jako tekst spoza słownika
-            db.UserContentStates.Add(state);
-        });
+        await Rejected(db => db.Seed<ContentProgress>(State("u-2", progress: 101, UserContentStatus.Started)));
+        await Rejected(db => db.Seed<ContentRating>(new { UserId = "u-1", ContentId = Guid.NewGuid(), Rating = 6, At = ActivityApi.T0 }));
+        await Rejected(db => db.Seed<ContentProgress>(State("u-3", progress: 10, (UserContentStatus)7))); // poza CHECK: zapisane jako tekst spoza słownika
     }
 
     [Fact]
@@ -133,16 +126,15 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var id = Guid.NewGuid();
         await fixture.WithTestDbAsync(async db =>
         {
-            db.ProcessedClientEvents.Add(new ProcessedClientEventRow { Id = Guid.NewGuid(), UserId = "u-1", ClientEventId = id, ReceivedAt = ActivityApi.T0 });
-            db.ProcessedClientEvents.Add(new ProcessedClientEventRow { Id = Guid.NewGuid(), UserId = "u-2", ClientEventId = id, ReceivedAt = ActivityApi.T0 });
+            db.Seed<ProcessedClientEvent>(new { UserId = "u-1", ClientEventId = id, ReceivedAt = ActivityApi.T0 });
+            db.Seed<ProcessedClientEvent>(new { UserId = "u-2", ClientEventId = id, ReceivedAt = ActivityApi.T0 });
             await db.SaveChangesAsync(Ct);
         });
 
-        await Rejected(db => db.ProcessedClientEvents.Add(
-            new ProcessedClientEventRow { Id = Guid.NewGuid(), UserId = "u-1", ClientEventId = id, ReceivedAt = ActivityApi.T0 }));
+        await Rejected(db => db.Seed<ProcessedClientEvent>(new { UserId = "u-1", ClientEventId = id, ReceivedAt = ActivityApi.T0 }));
     }
 
-    private Task Rejected(Action<TestDbContext> add)
+    private Task Rejected(Action<MaterialsDbContext> add)
         => fixture.WithTestDbAsync(async db =>
         {
             add(db);
@@ -150,10 +142,10 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
             await save.Should().ThrowAsync<DbUpdateException>();
         });
 
-    private static UserContentStateRow State(string userId, int progress) => new()
+    private static object State(string userId, int progress, UserContentStatus status) => new
     {
-        Id = Guid.NewGuid(), UserId = userId, ContentId = Guid.NewGuid(), LastVersionId = Guid.NewGuid(),
-        ProgressPercent = progress, Status = UserContentStatus.Started,
+        UserId = userId, ContentId = Guid.NewGuid(), LastVersionId = Guid.NewGuid(),
+        ProgressPercent = progress, Status = status,
         FirstOpenedAt = ActivityApi.T0, LastActivityAt = ActivityApi.T0, ClientUpdatedAt = ActivityApi.T0,
     };
 }

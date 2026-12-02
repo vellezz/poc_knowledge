@@ -4,14 +4,15 @@ using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.SyncContents;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
-using Materials.Infrastructure.Persistence.Read;
+using Materials.Domain.ContentVersions;
+using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-internal sealed class SyncContentsHandler(MaterialsReadDbContext db, ReaderDictionary dictionary, ContentSummaryReader summaries)
+internal sealed class SyncContentsHandler(MaterialsDbContext db, ReaderDictionary dictionary, ContentSummaryReader summaries)
     : IRequestHandler<SyncContents, Result<SyncResult>>
 {
     public const int MaxChanged = 500;
@@ -42,15 +43,16 @@ internal sealed class SyncContentsHandler(MaterialsReadDbContext db, ReaderDicti
 
         var window = Window(token.Since, upper, token.LastRowVersion, token.LastVersionId);
         var page = await visible
-            .Join(window, v => v.Id, w => w.VersionId, (v, w) => w)
+            .Join(window, v => (Guid)(object)v.Id, w => w.VersionId, (v, w) => w)
             .OrderBy(w => w.RowVersion).ThenBy(w => w.VersionId)
             .Take(MaxChanged + 1)
             .ToListAsync(ct);
         var shown = page.Take(MaxChanged).ToList();
         var shownIds = shown.Select(w => w.VersionId).ToList();
+        var wanted = shownIds.Select(ContentVersionId.From).ToList();
         var rows = shownIds.Count == 0
             ? []
-            : await visible.Where(v => shownIds.Contains(v.Id)).Join(db.Contents, v => v.ContentId, c => c.Id, SummaryProjection.Projection).ToListAsync(ct);
+            : await visible.Where(v => wanted.Contains(v.Id)).Join(db.Contents, v => v.ContentId, c => c.Id, SummaryProjection.Projection).ToListAsync(ct);
         var byVersion = rows.ToDictionary(r => r.VersionId);
         var changed = await summaries.SummariesAsync([.. shownIds.Where(byVersion.ContainsKey).Select(id => byVersion[id])], reader.Language, ct);
 
@@ -69,12 +71,12 @@ internal sealed class SyncContentsHandler(MaterialsReadDbContext db, ReaderDicti
         var inWindow = Window(since, upper, null, Guid.Empty).Select(w => w.VersionId);
         var visibleNow = db.VisibleContentIds(reader);
         var ids = await db.OnceVisibleContentVersions(reader)
-            .Where(v => inWindow.Contains(v.Id))
+            .Where(v => inWindow.Contains((Guid)(object)v.Id))
             .Select(v => v.ContentId)
             .Distinct()
             .Where(id => !visibleNow.Contains(id))
             .ToListAsync(ct);
-        return [.. ids.Order()];
+        return [.. ids.Select(id => id.Value).Order()];
     }
 
     private IQueryable<SyncWindow> Window(byte[]? since, byte[] upper, byte[]? lastRowVersion, Guid lastVersionId)

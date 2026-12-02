@@ -1,7 +1,7 @@
 using System.Data;
 using MassTransit;
 using Materials.Application.BuildingBlocks;
-using Materials.Infrastructure.Persistence.Write;
+using Materials.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -10,7 +10,7 @@ namespace Materials.Infrastructure.Messaging;
 
 public static class MessagingModule
 {
-    public const string QueuePrefix = MaterialsWriteDbContext.Schema;
+    public const string QueuePrefix = MaterialsDbContext.Schema;
 
     public const string HealthCheckName = "rabbitmq";
 
@@ -26,7 +26,7 @@ public static class MessagingModule
             bus.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter(QueuePrefix, includeNamespace: false));
             configureConsumers?.Invoke(bus);
 
-            bus.AddEntityFrameworkOutbox<MaterialsWriteDbContext>(outbox =>
+            bus.AddEntityFrameworkOutbox<MaterialsDbContext>(outbox =>
             {
                 outbox.UseSqlServer();
                 outbox.IsolationLevel = IsolationLevel.ReadCommitted;
@@ -39,7 +39,7 @@ public static class MessagingModule
             bus.AddConfigureEndpointsCallback((context, _, endpoint) =>
             {
                 endpoint.UseMessageRetry(retry => retry.Intervals(100, 500, 1000, 5000)); // the template's retries
-                endpoint.UseEntityFrameworkOutbox<MaterialsWriteDbContext>(context);
+                endpoint.UseEntityFrameworkOutbox<MaterialsDbContext>(context);
                 if (endpoint is IRabbitMqReceiveEndpointConfigurator rabbitMq) rabbitMq.SetQuorumQueue();
             });
 

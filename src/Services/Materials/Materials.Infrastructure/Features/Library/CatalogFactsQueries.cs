@@ -2,14 +2,16 @@ using System.Text.Json;
 using Materials.Application.Features.Library.Ports;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.CourseVersions;
 using Materials.Domain.Library.CatalogView;
-using Materials.Infrastructure.Persistence.Read;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Library;
 
-internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogFacts
+internal sealed class CatalogFactsQueries(MaterialsDbContext db) : ICatalogFacts
 {
     private readonly Dictionary<(string Kind, Guid Id), object?> _remembered = [];
 
@@ -40,15 +42,17 @@ internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogF
 
     private async Task<IReadOnlyList<ChecklistItemRef>> ChecklistItemsAsync(Guid versionId, CancellationToken ct)
     {
-        var body = await AvailableContentVersions().Where(v => v.Id == versionId).Select(v => v.BodyJson).SingleOrDefaultAsync(ct);
+        var id = ContentVersionId.From(versionId);
+        var body = await AvailableContentVersions().Where(v => v.Id == id).Select(v => v.Body.Json).SingleOrDefaultAsync(ct);
         return body is null ? [] : ChecklistItems(body);
     }
 
     private async Task<ContentFacts?> ContentAsync(Guid contentId, CancellationToken ct)
     {
+        var id = ContentId.From(contentId);
         var experiences = await AvailableContentVersions()
-            .Where(v => v.ContentId == contentId)
-            .Select(v => db.ContentVersionExperiences.Where(e => e.VersionId == v.Id).Select(e => e.ExperienceCode).ToList())
+            .Where(v => v.ContentId == id)
+            .Select(v => v.Experiences.Select(e => e.Code).ToList())
             .ToListAsync(ct);
 
         return experiences.Count == 0 ? null : new ContentFacts(contentId, [.. experiences.SelectMany(codes => codes).Distinct()]);
@@ -62,22 +66,22 @@ internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogF
         if (versionIds.Count == 0)
             return [];
 
-        var ids = versionIds.Distinct().ToList();
+        var ids = versionIds.Distinct().Select(ContentVersionId.From).ToList();
         var rows = await AvailableContentVersions()
             .Where(v => ids.Contains(v.Id))
             .Select(v => new
             {
-                v.ContentId, v.Id, v.Language, v.CompletionPercent, v.CompletionMinSec,
-                Quizzes = db.ContentVersionReferences
-                    .Where(r => r.VersionId == v.Id && r.Kind == ReferenceKind.Quiz && r.RequiredForCompletion && r.ExternalId != null)
+                v.ContentId, v.Id, v.Language, v.Completion.Percent, v.Completion.MinSec,
+                Quizzes = v.References
+                    .Where(r => r.Kind == ReferenceKind.Quiz && r.RequiredForCompletion && r.ExternalId != null)
                     .Select(r => r.ExternalId!.Value).ToList(),
-                Experiences = db.ContentVersionExperiences.Where(e => e.VersionId == v.Id).Select(e => e.ExperienceCode).ToList(),
+                Experiences = v.Experiences.Select(e => e.Code).ToList(),
             })
             .AsSingleQuery()
             .ToListAsync(ct);
 
-        return rows.ToDictionary(row => row.Id, row => new VersionFacts(row.ContentId, row.Id, row.Language, row.CompletionPercent,
-            row.CompletionMinSec, [.. row.Quizzes.Distinct()], row.Experiences));
+        return rows.ToDictionary(row => row.Id.Value, row => new VersionFacts(row.ContentId.Value, row.Id.Value, row.Language, row.Percent,
+            row.MinSec, [.. row.Quizzes.Distinct()], row.Experiences));
     }
 
     private async Task<Dictionary<Guid, CourseFacts>> CourseVersionsAsync(IReadOnlyCollection<Guid> courseVersionIds, CancellationToken ct)
@@ -85,34 +89,30 @@ internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogF
         if (courseVersionIds.Count == 0)
             return [];
 
-        var ids = courseVersionIds.Distinct().ToList();
+        var ids = courseVersionIds.Distinct().Select(CourseVersionId.From).ToList();
         var rows = await (
-                from v in db.CourseVersions
+                from v in db.CourseVersions.AsNoTracking()
                 join c in db.Courses on v.CourseId equals c.Id
-                where ids.Contains(v.Id)
+                where !c.IsDeleted && ids.Contains(v.Id)
                       && (v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null))
                 select new
                 {
                     v.CourseId, v.Id, v.Language,
-                    Lessons = (
-                        from m in db.CourseModules
-                        where m.CourseVersionId == v.Id
-                        join l in db.Lessons on m.Id equals l.CourseModuleId
-                        select new { l.Id, l.ContentId, ModuleOrder = m.Order, l.Order }).ToList(),
-                    Experiences = db.CourseVersionExperiences.Where(e => e.VersionId == v.Id).Select(e => e.ExperienceCode).ToList(),
+                    Lessons = v.Modules.SelectMany(m => m.Lessons, (m, l) => new { l.Id, l.ContentId, ModuleOrder = m.Order, l.Order }).ToList(),
+                    Experiences = v.Experiences.Select(e => e.Code).ToList(),
                 })
             .AsSplitQuery()
             .ToListAsync(ct);
 
-        return rows.ToDictionary(row => row.Id, row => new CourseFacts(row.CourseId, row.Id, row.Language,
-            [.. row.Lessons.OrderBy(l => l.ModuleOrder).ThenBy(l => l.Order).Select(l => new LessonFact(l.Id, l.ContentId))],
+        return rows.ToDictionary(row => row.Id.Value, row => new CourseFacts(row.CourseId.Value, row.Id.Value, row.Language,
+            [.. row.Lessons.OrderBy(l => l.ModuleOrder).ThenBy(l => l.Order).Select(l => new LessonFact(l.Id.Value, l.ContentId.Value))],
             row.Experiences));
     }
 
-    private IQueryable<ContentVersionRow> AvailableContentVersions()
-        => from v in db.ContentVersions
+    private IQueryable<ContentVersion> AvailableContentVersions()
+        => from v in db.ContentVersions.AsNoTracking()
            join c in db.Contents on v.ContentId equals c.Id
-           where v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null)
+           where !c.IsDeleted && (v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null))
            select v;
 
     private static List<ChecklistItemRef> ChecklistItems(string bodyJson)

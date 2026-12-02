@@ -3,7 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Materials.Contracts;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.Workflow;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;
@@ -92,8 +92,8 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         {
             foreach (var i in new[] { 2, 0, 1 })
             {
-                db.WorkflowLogs.Add(new WorkflowLogRow { Id = contentIds[i], VersionId = contentVersion, SubjectKind = SubjectKind.Content, FromState = VersionState.Draft, ToState = VersionState.InReview, UserId = "u", At = at, Comment = comments[i] });
-                db.WorkflowLogs.Add(new WorkflowLogRow { Id = courseIds[i], VersionId = courseVersion, SubjectKind = SubjectKind.Course, FromState = VersionState.Draft, ToState = VersionState.InReview, UserId = "u", At = at, Comment = comments[i] });
+                db.Seed<WorkflowLog>(new { Id = contentIds[i], VersionId = contentVersion, SubjectKind = SubjectKind.Content, FromState = VersionState.Draft, ToState = VersionState.InReview, UserId = "u", At = at, Comment = comments[i] });
+                db.Seed<WorkflowLog>(new { Id = courseIds[i], VersionId = courseVersion, SubjectKind = SubjectKind.Course, FromState = VersionState.Draft, ToState = VersionState.InReview, UserId = "u", At = at, Comment = comments[i] });
                 await db.SaveChangesAsync(Ct);
             }
         });

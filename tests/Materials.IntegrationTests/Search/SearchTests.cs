@@ -5,6 +5,7 @@ using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Application.Features.Search.RefreshSearchDocument;
 using Materials.Application.Search;
 using Materials.Contracts;
+using Materials.Domain.Common;
 using Materials.Infrastructure.Search;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -679,7 +680,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         }
     }
     private Task<Guid> IdOfAsync(string slug)
-        => fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Slug == slug).Select(c => c.Id).SingleAsync(Ct));
+        => fixture.WithTestDbAsync(async db => (await db.Contents.Where(c => c.Slug == Slug.FromTrusted(slug)).Select(c => c.Id).SingleAsync(Ct)).Value);
 
     [Fact]
     public async Task Reindex_restores_a_wiped_index()

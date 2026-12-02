@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.ContentVersions.SaveVersion;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
+using Materials.Domain.Contents;
 using Materials.Domain.Tests.Markup;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -38,7 +40,7 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private Task SoftDeleteContentAsync(Guid contentId)
-        => fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == contentId)
+        => fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == ContentId.From(contentId))
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
 
     [Fact]
@@ -161,14 +163,14 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await Delete($"{Routes.Editorial.Terms}/melatonina/pl")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        var row = await fixture.WithTestDbAsync(db => db.Terms.IgnoreQueryFilters().SingleAsync(Ct));
+        var row = await fixture.WithTestDbAsync(db => db.Terms.SingleAsync(Ct));
         row.IsDeleted.Should().BeTrue();
         await (await _editor.GetAsync($"{Routes.Editorial.Terms}/melatonina/pl", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         (await GetJsonAsync(_editor, Routes.Editorial.Terms)).GetProperty("items").GetArrayLength().Should().Be(0);
         await (await Delete($"{Routes.Editorial.Terms}/melatonina/pl")).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
 
         (await Put($"{Routes.Editorial.Terms}/melatonina/pl", new { name = "Melatonina", definition = "Nowa." })).StatusCode.Should().Be(HttpStatusCode.Created);
-        var revived = await fixture.WithTestDbAsync(db => db.Terms.IgnoreQueryFilters().SingleAsync(Ct));
+        var revived = await fixture.WithTestDbAsync(db => db.Terms.SingleAsync(Ct));
         (revived.Id, revived.IsDeleted, revived.Definition).Should().Be((row.Id, false, "Nowa."));
     }
 
@@ -290,9 +292,9 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var kind = url[(Routes.Editorial.Root.Length + 1)..].Split('/')[0];
         var rows = await fixture.WithTestDbAsync(db => kind switch
         {
-            "tags" => db.Tags.CountAsync(t => t.Code == "rownolegly", Ct),
-            "persons" => db.People.CountAsync(p => p.Code == "rownolegla", Ct),
-            "terms" => db.Terms.IgnoreQueryFilters().CountAsync(t => t.Code == "rownolegle", Ct),
+            "tags" => db.Tags.CountAsync(t => t.Code == DictionaryCode.FromTrusted("rownolegly"), Ct),
+            "persons" => db.People.CountAsync(p => p.Code == DictionaryCode.FromTrusted("rownolegla"), Ct),
+            "terms" => db.Terms.CountAsync(t => t.Code == DictionaryCode.FromTrusted("rownolegle"), Ct),
             "experiences" => db.Experiences.CountAsync(e => e.Code == Exp("rownolegle"), Ct),
             _ => db.Languages.CountAsync(l => l.Code == Lang("xx"), Ct),
         });

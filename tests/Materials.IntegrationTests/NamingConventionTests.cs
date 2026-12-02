@@ -1,5 +1,4 @@
 using Materials.Infrastructure.Persistence;
-using Materials.Infrastructure.Persistence.Write;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -190,9 +189,9 @@ public class NamingConventionTests
 
     private static IModel WriteModel()
     {
-        var builder = new DbContextOptionsBuilder<MaterialsWriteDbContext>();
-        MaterialsWriteDbContext.Configure(builder, FakeConnection);
-        using var db = new MaterialsWriteDbContext(builder.Options, new Materials.Infrastructure.Events.DomainEventDispatcher(new ServiceCollection().BuildServiceProvider()));
+        var builder = new DbContextOptionsBuilder<MaterialsDbContext>();
+        MaterialsDbContext.Configure(builder, FakeConnection);
+        using var db = new MaterialsDbContext(builder.Options, new Materials.Infrastructure.Events.DomainEventDispatcher(new ServiceCollection().BuildServiceProvider()));
         return db.GetService<IDesignTimeModel>().Model;
     }
 

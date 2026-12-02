@@ -54,7 +54,7 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
         state.MaxPosition.Should().Be(100);
         state.FirstOpenedAt.Should().Be(T0);
         state.LastActivityAt.Should().Be(T0.AddMinutes(1));
-        (await fixture.WithTestDbAsync(db => db.UserContentPositions.SingleAsync(Ct))).Position.Should().Be(100);
+        (await fixture.WithTestDbAsync(db => db.ReadingPositions.SingleAsync(Ct))).Position.Should().Be(100);
         (await fixture.WithTestDbAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(2);
     }
 

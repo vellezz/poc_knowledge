@@ -5,7 +5,7 @@ using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Tests.Markup;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.Contents;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;
@@ -33,8 +33,8 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
         response.Headers.Location!.ToString().Should().Be($"{Routes.Editorial.Contents}/{id}");
-        var content = await fixture.WithTestDbAsync(db => db.Contents.SingleAsync(c => c.Id == id, Ct));
-        (content.Slug, content.Type).Should().Be(("sen-dobry", ContentType.Audio));
+        var content = await fixture.WithTestDbAsync(db => db.Contents.SingleAsync(c => c.Id == ContentId.From(id), Ct));
+        (content.Slug.Value, content.Type).Should().Be(("sen-dobry", ContentType.Audio));
     }
 
     [Theory]
@@ -47,7 +47,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var response = await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { slug, type }, Ct);
 
         await response.ShouldBeValidationErrorAsync("invalid_value", field: field);
-        (await fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().CountAsync(Ct))).Should().Be(0);
+        (await fixture.WithTestDbAsync(db => db.Contents.CountAsync(Ct))).Should().Be(0);
     }
 
     [Fact]
@@ -170,9 +170,9 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .Should().Be((source.CompletionPercent, source.CompletionMinSec, source.MinAppVersion, source.AllowOffline, source.OfflineSizeBytes));
         copy.IsMajorChange.Should().BeFalse("zmiana istotna opisuje konkretną wersję, nie przechodzi na kopię");
         (copy.BodyMarkdown, copy.BodyJson, copy.BodyText).Should().Be((source.BodyMarkdown, source.BodyJson, source.BodyText));
-        copy.Experiences.Select(x => x.ExperienceCode).Should().BeEquivalentTo(source.Experiences.Select(x => x.ExperienceCode));
-        copy.Tags.Select(x => x.TagCode).Should().BeEquivalentTo(source.Tags.Select(x => x.TagCode));
-        copy.People.Select(x => (x.PersonCode, x.Role, x.Order)).Should().BeEquivalentTo(source.People.Select(x => (x.PersonCode, x.Role, x.Order)));
+        copy.Experiences.Select(x => x.Code).Should().BeEquivalentTo(source.Experiences.Select(x => x.Code));
+        copy.Tags.Select(x => x.Code).Should().BeEquivalentTo(source.Tags.Select(x => x.Code));
+        copy.People.Select(x => (x.Code, x.Role, x.Order)).Should().BeEquivalentTo(source.People.Select(x => (x.Code, x.Role, x.Order)));
         copy.Sources.Select(x => (x.Code, x.Order, x.Text, x.Url, x.Doi)).Should().BeEquivalentTo(source.Sources.Select(x => (x.Code, x.Order, x.Text, x.Url, x.Doi)));
         copy.FollowUps.Select(x => (x.Kind, x.ExternalId, x.Label, x.Role, x.Order, x.RequiredForCompletion))
             .Should().BeEquivalentTo(source.FollowUps.Select(x => (x.Kind, x.ExternalId, x.Label, x.Role, x.Order, x.RequiredForCompletion)));
@@ -259,7 +259,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         foreach (var slug in new[] { "a", "b", "c", "d", "e" })
             ids.Add(await CreateContentAsync(_author, slug));
         var tie = DateTimeOffset.UtcNow.AddMinutes(5);
-        await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Slug == "b" || c.Slug == "d")
+        await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Slug == Slug.FromTrusted("b") || c.Slug == Slug.FromTrusted("d"))
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.UpdatedAt, tie), Ct));
 
         var seen = new List<string>();
@@ -324,7 +324,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await fixture.WithTestDbAsync(async db =>
         {
             for (var i = 0; i < 55; i++)
-                db.Contents.Add(new ContentRow { Id = Guid.CreateVersion7(), Slug = $"m-{i}", Type = ContentType.Article, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
+                db.Seed<Content>(new { Slug = $"m-{i}", Type = ContentType.Article, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
             await db.SaveChangesAsync(Ct);
         });
 

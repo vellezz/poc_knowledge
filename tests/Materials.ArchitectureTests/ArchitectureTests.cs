@@ -218,28 +218,13 @@ public class ArchitectureTests
                 d => AreaOf(d.Namespace, d.FullName) is Area.Catalog or Area.Library or Area.Persistence));
 
     [Fact]
-    public void Read_model_rows_have_no_navigations()
-        => Check(nameof(Read_model_rows_have_no_navigations),
-            [.. Projects[InfrastructureProject].GetTypes()
-                .Where(t => t.Namespace == ReadModels)
-                .SelectMany(t => t.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                    .Where(p => IsReadRow(p.PropertyType)
-                                || p.PropertyType.GetGenericArguments().Any(IsReadRow)
-                                || (p.PropertyType.GetElementType() is { } element && IsReadRow(element)))
-                    .Select(p => $"{t.FullName}.{p.Name}: {p.PropertyType}"))]);
-
-    private const string ReadModels = "Materials.Infrastructure.Persistence.Read.Models";
-
-    private static bool IsReadRow(Type type) => type.Namespace == ReadModels && type.Name.EndsWith("Row", StringComparison.Ordinal);
-
-    [Fact]
     public void MassTransit_is_used_only_by_the_messaging_infrastructure_the_write_context_the_worker_and_composition()
         => Check(nameof(MassTransit_is_used_only_by_the_messaging_infrastructure_the_write_context_the_worker_and_composition),
             Service.TypeViolations(t => t.Namespace != Messaging && t.Assembly != WorkerProject && !t.FullName.StartsWith(WriteContext, StringComparison.Ordinal)
                                         && !CompositionTypes.Contains(t.FullName) && !t.FullName.StartsWith("Program", StringComparison.Ordinal),
                 d => IsMessagingFramework(d.Namespace)));
 
-    private const string WriteContext = "Materials.Infrastructure.Persistence.Write.MaterialsWriteDbContext";
+    private const string WriteContext = "Materials.Infrastructure.Persistence.MaterialsDbContext";
 
     [Fact]
     public void Domain_and_application_know_nothing_of_messaging()
@@ -306,7 +291,7 @@ public class ArchitectureTests
         "Materials.Infrastructure.Messaging.MessagingModule",
     ];
 
-    private static readonly string[] SharedTypes = ["Materials.Application.MaterialsScopes"];
+    private static readonly string[] SharedTypes = ["Materials.Application.MaterialsScopes", "Materials.Infrastructure.Persistence.SqlErrors"];
 
     private const string DomainCodes = "Materials.Domain.Codes";
 
@@ -316,7 +301,7 @@ public class ArchitectureTests
         "Materials.Api.Http", "Materials.Api.Auth", "Materials.Api.Health",
     ];
 
-    private static readonly string[] SharedRootNamespaces = [PersistenceNamespace, Messaging];
+    private static readonly string[] SharedRootNamespaces = [Messaging];
 
     private const string PersistenceNamespace = "Materials.Infrastructure.Persistence";
 

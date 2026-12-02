@@ -1,6 +1,6 @@
 using System.Net;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.Contents;
 using Materials.IntegrationTests.Catalog;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -39,7 +39,7 @@ public class MyLibraryVisibilityTests(MaterialsAppFixture fixture) : IAsyncLifet
         (await me.GetOkAsync(Routes.Me.Continue)).ContentIds().Should().NotContain(_hidden.ContentId);
         await (await me.GetAsync($"{Routes.Me.Contents}/{_hidden.ContentId}/state", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         (await fixture.WithTestDbAsync(db => db.Favorites.CountAsync(f => f.ContentId == _hidden.ContentId, Ct))).Should().Be(1, "wiersz zostaje");
-        (await fixture.WithTestDbAsync(db => db.UserContentStates.CountAsync(s => s.ContentId == _hidden.ContentId, Ct))).Should().Be(1, "wiersz zostaje");
+        (await fixture.WithTestDbAsync(db => db.ContentProgresses.CountAsync(s => s.ContentId == _hidden.ContentId, Ct))).Should().Be(1, "wiersz zostaje");
     }
 
     private async Task ShouldBeListedAsync(HttpClient me)
@@ -110,11 +110,10 @@ public class MyLibraryVisibilityTests(MaterialsAppFixture fixture) : IAsyncLifet
     {
         var draft = await fixture.WithTestDbAsync(async db =>
         {
-            var content = new ContentRow { Id = Guid.CreateVersion7(), Slug = "szkic", Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0 };
-            db.Contents.Add(content);
-            AddVersion(db, content.Id, "pl", VersionState.Draft, false, null, "mental", []);
+            var content = db.Seed<Content>(new { Slug = "szkic", Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0 });
+            AddVersion(db, content.Id.Value, "pl", VersionState.Draft, false, null, "mental", []);
             await db.SaveChangesAsync(Ct);
-            return content.Id;
+            return content.Id.Value;
         });
         using var me = fixture.Me("user-1");
 

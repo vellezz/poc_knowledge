@@ -1,4 +1,5 @@
-using Materials.Domain.Codes;
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Library.ActivityApi;
@@ -23,7 +24,7 @@ public class FavoriteRemovalTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var content = await SeedContentAsync(fixture, "sen");
         await _user.PostAsync(Favorite(content, T0));
-        await fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == content.ContentId)
+        await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == ContentId.From(content.ContentId))
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
 
         var removal = Favorite(content, T0.AddMinutes(1), added: false);
@@ -37,8 +38,8 @@ public class FavoriteRemovalTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var content = await SeedContentAsync(fixture, "sen");
         await _user.PostAsync(Favorite(content, T0));
-        await fixture.WithTestDbAsync(db => db.ContentVersionExperiences.Where(e => e.VersionId == content.VersionId)
-            .ExecuteUpdateAsync(s => s.SetProperty(e => e.ExperienceCode, Exp("fizjo")), Ct));
+        await fixture.WithTestDbAsync(db => db.Set<VersionExperience>().Where(e => EF.Property<ContentVersionId>(e, "VersionId") == ContentVersionId.From(content.VersionId))
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Code, Exp("fizjo")), Ct));
 
         var removal = Favorite(content, T0.AddMinutes(1), added: false);
 
@@ -75,6 +76,6 @@ public class FavoriteRemovalTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         await _user.PostAsync(Favorite(content, T0.AddMinutes(1), added: false));
 
-        (await fixture.WithTestDbAsync(db => db.Favorites.SingleAsync(Ct))).UserId.Should().Be("user-2");
+        (await fixture.WithTestDbAsync(db => db.Favorites.SingleAsync(Ct))).UserId.Value.Should().Be("user-2");
     }
 }

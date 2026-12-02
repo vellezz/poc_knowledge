@@ -2,23 +2,24 @@ using Materials.Application.Editorial;
 using Materials.Application.Features.CourseVersions.GetCourseWorkflowLog;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
+using Materials.Domain.CourseVersions;
 using Materials.Infrastructure.Features.Common;
-using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.CourseVersions;
 
-internal sealed class GetCourseWorkflowLogHandler(MaterialsReadDbContext db)
+internal sealed class GetCourseWorkflowLogHandler(MaterialsDbContext db)
     : IRequestHandler<GetCourseWorkflowLog, Result<IReadOnlyList<WorkflowLogItem>>>
 {
     public async Task<Result<IReadOnlyList<WorkflowLogItem>>> Handle(GetCourseWorkflowLog query, CancellationToken cancellationToken)
     {
-        var exists = await (from v in db.CourseVersions
-                            join c in db.Courses on v.CourseId equals c.Id
-                            where v.Id == query.VersionId
-                            select v.Id).AnyAsync(cancellationToken);
+        var versionId = CourseVersionId.From(query.VersionId);
+        var exists = await db.CourseVersions.AnyAsync(
+            v => v.Id == versionId && db.Courses.Any(c => c.Id == v.CourseId && !c.IsDeleted), cancellationToken);
         if (!exists) return Failure.NotFound($"Wersja {query.VersionId} nie istnieje.");
+
         return Result<IReadOnlyList<WorkflowLogItem>>.Success(
             await WorkflowLogReader.ReadAsync(db, query.VersionId, SubjectKind.Course, cancellationToken));
     }

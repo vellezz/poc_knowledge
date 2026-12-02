@@ -2,7 +2,7 @@ using Materials.Application.BuildingBlocks.Time;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Learners;
 using Materials.Domain.Library.Progress;
-using Materials.Infrastructure.Persistence.Write;
+using Materials.Infrastructure.Persistence;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -178,7 +178,7 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
     public async Task Two_touches_of_the_learner_row_at_the_same_instant_still_conflict()
     {
         var userId = UserId.From("user-1");
-        await fixture.WithWriteModelAsync(db =>
+        await fixture.WithTestDbAsync(db =>
         {
             var learner = Learner.For(userId);
             learner.Touch(T0);
@@ -187,8 +187,8 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
         });
         await using var first = fixture.CreateScope();
         await using var second = fixture.CreateScope();
-        var firstDb = first.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>();
-        var secondDb = second.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>();
+        var firstDb = first.ServiceProvider.GetRequiredService<MaterialsDbContext>();
+        var secondDb = second.ServiceProvider.GetRequiredService<MaterialsDbContext>();
         (await firstDb.Set<Learner>().SingleAsync(l => l.UserId == userId, Ct)).Touch(T0);
         (await secondDb.Set<Learner>().SingleAsync(l => l.UserId == userId, Ct)).Touch(T0);
 
@@ -228,7 +228,7 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
                 CompleteQuizAsync(fixture, u, Quiz, T0.AddMinutes(1)),
             }));
 
-            var states = await fixture.WithTestDbAsync(db => db.UserContentStates.AsNoTracking().ToListAsync(Ct));
+            var states = await fixture.WithTestDbAsync(db => db.ContentProgresses.AsNoTracking().ToListAsync(Ct));
             states.Should().HaveCount(users.Count).And.OnlyContain(s => s.Status == UserContentStatus.Completed);
             var completed = await OutboxAsync(fixture, "ContentCompleted");
             completed.Select(m => m.GetProperty("userId").GetString()).Should().BeEquivalentTo(users, "każdy użytkownik dokładnie raz");

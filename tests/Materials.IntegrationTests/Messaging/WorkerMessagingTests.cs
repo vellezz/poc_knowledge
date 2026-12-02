@@ -156,7 +156,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         (await StateAsync(fixture.App, "user-1", content.ContentId)).Status.Should().Be(UserContentStatus.Completed);
         (await completed.NextAsync(Patience)).Message.GetProperty("userId").GetString().Should().Be("user-1");
         await completed.Invoking(p => p.NextAsync(TimeSpan.FromSeconds(3))).Should().ThrowAsync<TimeoutException>("ukończenie ogłaszane raz");
-        (await fixture.App.WithWriteModelAsync(db => db.Set<InboxRow>().CountAsync(Ct))).Should().Be(2, "duplikat z tym samym MessageId to ten sam wpis inboxa");
+        (await fixture.App.WithTestDbAsync(db => db.Set<InboxRow>().CountAsync(Ct))).Should().Be(2, "duplikat z tym samym MessageId to ten sam wpis inboxa");
         (await QuizzesAsync(fixture.App, "user-1")).Should().ContainSingle().Which.CompletedAt.Should().Be(T0.AddMinutes(1), "najwcześniejsze zaliczenie zostaje");
     }
 
@@ -241,5 +241,5 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     }
 
     private Task<int> ConsumedAsync()
-        => fixture.App.WithWriteModelAsync(db => db.Set<InboxRow>().CountAsync(i => i.Consumed != null, Ct));
+        => fixture.App.WithTestDbAsync(db => db.Set<InboxRow>().CountAsync(i => i.Consumed != null, Ct));
 }

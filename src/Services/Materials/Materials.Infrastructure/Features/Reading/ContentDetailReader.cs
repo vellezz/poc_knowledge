@@ -2,64 +2,61 @@ using System.Text.Json;
 using Materials.Application.Features.Reading;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
+using Materials.Domain.ContentVersions;
 using Materials.Domain.Markup;
-using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-internal sealed class ContentDetailReader(MaterialsReadDbContext db, ContentSummaryReader summaries)
+internal sealed class ContentDetailReader(MaterialsDbContext db, ContentSummaryReader summaries)
 {
     public Task<PublishedContentRow?> FindAsync(ReaderContext reader, string slug, CancellationToken ct)
-        => (from v in db.VisibleContentVersions(reader)
-            join c in db.Contents on v.ContentId equals c.Id
-            where c.Slug == slug
-            select new PublishedContentRow(
-                new SummaryProjection(v.ContentId, c.Slug, c.Type, v.Id, v.Language, v.Title, v.Summary, v.DurationSec,
-                    v.Level, v.AgeBand, v.PublishedAt!.Value, v.MinAppVersion, v.AllowOffline),
-                v.BodySchemaVersion, v.BodyJson, v.CompletionPercent, v.CompletionMinSec, v.OfflineSizeBytes))
+    {
+        var wanted = Slug.FromTrusted(slug);
+        return (from v in db.VisibleContentVersions(reader)
+                join c in db.Contents on v.ContentId equals c.Id
+                where c.Slug == wanted
+                select new PublishedContentRow(
+                    new SummaryProjection(v.ContentId.Value, c.Slug.Value, c.Type, v.Id.Value, v.Language, v.Title, v.Summary, v.DurationSec,
+                        v.Level, v.AgeBand, v.PublishedAt!.Value, v.MinAppVersion, v.AllowOffline),
+                    v.Body.SchemaVersion, v.Body.Json, v.Completion.Percent, v.Completion.MinSec, v.OfflineSizeBytes))
             .SingleOrDefaultAsync(ct);
+    }
 
     public async Task<(ContentDetail Detail, IReadOnlyList<Guid> PhotoMediaIds)> DetailAsync(PublishedContentRow row, LanguageCode language, CancellationToken ct)
     {
-        var versionId = row.Summary.VersionId;
+        var versionId = ContentVersionId.From(row.Summary.VersionId);
+        var version = db.ContentVersions.AsNoTracking().Where(v => v.Id == versionId);
         var summary = (await summaries.SummariesAsync([row.Summary], language, ct)).Single();
-
         var persons = await (
-                from p in db.ContentVersionPeople.AsNoTracking()
-                where p.VersionId == versionId
-                join person in db.People.AsNoTracking().Where(x => x.Language == language) on p.PersonCode equals person.Code
+                from p in version.SelectMany(v => v.People)
+                join person in db.People.Where(x => x.Language == language) on p.Code equals (string)(object)person.Code
                 orderby p.Order
-                select new { person.Code, person.Name, person.Title, person.Bio, person.PhotoMediaId, p.Role })
+                select new { Code = person.Code.Value, person.Name, person.Title, person.Bio, person.PhotoMediaId, p.Role })
             .ToListAsync(ct);
-
-        var sources = await db.ContentVersionSources.AsNoTracking()
-            .Where(s => s.VersionId == versionId).OrderBy(s => s.Order)
+        var sources = await version.SelectMany(v => v.Sources)
+            .OrderBy(s => s.Order)
             .Select(s => new SourceDto(s.Code, s.Text, s.Url, s.Doi))
             .ToListAsync(ct);
-
-        var followUps = await db.ContentVersionFollowUps.AsNoTracking()
-            .Where(f => f.VersionId == versionId).OrderBy(f => f.Order)
+        var followUps = await version.SelectMany(v => v.FollowUps)
+            .OrderBy(f => f.Order)
             .Select(f => new { f.Kind, f.ExternalId, f.Label, f.Role })
             .ToListAsync(ct);
-
-        var termCodes = db.ContentVersionReferences
-            .Where(r => r.VersionId == versionId && r.Kind == ReferenceKind.Term && r.Code != null)
+        var termCodes = version.SelectMany(v => v.References)
+            .Where(r => r.Kind == ReferenceKind.Term && r.Code != null)
             .Select(r => r.Code!);
         var terms = await db.Terms.AsNoTracking()
-            .Where(t => t.Language == language && termCodes.Contains(t.Code))
+            .Where(t => !t.IsDeleted && t.Language == language && termCodes.Contains((string)(object)t.Code))
             .OrderBy(t => t.Code)
-            .Select(t => new TermDto(t.Code, t.Name, t.Definition))
+            .Select(t => new TermDto(t.Code.Value, t.Name, t.Definition))
             .ToListAsync(ct);
-
-        var requiredQuizIds = await db.ContentVersionReferences.AsNoTracking()
-            .Where(r => r.VersionId == versionId && r.Kind == ReferenceKind.Quiz && r.RequiredForCompletion && r.ExternalId != null)
+        var requiredQuizIds = await version.SelectMany(v => v.References)
+            .Where(r => r.Kind == ReferenceKind.Quiz && r.RequiredForCompletion && r.ExternalId != null)
             .Select(r => r.ExternalId!.Value)
             .Distinct()
             .ToListAsync(ct);
-
-        var mediaIds = await db.ContentVersionMedia.AsNoTracking()
-            .Where(m => m.VersionId == versionId)
+        var mediaIds = await version.SelectMany(v => v.Media)
             .Select(m => m.MediaId)
             .ToListAsync(ct);
 

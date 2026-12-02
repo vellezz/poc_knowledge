@@ -55,8 +55,8 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
         }
 
         var state = await StateAsync(fixture, userId, pl.ContentId);
-        var positions = await fixture.WithTestDbAsync(db => db.UserContentPositions.AsNoTracking()
-            .Where(x => x.UserId == userId && x.ContentId == pl.ContentId).ToDictionaryAsync(x => x.Language, x => x.Position, Ct));
+        var positions = await fixture.WithTestDbAsync(db => db.ReadingPositions.AsNoTracking()
+            .Where(x => x.UserId == UserId.From(userId) && x.ContentId == pl.ContentId).ToDictionaryAsync(x => x.Language, x => x.Position, Ct));
 
         (state.LastVersionId, state.ProgressPercent, state.MaxPosition, state.TimeSpentSec, state.Status, state.CompletedAt)
             .Should().Be((expected.LastVersionId, expected.ProgressPercent, expected.MaxPosition, expected.TimeSpentSec, expected.Status, expected.CompletedAt));

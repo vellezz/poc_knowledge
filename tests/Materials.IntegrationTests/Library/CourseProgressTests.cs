@@ -1,4 +1,5 @@
 using Materials.Domain.Common;
+using Materials.Domain.Courses;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Library.ActivityApi;
@@ -79,7 +80,7 @@ public class CourseProgressTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var fizjo = await SeedCourseAsync(fixture, "fizjo", [_first.ContentId], experience: "fizjo");
         var draft = await SeedCourseAsync(fixture, "szkic", [_first.ContentId], state: VersionState.Draft, everPublished: false);
         var deleted = await SeedCourseAsync(fixture, "usuniety", [_first.ContentId]);
-        await fixture.WithTestDbAsync(db => db.Courses.IgnoreQueryFilters().Where(c => c.Id == deleted.CourseId)
+        await fixture.WithTestDbAsync(db => db.Courses.Where(c => c.Id == CourseId.From(deleted.CourseId))
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
         Ev[] events =
         [

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Materials.Application.Features.CourseVersions.SaveCourseVersion;
 using Materials.Contracts;
 using Materials.Domain.Common;
+using Materials.Domain.Courses;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;
@@ -47,7 +48,7 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
         await responses.Single(r => r.StatusCode == HttpStatusCode.Conflict).ShouldBeProblemAsync(HttpStatusCode.Conflict, "concurrency_conflict");
         var version = await LoadCourseVersionAsync(fixture, versionId);
         version.Tags.Should().ContainSingle();
-        version.Title.Should().Be($"Kurs {version.Tags.Single().TagCode}", "zapis jest całościowy, nie mieszany");
+        version.Title.Should().Be($"Kurs {version.Tags.Single().Code}", "zapis jest całościowy, nie mieszany");
     }
 
     [Fact]
@@ -81,7 +82,7 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
                 _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct));
 
             responses.Should().OnlyContain(r => (int)r.StatusCode < 500);
-            var deleted = await fixture.WithTestDbAsync(db => db.Courses.IgnoreQueryFilters().Where(c => c.Id == courseId).Select(c => c.IsDeleted).SingleAsync(Ct));
+            var deleted = await fixture.WithTestDbAsync(db => db.Courses.Where(c => c.Id == CourseId.From(courseId)).Select(c => c.IsDeleted).SingleAsync(Ct));
             var state = await CourseStateAsync(fixture, versionId);
             (deleted && state == VersionState.Published).Should().BeFalse("usunięcie zdejmuje opublikowaną wersję albo publikacja przegrywa");
         }

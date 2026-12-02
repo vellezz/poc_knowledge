@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Materials.Application.Features.ContentVersions.SaveVersion;
+using Materials.Domain.Common;
 using Materials.Infrastructure.Search;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -230,7 +231,7 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private Task<Guid> IdOfAsync(string slug)
-        => fixture.WithTestDbAsync(db => Task.FromResult(db.Contents.Where(c => c.Slug == slug).Select(c => c.Id).Single()));
+        => fixture.WithTestDbAsync(db => Task.FromResult(db.Contents.Where(c => c.Slug == Slug.FromTrusted(slug)).Select(c => c.Id).Single().Value));
 
     private async Task<int> CountAsync(string q)
         => (await _reader.WalkAsync($"{Routes.Catalog.Search}?q={q}&limit=50")).Sum(p => p.Count);

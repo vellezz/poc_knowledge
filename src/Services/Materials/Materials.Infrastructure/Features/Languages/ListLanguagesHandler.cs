@@ -2,15 +2,15 @@ using Materials.Application.Features;
 using Materials.Application.Features.Languages;
 using Materials.Application.Features.Languages.ListLanguages;
 using Materials.Domain.BuildingBlocks;
-using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Languages;
 
-internal sealed class ListLanguagesHandler(MaterialsReadDbContext db) : IRequestHandler<ListLanguages, Result<ItemList<LanguageDto>>>
+internal sealed class ListLanguagesHandler(MaterialsDbContext db) : IRequestHandler<ListLanguages, Result<ItemList<LanguageDto>>>
 {
     public async Task<Result<ItemList<LanguageDto>>> Handle(ListLanguages query, CancellationToken cancellationToken)
         => new ItemList<LanguageDto>(await db.Languages.AsNoTracking().OrderBy(l => l.Code)
-            .Select(l => new LanguageDto(l.Code.Value, l.Name, l.Collation)).ToListAsync(cancellationToken));
+            .Select(l => new LanguageDto(l.Code.Value, l.Name, l.Collation.Value)).ToListAsync(cancellationToken));
 }

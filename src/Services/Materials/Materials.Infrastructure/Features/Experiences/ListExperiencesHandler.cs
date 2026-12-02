@@ -2,13 +2,13 @@ using Materials.Application.Features;
 using Materials.Application.Features.Experiences;
 using Materials.Application.Features.Experiences.ListExperiences;
 using Materials.Domain.BuildingBlocks;
-using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Experiences;
 
-internal sealed class ListExperiencesHandler(MaterialsReadDbContext db) : IRequestHandler<ListExperiences, Result<ItemList<ExperienceDto>>>
+internal sealed class ListExperiencesHandler(MaterialsDbContext db) : IRequestHandler<ListExperiences, Result<ItemList<ExperienceDto>>>
 {
     public async Task<Result<ItemList<ExperienceDto>>> Handle(ListExperiences query, CancellationToken cancellationToken)
         => new ItemList<ExperienceDto>(await db.Experiences.AsNoTracking().OrderBy(e => e.Code)

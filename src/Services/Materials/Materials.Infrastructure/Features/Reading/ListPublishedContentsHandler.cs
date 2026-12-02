@@ -4,12 +4,12 @@ using Materials.Application.Features.Reading.ListPublishedContents;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence;
 using MediatR;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-internal sealed class ListPublishedContentsHandler(MaterialsReadDbContext db, ReaderDictionary dictionary, ContentSummaryReader summaries)
+internal sealed class ListPublishedContentsHandler(MaterialsDbContext db, ReaderDictionary dictionary, ContentSummaryReader summaries)
     : IRequestHandler<ListPublishedContents, Result<Page<ContentSummary>>>
 {
     public async Task<Result<Page<ContentSummary>>> Handle(ListPublishedContents query, CancellationToken cancellationToken)
@@ -35,7 +35,7 @@ internal sealed class ListPublishedContentsHandler(MaterialsReadDbContext db, Re
                        select v;
         }
 
-        if (filter.Tag is { } tag) versions = versions.Where(v => db.ContentVersionTags.Any(x => x.VersionId == v.Id && x.TagCode == tag));
+        if (filter.Tag is { } tag) versions = versions.Where(v => v.Tags.Any(x => x.Code == tag));
         if (filter.Level is { } level) versions = versions.Where(v => v.Level == level);
         if (filter.AgeBand is { } ageBand) versions = versions.Where(v => v.AgeBand == ageBand);
         return await summaries.PageAsync(versions, page, reader, cancellationToken);

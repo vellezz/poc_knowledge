@@ -8,7 +8,7 @@ using Materials.Api.Auth;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Features.Search.RefreshSearchDocument;
 using Materials.Contracts;
-using Materials.Infrastructure.Persistence.Write;
+using Materials.Infrastructure.Persistence;
 using MediatR;
 using Meilisearch;
 using Meilisearch.QueryParameters;
@@ -94,7 +94,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         });
 
         await using var scope = Factory.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>().Database.MigrateAsync();
+        await scope.ServiceProvider.GetRequiredService<MaterialsDbContext>().Database.MigrateAsync();
         await WaitUntilHealthyAsync(Factory);
     }
 
@@ -192,7 +192,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     public async Task<int> IndexPendingAsync()
     {
-        var rows = await WithWriteModelAsync(db => db.Set<OutboxRow>().AsNoTracking()
+        var rows = await WithTestDbAsync(db => db.Set<OutboxRow>().AsNoTracking()
             .Where(m => m.SequenceNumber > _indexedThrough).OrderBy(m => m.SequenceNumber).ToListAsync(TestContext.Current.CancellationToken));
         var indexed = 0;
         foreach (var row in rows)
@@ -221,12 +221,12 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     public async Task<List<JsonElement>> OutboxAsync(string type)
     {
-        var rows = await WithWriteModelAsync(db => db.Set<OutboxRow>().AsNoTracking().OrderBy(m => m.SequenceNumber)
+        var rows = await WithTestDbAsync(db => db.Set<OutboxRow>().AsNoTracking().OrderBy(m => m.SequenceNumber)
             .ToListAsync(TestContext.Current.CancellationToken));
         return [.. rows.Where(r => TypeOf(r) == type).Select(Body)];
     }
 
-    public Task<int> OutboxCountAsync() => WithWriteModelAsync(db => db.Set<OutboxRow>().CountAsync(TestContext.Current.CancellationToken));
+    public Task<int> OutboxCountAsync() => WithTestDbAsync(db => db.Set<OutboxRow>().CountAsync(TestContext.Current.CancellationToken));
 
     private static string TypeOf(OutboxRow row) => row.MessageType.Split(';')[0].Split(':')[^1];
 
@@ -236,31 +236,19 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     public AsyncServiceScope CreateScope() => Factory.Services.CreateAsyncScope();
 
-    internal async Task WithTestDbAsync(Func<TestDbContext, Task> action)
+    public async Task WithTestDbAsync(Func<MaterialsDbContext, Task> action)
     {
         await using var db = CreateTestDb();
         await action(db);
     }
 
-    internal async Task<T> WithTestDbAsync<T>(Func<TestDbContext, Task<T>> action)
+    public async Task<T> WithTestDbAsync<T>(Func<MaterialsDbContext, Task<T>> action)
     {
         await using var db = CreateTestDb();
         return await action(db);
     }
 
-    internal TestDbContext CreateTestDb() => TestDbContext.Create(Service<IConfiguration>().GetConnectionString("Materials")!);
-
-    public async Task WithWriteModelAsync(Func<MaterialsWriteDbContext, Task> action)
-    {
-        await using var scope = CreateScope();
-        await action(scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>());
-    }
-
-    public async Task<T> WithWriteModelAsync<T>(Func<MaterialsWriteDbContext, Task<T>> action)
-    {
-        await using var scope = CreateScope();
-        return await action(scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>());
-    }
+    public MaterialsDbContext CreateTestDb() => TestDb.Create(Service<IConfiguration>().GetConnectionString("Materials")!);
 
     public async Task ResetAsync()
     {
@@ -269,7 +257,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
             try
             {
                 await using var scope = Factory.Services.CreateAsyncScope();
-                await ClearAsync(scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>());
+                await ClearAsync(scope.ServiceProvider.GetRequiredService<MaterialsDbContext>());
                 break;
             }
             catch (SqlException e) when (e.Number == 1205 && attempt < 5)

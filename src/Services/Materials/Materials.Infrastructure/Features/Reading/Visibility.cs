@@ -1,38 +1,37 @@
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.CourseVersions;
+using Materials.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
 internal static class Visibility
 {
-    public static IQueryable<ContentVersionRow> VisibleContentVersions(this MaterialsReadDbContext db, ReaderContext reader)
-        => from v in db.IndexableContentVersions(reader.Language)
-           where db.ContentVersionExperiences.Any(e => e.VersionId == v.Id && e.ExperienceCode == reader.Experience)
-           select v;
+    public static IQueryable<ContentVersion> VisibleContentVersions(this MaterialsDbContext db, ReaderContext reader)
+        => db.IndexableContentVersions(reader.Language).Where(v => v.Experiences.Any(e => e.Code == reader.Experience));
 
-    public static IQueryable<ContentVersionRow> IndexableContentVersions(this MaterialsReadDbContext db, LanguageCode language)
-        => from v in db.ContentVersions
+    public static IQueryable<ContentVersion> IndexableContentVersions(this MaterialsDbContext db, LanguageCode language)
+        => from v in db.ContentVersions.AsNoTracking()
            join c in db.Contents on v.ContentId equals c.Id
-           where v.State == VersionState.Published && v.Language == language
+           where !c.IsDeleted && v.State == VersionState.Published && v.Language == language
            select v;
 
-    public static IQueryable<CourseVersionRow> VisibleCourseVersions(this MaterialsReadDbContext db, ReaderContext reader)
-        => from v in db.CourseVersions
+    public static IQueryable<CourseVersion> VisibleCourseVersions(this MaterialsDbContext db, ReaderContext reader)
+        => from v in db.CourseVersions.AsNoTracking()
            join c in db.Courses on v.CourseId equals c.Id
-           where v.State == VersionState.Published
+           where !c.IsDeleted
+                 && v.State == VersionState.Published
                  && v.Language == reader.Language
-                 && db.CourseVersionExperiences.Any(e => e.VersionId == v.Id && e.ExperienceCode == reader.Experience)
+                 && v.Experiences.Any(e => e.Code == reader.Experience)
            select v;
 
-    public static IQueryable<ContentVersionRow> OnceVisibleContentVersions(this MaterialsReadDbContext db, ReaderContext reader)
-        => from v in db.ContentVersions
-           where v.Language == reader.Language
-                 && v.PublishedAt != null
-                 && db.ContentVersionExperiences.Any(e => e.VersionId == v.Id && e.ExperienceCode == reader.Experience)
-           select v;
+    public static IQueryable<ContentVersion> OnceVisibleContentVersions(this MaterialsDbContext db, ReaderContext reader)
+        => db.ContentVersions.AsNoTracking()
+            .Where(v => v.Language == reader.Language && v.PublishedAt != null && v.Experiences.Any(e => e.Code == reader.Experience));
 
-    public static IQueryable<Guid> VisibleContentIds(this MaterialsReadDbContext db, ReaderContext reader)
+    public static IQueryable<ContentId> VisibleContentIds(this MaterialsDbContext db, ReaderContext reader)
         => db.VisibleContentVersions(reader).Select(v => v.ContentId);
 }

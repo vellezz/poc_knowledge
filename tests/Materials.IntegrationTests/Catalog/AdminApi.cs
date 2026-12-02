@@ -4,7 +4,11 @@ using System.Text.Json;
 using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.Persons;
+using Materials.Domain.Tags;
+using Materials.Domain.Terms;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -107,71 +111,57 @@ internal static class AdminApi
     public static Task AddTermAsync(MaterialsAppFixture fixture, string code, string language = "pl", bool deleted = false)
         => fixture.WithTestDbAsync(async db =>
         {
-            db.Terms.Add(new TermRow
-            {
-                Id = Guid.CreateVersion7(), Code = code, Language = Lang(language), Name = code, Definition = "Definicja",
-                UpdatedAt = DateTimeOffset.UtcNow, IsDeleted = deleted,
-            });
+            db.Seed<Term>(new { Code = code, Language = language, Name = code, Definition = "Definicja", UpdatedAt = DateTimeOffset.UtcNow, IsDeleted = deleted });
             await db.SaveChangesAsync(Ct);
         });
 
     public static Task AddTagAsync(MaterialsAppFixture fixture, string code, string language = "pl")
         => fixture.WithTestDbAsync(async db =>
         {
-            db.Tags.Add(new TagRow { Id = Guid.CreateVersion7(), Code = code, Language = Lang(language), Name = code });
+            db.Seed<Tag>(new { Code = code, Language = language, Name = code });
             await db.SaveChangesAsync(Ct);
         });
 
     public static Task AddPersonAsync(MaterialsAppFixture fixture, string code, string language = "pl")
         => fixture.WithTestDbAsync(async db =>
         {
-            db.People.Add(new PersonRow { Id = Guid.CreateVersion7(), Code = code, Language = Lang(language), Name = code });
+            db.Seed<Person>(new { Code = code, Language = language, Name = code });
             await db.SaveChangesAsync(Ct);
         });
 
     public static Task<Guid> AddContentAsync(MaterialsAppFixture fixture, string slug, bool deleted = false)
         => fixture.WithTestDbAsync(async db =>
         {
-            var content = new ContentRow
+            var content = db.Seed<Content>(new
             {
-                Id = Guid.CreateVersion7(), Slug = slug, Type = ContentType.Article,
-                CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow, IsDeleted = deleted,
-            };
-            db.Contents.Add(content);
+                Slug = slug, Type = ContentType.Article, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow, IsDeleted = deleted,
+            });
             await db.SaveChangesAsync(Ct);
-            return content.Id;
+            return content.Id.Value;
         });
 
     public static Task SetStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state, bool isMajorChange = false)
-        => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
+        => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == ContentVersionId.From(versionId))
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state).SetProperty(v => v.IsMajorChange, isMajorChange), Ct));
 
-    public static Task<StoredContentVersion> LoadVersionAsync(MaterialsAppFixture fixture, Guid versionId)
-        => fixture.WithTestDbAsync(db => db.ContentVersions.AsNoTracking()
-            .Where(v => v.Id == versionId)
-            .Select(v => new StoredContentVersion(
-                v,
-                db.ContentVersionExperiences.Where(x => x.VersionId == v.Id).ToList(),
-                db.ContentVersionTags.Where(x => x.VersionId == v.Id).ToList(),
-                db.ContentVersionPeople.Where(x => x.VersionId == v.Id).ToList(),
-                db.ContentVersionSources.Where(x => x.VersionId == v.Id).ToList(),
-                db.ContentVersionFollowUps.Where(x => x.VersionId == v.Id).ToList(),
-                db.ContentVersionReferences.Where(x => x.VersionId == v.Id).ToList(),
-                db.ContentVersionMedia.Where(x => x.VersionId == v.Id).ToList()))
+    public static async Task<StoredContentVersion> LoadVersionAsync(MaterialsAppFixture fixture, Guid versionId)
+        => new(await fixture.WithTestDbAsync(db => db.ContentVersions.AsNoTracking()
+            .Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.People).Include(v => v.Sources)
+            .Include(v => v.FollowUps).Include(v => v.References).Include(v => v.Media)
             .AsSplitQuery()
-            .SingleAsync(Ct));
+            .SingleAsync(v => v.Id == ContentVersionId.From(versionId), Ct)));
 
     public static async Task<string> SnapshotAsync(MaterialsAppFixture fixture, Guid versionId)
     {
         var v = await LoadVersionAsync(fixture, versionId);
-        var content = await fixture.WithTestDbAsync(db => db.Contents.AsNoTracking().SingleAsync(c => c.Id == v.ContentId, Ct));
+        var content = await fixture.WithTestDbAsync(db => db.Contents.AsNoTracking().SingleAsync(c => c.Id == ContentId.From(v.ContentId), Ct));
         return JsonSerializer.Serialize(new
         {
             v.Title, v.BodyMarkdown, v.BodyJson, v.BodyText, RowVersion = Convert.ToBase64String(v.RowVersion),
             v.CompletionPercent, v.CompletionMinSec, content.UpdatedAt,
-            Experiences = v.Experiences.Select(x => x.ExperienceCode).Order(),
-            Tags = v.Tags.Select(x => x.TagCode).Order(),
-            People = v.People.Select(x => $"{x.PersonCode}/{x.Role}/{x.Order}").Order(),
+            Experiences = v.Experiences.Select(x => x.Code).Order(),
+            Tags = v.Tags.Select(x => x.Code).Order(),
+            People = v.People.Select(x => $"{x.Code}/{x.Role}/{x.Order}").Order(),
             Sources = v.Sources.Select(x => $"{x.Code}/{x.Order}").Order(),
             FollowUps = v.FollowUps.Select(x => $"{x.Kind}/{x.ExternalId}/{x.Order}").Order(),
             References = v.References.Select(x => $"{x.Kind}/{x.ExternalId}/{x.Code}/{x.Placement}").Order(),

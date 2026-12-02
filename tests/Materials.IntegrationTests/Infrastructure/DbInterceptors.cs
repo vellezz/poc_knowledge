@@ -1,7 +1,6 @@
 using System.Data.Common;
 using System.Reflection;
-using Materials.Infrastructure.Persistence.Read;
-using Materials.Infrastructure.Persistence.Write;
+using Materials.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
@@ -20,10 +19,7 @@ internal static class DbInterception
         => host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => AddInterceptor(services, interceptor)));
 
     private static void AddInterceptor(IServiceCollection services, IInterceptor interceptor)
-    {
-        services.ConfigureDbContext<MaterialsWriteDbContext>(options => options.AddInterceptors(interceptor));
-        services.ConfigureDbContext<MaterialsReadDbContext>(options => options.AddInterceptors(interceptor));
-    }
+        => services.ConfigureDbContext<MaterialsDbContext>(options => options.AddInterceptors(interceptor));
 }
 
 internal static class LibraryTables

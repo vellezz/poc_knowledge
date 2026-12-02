@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.ContentVersions.SaveVersion;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
+using Materials.Domain.ContentVersions;
 using Materials.Domain.Tests.Markup;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -232,9 +234,9 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.OK, text);
         var detail = JsonDocument.Parse(text).RootElement;
 
-        var stored = await fixture.WithTestDbAsync(db => db.ContentVersions.AsNoTracking().SingleAsync(v => v.Id == versionId, Ct));
-        JsonElement.DeepEquals(detail.GetProperty("body"), JsonDocument.Parse(stored.BodyJson).RootElement).Should().BeTrue();
-        detail.GetProperty("bodySchemaVersion").GetInt32().Should().Be(stored.BodySchemaVersion);
+        var stored = await fixture.WithTestDbAsync(db => db.ContentVersions.AsNoTracking().SingleAsync(v => v.Id == ContentVersionId.From(versionId), Ct));
+        JsonElement.DeepEquals(detail.GetProperty("body"), JsonDocument.Parse(stored.Body.Json).RootElement).Should().BeTrue();
+        detail.GetProperty("bodySchemaVersion").GetInt32().Should().Be(stored.Body.SchemaVersion);
         detail.GetProperty("summary").GetProperty("id").GetGuid().Should().Be(contentId);
         detail.GetProperty("summary").GetProperty("versionId").GetGuid().Should().Be(versionId);
 
@@ -289,7 +291,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_person_without_a_row_in_the_request_language_is_omitted()
     {
         await PublishDetailedAsync();
-        await fixture.WithTestDbAsync(db => db.People.Where(p => p.Code == "jan").ExecuteDeleteAsync(Ct));
+        await fixture.WithTestDbAsync(db => db.People.Where(p => p.Code == DictionaryCode.FromTrusted("jan")).ExecuteDeleteAsync(Ct));
 
         var detail = await _reader.ReadOkAsync($"{Routes.Catalog.Contents}/sen");
         detail.GetProperty("persons").EnumerateArray().Select(p => p.GetProperty("code").GetString()).Should().Equal("anna");
