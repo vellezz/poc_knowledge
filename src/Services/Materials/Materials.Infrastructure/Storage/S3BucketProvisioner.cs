@@ -25,7 +25,7 @@ internal sealed partial class S3BucketProvisioner(S3MediaStorage storage, ILogge
             catch (Exception e) when (!stoppingToken.IsCancellationRequested)
             {
                 LogBucketNotCreated(logger, e, delay);
-                await Task.Delay(delay, stoppingToken).ContinueWith(_ => { }, CancellationToken.None);
+                await Task.Delay(delay, stoppingToken);
                 delay = TimeSpan.FromTicks(Math.Min(delay.Ticks * 2, MaxDelay.Ticks));
             }
         }
