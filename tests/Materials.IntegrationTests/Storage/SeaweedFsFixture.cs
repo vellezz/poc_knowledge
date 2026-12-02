@@ -39,6 +39,7 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
             ServiceUrl = $"http://{_container.Hostname}:{port}",
             PublicEndpoint = $"http://127.0.0.1:{port}",
             Bucket = "materials-media",
+            CreateBucketIfMissing = true,
             AccessKey = AccessKey,
             SecretKey = SecretKey
         };
@@ -58,7 +59,8 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
         {
             try
             {
-                await storage.PingAsync(CancellationToken.None);
+                await storage.CreateBucketIfConfiguredAsync(CancellationToken.None);
+                await storage.ProbeAsync(CancellationToken.None);
                 return;
             }
             catch (Exception) when (DateTime.UtcNow < deadline)

@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
-using Materials.Application.Abstractions.Storage;
+using Materials.Application.Storage;
 using Materials.Infrastructure.Storage;
 
 namespace Materials.IntegrationTests.Storage;
@@ -70,8 +70,28 @@ public sealed class S3MediaStorageTests(SeaweedFsFixture fixture) : IClassFixtur
         var response = await _http.GetAsync(url, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Content.Headers.ContentDisposition?.DispositionType.Should().Be("attachment");
+        response.Content.Headers.ContentDisposition.Should().NotBeNull();
+        response.Content.Headers.ContentDisposition!.DispositionType.Should().Be("attachment");
     }
+
+    [Fact]
+    public async Task A_stream_url_has_no_attachment_disposition()
+    {
+        var url = await UploadAsync("media/stream.bin", Bytes(16));
+
+        var response = await _http.GetAsync(url, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentDisposition?.DispositionType.Should().NotBe("attachment");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(8 * 24 * 3600)]
+    public async Task A_validity_outside_zero_to_seven_days_is_rejected(int seconds)
+        => await _storage.Invoking(s => s.GetTemporaryUrlAsync("media/any.bin", TimeSpan.FromSeconds(seconds), UrlPurpose.Stream, Ct))
+            .Should().ThrowAsync<ArgumentOutOfRangeException>();
 
     [Fact]
     public async Task A_range_request_returns_206_and_the_requested_bytes()

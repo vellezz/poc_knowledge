@@ -2,7 +2,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Materials.Infrastructure.Storage;
 
-/// <summary>Magazyn plików odpowiada i ma kubełek (tworzy go przy pierwszym sprawdzeniu).</summary>
+/// <summary>Magazyn plików odpowiada i ma kubełek (zapytanie tylko do odczytu przy każdym sprawdzeniu).</summary>
 internal sealed class S3StorageHealthCheck(S3MediaStorage storage) : IHealthCheck
 {
     public const string Name = "storage";
@@ -11,7 +11,7 @@ internal sealed class S3StorageHealthCheck(S3MediaStorage storage) : IHealthChec
     {
         try
         {
-            await storage.PingAsync(cancellationToken);
+            await storage.ProbeAsync(cancellationToken);
             return HealthCheckResult.Healthy();
         }
         catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)

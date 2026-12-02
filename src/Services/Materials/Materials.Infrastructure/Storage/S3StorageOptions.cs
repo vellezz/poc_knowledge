@@ -17,6 +17,12 @@ public sealed class S3StorageOptions
     /// </summary>
     public string? PublicEndpoint { get; set; }
 
+    /// <summary>
+    /// Tworzy kubełek przy pierwszym zapisie, gdy go brakuje. Domyślnie wyłączone: kubełek zakłada wdrożenie, a brak
+    /// kubełka ma wyłączać gotowość.
+    /// </summary>
+    public bool CreateBucketIfMissing { get; set; }
+
     [Required]
     public string Bucket { get; set; } = string.Empty;
 

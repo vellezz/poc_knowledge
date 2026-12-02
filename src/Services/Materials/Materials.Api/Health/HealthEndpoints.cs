@@ -9,9 +9,11 @@ namespace Materials.Api.Health;
 /// Sprawdzenia zdrowia poza <c>/v1</c>, bez uwierzytelnienia i poza dokumentem OpenAPI:
 /// <list type="bullet">
 /// <item><c>/health/live</c> (liveness) — tylko proces, bez zależności: 200, dopóki proces odpowiada;</item>
-/// <item><c>/health/ready</c> (readiness) — wyłącznie SQL Server (sprawdzenia ze znacznikiem <see cref="HealthTags.Ready"/>):
-/// serwis obsługuje HTTP bez brokera (zapisy idą do outboxa), a bez Meilisearch nie działa tylko wyszukiwanie;</item>
-/// <item><c>/health</c> (monitoring) — pełny raport: SQL Server, RabbitMQ (połączenie magistrali), Meilisearch.</item>
+/// <item><c>/health/ready</c> (readiness) — SQL Server oraz, gdy skonfigurowano sekcję <c>Storage</c>, magazyn plików
+/// (sprawdzenia ze znacznikiem <see cref="HealthTags.Ready"/>). Awaria magazynu wyłącza instancję z rotacji (decyzja planu R7).
+/// Serwis obsługuje HTTP bez brokera (zapisy idą do outboxa), a bez Meilisearch nie działa tylko wyszukiwanie;</item>
+/// <item><c>/health</c> (monitoring) — pełny raport: SQL Server, magazyn plików (jeśli skonfigurowany), RabbitMQ (połączenie
+/// magistrali), Meilisearch.</item>
 /// </list>
 /// Stan zdegradowany albo niezdrowy któregokolwiek sprawdzenia → 503, inaczej 200. Odpowiedź:
 /// <c>{"status": …, "checks": {nazwa: stan}}</c> — bez opisów i wyjątków (żadnych adresów, łańcuchów połączeń, komunikatów).

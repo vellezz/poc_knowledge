@@ -1,4 +1,4 @@
-namespace Materials.Application.Abstractions.Storage;
+namespace Materials.Application.Storage;
 
 /// <summary>Do czego służy tymczasowy adres pliku.</summary>
 public enum UrlPurpose

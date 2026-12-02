@@ -1,4 +1,4 @@
-namespace Materials.Application.Abstractions.Storage;
+namespace Materials.Application.Storage;
 
 /// <summary>
 /// Magazyn plików multimedialnych. Aplikacja pobiera pliki wprost z magazynu spod podpisanego adresu tylko do odczytu
@@ -7,7 +7,10 @@ namespace Materials.Application.Abstractions.Storage;
 /// </summary>
 public interface IMediaStorage
 {
-    /// <summary>Zapisuje plik pod kluczem (istniejący klucz zostaje nadpisany).</summary>
+    /// <summary>
+    /// Zapisuje plik pod kluczem (istniejący klucz zostaje nadpisany).
+    /// </summary>
+    /// <remarks>Strumień musi mieć znaną długość (np. być przeszukiwalny).</remarks>
     Task UploadAsync(string key, Stream content, string contentType, CancellationToken ct);
 
     /// <summary>
