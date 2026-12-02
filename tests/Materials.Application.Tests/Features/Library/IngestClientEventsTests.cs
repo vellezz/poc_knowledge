@@ -30,7 +30,7 @@ public class IngestClientEventsTests
         var late = Event(ClientEventTypes.Progress, At.AddMinutes(1), ContentId, version.VersionId, percent: 40);
         var early = Event(ClientEventTypes.ContentOpened, At, ContentId, version.VersionId);
 
-        var results = (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), [late, early]))).Value;
+        var results = (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), [late, early]))).Ok();
 
         results.Should().Equal(ClientEventResult.Applied(late.ClientEventId), ClientEventResult.Applied(early.ClientEventId));
         var progress = _app.Progresses.Items.Should().ContainSingle().Subject;
@@ -44,10 +44,10 @@ public class IngestClientEventsTests
         var id = Guid.NewGuid();
         var progress = Event(ClientEventTypes.Progress, At, ContentId, version.VersionId, delta: 10, id: id);
 
-        (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), [progress, progress]))).Value
+        (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), [progress, progress]))).Ok()
             .Should().Equal(ClientEventResult.Applied(id), ClientEventResult.Duplicate(id));
         _app.UnitOfWork.Log.Clear();
-        (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), [progress]))).Value.Should().Equal(ClientEventResult.Duplicate(id));
+        (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), [progress]))).Ok().Should().Equal(ClientEventResult.Duplicate(id));
 
         _app.UnitOfWork.Log.Should().BeEmpty("znany znacznik kończy zdarzenie przed komendą");
         _app.Progresses.Items.Single().TimeSpentSec.Should().Be(10);
@@ -66,7 +66,7 @@ public class IngestClientEventsTests
             Event(ClientEventTypes.FavoriteAdded, At, Guid.NewGuid()),
         ];
 
-        var results = (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), events))).Value;
+        var results = (await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), events))).Ok();
 
         results.Select(r => (r.Status, r.Reason)).Should().Equal(
             ("ignored", "unknown_type"), ("ignored", "invalid_value"), ("ignored", "invalid_value"), ("ignored", "invalid_value"),

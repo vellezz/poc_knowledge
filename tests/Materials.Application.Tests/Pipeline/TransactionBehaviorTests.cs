@@ -39,7 +39,7 @@ public class TransactionBehaviorTests
     {
         var result = await RunAsync(new OneShot());
 
-        result.Value.Should().Be("ok");
+        result.Ok().Should().Be("ok");
         _unitOfWork.Log.Should().Equal("begin", "handle", "save", "commit");
     }
 
@@ -61,7 +61,7 @@ public class TransactionBehaviorTests
 
         var result = await RunAsync(new Rerunnable());
 
-        result.Value.Should().Be("ok");
+        result.Ok().Should().Be("ok");
         _unitOfWork.Log.Should().Equal("begin", "handle", "save", "rollback", "discard", "begin", "handle", "save", "commit");
     }
 
@@ -120,7 +120,7 @@ public class TransactionBehaviorTests
     {
         _unitOfWork.HasActiveTransaction = true;
 
-        (await RunAsync(new Rerunnable())).Value.Should().Be("ok");
+        (await RunAsync(new Rerunnable())).Ok().Should().Be("ok");
         (await RunAsync(new Rerunnable(), () => Failure.NotFound("Nie ma."))).Failure!.Code.Should().Be("not_found");
 
         _unitOfWork.Log.Should().Equal("begin", "handle", "save", "commit", "begin", "handle", "discard", "commit");

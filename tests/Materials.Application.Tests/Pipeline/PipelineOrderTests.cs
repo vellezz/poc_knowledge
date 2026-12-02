@@ -50,7 +50,7 @@ public class PipelineOrderTests
         var result = await _app.SendAsync(new CreateContent("sen", "article"));
 
         result.IsSuccess.Should().BeTrue();
-        _app.Contents.Items.Should().ContainSingle(c => c.Id.Value == result.Value && c.Slug.Value == "sen");
+        _app.Contents.Items.Should().ContainSingle(c => c.Id.Value == result.Ok() && c.Slug.Value == "sen");
         _app.UnitOfWork.Log.Should().Equal("begin", "save", "commit");
     }
 

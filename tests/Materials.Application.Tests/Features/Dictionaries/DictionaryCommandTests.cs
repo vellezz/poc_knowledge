@@ -34,8 +34,8 @@ public class DictionaryCommandTests
     [Fact]
     public async Task A_tag_is_created_then_renamed_and_an_unknown_language_is_422()
     {
-        (await _app.SendAsync(new UpsertTag(DictParam("sen"), LangParam("pl"), new TagInput("Sen")))).Value.Created.Should().BeTrue();
-        (await _app.SendAsync(new UpsertTag(DictParam("sen"), LangParam("pl"), new TagInput("Sen i noc")))).Value
+        (await _app.SendAsync(new UpsertTag(DictParam("sen"), LangParam("pl"), new TagInput("Sen")))).Ok().Created.Should().BeTrue();
+        (await _app.SendAsync(new UpsertTag(DictParam("sen"), LangParam("pl"), new TagInput("Sen i noc")))).Ok()
             .Should().BeEquivalentTo(new { Created = false, Value = new TagDto("sen", "pl", "Sen i noc") });
         (await _app.SendAsync(new UpsertTag(DictParam("sen"), LangParam("xx"), new TagInput("Sen")))).Failure!.Errors.Should().ContainSingle(e => e.Field == "language");
     }
@@ -59,10 +59,10 @@ public class DictionaryCommandTests
     {
         var photo = Domain.Markup.ExternalId.Format(Guid.NewGuid());
 
-        (await _app.SendAsync(new UpsertPerson(DictParam("anna"), LangParam("pl"), new PersonInput("Anna", null, null, null)))).Value.Created.Should().BeTrue();
+        (await _app.SendAsync(new UpsertPerson(DictParam("anna"), LangParam("pl"), new PersonInput("Anna", null, null, null)))).Ok().Created.Should().BeTrue();
         var described = await _app.SendAsync(new UpsertPerson(DictParam("anna"), LangParam("pl"), new PersonInput("Anna Nowak", "dr", "Bio", photo)));
 
-        described.Value.Should().BeEquivalentTo(new { Created = false, Value = new PersonDto("anna", "pl", "Anna Nowak", "dr", "Bio", photo) });
+        described.Ok().Should().BeEquivalentTo(new { Created = false, Value = new PersonDto("anna", "pl", "Anna Nowak", "dr", "Bio", photo) });
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class DictionaryCommandTests
         term.IsDeleted.Should().BeTrue();
         var revived = await _app.SendAsync(new UpsertTerm(DictParam("sen"), LangParam("pl"), new TermInput("Sen", "Nowa definicja.")));
 
-        revived.Value.Created.Should().BeTrue();
+        revived.Ok().Created.Should().BeTrue();
         (term.IsDeleted, term.Definition).Should().Be((false, "Nowa definicja."));
     }
 
@@ -106,7 +106,7 @@ public class DictionaryCommandTests
     [Fact]
     public async Task An_experience_is_upserted_and_deleted_unless_used()
     {
-        (await _app.SendAsync(new UpsertExperience(ExpParam("fizjo"), new ExperienceInput("Fizjo")))).Value.Created.Should().BeTrue();
+        (await _app.SendAsync(new UpsertExperience(ExpParam("fizjo"), new ExperienceInput("Fizjo")))).Ok().Created.Should().BeTrue();
         var experience = _app.Experiences.Items.Single();
         _app.Experiences.UsedByVersions.Add(experience);
 
@@ -121,7 +121,7 @@ public class DictionaryCommandTests
     {
         (await _app.SendAsync(new UpsertLanguage(LangParam("de"), new LanguageInput("Deutsch", "German_100_CI_AS")))).Failure!.Errors
             .Should().ContainSingle(e => e.Field == "collation" && e.Code == "unknown_collation");
-        (await _app.SendAsync(new UpsertLanguage(LangParam("de"), new LanguageInput("Deutsch", "Polish_100_CI_AS")))).Value.Value
+        (await _app.SendAsync(new UpsertLanguage(LangParam("de"), new LanguageInput("Deutsch", "Polish_100_CI_AS")))).Ok().Value
             .Should().Be(new LanguageDto("de", "Deutsch", "Polish_100_CI_AS"));
         var language = _app.Languages.Items.Single();
         _app.Languages.InUse.Add(language);

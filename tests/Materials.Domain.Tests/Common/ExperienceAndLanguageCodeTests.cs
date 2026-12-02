@@ -35,9 +35,9 @@ public class ExperienceAndLanguageCodeTests
     [Fact]
     public void Codes_are_equal_by_their_exact_text()
     {
-        ExperienceCode.Create("mental").Value.Should().Be(ExperienceCode.FromTrusted("mental"));
-        ExperienceCode.Create("mental").Value.Should().NotBe(ExperienceCode.Create("fizjo").Value);
-        LanguageCode.Create("pl").Value.Should().Be(LanguageCode.FromTrusted("pl"));
+        ExperienceCode.Create("mental").Ok().Should().Be(ExperienceCode.FromTrusted("mental"));
+        ExperienceCode.Create("mental").Ok().Should().NotBe(ExperienceCode.Create("fizjo").Ok());
+        LanguageCode.Create("pl").Ok().Should().Be(LanguageCode.FromTrusted("pl"));
         new HashSet<ExperienceCode> { Exp("mental"), Exp("mental") }.Should().ContainSingle();
     }
 

@@ -19,9 +19,9 @@ internal sealed class FakeCatalogFacts : ICatalogFacts
 
     public VersionFacts Version(Guid contentId, string language = "pl", int? percent = 90, int? minSec = 60, Guid[]? quizzes = null, string experience = "mental")
     {
-        var version = new VersionFacts(contentId, Guid.NewGuid(), LanguageCode.Create(language).Value, percent, minSec, quizzes ?? [], [ExperienceCode.Create(experience).Value]);
+        var version = new VersionFacts(contentId, Guid.NewGuid(), LanguageCode.Create(language).Ok(), percent, minSec, quizzes ?? [], [ExperienceCode.Create(experience).Ok()]);
         Versions[version.VersionId] = version;
-        Contents[contentId] = new ContentFacts(contentId, [ExperienceCode.Create(experience).Value]);
+        Contents[contentId] = new ContentFacts(contentId, [ExperienceCode.Create(experience).Ok()]);
         return version;
     }
 

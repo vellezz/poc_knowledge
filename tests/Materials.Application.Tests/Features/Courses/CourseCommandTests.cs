@@ -19,7 +19,7 @@ public class CourseCommandTests
     {
         var created = await _app.SendAsync(new CreateCourse("kurs"));
 
-        _app.Courses.Items.Should().ContainSingle(c => c.Id.Value == created.Value);
+        _app.Courses.Items.Should().ContainSingle(c => c.Id.Value == created.Ok());
         (await _app.SendAsync(new CreateCourse("kurs"))).Failure!.Code.Should().Be("slug_taken");
     }
 
@@ -47,7 +47,7 @@ public class CourseCommandTests
         var course = _app.Course();
 
         var created = await _app.SendAsync(new CreateCourseVersion(course.Id.Value, LangParam("pl"), null));
-        _app.CourseVersions.Items.Should().ContainSingle(v => v.Id.Value == created.Value);
+        _app.CourseVersions.Items.Should().ContainSingle(v => v.Id.Value == created.Ok());
         (await _app.SendAsync(new CreateCourseVersion(course.Id.Value, LangParam("pl"), null))).Failure!.Code.Should().Be("open_version_exists");
         (await _app.SendAsync(new CreateCourseVersion(Guid.NewGuid(), LangParam("pl"), null))).Failure!.Code.Should().Be("not_found");
     }

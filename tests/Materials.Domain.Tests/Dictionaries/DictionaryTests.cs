@@ -11,7 +11,7 @@ namespace Materials.Domain.Tests.Dictionaries;
 
 public class DictionaryTests
 {
-    private static readonly DictionaryCode Sen = DictionaryCode.Create("sen").Value;
+    private static readonly DictionaryCode Sen = DictionaryCode.Create("sen").Ok();
 
     [Fact]
     public void A_tag_is_created_and_renamed_and_its_in_use_error_names_it()
@@ -55,10 +55,10 @@ public class DictionaryTests
     [Fact]
     public void Experience_and_language_in_use_errors_name_them()
     {
-        var experience = Experience.Create(ExperienceCode.Create("fizjo").Value, "Fizjo");
+        var experience = Experience.Create(ExperienceCode.Create("fizjo").Ok(), "Fizjo");
         ExperienceErrors.InUse(experience.Code).Message.Should().Be("Experience 'fizjo' jest używane przez wersje materiałów lub kursów.");
 
-        var language = Language.Create(LanguageCode.Create("de").Value, "Deutsch", Collation.Create("German_PhoneBook_100_CI_AI").Value);
+        var language = Language.Create(LanguageCode.Create("de").Ok(), "Deutsch", Collation.Create("German_PhoneBook_100_CI_AI").Ok());
         LanguageErrors.InUse(language.Code).Message.Should().Be("Język 'de' jest używany przez wersje lub słowniki.");
     }
 

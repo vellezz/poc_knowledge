@@ -18,7 +18,7 @@ public class ContentCommandTests
 
         _app.Contents.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            Id = ContentId.From(result.Value), Slug = Slug.FromTrusted("sen"), Type = ContentType.Audio, CreatedAt = FakeClock.T0,
+            Id = ContentId.From(result.Ok()), Slug = Slug.FromTrusted("sen"), Type = ContentType.Audio, CreatedAt = FakeClock.T0,
         });
     }
 

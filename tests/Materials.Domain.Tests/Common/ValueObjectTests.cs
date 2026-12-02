@@ -20,7 +20,7 @@ public class ValueObjectTests
         slug.IsSuccess.Should().Be(valid);
         if (valid)
         {
-            slug.Value.Value.Should().Be(value);
+            slug.Ok().Value.Should().Be(value);
         }
         else
         {
