@@ -1,6 +1,11 @@
+using Materials.Application.BuildingBlocks.Time;
+using Materials.Domain.Library.Common;
+using Materials.Domain.Library.Learners;
 using Materials.Domain.Library.Progress;
+using Materials.Infrastructure.Persistence.Write;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using static Materials.IntegrationTests.Library.ActivityApi;
 using static Materials.IntegrationTests.Library.LibraryApi;
 
@@ -163,6 +168,61 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
         (await progressBatch).Should().Equal(EventResult.Applied(progress.ClientEventId!.Value));
         await ShouldBeCompletedOnceAtAsync(en, T0.AddMinutes(2));
         (await OutboxAsync(fixture, "ContentCompleted")).Single().GetProperty("versionId").GetGuid().Should().Be(en.VersionId);
+    }
+
+    [Fact]
+    public async Task A_progress_event_touches_the_learner_row_before_it_reads_the_passed_quizzes()
+    {
+        // Zegar stoi, więc oba dotknięcia mają ten sam czas. P przeczytało zaliczenia (brak) i stoi. Q zapisuje zaliczenie i
+        // dotyka wiersza szeregującego. P dotknęło go przed odczytem faktów: jego zapis przegrywa na wersji, ponowione P widzi
+        // zaliczenie i kończy. Gdyby P czytało fakty przed dotknięciem, przeczytałoby wiersz już po Q i zapisało się bez
+        // konfliktu, nie widząc zaliczenia — nikt by nie ukończył.
+        var content = await SeedRuleAsync(fixture, "kolejnosc", percent: 80, minSec: null, quizzes: [Quiz]);
+        await using var stopped = fixture.WithServices(s => s.AddSingleton<IClock>(new StoppedClock(DateTimeOffset.UtcNow)));
+        using var user = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), stopped);
+        await user.PostAsync(Opened(content, T0));
+        var gate = new PauseAfterCommand(sql => sql.Contains("FROM [materials].[uqcom_user_quiz_completion]", StringComparison.Ordinal));
+        await using var gated = stopped.WithDbInterceptor(gate);
+        using var progressClient = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), gated);
+        var progress = Progress(content, T0.AddMinutes(1), percent: 90);
+
+        var progressBatch = progressClient.PostAsync(progress);
+        await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+        await CompleteQuizAsync(fixture, "user-1", Quiz, T0.AddMinutes(2), stopped);
+        gate.Release.SetResult();
+
+        (await progressBatch).Should().Equal(EventResult.Applied(progress.ClientEventId!.Value));
+        await ShouldBeCompletedOnceAtAsync(content, T0.AddMinutes(2));
+    }
+
+    [Fact]
+    public async Task Two_touches_of_the_learner_row_at_the_same_instant_still_conflict()
+    {
+        // Wiersz zapisany już z tą chwilą: dwa kolejne dotknięcia w tej samej chwili nie zmieniają czasu.
+        var userId = UserId.From("user-1");
+        await fixture.WithWriteModelAsync(db =>
+        {
+            var learner = Learner.For(userId);
+            learner.Touch(T0);
+            db.Set<Learner>().Add(learner);
+            return db.SaveChangesAsync(Ct);
+        });
+        await using var first = fixture.CreateScope();
+        await using var second = fixture.CreateScope();
+        var firstDb = first.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>();
+        var secondDb = second.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>();
+        (await firstDb.Set<Learner>().SingleAsync(l => l.UserId == userId, Ct)).Touch(T0);
+        (await secondDb.Set<Learner>().SingleAsync(l => l.UserId == userId, Ct)).Touch(T0);
+
+        await firstDb.SaveChangesAsync(Ct);
+
+        await FluentActions.Awaiting(() => secondDb.SaveChangesAsync(Ct)).Should().ThrowAsync<DbUpdateConcurrencyException>();
+    }
+
+    /// <summary>Zegar, który stoi: wszystkie komendy hosta widzą tę samą chwilę.</summary>
+    private sealed class StoppedClock(DateTimeOffset now) : IClock
+    {
+        public DateTimeOffset UtcNow => now;
     }
 
     private async Task ShouldBeCompletedOnceAtAsync(SeededContent content, DateTimeOffset completedAt)

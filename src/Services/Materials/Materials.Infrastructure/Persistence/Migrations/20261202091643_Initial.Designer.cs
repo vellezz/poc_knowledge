@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Materials.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(MaterialsWriteDbContext))]
-    [Migration("20261202085654_Initial")]
+    [Migration("20261202091643_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -1231,6 +1231,10 @@ namespace Materials.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion")
                         .HasColumnName("lrner_row_version");
+
+                    b.Property<int>("TouchCount")
+                        .HasColumnType("int")
+                        .HasColumnName("lrner_touch_count");
 
                     b.Property<string>("UserId")
                         .IsRequired()

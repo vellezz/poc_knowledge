@@ -1229,6 +1229,10 @@ namespace Materials.Infrastructure.Persistence.Migrations
                         .HasColumnType("rowversion")
                         .HasColumnName("lrner_row_version");
 
+                    b.Property<int>("TouchCount")
+                        .HasColumnType("int")
+                        .HasColumnName("lrner_touch_count");
+
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasMaxLength(64)

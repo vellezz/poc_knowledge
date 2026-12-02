@@ -198,6 +198,31 @@ internal sealed class PauseBeforeCommand(Func<string, bool> matches) : DbCommand
 }
 
 /// <summary>
+/// Wstrzymuje żądanie tuż po pierwszym zapytaniu, którego tekst spełnia warunek, do zwolnienia bramki: odczyt jest już
+/// wykonany (transakcja otwarta), a to, co komenda robi dalej, jeszcze nie.
+/// </summary>
+internal sealed class PauseAfterCommand(Func<string, bool> matches) : DbCommandInterceptor
+{
+    private int _paused;
+
+    public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public override async ValueTask<DbDataReader> ReaderExecutedAsync(
+        DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
+    {
+        if (matches(command.CommandText) && Interlocked.Exchange(ref _paused, 1) == 0)
+        {
+            Reached.SetResult();
+            await Release.Task;
+        }
+
+        return result;
+    }
+}
+
+/// <summary>
 /// Zapisuje teksty poleceń SQL wykonanych przez konteksty EF hosta; z <paramref name="matches"/> tylko polecenia, których
 /// tekst spełnia warunek.
 /// </summary>

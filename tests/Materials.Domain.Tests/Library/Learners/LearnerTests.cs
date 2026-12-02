@@ -19,6 +19,18 @@ public class LearnerTests
     }
 
     [Fact]
+    public void Every_touch_changes_the_row_even_in_the_same_clock_tick()
+    {
+        var learner = Learner.For(User);
+
+        learner.Touch(T0);
+        var afterFirst = (learner.TouchCount, learner.LastTouchedAt);
+        learner.Touch(T0);
+
+        (learner.TouchCount, learner.LastTouchedAt).Should().NotBe(afterFirst).And.Be((2, T0));
+    }
+
+    [Fact]
     public void Passed_quizzes_count_only_the_asked_ones_and_keep_the_earliest_pass()
     {
         var (q1, q2, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());

@@ -24,8 +24,18 @@ public sealed class Learner : AggregateRoot<LearnerId>
     /// <summary>Czas serwera ostatniej komendy, która rozstrzygała o ukończeniu.</summary>
     public DateTimeOffset LastTouchedAt { get; private set; }
 
+    /// <summary>
+    /// Liczba dotknięć. Rośnie przy każdym, więc każde dotknięcie zmienia wiersz i zapisuje się z kontrolą wersji — także dwa
+    /// w tej samej chwili zegara (sam czas mógłby się nie zmienić, a niezmieniony wiersz nie trafia do zapisu).
+    /// </summary>
+    public int TouchCount { get; private set; }
+
     public static Learner For(UserId userId) => new(LearnerId.New(), userId);
 
     /// <summary>Komenda rozstrzygająca o ukończeniu zaczyna się tutaj: zmiana wiersza szereguje ją z innymi komendami użytkownika.</summary>
-    public void Touch(DateTimeOffset now) => LastTouchedAt = now;
+    public void Touch(DateTimeOffset now)
+    {
+        TouchCount++;
+        LastTouchedAt = now;
+    }
 }

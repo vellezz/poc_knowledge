@@ -194,6 +194,7 @@ namespace Materials.Infrastructure.Persistence.Migrations
                     lrner_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     lrner_user_id = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
                     lrner_last_touched_at = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    lrner_touch_count = table.Column<int>(type: "int", nullable: false),
                     lrner_row_version = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: false)
                 },
                 constraints: table =>
