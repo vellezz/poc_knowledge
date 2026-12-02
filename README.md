@@ -106,7 +106,7 @@ dotnet refitter --settings-file src/Bff/Mental.Bff/Clients/Materials/materials.r
 Test serwisu potrzebuje Dockera (host testów integracyjnych).
 
 Dokument OpenAPI (`/openapi/v1.json` w serwisie, `/openapi/public.json` w BFF-ach) i Scalar (`/scalar`) są wystawiane
-tylko przy `OpenApi:Enabled=true` w appsettings (domyślnie `false`), bez tokenu.
+tylko przy `OpenApi:Enabled=true` w appsettings (domyślnie `true`), bez tokenu.
 
 Zatwierdzić zmienione pliki; różnica jest częścią przeglądu zmiany kontraktu.
 

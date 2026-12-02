@@ -7,9 +7,9 @@ public class ScalarTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task OpenApi_and_Scalar_are_off_by_default()
+    public async Task OpenApi_and_Scalar_are_off_when_the_flag_is_off()
     {
-        await using var bff = new BffHost(new StubDownstream((_, _) => throw new HttpRequestException()));
+        await using var bff = new BffHost(new StubDownstream((_, _) => throw new HttpRequestException()), ("OpenApi:Enabled", "false"));
         using var client = bff.ClientWithToken(null);
 
         (await client.GetAsync("/openapi/public.json", Ct)).StatusCode.Should().NotBe(HttpStatusCode.OK);
