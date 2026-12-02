@@ -3,6 +3,7 @@ using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Favorites;
 using Materials.Domain.Library.Favorites.Events;
 using Materials.Domain.Library.Quizzes;
+using Materials.Domain.Library.Quizzes.Events;
 using Materials.Domain.Library.Ratings;
 using Materials.Domain.Library.Ratings.Events;
 using static Materials.Domain.Tests.Library.ActivitySamples;
@@ -22,40 +23,56 @@ public class EngagementTests
     }
 
     [Fact]
-    public void A_rating_raises_ContentRated_only_when_the_store_accepted_it()
+    public void A_first_rating_raises_ContentRated()
     {
-        Rating.TryCreate(4, out var four).Should().BeTrue();
-        var rating = ContentRating.Submit(User, ContentId, four, T0);
-        rating.DomainEvents.Should().BeEmpty();
+        var rating = ContentRating.Submit(User, ContentId, 4, T0);
 
-        rating.RecordRated();
+        (rating.Rating, rating.At).Should().Be((4, T0));
         rating.DomainEvents.Should().Equal(new ContentRated(User, ContentId, 4, T0));
     }
 
     [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
     [InlineData(1, true)]
-    [InlineData(5, true)]
-    [InlineData(0, false)]
-    [InlineData(6, false)]
-    public void A_rating_is_one_to_five(int value, bool valid) => Rating.TryCreate(value, out _).Should().Be(valid);
-
-    [Fact]
-    public void A_checklist_state_keeps_the_item_ids()
+    public void A_later_rating_replaces_the_stored_one_and_an_older_one_changes_nothing(int offsetMinutes, bool replaces)
     {
-        ChecklistItem.TryCreate("l1", "i1", out var item).Should().BeTrue();
-        var state = ChecklistState.Mark(User, ContentId, item!, done: true, T0);
+        var rating = ContentRating.Submit(User, ContentId, 2, T0);
+        rating.ClearDomainEvents();
 
-        (state.BlockId, state.ItemId, state.Done, state.At).Should().Be(("l1", "i1", true, T0));
+        rating.Replace(5, T0.AddMinutes(offsetMinutes)).IsSuccess.Should().BeTrue();
+
+        (rating.Rating, rating.At).Should().Be(replaces ? (5, T0.AddMinutes(offsetMinutes)) : (2, T0));
+        rating.DomainEvents.Should().HaveCount(replaces ? 1 : 0);
+    }
+
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public void A_checklist_item_follows_the_latest_event(int offsetMinutes, bool changes)
+    {
+        var state = ChecklistState.Mark(User, ContentId, "l1", "i1", done: true, T0);
+
+        state.MarkAgain(false, T0.AddMinutes(offsetMinutes)).IsSuccess.Should().BeTrue();
+
+        (state.BlockId, state.ItemId).Should().Be(("l1", "i1"));
+        (state.Done, state.At).Should().Be(changes ? (false, T0.AddMinutes(offsetMinutes)) : (true, T0));
     }
 
     [Fact]
-    public void A_quiz_keeps_its_earliest_completion_time()
+    public void A_first_quiz_completion_raises_QuizPassed_and_later_deliveries_keep_the_earliest_time_without_events()
     {
-        QuizCompletion.Earliest(T0, T0.AddMinutes(5)).Should().Be(T0);
-        QuizCompletion.Earliest(T0, T0.AddMinutes(-5)).Should().Be(T0.AddMinutes(-5));
         var quiz = Guid.NewGuid();
         var completion = QuizCompletion.Record(User, quiz, T0);
-        (completion.UserId, completion.QuizId, completion.CompletedAt).Should().Be((User, quiz, T0));
+        completion.DomainEvents.Should().Equal(new QuizPassed(User, quiz, T0));
+        completion.ClearDomainEvents();
+
+        completion.RecordAgain(T0.AddMinutes(5));
+        completion.CompletedAt.Should().Be(T0);
+        completion.RecordAgain(T0.AddMinutes(-5));
+        completion.CompletedAt.Should().Be(T0.AddMinutes(-5));
+        completion.DomainEvents.Should().BeEmpty();
     }
 
     [Fact]

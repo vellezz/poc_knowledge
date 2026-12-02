@@ -2,10 +2,7 @@ using FluentValidation;
 using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.IntegrationEvents;
-using Materials.Application.Library.Courses;
-using Materials.Application.Library.Features.Completion;
-using Materials.Application.Library.Features.Ingest;
-using Materials.Application.Library.Features.Ingest.Appliers;
+using Materials.Application.Library.Completion;
 using Materials.Application.Library.IntegrationEvents;
 using Materials.Domain.ContentVersions.Events;
 using Materials.Domain.CourseVersions.Events;
@@ -13,6 +10,7 @@ using MediatR;
 using Enrollments = Materials.Domain.Library.Enrollments.Events;
 using Favorites = Materials.Domain.Library.Favorites.Events;
 using Progress = Materials.Domain.Library.Progress.Events;
+using Quizzes = Materials.Domain.Library.Quizzes.Events;
 using Ratings = Materials.Domain.Library.Ratings.Events;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,7 +18,7 @@ namespace Materials.Application;
 
 /// <summary>
 /// Składanie warstwy aplikacji dla hostów (Api i Worker wołają <see cref="AddApplication"/> w <c>Program.cs</c>): handlery
-/// MediatR tego zestawu, potok, walidatory, tłumacze zdarzeń na kontrakty i serwisy przypadków użycia. Typy są
+/// MediatR tego zestawu, potok, walidatory i handlery zdarzeń domenowych (tłumacze na kontrakty i reakcje biblioteki). Typy są
 /// wewnętrzne, więc rejestruje je ich własny zestaw.
 /// </summary>
 public static class ApplicationServiceCollectionExtensions
@@ -49,7 +47,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IDomainEventHandler<CourseVersionPublished>, CourseVersionPublishedTranslator>();
         services.AddScoped<IDomainEventHandler<CourseVersionWithdrawn>, CourseVersionWithdrawnTranslator>();
 
-        // Biblioteka: tłumacze zdarzeń i serwisy przypadków użycia wołane z handlerów MediatR.
+        // Biblioteka: tłumacze zdarzeń na kontrakty.
         services.AddScoped<IDomainEventHandler<Progress.ContentOpened>, ContentOpenedTranslator>();
         services.AddScoped<IDomainEventHandler<Progress.ContentCompleted>, ContentCompletedTranslator>();
         services.AddScoped<IDomainEventHandler<Favorites.FavoriteAdded>, FavoriteAddedTranslator>();
@@ -57,19 +55,12 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IDomainEventHandler<Enrollments.CourseEnrolled>, CourseEnrolledTranslator>();
         services.AddScoped<IDomainEventHandler<Enrollments.CourseCompleted>, CourseCompletedTranslator>();
 
-        services.AddScoped<ClientEventProcessor>();
-        services.AddScoped<EventChecks>();
-        services.AddScoped<IClientEventApplier, ContentOpenedApplier>();
-        services.AddScoped<IClientEventApplier, ProgressApplier>();
-        services.AddScoped<IClientEventApplier, ChecklistItemApplier>();
-        services.AddScoped<IClientEventApplier, RatingApplier>();
-        services.AddScoped<IClientEventApplier, FavoriteAddedApplier>();
-        services.AddScoped<IClientEventApplier, FavoriteRemovedApplier>();
-        services.AddScoped<IClientEventApplier, CourseEnrolledApplier>();
-        services.AddScoped<IClientEventApplier, LessonOpenedApplier>();
-        services.AddScoped<EnrollmentService>();
-        services.AddScoped<ContentCompletion>();
-        services.AddScoped<QuizCompletedHandler>();
+        // Biblioteka: reakcje ukończenia w tej samej transakcji (postęp albo quiz → materiał → kurs; zapis na kurs → kurs).
+        services.AddScoped<IDomainEventHandler<Progress.ProgressRecorded>, CompleteContentAfterProgress>();
+        services.AddScoped<IDomainEventHandler<Quizzes.QuizPassed>, CompleteContentsRequiringPassedQuiz>();
+        services.AddScoped<IDomainEventHandler<Progress.ContentCompleted>, CompleteCoursesTeachingCompletedContent>();
+        services.AddScoped<IDomainEventHandler<Enrollments.CourseEnrolled>, CompleteCourseOfChangedEnrollment>();
+        services.AddScoped<IDomainEventHandler<Enrollments.EnrollmentMoved>, CompleteCourseOfChangedEnrollment>();
         return services;
     }
 }

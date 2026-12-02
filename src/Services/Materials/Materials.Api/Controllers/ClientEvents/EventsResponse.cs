@@ -1,4 +1,4 @@
-using Materials.Application.Library.Features.Ingest;
+using Materials.Application.Library.Features.ClientEvents.IngestClientEvents;
 
 namespace Materials.Api.Controllers.ClientEvents;
 

@@ -1,24 +1,14 @@
 using Materials.Domain.Library.Checklists;
+using Materials.Domain.Library.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Persistence.Write.Repositories;
 
 internal sealed class ChecklistStateRepository(MaterialsWriteDbContext db) : IChecklistStateRepository
 {
-    public Task<bool> ApplyLatestAsync(ChecklistState state, CancellationToken ct)
-    {
-        db.Enlist(state);
-        var userId = state.UserId;
-        var contentId = state.ContentId;
-        var blockId = state.BlockId;
-        var itemId = state.ItemId;
-        var done = state.Done;
-        var at = state.At;
-        var row = db.ChecklistStates.Where(b => b.UserId == userId && b.ContentId == contentId && b.BlockId == blockId && b.ItemId == itemId);
+    public Task<ChecklistState?> FindAsync(UserId userId, Guid contentId, string blockId, string itemId, CancellationToken ct)
+        => db.ChecklistStates.SingleOrDefaultAsync(
+            s => s.UserId == userId && s.ContentId == contentId && s.BlockId == blockId && s.ItemId == itemId, ct);
 
-        return LatestWinsWrite.ApplyAsync(
-            () => row.Where(b => b.At <= at).ExecuteUpdateAsync(s => s.SetProperty(b => b.Done, done).SetProperty(b => b.At, at), ct),
-            () => row.AnyAsync(ct),
-            () => db.ChecklistStates.Add(state));
-    }
+    public void Add(ChecklistState state) => db.ChecklistStates.Add(state);
 }

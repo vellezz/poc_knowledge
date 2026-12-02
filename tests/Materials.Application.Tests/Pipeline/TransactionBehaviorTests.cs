@@ -92,13 +92,56 @@ public class TransactionBehaviorTests
     }
 
     [Fact]
-    public async Task Other_failures_such_as_a_deadlock_roll_back_and_propagate_to_the_host()
+    public async Task A_deadlock_of_a_command_that_must_not_be_rerun_rolls_back_and_propagates_to_the_host()
     {
         _unitOfWork.SaveFailures.Enqueue(new DeadlockException());
 
-        var run = () => RunAsync(new Rerunnable());
+        var run = () => RunAsync(new OneShot());
 
         await run.Should().ThrowAsync<DeadlockException>();
+        _handled.Should().Be(1);
+        _unitOfWork.Log.Should().Equal("begin", "handle", "save", "rollback");
+    }
+
+    [Fact]
+    public async Task A_deadlock_victim_of_a_rerunnable_command_is_run_again_and_the_last_one_propagates_to_the_host()
+    {
+        _unitOfWork.SaveFailures.Enqueue(new DeadlockException());
+
+        (await RunAsync(new Rerunnable())).Value.Should().Be("ok");
+        _unitOfWork.Log.Should().Equal("begin", "handle", "save", "rollback", "discard", "begin", "handle", "save", "commit");
+
+        for (var i = 0; i < 10; i++)
+        {
+            _unitOfWork.SaveFailures.Enqueue(new DeadlockException());
+        }
+
+        _handled = 0;
+        var run = () => RunAsync(new Rerunnable());
+        await run.Should().ThrowAsync<DeadlockException>();
+        _handled.Should().Be(TransactionBehavior<Rerunnable, Result<string>>.MaxAttempts);
+    }
+
+    [Fact]
+    public async Task In_a_transaction_opened_by_the_consumer_the_command_only_saves_and_the_owner_commits()
+    {
+        _unitOfWork.HasActiveTransaction = true;
+
+        (await RunAsync(new Rerunnable())).Value.Should().Be("ok");
+        (await RunAsync(new Rerunnable(), () => Failure.NotFound("Nie ma."))).Failure!.Code.Should().Be("not_found");
+
+        _unitOfWork.Log.Should().Equal("begin", "handle", "save", "commit", "begin", "handle", "discard", "commit");
+    }
+
+    [Fact]
+    public async Task In_a_transaction_opened_by_the_consumer_a_lost_race_is_an_exception_so_the_whole_message_is_retried()
+    {
+        _unitOfWork.HasActiveTransaction = true;
+        _unitOfWork.SaveFailures.Enqueue(new StaleWriteException());
+
+        var run = () => RunAsync(new Rerunnable());
+
+        await run.Should().ThrowAsync<StaleWriteException>();
         _handled.Should().Be(1);
         _unitOfWork.Log.Should().Equal("begin", "handle", "save", "rollback");
     }

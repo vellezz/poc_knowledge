@@ -12,13 +12,15 @@ using Materials.Domain.Library.Checklists;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Enrollments;
 using Materials.Domain.Library.Favorites;
+using Materials.Domain.Library.Progress;
 using Materials.Domain.Library.Quizzes;
 using Materials.Domain.Library.Ratings;
 using Materials.Domain.Persons;
 using Materials.Domain.Tags;
 using Materials.Domain.Terms;
-using Materials.Infrastructure.Persistence.Write.Records;
+using Materials.Domain.Workflow;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
@@ -26,14 +28,17 @@ using Microsoft.Extensions.Logging;
 namespace Materials.Infrastructure.Persistence.Write;
 
 /// <summary>
-/// Model zapisu serwisu: agregaty (materiały, kursy, ich wersje, słowniki, biblioteka użytkownika), dziennik obiegu, wiersze
-/// postępu oraz tabele outboxa i inboxa MassTransit (<c>OutboxMessage</c>, <c>OutboxState</c>, <c>InboxState</c> — nazwy
-/// biblioteki) w schemacie <see cref="Schema"/>. Jedyny właściciel schematu i migracji.
+/// Model zapisu serwisu: agregaty (materiały, kursy, ich wersje, słowniki, biblioteka użytkownika), dziennik obiegu oraz tabele
+/// outboxa i inboxa MassTransit (<c>OutboxMessage</c>, <c>OutboxState</c>, <c>InboxState</c> — nazwy biblioteki) w schemacie
+/// <see cref="Schema"/>. Jedyny właściciel schematu i migracji.
 /// <para>
-/// Jednostka pracy (<see cref="IUnitOfWork"/>): przed zapisem zbiera zdarzenia domenowe agregatów wydanych przez repozytoria
-/// i nowych i w kolejności ich podniesienia przekazuje je handlerom (<see cref="IDomainEventDispatcher"/>): tłumacze publikują
-/// kontrakty do outboxa tego kontekstu, dziennik obiegu dopisuje wiersz — wszystko w tym samym zapisie (i transakcji) co
-/// zmiana stanu.
+/// Jednostka pracy (<see cref="IUnitOfWork"/>) zapisuje zmiany agregatów, a potem przekazuje ich zdarzenia domenowe handlerom
+/// (<see cref="IDomainEventDispatcher"/>, w kolejności podniesienia) i zapisuje to, co dodały: kontrakty w outboxie, wiersze
+/// dziennika obiegu i zmiany agregatów, które reagują na zdarzenie (ukończenie materiału po postępie albo quizie, ukończenie
+/// kursu po materiale). Zdarzenia podniesione przez handlery idą tą samą drogą, aż żadne nie zostanie — wszystko w jednej
+/// transakcji. Zapis przed handlerami jest celowy: handler, który czyta inne agregaty (odczyt blokujący), robi to po zapisie
+/// zmiany, która go wywołała, więc dwie równoległe transakcje nie mogą się nawzajem przeoczyć — jedna czeka na drugą albo baza
+/// wybiera ofiarę zakleszczenia, którą potok wykonuje ponownie.
 /// </para>
 /// </summary>
 public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbContext> options, IDomainEventDispatcher dispatcher)
@@ -41,7 +46,11 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
 {
     public const string Schema = "materials";
 
-    private readonly List<IHasDomainEvents> _enlisted = [];
+    /// <summary>
+    /// Najwięcej rund „zapis → handlery zdarzeń” jednej jednostki pracy. Łańcuch reakcji biblioteki ma ich cztery (postęp →
+    /// ukończenie materiału → ukończenie kursu → kontrakt); więcej oznacza zdarzenia, które wywołują się w kółko.
+    /// </summary>
+    public const int MaxDispatchRounds = 8;
 
     internal DbSet<Content> Contents => Set<Content>();
     internal DbSet<ContentVersion> ContentVersions => Set<ContentVersion>();
@@ -59,8 +68,7 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
     internal DbSet<ChecklistState> ChecklistStates => Set<ChecklistState>();
     internal DbSet<QuizCompletion> QuizCompletions => Set<QuizCompletion>();
     internal DbSet<Enrollment> Enrollments => Set<Enrollment>();
-    internal DbSet<UserContentState> ContentStates => Set<UserContentState>();
-    internal DbSet<UserContentPosition> ContentPositions => Set<UserContentPosition>();
+    internal DbSet<ContentProgress> ContentProgresses => Set<ContentProgress>();
 
     /// <summary>
     /// SQL Server z tabelą historii migracji w schemacie serwisu. Błędy poleceń i zapisu EF logowane są na poziomie Debug:
@@ -74,59 +82,75 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
                 (RelationalEventId.CommandError, LogLevel.Debug),
                 (CoreEventId.SaveChangesFailed, LogLevel.Debug)));
 
+    bool IUnitOfWork.HasActiveTransaction => Database.CurrentTransaction is not null;
+
     /// <summary>
     /// Własna transakcja (READ COMMITTED), a w transakcji, którą otworzył już ktoś inny — konsument z inboxem MassTransit —
     /// udział w niej: zatwierdza ją jej właściciel razem ze stanem inboxa i wiadomościami outboxa konsumenta.
     /// </summary>
     async Task<IUnitOfWorkTransaction> IUnitOfWork.BeginTransactionAsync(CancellationToken ct)
-        => Database.CurrentTransaction is null ? new Transaction(await Database.BeginTransactionAsync(ct)) : new JoinedTransaction(this);
+    {
+        if (Database.CurrentTransaction is not null)
+            return new JoinedTransaction(this);
+
+        _bookkeepingAtBegin = Bookkeeping().ToDictionary(e => e.Entity, e => e.State);
+        return new Transaction(this, await Database.BeginTransactionAsync(ct));
+    }
 
     async Task IUnitOfWork.SaveChangesAsync(CancellationToken ct)
     {
-        var sources = EventSources();
-        foreach (var domainEvent in sources.SelectMany(s => s.DomainEvents).ToList())
+        for (var round = 1; ; round++)
         {
-            await dispatcher.DispatchAsync(domainEvent, ct);
-        }
+            await SaveChangesAsync(ct);
+            var raised = TakeDomainEvents();
+            if (raised.Count == 0)
+                return;
+            if (round == MaxDispatchRounds)
+                throw new InvalidOperationException(
+                    $"Handlery zdarzeń domenowych wciąż podnoszą nowe zdarzenia po {MaxDispatchRounds} rundach (ostatnie: {raised[0].GetType().Name}).");
 
-        await SaveChangesAsync(ct);
-        foreach (var source in sources)
-        {
-            source.ClearDomainEvents();
+            foreach (var domainEvent in raised)
+            {
+                await dispatcher.DispatchAsync(domainEvent, ct);
+            }
         }
     }
 
     /// <summary>
-    /// Porzuca śledzone zmiany i wydane agregaty. Wiersze stanu MassTransit zostają śledzone w swoim stanie: stan inboxa
-    /// konsumenta zapisuje i zatwierdza potok konsumenta po zakończeniu komendy, a stan outboxa zakresu MassTransit zakłada raz
-    /// i używa go dla każdej następnej wiadomości (także w ponownym wykonaniu komendy).
+    /// Porzuca śledzone zmiany i agregaty. Wiersze stanu MassTransit zostają śledzone: stan inboxa konsumenta zapisuje
+    /// i zatwierdza potok konsumenta po zakończeniu komendy, a stan outboxa zakresu MassTransit zakłada raz i używa go dla każdej
+    /// następnej wiadomości (także w ponownym wykonaniu komendy). Wiersz zapisany w transakcji, która nie została zatwierdzona
+    /// (jedna z rund zapisu, potem przegrana współbieżność), wraca do stanu z początku tej transakcji — albo do dodanych, jeśli
+    /// powstał w jej trakcie — bo wycofanie usunęło go z bazy.
     /// </summary>
     void IUnitOfWork.DiscardChanges()
     {
-        var bookkeeping = ChangeTracker.Entries().Where(e => e.Entity is InboxState or OutboxState).Select(e => (e.Entity, e.State)).ToList();
+        var bookkeeping = Bookkeeping().Select(e => (e.Entity, State: StateAfterRollback(e))).ToList();
         ChangeTracker.Clear();
-        _enlisted.Clear();
         foreach (var (entity, state) in bookkeeping)
         {
             Entry(entity).State = state;
         }
     }
 
-    /// <summary>Agregat wydany przez repozytorium (także bez śledzenia zmian): jego zdarzenia zbierze jednostka pracy.</summary>
-    internal T Enlist<T>(T aggregate)
-        where T : class, IHasDomainEvents
+    /// <summary>Stany wierszy MassTransit na początku własnej, jeszcze niezatwierdzonej transakcji (<c>null</c> poza nią).</summary>
+    private Dictionary<object, EntityState>? _bookkeepingAtBegin;
+
+    private IEnumerable<EntityEntry> Bookkeeping() => ChangeTracker.Entries().Where(e => e.Entity is InboxState or OutboxState);
+
+    private EntityState StateAfterRollback(EntityEntry entry)
+        => _bookkeepingAtBegin is null ? entry.State
+            : _bookkeepingAtBegin.TryGetValue(entry.Entity, out var atBegin) ? atBegin
+            : EntityState.Added;
+
+    /// <summary>Zdarzenia śledzonych agregatów w kolejności ich podniesienia w każdym agregacie; agregaty zapominają je.</summary>
+    private List<IDomainEvent> TakeDomainEvents()
     {
-        if (!_enlisted.Contains(aggregate))
-        {
-            _enlisted.Add(aggregate);
-        }
-
-        return aggregate;
+        var sources = ChangeTracker.Entries<IHasDomainEvents>().Select(e => e.Entity).Where(s => s.DomainEvents.Count > 0).ToList();
+        var raised = sources.SelectMany(s => s.DomainEvents).ToList();
+        sources.ForEach(s => s.ClearDomainEvents());
+        return raised;
     }
-
-    /// <summary>Agregaty, których zdarzenia mają trafić do zapisu: wydane przez repozytoria (w kolejności wydania) i śledzone (nowe).</summary>
-    private List<IHasDomainEvents> EventSources()
-        => [.. _enlisted.Concat(ChangeTracker.Entries<IHasDomainEvents>().Select(e => e.Entity)).Distinct()];
 
     /// <summary>Znaczniki czasu: <see cref="DateTimeOffset"/> w C#, <c>datetime2</c> z wartością w UTC w bazie (decyzja D20).</summary>
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -144,9 +168,13 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
         modelBuilder.AddOutboxStateEntity();
     }
 
-    private sealed class Transaction(IDbContextTransaction transaction) : IUnitOfWorkTransaction
+    private sealed class Transaction(MaterialsWriteDbContext context, IDbContextTransaction transaction) : IUnitOfWorkTransaction
     {
-        public Task CommitAsync(CancellationToken ct) => transaction.CommitAsync(ct);
+        public async Task CommitAsync(CancellationToken ct)
+        {
+            await transaction.CommitAsync(ct);
+            context._bookkeepingAtBegin = null;
+        }
 
         public ValueTask DisposeAsync() => transaction.DisposeAsync();
     }
@@ -171,7 +199,6 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
             if (!_committed)
             {
                 context.ChangeTracker.Clear();
-                context._enlisted.Clear();
             }
 
             return ValueTask.CompletedTask;

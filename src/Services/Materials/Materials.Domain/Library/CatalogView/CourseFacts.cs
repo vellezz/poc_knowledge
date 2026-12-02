@@ -1,4 +1,3 @@
-using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Enrollments;
 
@@ -21,13 +20,4 @@ public sealed record CourseFacts(
 
     /// <summary>Czy któraś lekcja tej wersji uczy materiału <paramref name="contentId"/>.</summary>
     public bool Teaches(Guid contentId) => Lessons.Any(l => l.ContentId == contentId);
-
-    /// <summary>
-    /// Czy zapis na kurs <paramref name="claimedCourseId"/> może dotyczyć tej wersji w <paramref name="experience"/>: <c>null</c>
-    /// albo powód — wersja innego kursu (<c>unknown_course</c>), poza experience (<c>not_in_experience</c>).
-    /// </summary>
-    public string? Refuses(Guid claimedCourseId, string experience)
-        => CourseId != claimedCourseId ? IgnoreReason.UnknownCourse
-            : Serves(experience) ? null
-            : IgnoreReason.NotInExperience;
 }

@@ -1,4 +1,4 @@
-using Materials.Application.Library.Features.Completion;
+using Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
 using Materials.Domain.Library.Progress;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;

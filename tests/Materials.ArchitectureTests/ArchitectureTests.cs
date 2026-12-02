@@ -288,7 +288,7 @@ public class ArchitectureTests
     public void System_initiated_commands_are_not_reachable_from_http()
         => Check(nameof(System_initiated_commands_are_not_reachable_from_http),
             Service.TypeViolations(t => t.Assembly == ApiProject,
-                d => d.FullName == typeof(Materials.Application.Library.Features.Completion.RecordQuizCompletion).FullName
+                d => d.FullName == typeof(Materials.Application.Library.Features.Quizzes.RecordQuizCompletion.RecordQuizCompletion).FullName
                      || d.FullName == typeof(Materials.Application.Features.Search.RefreshSearchDocument.RefreshSearchDocument).FullName));
 
     private const string Messaging = "Materials.Infrastructure.Messaging";
@@ -360,6 +360,9 @@ public class ArchitectureTests
         "Materials.Infrastructure.Messaging.MessagingModule",
     ];
 
+    /// <summary>Typy wspólne obu obszarów poza blokami wspólnymi: zakresy tokenu serwisu (<c>[RequiresScope]</c> komend obu obszarów).</summary>
+    private static readonly string[] SharedTypes = ["Materials.Application.MaterialsScopes"];
+
     private static readonly string[] SharedNamespaces =
     [
         "Materials.Domain.BuildingBlocks", "Materials.Application.BuildingBlocks", "Materials.Application.Paging",
@@ -391,7 +394,7 @@ public class ArchitectureTests
     {
         if (!IsIn(ns, "Materials") || IsIn(ns, ContractsProject)) return Area.Outside;
         if (CompositionTypes.Contains(fullName)) return Area.Composition;
-        if (SharedRootNamespaces.Contains(ns) || SharedNamespaces.Any(root => IsIn(ns, root))) return Area.Shared;
+        if (SharedTypes.Contains(fullName) || SharedRootNamespaces.Contains(ns) || SharedNamespaces.Any(root => IsIn(ns, root))) return Area.Shared;
         if (IsIn(ns, PersistenceNamespace)) return Area.Persistence;
         if (LibraryNamespaces.Any(root => IsIn(ns, root))) return Area.Library;
         return Area.Catalog;

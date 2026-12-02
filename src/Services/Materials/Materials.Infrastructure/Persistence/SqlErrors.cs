@@ -13,21 +13,8 @@ public static class SqlErrors
     private const int UniqueConstraintViolation = 2627;
     private const int DeadlockVictim = 1205;
 
-    /// <param name="indexName">Gdy podany: tylko naruszenie tego indeksu (nazwa jest w komunikacie SQL Servera).</param>
-    public static bool IsUniqueViolation(DbUpdateException exception, string? indexName = null)
-        => exception.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation } sql
-           && (indexName is null || sql.Message.Contains(indexName, StringComparison.OrdinalIgnoreCase));
-
-    public static bool IsDeadlock(DbUpdateException exception)
-        => exception.InnerException is SqlException { Number: DeadlockVictim };
-
-    /// <summary>
-    /// Przegrana współbieżności w dowolnym poleceniu: naruszenie indeksu unikalnego albo ofiara zakleszczenia.
-    /// <c>ExecuteUpdate</c> zgłasza <see cref="SqlException"/> wprost, <c>SaveChanges</c> opakowuje ją w <see cref="DbUpdateException"/>.
-    /// </summary>
-    public static bool IsConcurrencyLoss(Exception exception)
-        => (exception as SqlException ?? exception.InnerException as SqlException) is
-            { Number: UniqueIndexViolation or UniqueConstraintViolation or DeadlockVictim };
+    public static bool IsUniqueViolation(DbUpdateException exception)
+        => exception.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation };
 
     /// <summary>Szuka <see cref="SqlException"/> z błędem 1205 w łańcuchu wyjątków (także w <see cref="AggregateException"/>).</summary>
     public static bool IsDeadlockVictim(Exception? exception)

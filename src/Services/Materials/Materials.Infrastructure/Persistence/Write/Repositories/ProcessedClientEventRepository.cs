@@ -1,6 +1,5 @@
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Common;
-using Materials.Infrastructure.Persistence.Write.Configurations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Persistence.Write.Repositories;
@@ -20,17 +19,8 @@ internal sealed class ProcessedClientEventRepository(MaterialsWriteDbContext db)
         return found.ToHashSet();
     }
 
-    public async Task<bool> TryMarkAsync(ProcessedClientEvent marker, CancellationToken ct)
-    {
-        db.ProcessedClientEvents.Add(marker);
-        try
-        {
-            await db.SaveChangesAsync(ct);
-            return true;
-        }
-        catch (DbUpdateException exception) when (SqlErrors.IsUniqueViolation(exception, ProcessedClientEventConfiguration.UniqueIndex))
-        {
-            return false;
-        }
-    }
+    public Task<bool> ExistsAsync(UserId userId, Guid clientEventId, CancellationToken ct)
+        => db.ProcessedClientEvents.AnyAsync(p => p.UserId == userId && p.ClientEventId == clientEventId, ct);
+
+    public void Add(ProcessedClientEvent marker) => db.ProcessedClientEvents.Add(marker);
 }

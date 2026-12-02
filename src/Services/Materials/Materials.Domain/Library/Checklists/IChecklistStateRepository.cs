@@ -1,10 +1,11 @@
+using Materials.Domain.Library.Common;
+
 namespace Materials.Domain.Library.Checklists;
 
 public interface IChecklistStateRepository
 {
-    /// <summary>
-    /// Zapis stanu pozycji regułą <see cref="Common.LatestWins"/>: zmienia zapisany stan, gdy nie jest późniejszy, albo dodaje
-    /// nowy do zapisu jednostki pracy; <c>true</c>, gdy stan się zmienił.
-    /// </summary>
-    Task<bool> ApplyLatestAsync(ChecklistState state, CancellationToken ct);
+    /// <summary>Stan pozycji listy w materiale albo <c>null</c>.</summary>
+    Task<ChecklistState?> FindAsync(UserId userId, Guid contentId, string blockId, string itemId, CancellationToken ct);
+
+    void Add(ChecklistState state);
 }

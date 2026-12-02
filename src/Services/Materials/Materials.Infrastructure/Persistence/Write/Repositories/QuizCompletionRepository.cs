@@ -6,28 +6,23 @@ namespace Materials.Infrastructure.Persistence.Write.Repositories;
 
 internal sealed class QuizCompletionRepository(MaterialsWriteDbContext db) : IQuizCompletionRepository
 {
-    public async Task RecordAsync(QuizCompletion completion, CancellationToken ct)
-    {
-        var userId = completion.UserId;
-        var quizId = completion.QuizId;
-        var at = completion.CompletedAt;
+    public Task<QuizCompletion?> FindAsync(UserId userId, Guid quizId, CancellationToken ct)
+        => db.QuizCompletions.SingleOrDefaultAsync(q => q.UserId == userId && q.QuizId == quizId, ct);
 
-        // QuizCompletion.Earliest w jednym poleceniu: zostaje wcześniejszy z zapisanego i nowego czasu.
-        var updated = await db.QuizCompletions
-            .Where(q => q.UserId == userId && q.QuizId == quizId)
-            .ExecuteUpdateAsync(s => s.SetProperty(q => q.CompletedAt, q => q.CompletedAt > at ? at : q.CompletedAt), ct);
-        if (updated == 0)
-            db.QuizCompletions.Add(completion);
-    }
+    public void Add(QuizCompletion completion) => db.QuizCompletions.Add(completion);
 
-    public Task<int> CountPassedAsync(UserId userId, IReadOnlyCollection<Guid> quizIds, CancellationToken ct)
+    public async Task<int> CountPassedAsync(UserId userId, IReadOnlyCollection<Guid> quizIds, CancellationToken ct)
     {
+        if (quizIds.Count == 0)
+            return 0;
+
+        // READCOMMITTEDLOCK: zaliczenie zapisane, ale niezatwierdzone przez równoległą transakcję jest czekane, a nie pomijane
+        // w starszej wersji — niezależnie od opcji READ_COMMITTED_SNAPSHOT bazy. FORCESEEK po indeksie (użytkownik, quiz):
+        // skan małej tabeli czekałby na wiersze innych użytkowników (zakleszczenia między użytkownikami).
         var ids = quizIds.ToList();
-
-        // Zaliczone quizy czytane blokująco (READCOMMITTEDLOCK): zaliczenie zatwierdzane równolegle jest czekane, nie
-        // pomijane w starszej wersji — gwarancja nie zależy od opcji READ_COMMITTED_SNAPSHOT bazy.
-        return db.QuizCompletions
+        return await db.QuizCompletions
             .FromSql($"SELECT * FROM [materials].[uqcom_user_quiz_completion] WITH (FORCESEEK, READCOMMITTEDLOCK) WHERE [uqcom_user_id] = {userId.Value}")
+            .AsNoTracking()
             .CountAsync(q => ids.Contains(q.QuizId), ct);
     }
 }

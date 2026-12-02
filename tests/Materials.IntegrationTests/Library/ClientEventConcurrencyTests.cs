@@ -1,3 +1,6 @@
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.Library.Features.Progress.RecordProgress;
+using Materials.Domain.BuildingBlocks;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,9 +30,10 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
         // i zatwierdza. Wstawienie A narusza indeks unikalny, więc A ponawia zdarzenie, które staje się aktualizacją.
         var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         var inserts = new MatchingCommands(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
+        var updates = new MatchingCommands(sql => sql.Contains("UPDATE [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         var logs = new CapturingLoggerProvider();
         await using var gatedHost = fixture.WithServices(s => s.AddSingleton<ILoggerProvider>(logs))
-            .WithDbInterceptor(gate).WithDbInterceptor(inserts);
+            .WithDbInterceptor(gate).WithDbInterceptor(inserts).WithDbInterceptor(updates);
         using var first = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), gatedHost);
         using var second = fixture.User("user-1");
         var a = Progress(_content, T0, percent: 30, delta: 10);
@@ -43,7 +47,7 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
 
         firstResults.Should().Equal(EventResult.Applied(a.ClientEventId!.Value));
         inserts.Count.Should().Be(1, "A próbował wstawić stan raz; po naruszeniu indeksu ponowienie zaktualizowało wiersz B");
-        inserts.Failed.Should().Be(1);
+        updates.Count.Should().BeGreaterThan(0, "przegrane wstawienie A wykonało się ponownie jako zmiana wiersza B");
         logs.Entries.Where(e => e.Level >= LogLevel.Information && e.Message.Contains("user-1", StringComparison.Ordinal))
             .Should().BeEmpty("oczekiwane naruszenie indeksu nie loguje wartości klucza (dane osobowe)");
         secondResults.Should().Equal(EventResult.Applied(b.ClientEventId!.Value));
@@ -60,8 +64,8 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
     [Fact]
     public async Task The_same_event_sent_by_two_parallel_requests_is_applied_once()
     {
-        // A trzyma niezatwierdzony wiersz ProcessedClientEvent; B z tym samym clientEventId czeka na niego
-        // i po zatwierdzeniu A dostaje duplicate.
+        // A sprawdził znacznik (brak) i stoi przed zapisem; B z tym samym clientEventId zapisuje skutek i znacznik pierwszy.
+        // Zapis A przegrywa na indeksie unikalnym, a ponowione wykonanie widzi znacznik B: duplicate, skutek raz.
         var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         await using var gatedHost = fixture.WithDbInterceptor(gate);
         using var first = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), gatedHost);
@@ -70,14 +74,13 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
 
         var firstBatch = first.PostAsync(evt);
         await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
-        var secondBatch = second.PostAsync(evt);
-        await Task.Delay(200, Ct); // daje B czas, by utknąć na blokadzie klucza
-        secondBatch.IsCompleted.Should().BeFalse("B czeka na niezatwierdzony wiersz A");
+        var secondResults = await second.PostAsync(evt);
         gate.Release.SetResult();
 
-        (await firstBatch).Should().Equal(EventResult.Applied(evt.ClientEventId!.Value));
-        (await secondBatch).Should().Equal(EventResult.Duplicate(evt.ClientEventId!.Value));
+        secondResults.Should().Equal(EventResult.Applied(evt.ClientEventId!.Value));
+        (await firstBatch).Should().Equal(EventResult.Duplicate(evt.ClientEventId!.Value));
         (await StateAsync(fixture, "user-1", _content.ContentId)).TimeSpentSec.Should().Be(15);
+        (await fixture.WithTestDbAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(1);
     }
 
     [Fact]
@@ -120,9 +123,9 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
         var losing = new FailingCommands(
             () => SqlExceptionFactory.Create(2627, "Violation of UNIQUE KEY constraint 'UQ_ucsta_ucsta_user_id_ucsta_content_id'. "
                 + "The duplicate key value is (user-1, 0198a5c2-0000-0000-0000-000000000001)."),
-            sql => sql.Contains("[materials].[ucsta_user_content_state]", StringComparison.Ordinal));
+            IsStateWrite);
         losing.Arm();
-        var attempts = new MatchingCommands(sql => sql.Contains("[materials].[ucsta_user_content_state]", StringComparison.Ordinal));
+        var attempts = new MatchingCommands(IsStateWrite);
         var logs = new CapturingLoggerProvider();
         await using var host = fixture.WithServices(s => s.AddSingleton<ILoggerProvider>(logs))
             .WithDbInterceptor(attempts).WithDbInterceptor(losing);
@@ -135,8 +138,8 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
         var problem = await Catalog.AdminApi.ShouldBeProblemAsync(response, System.Net.HttpStatusCode.ServiceUnavailable, "retry_later");
         response.Headers.RetryAfter?.Delta.Should().Be(TimeSpan.FromSeconds(1));
         problem.ToString().Should().NotContain("user-1").And.NotContain("duplicate key");
-        attempts.Count.Should().Be(5, "ograniczona liczba prób");
-        logs.Entries.Should().Contain(e => e.Level == LogLevel.Warning && e.Category.Contains("ClientEventProcessor"));
+        attempts.Count.Should().Be(TransactionBehavior<RecordProgress, Result>.MaxAttempts, "ograniczona liczba prób");
+        logs.Entries.Should().Contain(e => e.Level == LogLevel.Warning && e.Message.Contains("concurrency_conflict"));
         logs.Entries.Where(e => e.Level >= LogLevel.Information)
             .Should().NotContain(e => e.Message.Contains("user-1") || e.Message.Contains("duplicate key"));
 
@@ -147,6 +150,11 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
             EventResult.Duplicate(favorite.ClientEventId!.Value), EventResult.Applied(progress.ClientEventId!.Value));
         (await StateAsync(fixture, "user-1", _content.ContentId)).TimeSpentSec.Should().Be(5);
     }
+
+    /// <summary>Zapis wiersza postępu (pierwszy albo kolejny), nie odczyt.</summary>
+    private static bool IsStateWrite(string sql)
+        => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal)
+           || sql.Contains("UPDATE [materials].[ucsta_user_content_state]", StringComparison.Ordinal);
 }
 
 /// <summary>Liczy polecenia hosta pasujące do warunku i te z nich, które zakończyły się błędem.</summary>

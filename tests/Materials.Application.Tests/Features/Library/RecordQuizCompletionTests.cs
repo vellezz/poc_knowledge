@@ -1,0 +1,66 @@
+using Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
+using Materials.Application.Tests.Fakes;
+using Materials.Domain.Library.Common;
+using Materials.Domain.Library.Quizzes;
+using Materials.Domain.Library.Quizzes.Events;
+
+namespace Materials.Application.Tests.Features.Library;
+
+/// <summary>Zaliczenie quizu z wiadomości serwisu testów: wiadomość bez pól odrzucona, pierwsze zaliczenie z <see cref="QuizPassed"/>, kolejne — najwcześniejszy czas.</summary>
+public class RecordQuizCompletionTests
+{
+    private static readonly Guid Quiz = Guid.NewGuid();
+
+    private readonly PipelineHarness _app = new();
+
+    public RecordQuizCompletionTests() => _app.User.Subject = null;
+
+    [Fact]
+    public async Task The_first_completion_is_recorded_with_QuizPassed_and_a_later_delivery_keeps_the_earliest_time()
+    {
+        var first = FakeClock.T0.AddMinutes(-10);
+
+        (await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, first, Guid.NewGuid()))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, first.AddMinutes(5), Guid.NewGuid()))).IsSuccess.Should().BeTrue();
+
+        var completion = _app.Quizzes.Items.Should().ContainSingle().Subject;
+        completion.CompletedAt.Should().Be(first);
+        completion.DomainEvents.Should().Equal(new QuizPassed(UserId.From("user-1"), Quiz, first));
+    }
+
+    [Fact]
+    public async Task A_completion_time_from_the_future_is_clamped_to_the_server_clock()
+    {
+        await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, FakeClock.T0.AddDays(1), Guid.NewGuid()));
+
+        _app.Quizzes.Items.Single().CompletedAt.Should().Be(FakeClock.T0);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu")]
+    public async Task A_message_without_a_well_formed_user_is_invalid(string userId)
+        => (await _app.SendAsync(new RecordQuizCompletion(userId, Quiz, FakeClock.T0, Guid.NewGuid()))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
+
+    [Fact]
+    public async Task A_message_without_quiz_event_id_or_completion_time_is_invalid_and_records_nothing()
+    {
+        (await _app.SendAsync(new RecordQuizCompletion("user-1", Guid.Empty, FakeClock.T0, Guid.NewGuid()))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
+        (await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, FakeClock.T0, Guid.Empty))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
+        (await _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, default, Guid.NewGuid()))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
+
+        _app.Quizzes.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task In_the_consumer_transaction_a_lost_race_is_an_exception_for_the_message_retry()
+    {
+        _app.UnitOfWork.HasActiveTransaction = true;
+        _app.UnitOfWork.SaveFailures.Enqueue(new DuplicateKeyException());
+
+        var send = () => _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, FakeClock.T0, Guid.NewGuid()));
+
+        await send.Should().ThrowAsync<DuplicateKeyException>();
+        _app.UnitOfWork.Log.Should().Equal("begin", "save", "rollback");
+    }
+}

@@ -1,5 +1,4 @@
 using Materials.Domain.Library.CatalogView;
-using Materials.Domain.Library.ClientEvents;
 using static Materials.Domain.Tests.Library.ActivitySamples;
 
 namespace Materials.Domain.Tests.Library.CatalogView;
@@ -7,24 +6,22 @@ namespace Materials.Domain.Tests.Library.CatalogView;
 public class CatalogFactRuleTests
 {
     [Fact]
-    public void A_version_admits_events_of_its_content_in_one_of_its_experiences()
+    public void A_version_serves_its_experiences_compared_exactly()
     {
         var version = Version(experiences: ["mental", "sleep"]);
 
-        version.Refuses(ContentId, "sleep").Should().BeNull();
-        version.Refuses(Guid.NewGuid(), "sleep").Should().Be(IgnoreReason.InvalidValue, "wersja innego materiału");
-        version.Refuses(ContentId, "Sleep").Should().Be(IgnoreReason.NotInExperience, "kody porównywane dokładnie");
+        version.Serves("sleep").Should().BeTrue();
+        version.Serves("Sleep").Should().BeFalse("kody porównywane dokładnie");
+        version.Serves("fizjo").Should().BeFalse();
     }
 
     [Fact]
-    public void A_course_version_admits_enrolment_into_its_own_course_only()
+    public void A_course_version_knows_its_lessons_and_the_contents_they_teach()
     {
-        var courseId = Guid.NewGuid();
-        var course = new CourseFacts(courseId, Guid.NewGuid(), "pl", [new LessonFact(Guid.NewGuid(), ContentId)], ["mental"]);
+        var course = Course(ContentId);
 
-        course.Refuses(courseId, "mental").Should().BeNull();
-        course.Refuses(Guid.NewGuid(), "mental").Should().Be(IgnoreReason.UnknownCourse);
-        course.Refuses(courseId, "sleep").Should().Be(IgnoreReason.NotInExperience);
+        course.Serves("mental").Should().BeTrue();
+        course.Serves("sleep").Should().BeFalse();
         course.HasLesson(course.Lessons[0].LessonId).Should().BeTrue();
         course.HasLesson(Guid.NewGuid()).Should().BeFalse();
         course.Teaches(ContentId).Should().BeTrue();

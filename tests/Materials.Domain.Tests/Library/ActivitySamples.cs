@@ -1,7 +1,5 @@
 using Materials.Domain.Library.CatalogView;
-using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Common;
-using Materials.Domain.Library.Progress;
 
 namespace Materials.Domain.Tests.Library;
 
@@ -18,23 +16,6 @@ internal static class ActivitySamples
         string language = "pl", int? percent = 90, int? minSec = 60, Guid[]? quizzes = null, string[]? experiences = null, Guid? versionId = null)
         => new(ContentId, versionId ?? Guid.CreateVersion7(), language, percent, minSec, quizzes ?? [], experiences ?? ["mental"]);
 
-    public static ClientEventInput Input(
-        string type, Guid? contentId = null, Guid? versionId = null, int? percent = null, int? position = null, int? delta = null,
-        string? blockId = null, string? itemId = null, bool? done = null, int? rating = null,
-        Guid? courseId = null, Guid? courseVersionId = null, Guid? lessonId = null)
-        => new(Guid.NewGuid(), type, T0, contentId, versionId, percent, position, delta, blockId, itemId, done, rating, courseId, courseVersionId, lessonId);
-
-    public static ProgressEntry Entry(VersionFacts version, DateTimeOffset at, int? percent = null, int? position = null, int? seconds = null)
-    {
-        ProgressPercent? p = null;
-        Position? pos = null;
-        TimeSpentDelta? d = null;
-        if (percent is { } pv && ProgressPercent.TryCreate(pv, out var pp))
-            p = pp;
-        if (position is { } posv && Position.TryCreate(posv, out var pq))
-            pos = pq;
-        if (seconds is { } sv && TimeSpentDelta.TryCreate(sv, out var dd))
-            d = dd;
-        return new ProgressEntry(version, at, p, pos, d);
-    }
+    public static CourseFacts Course(params Guid[] lessonContents)
+        => new(Guid.NewGuid(), Guid.NewGuid(), "pl", [.. lessonContents.Select(c => new LessonFact(Guid.NewGuid(), c))], ["mental"]);
 }

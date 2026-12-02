@@ -1076,6 +1076,13 @@ namespace Materials.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("blkst_item_id");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("blkst_row_version");
+
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -1148,6 +1155,13 @@ namespace Materials.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("enrol_last_lesson_id");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("enrol_row_version");
+
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -1194,6 +1208,144 @@ namespace Materials.Infrastructure.Persistence.Migrations
                     b.ToTable("favor_favorite", "materials");
                 });
 
+            modelBuilder.Entity("Materials.Domain.Library.Progress.ContentProgress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ucsta_id");
+
+                    b.Property<DateTime>("ClientUpdatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ucsta_client_updated_at");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ucsta_completed_at");
+
+                    b.Property<Guid>("ContentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ucsta_content_id");
+
+                    b.Property<DateTime>("FirstOpenedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ucsta_first_opened_at");
+
+                    b.Property<DateTime>("LastActivityAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ucsta_last_activity_at");
+
+                    b.Property<Guid>("LastVersionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ucsta_last_version_id");
+
+                    b.Property<int>("MaxPosition")
+                        .HasColumnType("int")
+                        .HasColumnName("ucsta_max_position");
+
+                    b.Property<int>("ProgressPercent")
+                        .HasColumnType("int")
+                        .HasColumnName("ucsta_progress_percent");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("ucsta_row_version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("ucsta_status");
+
+                    b.Property<long>("TimeSpentSec")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ucsta_time_spent_sec");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("ucsta_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ucsta_user_content_state");
+
+                    b.HasIndex("UserId", "ContentId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_ucsta_ucsta_user_id_ucsta_content_id");
+
+                    b.ToTable("ucsta_user_content_state", "materials", t =>
+                        {
+                            t.HasCheckConstraint("CK_ucsta_ucsta_max_position", "[ucsta_max_position] >= 0");
+
+                            t.HasCheckConstraint("CK_ucsta_ucsta_progress_percent", "[ucsta_progress_percent] BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("CK_ucsta_ucsta_status", "[ucsta_status] IN ('started', 'completed')");
+
+                            t.HasCheckConstraint("CK_ucsta_ucsta_time_spent_sec", "[ucsta_time_spent_sec] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Materials.Domain.Library.Progress.ReadingPosition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ucpos_id");
+
+                    b.Property<Guid>("ContentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ucpos_content_id");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("ucpos_language");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int")
+                        .HasColumnName("ucpos_position");
+
+                    b.Property<Guid>("ProgressId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ucsta_id");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("ucpos_row_version");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ucpos_updated_at");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("ucpos_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ucpos_user_content_position");
+
+                    b.HasIndex("ProgressId")
+                        .HasDatabaseName("IX_ucpos_ucsta_id");
+
+                    b.HasIndex("UserId", "ContentId", "Language")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_ucpos_ucpos_user_id_ucpos_content_id_ucpos_language");
+
+                    b.ToTable("ucpos_user_content_position", "materials", t =>
+                        {
+                            t.HasCheckConstraint("CK_ucpos_ucpos_position", "[ucpos_position] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Materials.Domain.Library.Quizzes.QuizCompletion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1207,6 +1359,13 @@ namespace Materials.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("QuizId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("uqcom_quiz_id");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("uqcom_row_version");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -1241,6 +1400,13 @@ namespace Materials.Infrastructure.Persistence.Migrations
                     b.Property<int>("Rating")
                         .HasColumnType("int")
                         .HasColumnName("crate_rating");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("crate_row_version");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -1391,128 +1557,9 @@ namespace Materials.Infrastructure.Persistence.Migrations
                     b.ToTable("termx_term", "materials");
                 });
 
-            modelBuilder.Entity("Materials.Infrastructure.Persistence.Write.Records.UserContentPosition", b =>
+            modelBuilder.Entity("Materials.Domain.Workflow.WorkflowLog", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("ucpos_id");
-
-                    b.Property<Guid>("ContentId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("ucpos_content_id");
-
-                    b.Property<string>("Language")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)")
-                        .HasColumnName("ucpos_language");
-
-                    b.Property<int>("Position")
-                        .HasColumnType("int")
-                        .HasColumnName("ucpos_position");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("ucpos_updated_at");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)")
-                        .HasColumnName("ucpos_user_id");
-
-                    b.HasKey("Id")
-                        .HasName("PK_ucpos_user_content_position");
-
-                    b.HasIndex("UserId", "ContentId", "Language")
-                        .IsUnique()
-                        .HasDatabaseName("UQ_ucpos_ucpos_user_id_ucpos_content_id_ucpos_language");
-
-                    b.ToTable("ucpos_user_content_position", "materials", t =>
-                        {
-                            t.HasCheckConstraint("CK_ucpos_ucpos_position", "[ucpos_position] >= 0");
-                        });
-                });
-
-            modelBuilder.Entity("Materials.Infrastructure.Persistence.Write.Records.UserContentState", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("ucsta_id");
-
-                    b.Property<DateTime>("ClientUpdatedAt")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("ucsta_client_updated_at");
-
-                    b.Property<DateTime?>("CompletedAt")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("ucsta_completed_at");
-
-                    b.Property<Guid>("ContentId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("ucsta_content_id");
-
-                    b.Property<DateTime>("FirstOpenedAt")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("ucsta_first_opened_at");
-
-                    b.Property<DateTime>("LastActivityAt")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("ucsta_last_activity_at");
-
-                    b.Property<Guid>("LastVersionId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("ucsta_last_version_id");
-
-                    b.Property<int>("MaxPosition")
-                        .HasColumnType("int")
-                        .HasColumnName("ucsta_max_position");
-
-                    b.Property<int>("ProgressPercent")
-                        .HasColumnType("int")
-                        .HasColumnName("ucsta_progress_percent");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)")
-                        .HasColumnName("ucsta_status");
-
-                    b.Property<long>("TimeSpentSec")
-                        .HasColumnType("bigint")
-                        .HasColumnName("ucsta_time_spent_sec");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)")
-                        .HasColumnName("ucsta_user_id");
-
-                    b.HasKey("Id")
-                        .HasName("PK_ucsta_user_content_state");
-
-                    b.HasIndex("UserId", "ContentId")
-                        .IsUnique()
-                        .HasDatabaseName("UQ_ucsta_ucsta_user_id_ucsta_content_id");
-
-                    b.ToTable("ucsta_user_content_state", "materials", t =>
-                        {
-                            t.HasCheckConstraint("CK_ucsta_ucsta_max_position", "[ucsta_max_position] >= 0");
-
-                            t.HasCheckConstraint("CK_ucsta_ucsta_progress_percent", "[ucsta_progress_percent] BETWEEN 0 AND 100");
-
-                            t.HasCheckConstraint("CK_ucsta_ucsta_status", "[ucsta_status] IN ('started', 'completed')");
-
-                            t.HasCheckConstraint("CK_ucsta_ucsta_time_spent_sec", "[ucsta_time_spent_sec] >= 0");
-                        });
-                });
-
-            modelBuilder.Entity("Materials.Infrastructure.Persistence.Write.Records.WorkflowLog", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("wflog_id");
 
@@ -1728,6 +1775,16 @@ namespace Materials.Infrastructure.Persistence.Migrations
                         .HasConstraintName("FK_lesso_cumod_id");
                 });
 
+            modelBuilder.Entity("Materials.Domain.Library.Progress.ReadingPosition", b =>
+                {
+                    b.HasOne("Materials.Domain.Library.Progress.ContentProgress", null)
+                        .WithMany("Positions")
+                        .HasForeignKey("ProgressId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_ucpos_ucsta_id");
+                });
+
             modelBuilder.Entity("Materials.Domain.ContentVersions.ContentVersion", b =>
                 {
                     b.Navigation("Experiences");
@@ -1757,6 +1814,11 @@ namespace Materials.Infrastructure.Persistence.Migrations
                     b.Navigation("Modules");
 
                     b.Navigation("Tags");
+                });
+
+            modelBuilder.Entity("Materials.Domain.Library.Progress.ContentProgress", b =>
+                {
+                    b.Navigation("Positions");
                 });
 #pragma warning restore 612, 618
         }

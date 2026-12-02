@@ -32,5 +32,5 @@ public sealed class MeEventsController(ISender sender) : ApiControllerBase(sende
     [ProducesProblem(StatusCodes.Status413PayloadTooLarge)]
     [ProducesProblem(StatusCodes.Status415UnsupportedMediaType)]
     public Task<IResult> Ingest([FromQuery] ExperienceParameter parameters, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] EventsRequest? body)
-        => Send(EventsRequest.ToCommand(body, ActivityUser.Of(HttpContext), parameters.CheckedExperience()), results => ReaderResponses.Ok(new EventsResponse(results)));
+        => Send(EventsRequest.ToCommand(body, parameters.CheckedExperience()), results => ReaderResponses.Ok(new EventsResponse(results)));
 }

@@ -1,6 +1,6 @@
 extern alias worker;
 using Materials.Application.Features.Search.RefreshSearchDocument;
-using Materials.Application.Library.Features.Completion;
+using Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
 using Materials.Domain.BuildingBlocks;
 using Materials.IntegrationTests.Infrastructure;
 using MediatR;
@@ -40,7 +40,7 @@ public sealed class MessagingFixture : IAsyncLifetime
             builder.UseSetting("Meilisearch:RequestTimeout", "00:00:01");
             builder.ConfigureTestServices(services =>
             {
-                services.AddSingleton<IPipelineBehavior<RecordQuizCompletion, Result<Done>>>(Quizzes);
+                services.AddSingleton<IPipelineBehavior<RecordQuizCompletion, Result>>(Quizzes);
                 services.AddSingleton<IPipelineBehavior<RefreshSearchDocument, Result>>(Search);
             });
         });

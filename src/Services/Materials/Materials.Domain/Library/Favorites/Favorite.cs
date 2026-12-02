@@ -28,7 +28,7 @@ public sealed class Favorite : AggregateRoot<FavoriteId>
 
     public DateTimeOffset AddedAt { get; private set; }
 
-    /// <summary>Nowy wpis ulubionych (wywołujący sprawdził, że go nie ma): <see cref="FavoriteAdded"/>.</summary>
+    /// <summary>Nowy wpis ulubionych (handler sprawdził, że go nie ma): <see cref="FavoriteAdded"/>.</summary>
     public static Favorite Add(UserId userId, Guid contentId, DateTimeOffset at)
     {
         var favorite = new Favorite(FavoriteId.New(), userId, contentId, at);

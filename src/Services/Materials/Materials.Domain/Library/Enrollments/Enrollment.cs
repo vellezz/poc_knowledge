@@ -1,7 +1,7 @@
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Enrollments.Events;
-using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Domain.Library.Enrollments;
 
@@ -11,9 +11,8 @@ namespace Materials.Domain.Library.Enrollments;
 /// (<see cref="CourseCompletionPolicy"/>); ukończenie ustawia się raz i się nie cofa.
 /// </summary>
 /// <remarks>
-/// O utworzeniu i ukończeniu rozstrzyga zapis atomowo (<see cref="IEnrollmentRepository.AddOrMoveAsync"/>,
-/// <see cref="IEnrollmentRepository.TryCompleteAsync"/>); zapis odnotowuje to, co zaszło (<see cref="RecordEnrolled"/>,
-/// <see cref="RecordCompleted"/>), więc zdarzenie powstaje tylko wtedy, gdy zmiana naprawdę nastąpiła.
+/// Równoległe pierwsze zapisy na ten sam kurs rozstrzyga indeks unikalny (użytkownik, kurs): przegrany jest wykonywany ponownie
+/// i przenosi istniejący zapis. Dwa równoległe ukończenia tego samego zapisu — wersja wiersza: drugie widzi ukończony zapis.
 /// </remarks>
 public sealed class Enrollment : AggregateRoot<EnrollmentId>
 {
@@ -36,38 +35,53 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
 
     public Guid CourseVersionId { get; private set; }
 
+    /// <summary>Ostatnio otwarta lekcja (zastępuje poprzednią).</summary>
     public Guid? LastLessonId { get; private set; }
 
     public DateTimeOffset EnrolledAt { get; private set; }
 
     public DateTimeOffset? CompletedAt { get; private set; }
 
-    public bool IsOpen => CompletedAt is null;
-
-    /// <summary>Zapis na wersję kursu: nowy zapis albo przeniesienie istniejącego na tę wersję (rozstrzyga zapis).</summary>
+    /// <summary>Zapis na wersję kursu: <see cref="CourseEnrolled"/>, po którym sprawdza się ukończenie (lekcje ukończone wcześniej się liczą).</summary>
     public static Enrollment Enroll(UserId userId, CourseFacts course, DateTimeOffset at)
-        => new(EnrollmentId.New(), userId, course.CourseId, course.CourseVersionId, at);
-
-    /// <summary>Zapis powstał (nie był przeniesieniem): <see cref="CourseEnrolled"/>.</summary>
-    public void RecordEnrolled(CourseFacts course)
     {
-        EnsureThisVersion(course);
-        Raise(new CourseEnrolled(UserId, CourseId, CourseVersionId, course.Language, EnrolledAt));
+        var enrollment = new Enrollment(EnrollmentId.New(), userId, course.CourseId, course.CourseVersionId, at);
+        enrollment.Raise(new CourseEnrolled(userId, course.CourseId, course.CourseVersionId, course.Language, at));
+        return enrollment;
     }
 
-    /// <summary>Zapis zajął ukończenie kursu (warunkowa zmiana otwartego zapisu): jedno <see cref="CourseCompleted"/>.</summary>
-    public void RecordCompleted(CourseFacts course, DateTimeOffset at)
+    /// <summary>
+    /// Ponowny zapis: przeniesienie na wersję <paramref name="course"/> (data zapisu zostaje), po którym sprawdza się ukończenie
+    /// w nowej wersji (<see cref="EnrollmentMoved"/>). Zapis na tę samą wersję niczego nie zmienia.
+    /// </summary>
+    public Result MoveTo(CourseFacts course, DateTimeOffset at)
     {
-        EnsureThisVersion(course);
-        if (!IsOpen)
-            throw new InvalidOperationException("Kurs jest już ukończony.");
+        if (course.CourseVersionId == CourseVersionId) return Result.Success();
+        CourseVersionId = course.CourseVersionId;
+        Raise(new EnrollmentMoved(UserId, CourseId, CourseVersionId, at));
+        return Result.Success();
+    }
+
+    /// <summary>Otwarcie lekcji wersji zapisu w experience czytelnika: ostatnia otwarta lekcja.</summary>
+    public Result OpenLesson(CourseFacts course, string experience, Guid lessonId)
+    {
+        if (!course.Serves(experience)) return LibraryErrors.NotInExperience;
+        if (!course.HasLesson(lessonId)) return EnrollmentErrors.UnknownLesson;
+        LastLessonId = lessonId;
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Ukończenie kursu, gdy użytkownik ukończył materiał każdej lekcji wersji zapisu (<paramref name="completedLessonContents"/>:
+    /// ile z <see cref="CourseCompletionPolicy.RequiredContents"/>): jedno <see cref="CourseCompleted"/>. Ukończony zapis, fakty
+    /// innej wersji i niespełniony warunek niczego nie zmieniają.
+    /// </summary>
+    public void CompleteWhenSatisfied(CourseFacts course, int completedLessonContents, DateTimeOffset at)
+    {
+        if (CompletedAt is not null) return;
+        if (course.CourseVersionId != CourseVersionId) return;
+        if (!course.Completion.IsSatisfiedBy(completedLessonContents)) return;
         CompletedAt = at;
         Raise(new CourseCompleted(UserId, CourseId, CourseVersionId, course.Language, at));
-    }
-
-    private void EnsureThisVersion(CourseFacts course)
-    {
-        if (course.CourseId != CourseId || course.CourseVersionId != CourseVersionId)
-            throw new InvalidOperationException($"Wersja kursu {course.CourseVersionId} nie jest wersją zapisu ({CourseVersionId}).");
     }
 }

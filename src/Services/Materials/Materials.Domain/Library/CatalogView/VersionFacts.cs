@@ -1,4 +1,3 @@
-using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Progress;
 
@@ -22,12 +21,6 @@ public sealed record VersionFacts(
     /// <summary>Warunek ukończenia tej wersji.</summary>
     public CompletionPolicy Completion => CompletionPolicy.Create(CompletionPercent, CompletionMinSec, RequiredQuizIds);
 
-    /// <summary>
-    /// Czy zdarzenie o materiale <paramref name="claimedContentId"/> może dotyczyć tej wersji w <paramref name="experience"/>:
-    /// <c>null</c> albo powód pominięcia — wersja innego materiału (<c>invalid_value</c>), poza experience (<c>not_in_experience</c>).
-    /// </summary>
-    public string? Refuses(Guid claimedContentId, string experience)
-        => ContentId != claimedContentId ? IgnoreReason.InvalidValue
-            : ExperienceAudience.Includes(Experiences, experience) ? null
-            : IgnoreReason.NotInExperience;
+    /// <summary>Czy wersja jest przypisana do experience czytelnika (kody porównywane dokładnie).</summary>
+    public bool Serves(string experience) => ExperienceAudience.Includes(Experiences, experience);
 }

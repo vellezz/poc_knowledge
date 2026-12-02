@@ -11,22 +11,54 @@ namespace Materials.Infrastructure.Features.Library;
 /// <summary>
 /// Fakty o materiałach i kursach dla przypadków użycia biblioteki, czytane z modelu odczytu serwisu. Wersja „dostępna” to
 /// wersja nieusuniętego materiału (kursu) w stanie <c>published</c> albo <c>withdrawn</c> z niepustym <c>PublishedAt</c>.
+/// Fakty pojedynczych wersji, materiałów i kursów są zapamiętywane na czas zakresu: partia wielu zdarzeń tej samej wersji
+/// (osobne komendy w jednym żądaniu) i reakcje na jej zdarzenia pytają Katalog raz.
 /// </summary>
 internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogFacts
 {
+    private readonly Dictionary<Guid, VersionFacts?> _versions = [];
+    private readonly Dictionary<Guid, IReadOnlyList<ChecklistItemRef>> _checklists = [];
+    private readonly Dictionary<Guid, ContentFacts?> _contents = [];
+    private readonly Dictionary<Guid, CourseFacts?> _courses = [];
+
     public async Task<VersionFacts?> GetVersionAsync(Guid versionId, CancellationToken ct)
-        => (await VersionsAsync([versionId], ct)).GetValueOrDefault(versionId);
+    {
+        if (!_versions.TryGetValue(versionId, out var version))
+            _versions[versionId] = version = (await VersionsAsync([versionId], ct)).GetValueOrDefault(versionId);
+        return version;
+    }
 
     public async Task<IReadOnlyDictionary<Guid, VersionFacts>> GetVersionsAsync(IReadOnlyCollection<Guid> versionIds, CancellationToken ct)
         => await VersionsAsync(versionIds, ct);
 
     public async Task<IReadOnlyList<ChecklistItemRef>> GetChecklistItemsAsync(Guid versionId, CancellationToken ct)
     {
+        if (!_checklists.TryGetValue(versionId, out var items))
+            _checklists[versionId] = items = await ChecklistItemsAsync(versionId, ct);
+        return items;
+    }
+
+    public async Task<ContentFacts?> GetContentAsync(Guid contentId, CancellationToken ct)
+    {
+        if (!_contents.TryGetValue(contentId, out var content))
+            _contents[contentId] = content = await ContentAsync(contentId, ct);
+        return content;
+    }
+
+    public async Task<CourseFacts?> GetCourseVersionAsync(Guid courseVersionId, CancellationToken ct)
+    {
+        if (!_courses.TryGetValue(courseVersionId, out var course))
+            _courses[courseVersionId] = course = (await CourseVersionsAsync([courseVersionId], ct)).GetValueOrDefault(courseVersionId);
+        return course;
+    }
+
+    private async Task<IReadOnlyList<ChecklistItemRef>> ChecklistItemsAsync(Guid versionId, CancellationToken ct)
+    {
         var body = await AvailableContentVersions().Where(v => v.Id == versionId).Select(v => v.BodyJson).SingleOrDefaultAsync(ct);
         return body is null ? [] : ChecklistItems(body);
     }
 
-    public async Task<ContentFacts?> GetContentAsync(Guid contentId, CancellationToken ct)
+    private async Task<ContentFacts?> ContentAsync(Guid contentId, CancellationToken ct)
     {
         var experiences = await AvailableContentVersions()
             .Where(v => v.ContentId == contentId)
@@ -35,9 +67,6 @@ internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogF
 
         return experiences.Count == 0 ? null : new ContentFacts(contentId, [.. experiences.SelectMany(codes => codes).Distinct(StringComparer.Ordinal)]);
     }
-
-    public async Task<CourseFacts?> GetCourseVersionAsync(Guid courseVersionId, CancellationToken ct)
-        => (await CourseVersionsAsync([courseVersionId], ct)).GetValueOrDefault(courseVersionId);
 
     public async Task<IReadOnlyDictionary<Guid, CourseFacts>> GetCourseVersionsAsync(IReadOnlyCollection<Guid> courseVersionIds, CancellationToken ct)
         => await CourseVersionsAsync(courseVersionIds, ct);

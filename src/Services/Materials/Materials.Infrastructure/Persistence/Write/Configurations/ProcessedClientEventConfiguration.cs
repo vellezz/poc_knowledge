@@ -6,9 +6,6 @@ namespace Materials.Infrastructure.Persistence.Write.Configurations;
 
 internal sealed class ProcessedClientEventConfiguration : IEntityTypeConfiguration<ProcessedClientEvent>
 {
-    /// <summary>Indeks, którego naruszenie oznacza powtórnie wysłane zdarzenie (<c>duplicate</c>).</summary>
-    public const string UniqueIndex = "UQ_pcevt_pcevt_user_id_pcevt_client_event_id";
-
     public void Configure(EntityTypeBuilder<ProcessedClientEvent> builder)
     {
         builder.ToTable("pcevt_processed_client_event", "materials");
@@ -20,7 +17,8 @@ internal sealed class ProcessedClientEventConfiguration : IEntityTypeConfigurati
         builder.Property(x => x.ClientEventId).HasColumnName("pcevt_client_event_id");
         builder.Property(x => x.ReceivedAt).HasColumnName("pcevt_received_at");
 
-        builder.HasIndex(x => new { x.UserId, x.ClientEventId }).IsUnique().HasDatabaseName(UniqueIndex);
+        // Naruszenie oznacza równolegle zastosowane to samo zdarzenie: ponowione wykonanie widzi znacznik (duplicate).
+        builder.HasIndex(x => new { x.UserId, x.ClientEventId }).IsUnique().HasDatabaseName("UQ_pcevt_pcevt_user_id_pcevt_client_event_id");
 
         builder.Ignore(x => x.DomainEvents);
     }

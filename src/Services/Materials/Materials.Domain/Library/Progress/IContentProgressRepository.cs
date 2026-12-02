@@ -3,29 +3,20 @@ using Materials.Domain.Library.Common;
 namespace Materials.Domain.Library.Progress;
 
 /// <summary>
-/// Stan postępu (wiersz na użytkownika i materiał) i pozycje per język. Kolejność blokad w transakcji zdarzenia jest stała:
-/// najpierw wiersz pozycji języka zdarzenia, potem wiersz stanu.
+/// Postęp użytkowników w materiałach. Odczyty, na których opiera się decyzja o innym agregacie (ukończenie kursu, ukończenie
+/// po zaliczeniu quizu), są blokujące: zmiana zapisana, ale jeszcze niezatwierdzona przez równoległą transakcję jest czekana,
+/// a nie pomijana.
 /// </summary>
 public interface IContentProgressRepository
 {
-    /// <summary>
-    /// Łączy wkład zdarzenia z zapisanym stanem regułą <see cref="ProgressSnapshot.Merge"/>: jedno polecenie <c>UPDATE</c> na
-    /// tabelę liczone z bieżących wartości wiersza; brak wiersza — nowy (<see cref="ProgressSnapshot.Start"/>), dopisany do
-    /// zapisu jednostki pracy. Wyścig dwóch wstawień kończy się naruszeniem indeksu unikalnego (ponowienie zdarzenia).
-    /// </summary>
-    Task RecordProgressAsync(ContentProgress progress, ProgressEntry entry, CancellationToken ct);
+    /// <summary>Postęp użytkownika w materiale (z pozycjami we wszystkich językach) albo <c>null</c>.</summary>
+    Task<ContentProgress?> FindAsync(UserId userId, Guid contentId, CancellationToken ct);
 
-    /// <summary>
-    /// Przejście do <c>completed</c> jednym warunkowym <c>UPDATE</c> (nieukończony i spełniony próg czytania z
-    /// <paramref name="policy"/>) po kluczu głównym wiersza; <c>true</c> tylko dla tego wywołania, które zmieniło wiersz.
-    /// Quizy polityki sprawdza wywołujący wcześniej (<see cref="Quizzes.IQuizCompletionRepository.CountPassedAsync"/>).
-    /// Stan musi już być zapisany w bazie.
-    /// </summary>
-    Task<bool> TryCompleteAsync(ContentProgress progress, CompletionPolicy policy, DateTimeOffset at, CancellationToken ct);
+    void Add(ContentProgress progress);
 
-    /// <summary>Ile z podanych materiałów użytkownik ukończył — odczyt blokujący (czeka na niezatwierdzone ukończenia).</summary>
+    /// <summary>Nieukończone materiały użytkownika — odczyt blokujący.</summary>
+    Task<IReadOnlyList<ContentProgress>> UnfinishedOfUserAsync(UserId userId, CancellationToken ct);
+
+    /// <summary>Ile z podanych materiałów użytkownik ukończył — odczyt blokujący.</summary>
     Task<int> CountCompletedAsync(UserId userId, IReadOnlyCollection<Guid> contentIds, CancellationToken ct);
-
-    /// <summary>Nieukończone materiały użytkownika — odczyt blokujący (stan zapisywany równolegle jest czekany).</summary>
-    Task<IReadOnlyList<UnfinishedContent>> UnfinishedAsync(UserId userId, CancellationToken ct);
 }

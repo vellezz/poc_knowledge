@@ -1,4 +1,4 @@
-using Materials.Domain.Library.CatalogView;
+using Materials.Domain.Library;
 using Materials.Domain.Library.Enrollments;
 using Materials.Domain.Library.Enrollments.Events;
 using static Materials.Domain.Tests.Library.ActivitySamples;
@@ -10,60 +10,83 @@ public class EnrollmentTests
     private static readonly Guid Lesson1Content = Guid.NewGuid();
     private static readonly Guid Lesson2Content = Guid.NewGuid();
 
-    private static CourseFacts Course(params Guid[] lessonContents)
-        => new(Guid.NewGuid(), Guid.NewGuid(), "pl", [.. lessonContents.Select(c => new LessonFact(Guid.NewGuid(), c))], ["mental"]);
-
     [Fact]
-    public void Enrolling_is_open_and_raises_CourseEnrolled_only_when_the_store_created_it()
+    public void Enrolling_raises_CourseEnrolled_with_the_language_of_the_course_version()
     {
         var course = Course(Lesson1Content);
         var enrollment = Enrollment.Enroll(User, course, T0);
 
-        (enrollment.IsOpen, enrollment.EnrolledAt, enrollment.CourseVersionId).Should().Be((true, T0, course.CourseVersionId));
-        enrollment.DomainEvents.Should().BeEmpty();
-
-        enrollment.RecordEnrolled(course);
+        (enrollment.EnrolledAt, enrollment.CourseVersionId, enrollment.CompletedAt).Should().Be((T0, course.CourseVersionId, (DateTimeOffset?)null));
         enrollment.DomainEvents.Should().Equal(new CourseEnrolled(User, course.CourseId, course.CourseVersionId, "pl", T0));
     }
 
     [Fact]
-    public void Completion_is_recorded_once_with_the_language_of_the_course_version()
+    public void Re_enrolling_moves_to_the_new_version_keeps_EnrolledAt_and_the_same_version_changes_nothing()
+    {
+        var course = Course(Lesson1Content);
+        var enrollment = Enrollment.Enroll(User, course, T0);
+        enrollment.ClearDomainEvents();
+        var newer = course with { CourseVersionId = Guid.NewGuid() };
+
+        enrollment.MoveTo(course, T0.AddDays(1)).IsSuccess.Should().BeTrue();
+        enrollment.DomainEvents.Should().BeEmpty();
+        enrollment.MoveTo(newer, T0.AddDays(2)).IsSuccess.Should().BeTrue();
+
+        (enrollment.CourseVersionId, enrollment.EnrolledAt).Should().Be((newer.CourseVersionId, T0));
+        enrollment.DomainEvents.Should().Equal(new EnrollmentMoved(User, course.CourseId, newer.CourseVersionId, T0.AddDays(2)));
+    }
+
+    [Fact]
+    public void Opening_a_lesson_needs_the_experience_and_a_lesson_of_the_enrolled_version()
+    {
+        var course = Course(Lesson1Content, Lesson2Content);
+        var enrollment = Enrollment.Enroll(User, course, T0);
+
+        enrollment.OpenLesson(course, "fizjo", course.Lessons[0].LessonId).Failure.Should().Be(LibraryErrors.NotInExperience);
+        enrollment.OpenLesson(course, "mental", Guid.NewGuid()).Failure.Should().Be(EnrollmentErrors.UnknownLesson);
+        enrollment.LastLessonId.Should().BeNull();
+
+        enrollment.OpenLesson(course, "mental", course.Lessons[1].LessonId).IsSuccess.Should().BeTrue();
+        enrollment.LastLessonId.Should().Be(course.Lessons[1].LessonId);
+    }
+
+    [Fact]
+    public void A_course_completes_once_when_every_lesson_content_is_completed()
+    {
+        var course = Course(Lesson1Content, Lesson2Content, Lesson1Content);
+        var enrollment = Enrollment.Enroll(User, course, T0);
+        enrollment.ClearDomainEvents();
+
+        enrollment.CompleteWhenSatisfied(course, 1, T0.AddDays(1));
+        enrollment.CompletedAt.Should().BeNull();
+        enrollment.CompleteWhenSatisfied(course, 2, T0.AddDays(2));
+        enrollment.CompleteWhenSatisfied(course, 2, T0.AddDays(3));
+
+        enrollment.CompletedAt.Should().Be(T0.AddDays(2));
+        enrollment.DomainEvents.Should().Equal(new CourseCompleted(User, course.CourseId, course.CourseVersionId, "pl", T0.AddDays(2)));
+    }
+
+    [Fact]
+    public void Facts_of_another_course_version_do_not_complete_the_enrollment()
     {
         var course = Course(Lesson1Content);
         var enrollment = Enrollment.Enroll(User, course, T0);
 
-        enrollment.RecordCompleted(course, T0.AddDays(1));
+        enrollment.CompleteWhenSatisfied(course with { CourseVersionId = Guid.NewGuid() }, 1, T0);
 
-        (enrollment.IsOpen, enrollment.CompletedAt).Should().Be((false, (DateTimeOffset?)T0.AddDays(1)));
-        enrollment.DomainEvents.Should().Equal(new CourseCompleted(User, course.CourseId, course.CourseVersionId, "pl", T0.AddDays(1)));
-        var again = () => enrollment.RecordCompleted(course, T0.AddDays(2));
-        again.Should().Throw<InvalidOperationException>();
+        enrollment.CompletedAt.Should().BeNull();
     }
 
     [Fact]
-    public void Facts_of_another_course_version_are_a_programming_error()
-    {
-        var enrollment = Enrollment.Enroll(User, Course(Lesson1Content), T0);
-        var record = () => enrollment.RecordCompleted(Course(Lesson1Content), T0);
-        record.Should().Throw<InvalidOperationException>();
-    }
-
-    [Fact]
-    public void A_course_completes_when_every_lesson_content_is_completed_counting_repeated_contents_once()
+    public void Lessons_teaching_the_same_content_count_once_and_a_version_without_lessons_never_completes()
     {
         var policy = CourseCompletionPolicy.For(Course(Lesson1Content, Lesson2Content, Lesson1Content));
-
         policy.RequiredContents.Should().Equal(Lesson1Content, Lesson2Content);
         policy.IsSatisfiedBy(1).Should().BeFalse();
         policy.IsSatisfiedBy(2).Should().BeTrue();
-    }
 
-    [Fact]
-    public void A_course_version_without_lessons_never_completes()
-    {
-        var policy = CourseCompletionPolicy.For(Course());
-
-        policy.CanComplete.Should().BeFalse();
-        policy.IsSatisfiedBy(0).Should().BeFalse();
+        var empty = CourseCompletionPolicy.For(Course());
+        empty.CanComplete.Should().BeFalse();
+        empty.IsSatisfiedBy(0).Should().BeFalse();
     }
 }

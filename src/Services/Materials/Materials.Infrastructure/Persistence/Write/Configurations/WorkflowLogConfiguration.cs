@@ -1,5 +1,5 @@
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Write.Records;
+using Materials.Domain.Workflow;
 using Materials.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -19,7 +19,7 @@ internal sealed class WorkflowLogConfiguration : IEntityTypeConfiguration<Workfl
 
         builder.HasKey(x => x.Id).HasName("PK_wflog_workflow_log");
 
-        builder.Property(x => x.Id).HasColumnName("wflog_id");
+        builder.Property(x => x.Id).HasColumnName("wflog_id").ValueGeneratedNever();
         builder.Property(x => x.VersionId).HasColumnName("wflog_version_id");
         builder.Property(x => x.SubjectKind).HasColumnName("wflog_subject_kind").HasMaxLength(16).HasConversion<LowercaseEnumConverter<SubjectKind>>();
         builder.Property(x => x.FromState).HasColumnName("wflog_from_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<VersionState>>();

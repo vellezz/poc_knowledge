@@ -4,29 +4,44 @@ using System.Text.RegularExpressions;
 namespace Materials.ArchitectureTests;
 
 /// <summary>
-/// Styl warstwy aplikacji katalogu według wzorca organizacji: przypadki użycia w <c>Features/{Agregat}/{PrzypadekUżycia}</c>
-/// z przestrzenią nazw równą folderowi, a kod katalogu nie rozpakowuje wyników domeny (<c>Value</c>, <c>Failure</c>,
-/// <c>IsSuccess</c>) — wynik metody agregatu wraca do potoku bez zmian. Biblioteka (<c>Materials.Application.Library</c>)
-/// jest wyłączona do czasu T5; zachowania potoku (bloki wspólne) czytają wynik z definicji.
+/// Styl warstwy aplikacji według wzorca organizacji: przypadki użycia w <c>Features/{Agregat}/{PrzypadekUżycia}</c>
+/// z przestrzenią nazw równą folderowi, a kod aplikacji nie rozpakowuje wyników domeny (<c>Value</c>, <c>Failure</c>,
+/// <c>IsSuccess</c>) — wynik metody agregatu wraca do potoku bez zmian; wynik czyta się tylko <c>TryGetValue</c> albo
+/// <c>TryGetFailure</c> tam, gdzie tłumaczy się go na coś innego. Zachowania potoku czytają wynik z definicji.
 /// </summary>
 public partial class ApplicationStyleTests
 {
     private static Assembly Application => typeof(Materials.Application.MaterialsApplication).Assembly;
 
-    private static readonly string[] CatalogRoots =
-        ["Materials.Application.Features.", "Materials.Application.Editorial.", "Materials.Application.Validation."];
+    /// <summary>Zachowania potoku (logowanie kodu porażki, zapis tylko po sukcesie) — jedyny kod, który czyta wynik wprost.</summary>
+    private const string PipelineRoot = "Materials.Application.BuildingBlocks.Pipeline.";
 
     private static readonly string[] ResultMembers = ["get_Value", "get_Failure", "get_IsSuccess"];
 
     [Fact]
-    public void Catalog_application_code_does_not_unpack_domain_results()
+    public void Application_code_does_not_unpack_domain_results()
         => CallSites.Of(Application)
-            .Where(c => CatalogRoots.Any(root => c.Caller.StartsWith(root, StringComparison.Ordinal)))
+            .Where(c => !c.Caller.StartsWith(PipelineRoot, StringComparison.Ordinal))
             .Where(c => c.DeclaringNamespace == "Materials.Domain.BuildingBlocks" && c.DeclaringType is "Result" or "Result`1"
                         && ResultMembers.Contains(c.Method))
             .Select(c => $"{c.Caller} -> {c.DeclaringType}.{c.Method}")
             .Distinct()
             .Should().BeEmpty();
+
+    /// <summary>Komendy biblioteki zwracają <c>Result</c> wzorca, nie <c>Result&lt;Done&gt;</c> (ani w żądaniach, ani w handlerach).</summary>
+    [Fact]
+    public void Library_application_code_does_not_use_the_done_result()
+        => Application.GetTypes()
+            .Where(t => t.Namespace?.StartsWith("Materials.Application.Library", StringComparison.Ordinal) == true)
+            .Where(t => t.GetInterfaces()
+                .Concat(t.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+                    .Select(m => m.ReturnType))
+                .Any(MentionsDone))
+            .Select(t => t.FullName)
+            .Should().BeEmpty();
+
+    private static bool MentionsDone(Type type)
+        => type == typeof(Materials.Domain.BuildingBlocks.Done) || (type.IsGenericType && type.GetGenericArguments().Any(MentionsDone));
 
     [Fact]
     public void Every_application_feature_file_has_the_namespace_of_its_folder()

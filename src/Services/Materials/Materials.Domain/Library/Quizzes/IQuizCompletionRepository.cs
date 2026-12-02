@@ -4,14 +4,14 @@ namespace Materials.Domain.Library.Quizzes;
 
 public interface IQuizCompletionRepository
 {
-    /// <summary>
-    /// Zapis zaliczenia: istniejący wiersz dostaje najwcześniejszy czas (<see cref="QuizCompletion.Earliest"/>, jedno
-    /// <c>UPDATE</c>); brak wiersza — nowy, dopisany do zapisu jednostki pracy (wyścig wstawień rozstrzyga indeks unikalny).
-    /// </summary>
-    Task RecordAsync(QuizCompletion completion, CancellationToken ct);
+    /// <summary>Zaliczenie quizu przez użytkownika albo <c>null</c>.</summary>
+    Task<QuizCompletion?> FindAsync(UserId userId, Guid quizId, CancellationToken ct);
+
+    void Add(QuizCompletion completion);
 
     /// <summary>
-    /// Ile z podanych quizów użytkownik zaliczył — odczyt blokujący: zaliczenie zatwierdzane równolegle jest czekane, nie pomijane.
+    /// Ile z podanych quizów użytkownik zaliczył — odczyt blokujący: zaliczenie zapisane, ale jeszcze niezatwierdzone przez
+    /// równoległą transakcję jest czekane, a nie pomijane.
     /// </summary>
     Task<int> CountPassedAsync(UserId userId, IReadOnlyCollection<Guid> quizIds, CancellationToken ct);
 }

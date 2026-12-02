@@ -71,19 +71,25 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         unique.Should().BeEquivalentTo(ExpectedUniqueIndexes);
     }
 
+    /// <summary>
+    /// Jedyny klucz obcy biblioteki łączy wiersze jednego agregatu: pozycje w językach z postępem w materiale
+    /// (<c>FK_ucpos_ucsta_id</c>). Do Katalogu ani między agregatami nie ma żadnego.
+    /// </summary>
     [Fact]
-    public async Task Activity_has_no_foreign_keys_in_the_model_or_the_database()
+    public async Task Activity_has_no_foreign_keys_but_the_one_inside_the_progress_aggregate()
     {
         var model = await fixture.WithWriteModelAsync(db => Task.FromResult(db.Model.GetEntityTypes()
             .Where(e => ExpectedTables.Contains(e.GetTableName()))
             .SelectMany(e => e.GetForeignKeys().Concat(e.GetReferencingForeignKeys()))
-            .Count()));
+            .Select(fk => fk.GetConstraintName())
+            .Distinct()
+            .ToList()));
         var inDatabase = await fixture.WithTestDbAsync(db => db.Database
             .SqlQueryRaw<int>(ForeignKeysSql)
             .SingleAsync(Ct));
 
-        model.Should().Be(0);
-        inDatabase.Should().Be(0);
+        model.Should().Equal("FK_ucpos_ucsta_id");
+        inDatabase.Should().Be(1);
     }
 
     [Fact]

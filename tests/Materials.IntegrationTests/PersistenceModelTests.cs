@@ -19,7 +19,6 @@ public class PersistenceModelTests
     public void Each_context_maps_exactly_its_entity_set()
     {
         const string domain = "Materials.Domain.";
-        const string records = "Materials.Infrastructure.Persistence.Write.Records.";
         var write = new DbContextOptionsBuilder<MaterialsWriteDbContext>();
         MaterialsWriteDbContext.Configure(write, FakeConnection);
         using (var db = new MaterialsWriteDbContext(write.Options, new Materials.Infrastructure.Events.DomainEventDispatcher(new ServiceCollection().BuildServiceProvider())))
@@ -35,8 +34,8 @@ public class PersistenceModelTests
                     "Tags.Tag", "Persons.Person", "Terms.Term", "Experiences.Experience", "Languages.Language",
                     "Library.ClientEvents.ProcessedClientEvent", "Library.Favorites.Favorite", "Library.Ratings.ContentRating",
                     "Library.Checklists.ChecklistState", "Library.Quizzes.QuizCompletion", "Library.Enrollments.Enrollment",
+                    "Library.Progress.ContentProgress", "Library.Progress.ReadingPosition", "Workflow.WorkflowLog",
                 }.Select(name => domain + name),
-                records + "WorkflowLog", records + "UserContentState", records + "UserContentPosition",
                 "MassTransit.EntityFrameworkCoreIntegration.InboxState", "MassTransit.EntityFrameworkCoreIntegration.OutboxMessage",
                 "MassTransit.EntityFrameworkCoreIntegration.OutboxState",
             ]);

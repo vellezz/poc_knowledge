@@ -7,9 +7,9 @@ using static Materials.IntegrationTests.Library.LibraryApi;
 namespace Materials.IntegrationTests.Library;
 
 /// <summary>
-/// Ukończenie kursu pod współbieżnością. Zdarzenie dotyczące lekcji kursu, na który użytkownik jest zapisany, najpierw
-/// blokuje wiersz zapisu (UPDLOCK), dopiero potem zmienia stan materiału — więc sprawdzenia „czy wszystkie lekcje
-/// ukończone” dla jednego zapisu idą po kolei, a drugie widzi zatwierdzone ukończenie pierwszego.
+/// Ukończenie kursu pod współbieżnością. Sprawdzenie „czy wszystkie lekcje ukończone” czyta zapisy i ukończenia blokująco
+/// i dopiero po zapisie zmiany, która je wywołała (ukończenia materiału, zapisu na kurs) — z dwóch równoległych transakcji
+/// przynajmniej jedna widzi drugą, a wersja wiersza zapisu przepuszcza jedno ukończenie kursu.
 /// </summary>
 [Collection("app")]
 public class CourseCompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetime
@@ -19,10 +19,11 @@ public class CourseCompletionConcurrencyTests(MaterialsAppFixture fixture) : IAs
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
-    public async Task The_last_two_lessons_completing_concurrently_complete_the_course_once_without_a_deadlock()
+    public async Task The_last_two_lessons_completing_concurrently_complete_the_course_once()
     {
-        // A trzyma zapis na kurs i stan lekcji 1, stoi przed ukończeniem. B (lekcja 2) musi czekać na zapis, zanim dotknie
-        // stanu lekcji 2 — gdyby nie czekał, oba sprawdzenia mogłyby uznać drugą lekcję za nieukończoną (albo zakleszczyć się).
+        // A zapisał postęp lekcji 1 i stoi przed zapisem jej ukończenia. B kończy lekcję 2 i przy sprawdzeniu kursu czeka na
+        // wiersz lekcji 1. Po zwolnieniu A sprawdza kurs i czeka na wiersz lekcji 2: baza wycofuje jedną transakcję
+        // (zakleszczenie), potok wykonuje ją ponownie, a ona widzi zatwierdzone ukończenie drugiej — kurs kończy się raz.
         var first = await SeedContentAsync(fixture, "lekcja-1");
         var second = await SeedContentAsync(fixture, "lekcja-2");
         var course = await SeedCourseAsync(fixture, "kurs", [first.ContentId, second.ContentId]);
@@ -30,31 +31,25 @@ public class CourseCompletionConcurrencyTests(MaterialsAppFixture fixture) : IAs
         await user.PostAsync(Enroll(course, T0));
 
         var gate = new PauseBeforeCommand(IsCompletionUpdate);
-        var failedA = new MatchingCommands(_ => true);
-        var failedB = new MatchingCommands(_ => true);
-        var stateCommandsB = new MatchingCommands(sql => sql.Contains("ucsta_user_content_state", StringComparison.Ordinal));
-        await using var hostA = fixture.WithDbInterceptor(gate).WithDbInterceptor(failedA);
-        await using var hostB = fixture.WithDbInterceptor(failedB).WithDbInterceptor(stateCommandsB);
+        await using var hostA = fixture.WithDbInterceptor(gate);
         using var clientA = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), hostA);
-        using var clientB = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), hostB);
         var a = Finish(first, T0.AddMinutes(1));
         var b = Finish(second, T0.AddMinutes(2));
 
         var batchA = clientA.PostAsync(a);
         await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
-        var batchB = clientB.PostAsync(b);
+        var batchB = user.PostAsync(b);
         await Task.Delay(300, Ct);
-        batchB.IsCompleted.Should().BeFalse("B czeka na zapis na kurs zablokowany przez A");
-        stateCommandsB.Count.Should().Be(0, "B nie dotknął stanu lekcji, zanim dostał blokadę zapisu");
+        batchB.IsCompleted.Should().BeFalse("sprawdzenie kursu po lekcji 2 czeka na niezatwierdzony wiersz lekcji 1");
         gate.Release.SetResult();
 
         (await batchA).Should().Equal(EventResult.Applied(a.ClientEventId!.Value));
         (await batchB).Should().Equal(EventResult.Applied(b.ClientEventId!.Value));
-        failedA.Failed.Should().Be(0, "bez zakleszczenia i ponowień");
-        failedB.Failed.Should().Be(0, "bez zakleszczenia i ponowień");
-        (await EnrollmentAsync(fixture, "user-1", course.CourseId))!.CompletedAt.Should().Be(T0.AddMinutes(2));
+        var completedAt = (await EnrollmentAsync(fixture, "user-1", course.CourseId))!.CompletedAt;
+        completedAt.Should().BeOneOf(T0.AddMinutes(1), T0.AddMinutes(2));
         (await OutboxAsync(fixture, "ContentCompleted")).Should().HaveCount(2);
-        (await OutboxAsync(fixture, "CourseCompleted")).Should().ContainSingle();
+        (await OutboxAsync(fixture, "CourseCompleted")).Should().ContainSingle()
+            .Which.GetProperty("occurredAt").GetDateTimeOffset().Should().Be(completedAt!.Value);
     }
 
     [Fact]

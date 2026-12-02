@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.Library.Features.Completion;
+using Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;
@@ -120,10 +120,10 @@ internal static class LibraryApi
     // --- quizy (komenda konsumenta QuizCompleted, wysłana jak z Workera) ---
 
     /// <summary>
-    /// Jak konsument <c>QuizCompleted</c>: komenda w zakresie z tożsamością systemową, przegrana współbieżność (wyścig wstawień,
-    /// zakleszczenie) ponawiana w nowym zakresie jak ponowienie wiadomości.
+    /// Jak konsument <c>QuizCompleted</c>: komenda w zakresie z tożsamością systemową (przegrane wyścigi wykonuje ponownie potok),
+    /// a ofiara zakleszczenia, która wyczerpała próby potoku, jest ponawiana w nowym zakresie jak ponowienie wiadomości.
     /// </summary>
-    public static async Task<Result<Done>> CompleteQuizAsync(
+    public static async Task<Result> CompleteQuizAsync(
         MaterialsAppFixture fixture, string userId, Guid quizId, DateTimeOffset at, WebApplicationFactory<Program>? host = null)
     {
         var command = new RecordQuizCompletion(userId, quizId, at, Guid.NewGuid());
@@ -135,7 +135,7 @@ internal static class LibraryApi
                 result.IsSuccess.Should().BeTrue();
                 return result;
             }
-            catch (Exception e) when (attempt < 5 && Materials.Infrastructure.Persistence.SqlErrors.IsConcurrencyLoss(e))
+            catch (Exception e) when (attempt < 5 && Materials.Infrastructure.Persistence.SqlErrors.IsDeadlockVictim(e))
             {
             }
         }

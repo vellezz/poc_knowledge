@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Materials.Application.Library.Features.Completion;
+using Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
 using Materials.Domain.BuildingBlocks;
 using MediatR;
 
@@ -9,7 +9,7 @@ namespace Materials.IntegrationTests.Messaging;
 /// Sonda w potoku MediatR komendy <see cref="RecordQuizCompletion"/> hosta z brokerem: liczy wywołania, sygnalizuje
 /// zakończenie każdego (sukces, porażka, wyjątek) i na żądanie testu symuluje błąd techniczny (wyjątek przed handlerem).
 /// </summary>
-public sealed class QuizProbe : IPipelineBehavior<RecordQuizCompletion, Result<Done>>
+public sealed class QuizProbe : IPipelineBehavior<RecordQuizCompletion, Result>
 {
     private readonly ConcurrentQueue<RecordQuizCompletion> _finished = new();
     private readonly SemaphoreSlim _signal = new(0);
@@ -27,7 +27,7 @@ public sealed class QuizProbe : IPipelineBehavior<RecordQuizCompletion, Result<D
     /// </summary>
     public Gate GateFor(Guid quizId, int count) => _gates[quizId] = new Gate(count);
 
-    public async Task<Result<Done>> Handle(RecordQuizCompletion request, RequestHandlerDelegate<Result<Done>> next, CancellationToken cancellationToken)
+    public async Task<Result> Handle(RecordQuizCompletion request, RequestHandlerDelegate<Result> next, CancellationToken cancellationToken)
     {
         try
         {

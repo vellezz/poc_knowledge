@@ -1,5 +1,5 @@
 using MassTransit;
-using Materials.Application.Library.Features.Completion;
+using Materials.Application.Library.Features.Quizzes.RecordQuizCompletion;
 using Materials.Contracts;
 using MediatR;
 

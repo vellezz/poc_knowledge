@@ -1,10 +1,11 @@
+using Materials.Domain.Library.Common;
+
 namespace Materials.Domain.Library.Ratings;
 
 public interface IContentRatingRepository
 {
-    /// <summary>
-    /// Zapis oceny regułą <see cref="Common.LatestWins"/>: zmienia zapisaną ocenę, gdy nie jest późniejsza, albo dodaje nową
-    /// do zapisu jednostki pracy; <c>true</c>, gdy stan się zmienił (także gdy wiersz zatwierdzony w międzyczasie przegrał z oceną).
-    /// </summary>
-    Task<bool> ApplyLatestAsync(ContentRating rating, CancellationToken ct);
+    /// <summary>Ocena materiału przez użytkownika albo <c>null</c>.</summary>
+    Task<ContentRating?> FindAsync(UserId userId, Guid contentId, CancellationToken ct);
+
+    void Add(ContentRating rating);
 }
