@@ -174,6 +174,14 @@ public static partial class NamingConventionVerifier
         {
             var column = fk.Properties[i].GetColumnName(store);
             var target = fk.PrincipalKey.Properties[i].GetColumnName(principalStore);
+            // A dictionary code (alternate key) is a value the row owns, so its column keeps the row's own prefix.
+            if (!fk.PrincipalKey.IsPrimaryKey())
+            {
+                if (column is null || !column.StartsWith(prefix + "_", StringComparison.Ordinal))
+                    add($"kolumna klucza obcego do klucza alternatywnego '{column}' powinna mieć prefiks '{prefix}_'");
+                continue;
+            }
+
             if (column is null || target is null || !MatchesWithOptionalSuffix(column, target))
                 add($"kolumna klucza obcego '{column}' powinna zaczynać się od nazwy kolumny docelowej '{target}'");
         }

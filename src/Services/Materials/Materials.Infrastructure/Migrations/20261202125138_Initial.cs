@@ -11,7 +11,8 @@ namespace Materials.Infrastructure.Migrations
     /// Schemat <c>materials</c> serwisu od zera: materiały, kursy i ich wersje, słowniki (z językami i experience
     /// początkowymi), dziennik obiegu, biblioteka użytkownika (postęp z pozycjami w językach, wiersz szeregujący użytkownika,
     /// ulubione, oceny, listy, zapisy, quizy, znaczniki zdarzeń klienta) oraz outbox i inbox MassTransit (<c>OutboxMessage</c>,
-    /// <c>OutboxState</c>, <c>InboxState</c>).
+    /// <c>OutboxState</c>, <c>InboxState</c>). Every experience and language code column references its dictionary code
+    /// (<c>ON DELETE NO ACTION</c>).
     /// </summary>
     public partial class Initial : Migration
     {
@@ -130,6 +131,7 @@ namespace Materials.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_exper_experience", x => x.exper_id);
+                    table.UniqueConstraint("UQ_exper_exper_code", x => x.exper_code);
                 });
 
             migrationBuilder.CreateTable(
@@ -184,6 +186,7 @@ namespace Materials.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_langu_language", x => x.langu_id);
+                    table.UniqueConstraint("UQ_langu_langu_code", x => x.langu_code);
                 });
 
             migrationBuilder.CreateTable(
@@ -232,58 +235,6 @@ namespace Materials.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_pcevt_processed_client_event", x => x.pcevt_id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "persx_person",
-                schema: "materials",
-                columns: table => new
-                {
-                    persx_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    persx_code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    persx_language = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
-                    persx_name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    persx_title = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    persx_bio = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    persx_photo_media_id = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_persx_person", x => x.persx_id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "tagxx_tag",
-                schema: "materials",
-                columns: table => new
-                {
-                    tagxx_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    tagxx_code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    tagxx_language = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
-                    tagxx_name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_tagxx_tag", x => x.tagxx_id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "termx_term",
-                schema: "materials",
-                columns: table => new
-                {
-                    termx_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    termx_code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    termx_language = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
-                    termx_name = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
-                    termx_definition = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    termx_updated_at = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    termx_is_deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false)
-                        .Annotation("Relational:DefaultConstraintName", "DF_termx_termx_is_deleted")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_termx_term", x => x.termx_id);
                 });
 
             migrationBuilder.CreateTable(
@@ -405,6 +356,12 @@ namespace Materials.Infrastructure.Migrations
                         principalTable: "covex_content_version",
                         principalColumn: "covex_id",
                         onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_covex_langu_code",
+                        column: x => x.covex_language,
+                        principalSchema: "materials",
+                        principalTable: "langu_language",
+                        principalColumn: "langu_code");
                 });
 
             migrationBuilder.CreateTable(
@@ -448,6 +405,82 @@ namespace Materials.Infrastructure.Migrations
                         principalTable: "cuvex_course_version",
                         principalColumn: "cuvex_id",
                         onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_cuvex_langu_code",
+                        column: x => x.cuvex_language,
+                        principalSchema: "materials",
+                        principalTable: "langu_language",
+                        principalColumn: "langu_code");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "persx_person",
+                schema: "materials",
+                columns: table => new
+                {
+                    persx_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    persx_code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    persx_language = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    persx_name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    persx_title = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    persx_bio = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    persx_photo_media_id = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_persx_person", x => x.persx_id);
+                    table.ForeignKey(
+                        name: "FK_persx_langu_code",
+                        column: x => x.persx_language,
+                        principalSchema: "materials",
+                        principalTable: "langu_language",
+                        principalColumn: "langu_code");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "tagxx_tag",
+                schema: "materials",
+                columns: table => new
+                {
+                    tagxx_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    tagxx_code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    tagxx_language = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    tagxx_name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_tagxx_tag", x => x.tagxx_id);
+                    table.ForeignKey(
+                        name: "FK_tagxx_langu_code",
+                        column: x => x.tagxx_language,
+                        principalSchema: "materials",
+                        principalTable: "langu_language",
+                        principalColumn: "langu_code");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "termx_term",
+                schema: "materials",
+                columns: table => new
+                {
+                    termx_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    termx_code = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    termx_language = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    termx_name = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
+                    termx_definition = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    termx_updated_at = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    termx_is_deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false)
+                        .Annotation("Relational:DefaultConstraintName", "DF_termx_termx_is_deleted")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_termx_term", x => x.termx_id);
+                    table.ForeignKey(
+                        name: "FK_termx_langu_code",
+                        column: x => x.termx_language,
+                        principalSchema: "materials",
+                        principalTable: "langu_language",
+                        principalColumn: "langu_code");
                 });
 
             migrationBuilder.CreateTable(
@@ -514,6 +547,12 @@ namespace Materials.Infrastructure.Migrations
                     table.PrimaryKey("PK_ucpos_user_content_position", x => x.ucpos_id);
                     table.CheckConstraint("CK_ucpos_ucpos_position", "[ucpos_position] >= 0");
                     table.ForeignKey(
+                        name: "FK_ucpos_langu_code",
+                        column: x => x.ucpos_language,
+                        principalSchema: "materials",
+                        principalTable: "langu_language",
+                        principalColumn: "langu_code");
+                    table.ForeignKey(
                         name: "FK_ucpos_ucsta_id",
                         column: x => x.ucsta_id,
                         principalSchema: "materials",
@@ -541,6 +580,12 @@ namespace Materials.Infrastructure.Migrations
                         principalTable: "covex_content_version",
                         principalColumn: "covex_id",
                         onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_cvexp_exper_code",
+                        column: x => x.cvexp_experience_code,
+                        principalSchema: "materials",
+                        principalTable: "exper_experience",
+                        principalColumn: "exper_code");
                 });
 
             migrationBuilder.CreateTable(
@@ -713,6 +758,12 @@ namespace Materials.Infrastructure.Migrations
                         principalTable: "cuvex_course_version",
                         principalColumn: "cuvex_id",
                         onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_cuexp_exper_code",
+                        column: x => x.cuexp_experience_code,
+                        principalSchema: "materials",
+                        principalTable: "exper_experience",
+                        principalColumn: "exper_code");
                 });
 
             migrationBuilder.CreateTable(
@@ -841,6 +892,12 @@ namespace Materials.Infrastructure.Migrations
                 column: "covex_id_source");
 
             migrationBuilder.CreateIndex(
+                name: "IX_covex_covex_language",
+                schema: "materials",
+                table: "covex_content_version",
+                column: "covex_language");
+
+            migrationBuilder.CreateIndex(
                 name: "UQ_covex_contx_id_covex_language_covex_state_published",
                 schema: "materials",
                 table: "covex_content_version",
@@ -861,6 +918,12 @@ namespace Materials.Infrastructure.Migrations
                 table: "crate_content_rating",
                 columns: new[] { "crate_user_id", "crate_content_id" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_cuexp_cuexp_experience_code",
+                schema: "materials",
+                table: "cuexp_course_version_experience",
+                column: "cuexp_experience_code");
 
             migrationBuilder.CreateIndex(
                 name: "UQ_cuexp_cuvex_id_cuexp_experience_code",
@@ -895,6 +958,12 @@ namespace Materials.Infrastructure.Migrations
                 column: "cuvex_id_source");
 
             migrationBuilder.CreateIndex(
+                name: "IX_cuvex_cuvex_language",
+                schema: "materials",
+                table: "cuvex_course_version",
+                column: "cuvex_language");
+
+            migrationBuilder.CreateIndex(
                 name: "UQ_cuvex_courx_id_cuvex_language_cuvex_version_no",
                 schema: "materials",
                 table: "cuvex_course_version",
@@ -908,6 +977,12 @@ namespace Materials.Infrastructure.Migrations
                 columns: new[] { "courx_id", "cuvex_language" },
                 unique: true,
                 filter: "[cuvex_state] = 'published'");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_cvexp_cvexp_experience_code",
+                schema: "materials",
+                table: "cvexp_content_version_experience",
+                column: "cvexp_experience_code");
 
             migrationBuilder.CreateIndex(
                 name: "UQ_cvexp_covex_id_cvexp_experience_code",
@@ -964,13 +1039,6 @@ namespace Materials.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "UQ_exper_exper_code",
-                schema: "materials",
-                table: "exper_experience",
-                column: "exper_code",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "UQ_favor_favor_user_id_favor_content_id",
                 schema: "materials",
                 table: "favor_favorite",
@@ -982,13 +1050,6 @@ namespace Materials.Infrastructure.Migrations
                 schema: "materials",
                 table: "InboxState",
                 column: "Delivered");
-
-            migrationBuilder.CreateIndex(
-                name: "UQ_langu_langu_code",
-                schema: "materials",
-                table: "langu_language",
-                column: "langu_code",
-                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_lesso_contx_id",
@@ -1051,11 +1112,23 @@ namespace Materials.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_persx_persx_language",
+                schema: "materials",
+                table: "persx_person",
+                column: "persx_language");
+
+            migrationBuilder.CreateIndex(
                 name: "UQ_persx_persx_code_persx_language",
                 schema: "materials",
                 table: "persx_person",
                 columns: new[] { "persx_code", "persx_language" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_tagxx_tagxx_language",
+                schema: "materials",
+                table: "tagxx_tag",
+                column: "tagxx_language");
 
             migrationBuilder.CreateIndex(
                 name: "UQ_tagxx_tagxx_code_tagxx_language",
@@ -1065,11 +1138,23 @@ namespace Materials.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_termx_termx_language",
+                schema: "materials",
+                table: "termx_term",
+                column: "termx_language");
+
+            migrationBuilder.CreateIndex(
                 name: "UQ_termx_termx_code_termx_language",
                 schema: "materials",
                 table: "termx_term",
                 columns: new[] { "termx_code", "termx_language" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ucpos_ucpos_language",
+                schema: "materials",
+                table: "ucpos_user_content_position",
+                column: "ucpos_language");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ucpos_ucsta_id",
@@ -1157,15 +1242,7 @@ namespace Materials.Infrastructure.Migrations
                 schema: "materials");
 
             migrationBuilder.DropTable(
-                name: "exper_experience",
-                schema: "materials");
-
-            migrationBuilder.DropTable(
                 name: "favor_favorite",
-                schema: "materials");
-
-            migrationBuilder.DropTable(
-                name: "langu_language",
                 schema: "materials");
 
             migrationBuilder.DropTable(
@@ -1209,6 +1286,10 @@ namespace Materials.Infrastructure.Migrations
                 schema: "materials");
 
             migrationBuilder.DropTable(
+                name: "exper_experience",
+                schema: "materials");
+
+            migrationBuilder.DropTable(
                 name: "covex_content_version",
                 schema: "materials");
 
@@ -1238,6 +1319,10 @@ namespace Materials.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "courx_course",
+                schema: "materials");
+
+            migrationBuilder.DropTable(
+                name: "langu_language",
                 schema: "materials");
         }
     }

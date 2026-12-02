@@ -1,4 +1,5 @@
 using Materials.Domain.Codes;
+using Materials.Domain.Languages;
 using Materials.Domain.Terms;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -25,6 +26,9 @@ internal sealed class TermConfiguration : IEntityTypeConfiguration<Term>
         builder.Property(x => x.IsDeleted).HasColumnName("termx_is_deleted").HasDefaultValue(false, "DF_termx_termx_is_deleted");
 
         builder.HasIndex(x => new { x.Code, x.Language }).IsUnique().HasDatabaseName(KeyIndex);
+        builder.HasOne<Language>().WithMany().HasForeignKey(x => x.Language).HasPrincipalKey(l => l.Code)
+            .HasConstraintName("FK_termx_langu_code").OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(x => x.Language).HasDatabaseName("IX_termx_termx_language");
 
         builder.Ignore(x => x.DomainEvents);
     }

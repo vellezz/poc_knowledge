@@ -1,3 +1,4 @@
+using Materials.Domain.Languages;
 using Materials.Domain.Library.Progress;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -28,5 +29,8 @@ internal sealed class ReadingPositionConfiguration : IEntityTypeConfiguration<Re
         builder.HasIndex(ContentProgressConfiguration.ProgressId).HasDatabaseName("IX_ucpos_ucsta_id");
         builder.HasIndex(x => new { x.UserId, x.ContentId, x.Language }).IsUnique()
             .HasDatabaseName("UQ_ucpos_ucpos_user_id_ucpos_content_id_ucpos_language");
+        builder.HasOne<Language>().WithMany().HasForeignKey(x => x.Language).HasPrincipalKey(l => l.Code)
+            .HasConstraintName("FK_ucpos_langu_code").OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(x => x.Language).HasDatabaseName("IX_ucpos_ucpos_language");
     }
 }

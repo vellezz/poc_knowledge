@@ -1,5 +1,6 @@
 using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
+using Materials.Domain.Languages;
 using Materials.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -49,6 +50,9 @@ internal sealed class CourseVersionConfiguration : IEntityTypeConfiguration<Cour
 
         builder.HasIndex(x => x.CourseId).HasDatabaseName("IX_cuvex_courx_id");
         builder.HasIndex(x => x.SourceVersionId).HasDatabaseName("IX_cuvex_cuvex_id_source");
+        builder.HasOne<Language>().WithMany().HasForeignKey(x => x.Language).HasPrincipalKey(l => l.Code)
+            .HasConstraintName("FK_cuvex_langu_code").OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(x => x.Language).HasDatabaseName("IX_cuvex_cuvex_language");
         builder.HasIndex(x => new { x.CourseId, x.Language, x.VersionNo }).IsUnique().HasDatabaseName(VersionNoIndex);
 
         // Ostateczny arbiter wyścigu publikacji: najwyżej jedna opublikowana wersja w linii języka.

@@ -1,4 +1,5 @@
 using Materials.Domain.Codes;
+using Materials.Domain.Languages;
 using Materials.Domain.Persons;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -24,6 +25,9 @@ internal sealed class PersonConfiguration : IEntityTypeConfiguration<Person>
         builder.Property(x => x.PhotoMediaId).HasColumnName("persx_photo_media_id");
 
         builder.HasIndex(x => new { x.Code, x.Language }).IsUnique().HasDatabaseName(KeyIndex);
+        builder.HasOne<Language>().WithMany().HasForeignKey(x => x.Language).HasPrincipalKey(l => l.Code)
+            .HasConstraintName("FK_persx_langu_code").OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(x => x.Language).HasDatabaseName("IX_persx_persx_language");
 
         builder.Ignore(x => x.DomainEvents);
     }

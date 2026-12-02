@@ -73,11 +73,12 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     /// <summary>
-    /// Jedyny klucz obcy biblioteki łączy wiersze jednego agregatu: pozycje w językach z postępem w materiale
-    /// (<c>FK_ucpos_ucsta_id</c>). Do Katalogu ani między agregatami nie ma żadnego.
+    /// The library's foreign keys: one joins rows of a single aggregate (language positions to content progress,
+    /// <c>FK_ucpos_ucsta_id</c>), the other keeps the position's language in the language dictionary
+    /// (<c>FK_ucpos_langu_code</c>). None points at catalog content or links aggregates.
     /// </summary>
     [Fact]
-    public async Task Activity_has_no_foreign_keys_but_the_one_inside_the_progress_aggregate()
+    public async Task Activity_has_no_foreign_keys_but_the_one_inside_the_progress_aggregate_and_the_language_dictionary()
     {
         var model = await fixture.WithWriteModelAsync(db => Task.FromResult(db.Model.GetEntityTypes()
             .Where(e => ExpectedTables.Contains(e.GetTableName()))
@@ -89,8 +90,8 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .SqlQueryRaw<int>(ForeignKeysSql)
             .SingleAsync(Ct));
 
-        model.Should().Equal("FK_ucpos_ucsta_id");
-        inDatabase.Should().Be(1);
+        model.Should().BeEquivalentTo("FK_ucpos_ucsta_id", "FK_ucpos_langu_code");
+        inDatabase.Should().Be(2);
     }
 
     [Fact]

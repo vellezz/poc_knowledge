@@ -535,7 +535,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_removed_experience_is_409_broken_reference()
+    public async Task An_experience_used_by_a_draft_cannot_be_removed_so_publication_still_finds_it()
     {
         await fixture.WithTestDbAsync(async db =>
         {
@@ -543,12 +543,12 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
             await db.SaveChangesAsync(Ct);
         });
         var (_, versionId) = await ApprovedAsync("sen", "pl", Publishable() with { Experiences = ["chwilowe"] });
-        await fixture.WithTestDbAsync(db => db.Experiences.Where(e => e.Code == Exp("chwilowe")).ExecuteDeleteAsync(Ct));
 
-        var response = await TransitionAsync(_editor, versionId, "published");
+        // The dictionary foreign key makes a removed experience under a draft impossible.
+        var remove = () => fixture.WithTestDbAsync(db => db.Experiences.Where(e => e.Code == Exp("chwilowe")).ExecuteDeleteAsync(Ct));
+        (await remove.Should().ThrowAsync<Microsoft.Data.SqlClient.SqlException>()).Which.Number.Should().Be(547);
 
-        var json = await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "broken_reference");
-        json.GetProperty("errors").EnumerateArray().Select(e => e.GetProperty("code").GetString()).Should().Contain("unknown_experience");
+        (await TransitionAsync(_editor, versionId, "published")).IsSuccessStatusCode.Should().BeTrue();
     }
 
     private async Task AssertNothingPublishedAsync(Guid versionId)

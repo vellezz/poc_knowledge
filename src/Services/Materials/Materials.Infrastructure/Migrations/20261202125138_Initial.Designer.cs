@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Materials.Infrastructure.Migrations
 {
     [DbContext(typeof(MaterialsWriteDbContext))]
-    [Migration("20261202091643_Initial")]
+    [Migration("20261202125138_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -338,6 +338,9 @@ namespace Materials.Infrastructure.Migrations
                     b.HasIndex("ContentId")
                         .HasDatabaseName("IX_covex_contx_id");
 
+                    b.HasIndex("Language")
+                        .HasDatabaseName("IX_covex_covex_language");
+
                     b.HasIndex("SourceVersionId")
                         .HasDatabaseName("IX_covex_covex_id_source");
 
@@ -375,6 +378,9 @@ namespace Materials.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("PK_cvexp_content_version_experience");
+
+                    b.HasIndex("Code")
+                        .HasDatabaseName("IX_cvexp_cvexp_experience_code");
 
                     b.HasIndex("VersionId", "Code")
                         .IsUnique()
@@ -714,6 +720,9 @@ namespace Materials.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("PK_cuexp_course_version_experience");
 
+                    b.HasIndex("Code")
+                        .HasDatabaseName("IX_cuexp_cuexp_experience_code");
+
                     b.HasIndex("VersionId", "Code")
                         .IsUnique()
                         .HasDatabaseName("UQ_cuexp_cuvex_id_cuexp_experience_code");
@@ -862,6 +871,9 @@ namespace Materials.Infrastructure.Migrations
                     b.HasIndex("CourseId")
                         .HasDatabaseName("IX_cuvex_courx_id");
 
+                    b.HasIndex("Language")
+                        .HasDatabaseName("IX_cuvex_cuvex_language");
+
                     b.HasIndex("SourceVersionId")
                         .HasDatabaseName("IX_cuvex_cuvex_id_source");
 
@@ -978,9 +990,8 @@ namespace Materials.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("PK_exper_experience");
 
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasDatabaseName("UQ_exper_exper_code");
+                    b.HasAlternateKey("Code")
+                        .HasName("UQ_exper_exper_code");
 
                     b.ToTable("exper_experience", "materials");
 
@@ -1026,9 +1037,8 @@ namespace Materials.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("PK_langu_language");
 
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasDatabaseName("UQ_langu_langu_code");
+                    b.HasAlternateKey("Code")
+                        .HasName("UQ_langu_langu_code");
 
                     b.ToTable("langu_language", "materials");
 
@@ -1381,6 +1391,9 @@ namespace Materials.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("PK_ucpos_user_content_position");
 
+                    b.HasIndex("Language")
+                        .HasDatabaseName("IX_ucpos_ucpos_language");
+
                     b.HasIndex("ProgressId")
                         .HasDatabaseName("IX_ucpos_ucsta_id");
 
@@ -1515,6 +1528,9 @@ namespace Materials.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("PK_persx_person");
 
+                    b.HasIndex("Language")
+                        .HasDatabaseName("IX_persx_persx_language");
+
                     b.HasIndex("Code", "Language")
                         .IsUnique()
                         .HasDatabaseName("UQ_persx_persx_code_persx_language");
@@ -1548,6 +1564,9 @@ namespace Materials.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("PK_tagxx_tag");
+
+                    b.HasIndex("Language")
+                        .HasDatabaseName("IX_tagxx_tagxx_language");
 
                     b.HasIndex("Code", "Language")
                         .IsUnique()
@@ -1597,6 +1616,9 @@ namespace Materials.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("PK_termx_term");
+
+                    b.HasIndex("Language")
+                        .HasDatabaseName("IX_termx_termx_language");
 
                     b.HasIndex("Code", "Language")
                         .IsUnique()
@@ -1683,6 +1705,14 @@ namespace Materials.Infrastructure.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_covex_contx_id");
 
+                    b.HasOne("Materials.Domain.Languages.Language", null)
+                        .WithMany()
+                        .HasForeignKey("Language")
+                        .HasPrincipalKey("Code")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_covex_langu_code");
+
                     b.HasOne("Materials.Domain.ContentVersions.ContentVersion", null)
                         .WithMany()
                         .HasForeignKey("SourceVersionId")
@@ -1692,6 +1722,14 @@ namespace Materials.Infrastructure.Migrations
 
             modelBuilder.Entity("Materials.Domain.ContentVersions.VersionExperience", b =>
                 {
+                    b.HasOne("Materials.Domain.Experiences.Experience", null)
+                        .WithMany()
+                        .HasForeignKey("Code")
+                        .HasPrincipalKey("Code")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_cvexp_exper_code");
+
                     b.HasOne("Materials.Domain.ContentVersions.ContentVersion", null)
                         .WithMany("Experiences")
                         .HasForeignKey("VersionId")
@@ -1762,6 +1800,14 @@ namespace Materials.Infrastructure.Migrations
 
             modelBuilder.Entity("Materials.Domain.CourseVersions.CourseExperience", b =>
                 {
+                    b.HasOne("Materials.Domain.Experiences.Experience", null)
+                        .WithMany()
+                        .HasForeignKey("Code")
+                        .HasPrincipalKey("Code")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_cuexp_exper_code");
+
                     b.HasOne("Materials.Domain.CourseVersions.CourseVersion", null)
                         .WithMany("Experiences")
                         .HasForeignKey("VersionId")
@@ -1799,6 +1845,14 @@ namespace Materials.Infrastructure.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_cuvex_courx_id");
 
+                    b.HasOne("Materials.Domain.Languages.Language", null)
+                        .WithMany()
+                        .HasForeignKey("Language")
+                        .HasPrincipalKey("Code")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_cuvex_langu_code");
+
                     b.HasOne("Materials.Domain.CourseVersions.CourseVersion", null)
                         .WithMany()
                         .HasForeignKey("SourceVersionId")
@@ -1825,12 +1879,53 @@ namespace Materials.Infrastructure.Migrations
 
             modelBuilder.Entity("Materials.Domain.Library.Progress.ReadingPosition", b =>
                 {
+                    b.HasOne("Materials.Domain.Languages.Language", null)
+                        .WithMany()
+                        .HasForeignKey("Language")
+                        .HasPrincipalKey("Code")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_ucpos_langu_code");
+
                     b.HasOne("Materials.Domain.Library.Progress.ContentProgress", null)
                         .WithMany("Positions")
                         .HasForeignKey("ProgressId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_ucpos_ucsta_id");
+                });
+
+            modelBuilder.Entity("Materials.Domain.Persons.Person", b =>
+                {
+                    b.HasOne("Materials.Domain.Languages.Language", null)
+                        .WithMany()
+                        .HasForeignKey("Language")
+                        .HasPrincipalKey("Code")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_persx_langu_code");
+                });
+
+            modelBuilder.Entity("Materials.Domain.Tags.Tag", b =>
+                {
+                    b.HasOne("Materials.Domain.Languages.Language", null)
+                        .WithMany()
+                        .HasForeignKey("Language")
+                        .HasPrincipalKey("Code")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_tagxx_langu_code");
+                });
+
+            modelBuilder.Entity("Materials.Domain.Terms.Term", b =>
+                {
+                    b.HasOne("Materials.Domain.Languages.Language", null)
+                        .WithMany()
+                        .HasForeignKey("Language")
+                        .HasPrincipalKey("Code")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_termx_langu_code");
                 });
 
             modelBuilder.Entity("Materials.Domain.ContentVersions.ContentVersion", b =>

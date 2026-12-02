@@ -1,5 +1,6 @@
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
+using Materials.Domain.Experiences;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -14,5 +15,9 @@ internal sealed class VersionExperienceConfiguration : IEntityTypeConfiguration<
 
         // Indeks unikalny jest w modelu, żeby przy zastępowaniu kolekcji EF usuwał stare wiersze przed wstawieniem nowych.
         builder.HasIndex(ContentVersionChildren.VersionId, nameof(VersionExperience.Code)).IsUnique().HasDatabaseName("UQ_cvexp_covex_id_cvexp_experience_code");
+
+        builder.HasOne<Experience>().WithMany().HasForeignKey(x => x.Code).HasPrincipalKey(e => e.Code)
+            .HasConstraintName("FK_cvexp_exper_code").OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(x => x.Code).HasDatabaseName("IX_cvexp_cvexp_experience_code");
     }
 }

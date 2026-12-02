@@ -1,5 +1,6 @@
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
+using Materials.Domain.Languages;
 using Materials.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -69,6 +70,9 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
 
         builder.HasIndex(x => x.ContentId).HasDatabaseName("IX_covex_contx_id");
         builder.HasIndex(x => x.SourceVersionId).HasDatabaseName("IX_covex_covex_id_source");
+        builder.HasOne<Language>().WithMany().HasForeignKey(x => x.Language).HasPrincipalKey(l => l.Code)
+            .HasConstraintName("FK_covex_langu_code").OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(x => x.Language).HasDatabaseName("IX_covex_covex_language");
         builder.HasIndex(x => new { x.ContentId, x.Language, x.VersionNo }).IsUnique().HasDatabaseName(VersionNoIndex);
 
         // Ostateczny arbiter wyścigu publikacji: najwyżej jedna opublikowana wersja w linii języka. Stan jest w kluczu indeksu
