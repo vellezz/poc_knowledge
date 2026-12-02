@@ -38,7 +38,7 @@ public class AuthenticationTests
     {
         await using var bff = new BffHost(StubDownstream.Json(HttpStatusCode.OK, "{}"));
 
-        var response = await bff.ClientWithToken(null).GetAsync("/health/live", Ct);
+        var response = await bff.ClientWithToken(null).GetAsync("/health", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }

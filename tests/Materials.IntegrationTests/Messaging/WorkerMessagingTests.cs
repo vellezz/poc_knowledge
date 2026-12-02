@@ -3,8 +3,12 @@ using System.Text;
 using System.Text.Json;
 using Materials.Contracts;
 using Materials.Domain.Library.Progress;
+using Materials.Infrastructure.Messaging;
+using Materials.Infrastructure.Persistence;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using static Materials.IntegrationTests.Library.ActivityApi;
 using static Materials.IntegrationTests.Library.LibraryApi;
 using static Materials.IntegrationTests.Reader.ReaderApi;
@@ -210,14 +214,19 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_worker_exposes_liveness_readiness_and_the_monitoring_report()
+    public async Task The_worker_exposes_liveness_and_readiness_covering_the_database_migrations_and_the_bus()
     {
         using var client = fixture.Worker.CreateClient();
 
-        (await client.GetAsync("/health/live", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await client.GetAsync("/health/ready", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await client.GetAsync("/health/startup", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        await MaterialsAppFixture.WaitUntilHealthyAsync(fixture.Worker); // pełny raport: baza, migracje, Meilisearch, magistrala
+        (await client.GetAsync("/health", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync("/healthz", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var report = await fixture.Worker.Services.GetRequiredService<HealthCheckService>().CheckHealthAsync(Ct);
+        report.Entries.Select(e => (e.Key, e.Value.Status)).Should().BeEquivalentTo(
+        [
+            (SqlServerHealthCheck.Name, HealthStatus.Healthy),
+            (MigrationsAppliedHealthCheck.Name, HealthStatus.Healthy),
+            (RabbitMqHealthCheck.Name, HealthStatus.Healthy),
+        ]);
     }
 
     private Task PublishQuizAsync(object message, Guid messageId)

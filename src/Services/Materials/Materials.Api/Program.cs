@@ -1,11 +1,13 @@
 using Materials.Api.Auth;
 using Materials.Api.Controllers;
-using Materials.Api.Health;
 using Materials.Api.Http;
 using Materials.Application;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Infrastructure;
 using Materials.Infrastructure.Messaging;
+using Materials.Infrastructure.Persistence;
+using Materials.Infrastructure.Storage;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
 using Scalar.AspNetCore;
 
@@ -29,6 +31,12 @@ builder.Services.AddMaterialsOpenApi();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, OutboxDelivery.Disabled);
 
+var healthChecks = builder.Services.AddHealthChecks()
+    .AddCheck<SqlServerHealthCheck>(SqlServerHealthCheck.Name)
+    .AddCheck<MigrationsAppliedHealthCheck>(MigrationsAppliedHealthCheck.Name);
+if (builder.Configuration.GetSection(S3StorageOptions.Section).Exists())
+    healthChecks.AddCheck<S3StorageHealthCheck>(S3StorageHealthCheck.Name);
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
@@ -38,7 +46,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseBodySizeLimits();
 
-app.MapMaterialsHealth();
+app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/healthz").AllowAnonymous();
 if (app.Configuration.GetValue<bool>("OpenApi:Enabled"))
 {
     app.MapOpenApi().AllowAnonymous();

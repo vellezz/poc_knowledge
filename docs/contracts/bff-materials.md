@@ -26,10 +26,9 @@ Klient BFF-a (Refit/Refitter) generuje się z tego pliku. Tu nie powielamy listy
   (jeden z `Auth:Audiences`) i ważność. `Auth:SigningKey` (klucz symetryczny, tylko HS256) istnieje wyłącznie dla testów
   i pracy lokalnej: poza środowiskami `Development` i `Testing` serwis z nim nie wystartuje.
 - Każdy endpoint wymaga uwierzytelnienia (polityka domyślna); bez tokenu albo ze złym tokenem → 401 `unauthorized`.
-  Wyjątek: sprawdzenia zdrowia dla platformy (poza `/v1` i poza OpenAPI): liveness = `/health/live` (tylko proces),
-  readiness = `/health/ready` (SQL Server i magazyn plików, gdy skonfigurowany; broker i Meilisearch nie wpływają),
-  startup = `/health/startup` (schemat zmigrowany), monitoring = `/health` (SQL Server, migracje, magazyn, Meilisearch,
-  RabbitMQ; niezdrowe lub zdegradowane → 503). BFF-y wystawiają `/health/live` i `/health/ready` bez sprawdzania serwisu.
+  Wyjątek: sprawdzenia zdrowia dla platformy (poza `/v1` i poza OpenAPI): liveness = `/health` (tylko proces),
+  readiness = `/healthz` (SQL Server, migracje zastosowane i magazyn plików, gdy skonfigurowany; broker i Meilisearch nie
+  wpływają; niezdrowe → 503). BFF-y wystawiają `/health` i `/healthz` bez sprawdzania serwisu.
   Szczegóły: `docs/contracts/events.md`.
 - Użytkownik to claim `sub`. Endpointy `/v1/me/…` bez `sub` (albo z `sub` dłuższym niż 64 znaki) → 401 `unauthorized`.
   Zakresy redakcji wymagają `sub` (działający użytkownik trafia do dziennika obiegu); bez niego → 403 `forbidden`.

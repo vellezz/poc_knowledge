@@ -119,8 +119,9 @@ Zatwierdzić zmienione pliki; różnica jest częścią przeglądu zmiany kontra
 - **Awaria Meilisearch.** Wyszukiwanie zwraca 503 `search_unavailable`, a zapisy w Api działają. Po powrocie silnika:
   wywołać `POST /v1/editorial/search/reindex` (zakres `materials.search.reindex`) i opróżnić
   `materials-content-published_error` oraz `materials-content-withdrawn_error`.
-- **Zdrowie.** Sondy opisuje sekcja „Sondy Kubernetes” niżej. Klucz sprawdzenia bazy to `sqlserver` (dawniej
-  `sqlserver-catalog` i `sqlserver-activity`), doszło `migrations` — zaktualizować monitoring.
+- **Zdrowie.** Sondy opisuje sekcja „Sondy Kubernetes” niżej. Adresy zmieniły się na `/health` (liveness) i `/healthz`
+  (readiness); `/health/live`, `/health/ready`, `/health/startup` i raport monitoringu zniknęły, sondy startup nie ma —
+  zaktualizować manifesty i monitoring.
 - **Migracja `Initial` została wygenerowana na nowo** (jeden kontekst, jeden schemat `materials`). Wolno ją stosować tylko na
   świeżej bazie, przed pierwszym wdrożeniem; istniejących baz sprzed wyrównania nie da się nią uaktualnić.
 - **Izolacja.** Domyślny READ COMMITTED, bez RCSI. Współbieżność optymistyczna (`rowversion`) i unikalne indeksy mapowane na
@@ -135,30 +136,26 @@ Zatwierdzić zmienione pliki; różnica jest częścią przeglądu zmiany kontra
 
 ## Sondy Kubernetes
 
-Te same adresy w każdym hoście (stałe: `HealthTags` w serwisie, `Program.cs` każdego BFF-a); bez tokenu, bez limitów żądań, poza
-OpenAPI. Liveness nie sprawdza zależności, więc awaria bazy czy brokera nie restartuje podów. Co wchodzi w gotowość i
-dlaczego: `docs/contracts/events.md` („Zdrowie”).
+Te same adresy w każdym hoście, zarejestrowane i zmapowane wprost w `Program.cs`; bez tokenu, poza OpenAPI. Liveness nie
+sprawdza zależności, więc awaria bazy czy brokera nie restartuje podów. Co wchodzi w gotowość i dlaczego:
+`docs/contracts/events.md` („Zdrowie”).
 
-| Host | `livenessProbe` | `readinessProbe` | `startupProbe` |
-|---|---|---|---|
-| Api | `/health/live` | `/health/ready`: SQL Server, magazyn (gdy skonfigurowany) | `/health/startup`: migracje zastosowane |
-| Worker | `/health/live` | `/health/ready`: SQL Server, RabbitMQ | `/health/startup`: migracje zastosowane |
-| BFF-y | `/health/live` | `/health/ready`: bez zależności (serwis obsługuje wyłącznik) | brak — gotowość obejmuje start |
+| Host | `livenessProbe` | `readinessProbe` |
+|---|---|---|
+| Api | `/health` | `/healthz`: SQL Server, migracje zastosowane, magazyn (gdy skonfigurowany) |
+| Worker | `/health` | `/healthz`: SQL Server, migracje zastosowane, magazyn (gdy skonfigurowany), RabbitMQ |
+| BFF-y | `/health` | `/healthz`: bez zależności (serwis obsługuje wyłącznik) |
 
 Api i Worker (port kontenera `8080`):
 
 ```yaml
-startupProbe:
-  httpGet: { path: /health/startup, port: 8080 }
-  periodSeconds: 5
-  failureThreshold: 60        # do 5 min na zastosowanie migracji przez wdrożenie
 livenessProbe:
-  httpGet: { path: /health/live, port: 8080 }
+  httpGet: { path: /health, port: 8080 }
   periodSeconds: 10
   timeoutSeconds: 2
   failureThreshold: 3
 readinessProbe:
-  httpGet: { path: /health/ready, port: 8080 }
+  httpGet: { path: /healthz, port: 8080 }
   periodSeconds: 10
   timeoutSeconds: 5
   failureThreshold: 3
@@ -168,12 +165,12 @@ BFF-y (`Mental.Bff`, `Fizjo.Bff`, `Admin.Bff`):
 
 ```yaml
 livenessProbe:
-  httpGet: { path: /health/live, port: 8080 }
+  httpGet: { path: /health, port: 8080 }
   periodSeconds: 10
   timeoutSeconds: 2
   failureThreshold: 3
 readinessProbe:
-  httpGet: { path: /health/ready, port: 8080 }
+  httpGet: { path: /healthz, port: 8080 }
   periodSeconds: 5
   timeoutSeconds: 2
   failureThreshold: 3

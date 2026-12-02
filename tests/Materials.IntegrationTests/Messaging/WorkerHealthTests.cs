@@ -20,8 +20,7 @@ public class WorkerHealthTests(MessagingFixture fixture)
         });
         using var client = worker.CreateClient();
 
-        (await client.GetAsync("/health/live", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await client.GetAsync("/health/ready", Ct)).StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        (await client.GetAsync("/health/startup", Ct)).StatusCode.Should().Be(HttpStatusCode.OK, "schemat jest zmigrowany");
+        (await client.GetAsync("/health", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync("/healthz", Ct)).StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
     }
 }

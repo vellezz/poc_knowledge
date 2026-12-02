@@ -13,8 +13,8 @@ public class HealthTests
         await using var bff = new BffHost(downstream);
         using var client = bff.ClientWithToken(null);
 
-        (await client.GetAsync("/health/live", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await client.GetAsync("/health/ready", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync("/health", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync("/healthz", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         downstream.Calls.Should().Be(0, "sondy nie wołają serwisu");
     }
 }

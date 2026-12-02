@@ -13,7 +13,6 @@ public static class SearchModule
             .Validate(o => Uri.TryCreate(o.Url, UriKind.Absolute, out _), "Meilisearch:Url musi być adresem bezwzględnym.")
             .ValidateOnStart();
         services.AddMeilisearchIndex();
-        services.AddHealthChecks().AddCheck<MeilisearchHealthCheck>(MeilisearchHealthCheck.Name);
         return services;
     }
 }

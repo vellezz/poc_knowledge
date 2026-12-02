@@ -84,9 +84,6 @@ public static class DependencyInjection
         services.AddMessaging(configuration, outboxDelivery, configureConsumers);
         services.AddSearch(configuration);
         services.AddStorage(configuration);
-        services.AddHealthChecks()
-            .AddDbContextCheck<MaterialsDbContext>("sqlserver", tags: [HealthTags.Ready])
-            .AddCheck<MigrationsAppliedHealthCheck>(MigrationsAppliedHealthCheck.Name, tags: [HealthTags.Startup]);
         return services;
     }
 

@@ -93,9 +93,9 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         => Messaging.Eventually.ThatAsync(async () =>
         {
             using var client = host.CreateClient();
-            using var response = await client.GetAsync("/health", TestContext.Current.CancellationToken);
+            using var response = await client.GetAsync("/healthz", TestContext.Current.CancellationToken);
             return response.IsSuccessStatusCode;
-        }, TimeSpan.FromSeconds(90), "host zdrowy (/health)");
+        }, TimeSpan.FromSeconds(90), "host gotowy (/healthz)");
 
     public void UseServiceSettings(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
     {

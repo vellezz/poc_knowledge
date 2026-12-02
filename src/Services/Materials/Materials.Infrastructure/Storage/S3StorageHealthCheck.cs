@@ -2,7 +2,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Materials.Infrastructure.Storage;
 
-internal sealed class S3StorageHealthCheck(S3MediaStorage storage) : IHealthCheck
+public sealed class S3StorageHealthCheck(S3MediaStorage storage) : IHealthCheck
 {
     public const string Name = "storage";
 
@@ -15,7 +15,7 @@ internal sealed class S3StorageHealthCheck(S3MediaStorage storage) : IHealthChec
         }
         catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            return new HealthCheckResult(context.Registration.FailureStatus, "Magazyn plików niedostępny.", e);
+            return HealthCheckResult.Unhealthy("Magazyn plików niedostępny.", e);
         }
     }
 }

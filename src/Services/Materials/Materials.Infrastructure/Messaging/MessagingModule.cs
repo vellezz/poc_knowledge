@@ -1,17 +1,17 @@
 using System.Data;
 using MassTransit;
+using MassTransit.Monitoring;
 using Materials.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 
 namespace Materials.Infrastructure.Messaging;
 
 public static class MessagingModule
 {
     public const string QueuePrefix = MaterialsDbContext.Schema;
-
-    public const string HealthCheckName = "rabbitmq";
 
     public static IServiceCollection AddMessaging(
         this IServiceCollection services, IConfiguration configuration, OutboxDelivery outboxDelivery,
@@ -40,14 +40,6 @@ public static class MessagingModule
                 if (endpoint is IRabbitMqReceiveEndpointConfigurator rabbitMq) rabbitMq.SetQuorumQueue();
             });
 
-            bus.ConfigureHealthCheckOptions(health =>
-            {
-                health.Name = HealthCheckName;
-                health.MinimalFailureStatus = HealthStatus.Unhealthy;
-                health.Tags.Clear();
-                if (outboxDelivery == OutboxDelivery.Enabled) health.Tags.Add(HealthTags.Ready);
-            });
-
             bus.UsingRabbitMq((context, rabbitMq) =>
             {
                 var connectionString = configuration.GetConnectionString("RabbitMq");
@@ -56,6 +48,8 @@ public static class MessagingModule
                 rabbitMq.ConfigureEndpoints(context);
             });
         });
+        services.Remove(services.Single(d =>
+            d.ServiceType == typeof(IConfigureOptions<HealthCheckServiceOptions>) && d.ImplementationType == typeof(ConfigureBusHealthCheckServiceOptions)));
         return services;
     }
 }
