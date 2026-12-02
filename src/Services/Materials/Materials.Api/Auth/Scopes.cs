@@ -1,38 +1,23 @@
+using Materials.Application;
+
 namespace Materials.Api.Auth;
 
 /// <summary>
-/// Zakresy (claim <c>scope</c>, wartości rozdzielone spacją) nadawane przez CIAM — jedyne źródło uprawnień serwisu.
-/// Każdy zakres ma politykę autoryzacji o tej samej nazwie (<c>[Authorize(Policy = Scopes.X)]</c>); brak zakresu to
-/// 403 <c>forbidden</c>.
+/// Polityki autoryzacji endpointów — po jednej na zakres <see cref="MaterialsScopes"/>, o nazwie zakresu
+/// (<c>[Authorize(Policy = Scopes.X)]</c>); brak zakresu to 403 <c>forbidden</c>. Te same zakresy sprawdza potok
+/// przypadków użycia (<c>[RequiresScope]</c>).
 /// </summary>
 public static class Scopes
 {
-    /// <summary>Czytelnik: odczyty katalogu (<c>/v1/catalog/…</c>).</summary>
-    public const string CatalogRead = "materials.catalog.read";
-
-    /// <summary>Czytelnik: własna aktywność (<c>/v1/me/…</c>).</summary>
-    public const string Activity = "materials.activity";
-
-    /// <summary>Redakcja: odczyty panelu (<c>GET /v1/editorial/…</c>) i przejścia obiegu (o samym przejściu rozstrzyga domena).</summary>
-    public const string ContentRead = "materials.content.read";
-
-    /// <summary>Redakcja: tworzenie materiałów i kursów, nowe wersje, zapis szkicu, wysłanie do recenzji.</summary>
-    public const string ContentWrite = "materials.content.write";
-
-    /// <summary>Redakcja: zatwierdzenie i odrzucenie wersji w recenzji.</summary>
-    public const string ContentReview = "materials.content.review";
-
-    /// <summary>Redakcja: publikacja, cofnięcie zatwierdzonej do szkicu, wycofanie opublikowanej.</summary>
-    public const string ContentPublish = "materials.content.publish";
-
-    /// <summary>Redakcja: usunięcie materiału albo kursu.</summary>
-    public const string ContentDelete = "materials.content.delete";
-
-    /// <summary>Redakcja: zmiany słowników (tagi, osoby, pojęcia, experience, języki).</summary>
-    public const string DictionariesWrite = "materials.dictionaries.write";
-
-    /// <summary>Operacje: przebudowa indeksu wyszukiwania (decyzja R4b, do potwierdzenia w CIAM; z dawnych ról ma go tylko operator).</summary>
-    public const string SearchReindex = "materials.search.reindex";
+    public const string CatalogRead = MaterialsScopes.CatalogRead;
+    public const string Activity = MaterialsScopes.Activity;
+    public const string ContentRead = MaterialsScopes.ContentRead;
+    public const string ContentWrite = MaterialsScopes.ContentWrite;
+    public const string ContentReview = MaterialsScopes.ContentReview;
+    public const string ContentPublish = MaterialsScopes.ContentPublish;
+    public const string ContentDelete = MaterialsScopes.ContentDelete;
+    public const string DictionariesWrite = MaterialsScopes.DictionariesWrite;
+    public const string SearchReindex = MaterialsScopes.SearchReindex;
 
     /// <summary>Wszystkie zakresy serwisu.</summary>
     public static IReadOnlyList<string> All { get; } =

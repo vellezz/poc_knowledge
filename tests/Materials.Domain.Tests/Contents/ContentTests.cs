@@ -1,6 +1,4 @@
-using Materials.Domain.Common;
 using Materials.Domain.Contents;
-using Materials.Domain.ContentVersions;
 using Materials.Domain.ContentVersions.Events;
 using Materials.Domain.Markup;
 using Materials.Domain.Workflow;
@@ -27,11 +25,21 @@ public class ContentTests
     }
 
     [Fact]
+    public void Deleting_needs_the_delete_permission()
+    {
+        var content = NewContent();
+
+        content.Delete(new EditorialActor("redaktor", [EditorialPermission.Publish]), new ContentUsage([], []), [], T0)
+            .Failure!.Code.Should().Be("forbidden");
+        content.IsDeleted.Should().BeFalse();
+    }
+
+    [Fact]
     public void A_checking_quiz_blocks_deletion_first_and_lists_quiz_codes_in_order()
     {
         var content = NewContent();
 
-        var result = content.Delete(new ContentUsage([OtherQuiz, Quiz], [Guid.NewGuid()]), T0);
+        var result = content.Delete(Operator, new ContentUsage([OtherQuiz, Quiz], [Guid.NewGuid()]), [], T0);
 
         result.Failure!.Code.Should().Be("quiz_reference_exists");
         result.Failure.Details!["codes"].Should().BeEquivalentTo(
@@ -44,38 +52,31 @@ public class ContentTests
     {
         var courses = new[] { Guid.NewGuid(), Guid.NewGuid() };
 
-        var result = NewContent().Delete(new ContentUsage([], courses), T0);
+        var result = NewContent().Delete(Operator, new ContentUsage([], courses), [], T0);
 
         result.Failure!.Code.Should().Be("used_in_course");
         result.Failure.Details!["courseIds"].Should().BeEquivalentTo(courses.Order(), o => o.WithStrictOrdering());
     }
 
     [Fact]
-    public void Deleting_marks_the_content_and_withdrawals_are_logged_and_announced_per_language_in_order()
+    public void Deleting_withdraws_published_versions_and_logs_and_announces_them_per_language_in_order()
     {
         var content = NewContent();
-        var en = ContentVersionId.New();
-        var pl = ContentVersionId.New();
+        var pl = Draft(content).Revised(content, Publishable(), Processed("Treść.")).MoveTo(content, VersionState.Published);
+        var en = Draft(content, En).Revised(content, Publishable(), Processed("Text.")).MoveTo(content, VersionState.Published);
 
-        content.Delete(new ContentUsage([], []), T0.AddHours(1)).IsSuccess.Should().BeTrue();
-        content.RecordWithdrawnOnDeletion([new(pl, Pl), new(en, En)], "operator-1", T0.AddHours(1));
+        content.Delete(Operator, new ContentUsage([], []), [pl, en], T0.AddHours(1)).IsSuccess.Should().BeTrue();
 
         (content.IsDeleted, content.UpdatedAt).Should().Be((true, T0.AddHours(1)));
+        (pl.State, en.State).Should().Be((VersionState.Withdrawn, VersionState.Withdrawn));
         content.DomainEvents.Should().BeEquivalentTo(new object[]
         {
-            new VersionStateChanged(SubjectKind.Content, en.Value, VersionState.Published, VersionState.Withdrawn, "operator-1", WorkflowComments.Deleted, T0.AddHours(1)),
-            new ContentVersionWithdrawn(content.Id, "sen", en, "en", T0.AddHours(1)),
-            new VersionStateChanged(SubjectKind.Content, pl.Value, VersionState.Published, VersionState.Withdrawn, "operator-1", WorkflowComments.Deleted, T0.AddHours(1)),
-            new ContentVersionWithdrawn(content.Id, "sen", pl, "pl", T0.AddHours(1)),
+            new VersionStateChanged(SubjectKind.Content, en.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Deleted, T0.AddHours(1)),
+            new ContentVersionWithdrawn(content.Id, "sen", en.Id, "en", T0.AddHours(1)),
+            new VersionStateChanged(SubjectKind.Content, pl.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Deleted, T0.AddHours(1)),
+            new ContentVersionWithdrawn(content.Id, "sen", pl.Id, "pl", T0.AddHours(1)),
         }, o => o.WithStrictOrdering().PreferringRuntimeMemberTypes());
-    }
-
-    [Fact]
-    public void Withdrawals_of_a_content_that_is_not_deleted_are_a_programmer_error()
-    {
-        var record = () => NewContent().RecordWithdrawnOnDeletion([], "operator-1", T0);
-
-        record.Should().Throw<InvalidOperationException>();
+        (pl.DomainEvents.Count, en.DomainEvents.Count).Should().Be((0, 0), "dziennik i zdarzenia podnosi materiał, w kolejności języków");
     }
 
     [Fact]
@@ -88,5 +89,5 @@ public class ContentTests
 
     [Fact]
     public void A_taken_slug_is_a_conflict()
-        => Content.SlugTaken(SlugOf("sen")).Should().BeEquivalentTo(new { Code = "slug_taken", Message = "Slug 'sen' jest już zajęty." });
+        => ContentErrors.SlugTaken(SlugOf("sen")).Should().BeEquivalentTo(new { Code = "slug_taken", Message = "Slug 'sen' jest już zajęty." });
 }

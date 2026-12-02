@@ -1,55 +1,23 @@
-using Materials.Application.Common;
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.BuildingBlocks.Time;
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
-using Materials.Domain.ContentVersions;
-using Materials.Application.BuildingBlocks;
-using Materials.Domain.BuildingBlocks;
-using MediatR;
 
 namespace Materials.Application.Features.Contents;
 
-internal sealed class CreateContentHandler(
-    IContentRepository contents, IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
-    : IRequestHandler<CreateContent, Result<Guid>>
+/// <summary>
+/// Slug jest unikalny także wśród materiałów usuniętych; wyścig dwóch utworzeń z tym samym slugiem rozstrzyga indeks
+/// unikalny, a ponowione wykonanie przegranego widzi zajęty slug.
+/// </summary>
+internal sealed class CreateContentHandler(IContentRepository contents, IClock clock) : ICommandHandler<CreateContent, Result<Guid>>
 {
-    public async Task<Result<Guid>> Handle(CreateContent request, CancellationToken ct)
+    public async Task<Result<Guid>> Handle(CreateContent command, CancellationToken cancellationToken)
     {
-        var errors = new List<ValidationError>();
-        var slugResult = Slug.Create(request.Slug);
-        if (!slugResult.IsSuccess)
-        {
-            errors.AddRange(slugResult.Failure!.Errors);
-        }
-
-        if (!EnumText.TryParse<ContentType>(request.Type, out var type))
-        {
-            errors.Add(ValidationError.ForField("type", CatalogErrors.InvalidValue, "Typ to article, lesson, audio albo video."));
-        }
-
-        if (errors.Count > 0)
-        {
-            return Failure.Validation(errors);
-        }
-
-        var slug = slugResult.Value;
-
-        // Slug jest unikalny także wśród materiałów usuniętych (indeks unikalny obejmuje wszystkie wiersze).
-        if (await contents.SlugExistsAsync(slug, ct))
-        {
-            return Content.SlugTaken(slug);
-        }
-
-        var content = Content.Create(slug, type, clock.GetUtcNow());
+        var slug = Slug.FromTrusted(command.Slug!);
+        if (await contents.SlugExistsAsync(slug, cancellationToken)) return ContentErrors.SlugTaken(slug);
+        var content = Content.Create(slug, EnumText.Parse<ContentType>(command.Type!), clock.UtcNow);
         contents.Add(content);
-        try
-        {
-            await unitOfWork.SaveChangesAsync(ct);
-        }
-        catch (Exception exception) when (persistence.IsUniqueViolation(exception, CatalogUniqueRules.ContentSlug))
-        {
-            return Content.SlugTaken(slug);
-        }
-
         return content.Id.Value;
     }
 }

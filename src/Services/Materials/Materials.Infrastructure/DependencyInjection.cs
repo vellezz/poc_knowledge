@@ -1,5 +1,9 @@
 using Materials.Application;
 using Materials.Application.BuildingBlocks;
+using Materials.Application.BuildingBlocks.Time;
+using Materials.Domain.Markup;
+using Materials.Infrastructure.Markup;
+using Materials.Infrastructure.Time;
 using Materials.Application.Library.Ports;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
@@ -51,18 +55,13 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IClock, SystemClock>();
 
         services.AddDbContext<MaterialsWriteDbContext>((sp, options) => MaterialsWriteDbContext.Configure(options, ConnectionString(sp)));
         services.AddDbContext<MaterialsReadDbContext>((sp, options) => MaterialsReadDbContext.Configure(options, ConnectionString(sp)));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<MaterialsWriteDbContext>());
-        // Rozpoznawanie przegranych współbieżności; indeksy unikalne reguł katalogu mapowane na ich reguły.
-        services.AddSingleton<IPersistenceErrors>(new SqlPersistenceErrors(
-        [
-            new UniqueRuleIndex(CatalogUniqueRules.ContentSlug, ContentConfiguration.SlugIndex),
-            new UniqueRuleIndex(CatalogUniqueRules.CourseSlug, CourseConfiguration.SlugIndex),
-            new UniqueRuleIndex(CatalogUniqueRules.ContentVersionNo, ContentVersionConfiguration.VersionNoIndex),
-            new UniqueRuleIndex(CatalogUniqueRules.CourseVersionNo, CourseVersionConfiguration.VersionNoIndex),
-        ]));
+        // Rozpoznawanie przegranych współbieżności (rowversion, indeks unikalny) dla potoku komend.
+        services.AddSingleton<IPersistenceErrors, SqlPersistenceErrors>();
 
         services.AddScoped<IContentRepository, ContentRepository>();
         services.AddScoped<IContentVersionRepository, ContentVersionRepository>();
@@ -74,7 +73,7 @@ public static class DependencyInjection
         services.AddScoped<IExperienceRepository, ExperienceRepository>();
         services.AddScoped<ILanguageRepository, LanguageRepository>();
         services.AddScoped<IReferenceDirectory, ReferenceDirectory>();
-        services.AddScoped<ContentPublication>();
+        services.AddSingleton<IMarkupProcessor, MarkdigMarkupProcessor>();
         services.AddScoped<IProcessedClientEventRepository, ProcessedClientEventRepository>();
         services.AddScoped<IContentProgressRepository, ContentProgressRepository>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
@@ -98,7 +97,8 @@ public static class DependencyInjection
         services.AddScoped<ActivityReader>();
         services.AddScoped<ICatalogFacts, CatalogFactsQueries>();
 
-        // Potok komend, tłumacze zdarzeń na kontrakty i serwisy przypadków użycia (typy wewnętrzne warstwy aplikacji).
+        // Potok przypadków użycia, tłumacze zdarzeń na kontrakty i serwisy przypadków użycia (typy wewnętrzne warstwy aplikacji).
+        services.AddApplicationPipeline();
         services.AddCatalogApplication();
         services.AddLibraryApplication();
 

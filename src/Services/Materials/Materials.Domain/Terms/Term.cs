@@ -55,15 +55,11 @@ public sealed class Term : AggregateRoot<TermId>
     }
 
     /// <summary>Miękkie usunięcie; odmowa, gdy pojęcie wskazuje opublikowana wersja nieusuniętego materiału w tym języku.</summary>
-    public Result<Done> Delete(bool usedByPublishedVersion, DateTimeOffset now)
+    public Result Delete(bool usedByPublishedVersion, DateTimeOffset now)
     {
-        if (usedByPublishedVersion)
-        {
-            return Failure.Conflict(CatalogErrorCodes.InUse, $"Pojęcie '{Code}' ({Language}) jest używane w opublikowanej wersji materiału.");
-        }
-
+        if (usedByPublishedVersion) return TermErrors.InUse(Code, Language);
         IsDeleted = true;
         UpdatedAt = now;
-        return Done.Value;
+        return Result.Success();
     }
 }

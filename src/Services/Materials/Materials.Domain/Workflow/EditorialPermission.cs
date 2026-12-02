@@ -1,8 +1,8 @@
 namespace Materials.Domain.Workflow;
 
 /// <summary>
-/// Uprawnienie redakcyjne wymagane przez operację redakcyjną (zapis szkicu, przejście obiegu, usunięcie). Domena nie wie, skąd pochodzi (zakresy tokenu mapuje API);
-/// wie tylko, które przejście wymaga którego uprawnienia (<see cref="EditorialWorkflow"/>).
+/// Uprawnienie redakcyjne wymagane przez operację redakcyjną (zapis szkicu, operacja obiegu, usunięcie). Domena nie wie,
+/// skąd pochodzi (zakresy tokenu mapuje warstwa aplikacji); wie, która operacja wymaga którego uprawnienia.
 /// </summary>
 public enum EditorialPermission
 {

@@ -54,8 +54,9 @@ public sealed class Person : AggregateRoot<PersonId>
     }
 
     /// <summary>Zgoda na usunięcie: nie, gdy osobę ma wersja nieusuniętego materiału.</summary>
-    public Result<Done> Delete(bool usedByLiveContent)
-        => usedByLiveContent
-            ? Failure.Conflict(CatalogErrorCodes.InUse, $"Osoba '{Code}' ({Language}) jest przypisana do wersji materiału.")
-            : Done.Value;
+    public Result Delete(bool usedByLiveContent)
+    {
+        if (usedByLiveContent) return PersonErrors.InUse(Code, Language);
+        return Result.Success();
+    }
 }

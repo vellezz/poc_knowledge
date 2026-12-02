@@ -3,12 +3,15 @@ using Materials.Api.Controllers;
 using Materials.Api.Health;
 using Materials.Api.Http;
 using Materials.Application;
+using Materials.Application.BuildingBlocks.Security;
 using Materials.Infrastructure;
 using Materials.Infrastructure.Persistence.Write;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddMaterialsAuth();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>(); // użytkownik przypadków użycia: sub i zakresy tokenu
 builder.Services.AddApiProblems();
 builder.Services.AddExceptionHandler<DatabaseBusyExceptionHandler>(); // ofiara zakleszczenia z dowolnego endpointu: 503 retry_later
 builder.Services.AddExceptionHandler<SearchUnavailableExceptionHandler>(); // niedostępny silnik wyszukiwania: 503 search_unavailable

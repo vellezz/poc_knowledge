@@ -1,30 +1,17 @@
-using Materials.Application.BuildingBlocks;
-using Materials.Domain.Languages;
+using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
-using MediatR;
+using Materials.Domain.Languages;
 
 namespace Materials.Application.Features.Dictionaries;
 
-/// <summary>Usunięcie twarde, zablokowane, gdy języka używa wersja albo słownik (tagi, osoby, nieusunięte pojęcia).</summary>
-internal sealed class DeleteLanguageHandler(ILanguageRepository languages, IUnitOfWork unitOfWork)
-    : IRequestHandler<DeleteLanguage, Result<Done>>
+internal sealed class DeleteLanguageHandler(ILanguageRepository languages) : ICommandHandler<DeleteLanguage>
 {
-    public async Task<Result<Done>> Handle(DeleteLanguage request, CancellationToken ct)
+    public async Task<Result> Handle(DeleteLanguage command, CancellationToken cancellationToken)
     {
-        var language = await languages.FindAsync(request.Code, ct);
-        if (language is null)
-        {
-            return DictionaryFailures.LanguageNotFound(request.Code);
-        }
-
-        var deletion = language.Delete(await languages.IsInUseAsync(language, ct));
-        if (!deletion.IsSuccess)
-        {
-            return deletion;
-        }
-
-        languages.Remove(language);
-        await unitOfWork.SaveChangesAsync(ct);
-        return Done.Value;
+        var language = await languages.FindAsync(command.Code, cancellationToken);
+        if (language is null) return LanguageErrors.NotFound(command.Code);
+        var deletion = language.Delete(await languages.IsInUseAsync(language, cancellationToken));
+        if (deletion.IsSuccess) languages.Remove(language);
+        return deletion;
     }
 }

@@ -481,6 +481,10 @@ namespace Materials.Infrastructure.Persistence.Migrations
                         .HasColumnName("contx_is_deleted")
                         .HasDefaultValue(false, "DF_contx_contx_is_deleted");
 
+                    b.Property<DateTime?>("LastPublishedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("contx_last_published_at");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -748,6 +752,17 @@ namespace Materials.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("courx_is_deleted")
                         .HasDefaultValue(false, "DF_courx_courx_is_deleted");
+
+                    b.Property<DateTime?>("LastPublishedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("courx_last_published_at");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("courx_row_version");
 
                     b.Property<string>("Slug")
                         .IsRequired()

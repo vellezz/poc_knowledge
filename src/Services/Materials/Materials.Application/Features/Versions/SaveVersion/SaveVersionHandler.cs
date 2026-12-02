@@ -1,78 +1,32 @@
-using Materials.Application.Common;
-using Materials.Application.Features.Workflow;
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.BuildingBlocks.Security;
+using Materials.Application.BuildingBlocks.Time;
+using Materials.Application.Editorial;
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
-using Materials.Domain.Workflow;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.Markup;
-using Materials.Application.BuildingBlocks;
-using Materials.Domain.BuildingBlocks;
-using MediatR;
 
 namespace Materials.Application.Features.Versions;
 
 /// <summary>
-/// Zapis szkicu w jednej transakcji: walidacja pól, przetworzenie treści, sprawdzenie wskazanych kodów, potem
-/// <see cref="ContentVersion.Revise"/> (zastąpienie pól, treści i kolekcji, przeliczenie spisów) i zapis w kolejności blokad
-/// <see cref="DraftSave{TVersion, TId, TParent, TParentId}"/>. Przy błędach nic się nie zmienia. <c>UserId</c> nie jest
-/// zapisywany: zapis szkicu nie jest zmianą stanu, więc nie trafia do dziennika obiegu.
+/// Wczytuje wersję i jej żywy materiał, przetwarza nową treść, odszukuje wskazane kody, których nie ma, i woła
+/// <see cref="ContentVersion.Revise"/>. Zapis szkicu nie jest zmianą stanu, więc nie trafia do dziennika obiegu.
 /// </summary>
 internal sealed class SaveVersionHandler(
-    IContentRepository contents, IContentVersionRepository versions, IReferenceDirectory directory,
-    IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
-    : IRequestHandler<SaveVersion, Result<SaveResult>>
+    IContentVersionRepository versions, IContentRepository contents, IReferenceDirectory directory, IMarkupProcessor markupProcessor,
+    ICurrentUser user, IClock clock)
+    : ICommandHandler<SaveVersion>
 {
-    private readonly DraftSave<ContentVersion, ContentVersionId, Content, ContentId> _save = new(contents, versions, unitOfWork, persistence, clock);
-
-    public async Task<Result<SaveResult>> Handle(SaveVersion request, CancellationToken ct)
+    public async Task<Result> Handle(SaveVersion command, CancellationToken cancellationToken)
     {
-        // Odczyt wersji i żywości rodzica to osobne polecenia, nie złączenie (kolejność blokad rodzic -> wersja).
-        var version = await versions.FindForRevisionAsync(ContentVersionId.From(request.VersionId), ct);
-        if (version is null || !await contents.ExistsAsync(version.ContentId, ct))
-        {
-            return DraftFailures.VersionNotFound(request.VersionId);
-        }
-
-        if (EditorialWorkflow.AuthorizeSave(request.Grants.ToActor(request.UserId)) is { IsSuccess: false } forbidden)
-        {
-            return forbidden.Failure!;
-        }
-
-        if (version.EnsureEditable() is { IsSuccess: false } notEditable)
-        {
-            return notEditable.Failure!;
-        }
-
-        if (!version.RowVersion.AsSpan().SequenceEqual(request.RowVersion))
-        {
-            return DraftFailures.ConcurrencyConflict();
-        }
-
-        var cmd = request.Command;
-        var errors = new List<ValidationError>();
-        var revision = VersionCommandValidator.Validate(cmd, errors);
-        if (errors.Any(e => e.Code == CatalogErrors.TooLarge))
-        {
-            // Za duże listy: bez przetwarzania treści i zapytań o kody.
-            return Failure.Validation(errors);
-        }
-
-        var markup = MarkupProcessor.Process(cmd.BodyMarkdown ?? string.Empty);
-        errors.AddRange(markup.Errors.Select(e => ValidationError.ForLine(e.Line, e.Code, e.Message)));
-        await new ReferenceChecks(directory).CheckAsync(version.Language, cmd, markup, revision, errors, ct);
-        if (errors.Count > 0)
-        {
-            return Failure.Validation(errors);
-        }
-
-        version.Revise(revision, markup);
-        if (await _save.SaveAsync(version, version.ContentId, request.RowVersion, ct) is { } failure)
-        {
-            return failure;
-        }
-
-        var isStale = version.SourceVersionId is { } source
-                      && TranslationStaleness.IsStale(source.Value, await versions.LineFactsAsync(version.ContentId, ct));
-        return new SaveResult(version.RowVersion, version.Body.Markdown, isStale);
+        var version = await versions.GetAsync(ContentVersionId.From(command.VersionId), cancellationToken);
+        var content = version is null ? null : await contents.GetAsync(version.ContentId, cancellationToken);
+        if (version is null || content is null) return ContentVersionErrors.NotFound(command.VersionId);
+        var revision = command.Command.ToRevision();
+        var markup = markupProcessor.Process(command.Command.BodyMarkdown ?? string.Empty);
+        var unknownCodes = await new ReferenceChecks(directory).FindUnknownAsync(version.Language, command.Command, markup, revision, cancellationToken);
+        return version.Revise(content, user.AsEditor(), command.RowVersion, revision, markup, unknownCodes, clock.UtcNow);
     }
 }

@@ -13,5 +13,5 @@ public sealed class EditorialActor(string userId, IEnumerable<EditorialPermissio
     /// <summary>Uprawnienia wykonawcy (bez powtórzeń).</summary>
     public IReadOnlyCollection<EditorialPermission> Permissions => _permissions;
 
-    public bool Has(EditorialPermission permission) => _permissions.Contains(permission);
+    public bool Can(EditorialPermission permission) => _permissions.Contains(permission);
 }

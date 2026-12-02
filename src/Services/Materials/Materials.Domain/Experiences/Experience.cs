@@ -32,8 +32,9 @@ public sealed class Experience : AggregateRoot<ExperienceId>
 
     public void Rename(string name) => Name = DictionaryText.Required(name, NameMaxLength);
 
-    public Result<Done> Delete(bool usedByVersions)
-        => usedByVersions
-            ? Failure.Conflict(CatalogErrorCodes.InUse, $"Experience '{Code}' jest używane przez wersje materiałów lub kursów.")
-            : Done.Value;
+    public Result Delete(bool usedByVersions)
+    {
+        if (usedByVersions) return ExperienceErrors.InUse(Code);
+        return Result.Success();
+    }
 }

@@ -1,7 +1,9 @@
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.BuildingBlocks.Security;
 using Materials.Domain.BuildingBlocks;
-using MediatR;
 
 namespace Materials.Application.Features.Contents;
 
-/// <summary>Nowy materiał (<c>POST /v1/editorial/contents</c>).</summary>
-public sealed record CreateContent(string? Slug, string? Type) : IRequest<Result<Guid>>;
+/// <summary>Nowy materiał (<c>POST /v1/editorial/contents</c>). Wynik to identyfikator materiału.</summary>
+[RequiresScope(MaterialsScopes.ContentWrite)]
+public sealed record CreateContent(string? Slug, string? Type) : ICommand<Result<Guid>>, IRerunnableCommand;

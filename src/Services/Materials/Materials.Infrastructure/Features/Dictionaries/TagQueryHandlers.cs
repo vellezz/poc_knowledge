@@ -15,7 +15,7 @@ internal sealed class TagQueryHandlers(MaterialsReadDbContext db)
     public async Task<Result<TagDto>> Handle(GetTag request, CancellationToken ct)
         => await db.Tags.AsNoTracking().SingleOrDefaultAsync(t => t.Code == request.Code && t.Language == request.Language, ct) is { } tag
             ? ToDto(tag)
-            : DictionaryFailures.TagNotFound(request.Code, request.Language);
+            : Domain.Tags.TagErrors.NotFound(request.Code, request.Language);
 
     public async Task<Result<Page<TagDto>>> Handle(ListTags request, CancellationToken ct)
     {

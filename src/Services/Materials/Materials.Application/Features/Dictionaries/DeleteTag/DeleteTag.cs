@@ -1,6 +1,8 @@
-using Materials.Domain.BuildingBlocks;
-using MediatR;
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.BuildingBlocks.Security;
 
 namespace Materials.Application.Features.Dictionaries;
 
-public sealed record DeleteTag(string Code, string Language) : IRequest<Result<Done>>;
+/// <summary>Usunięcie tagu w języku, o ile nie jest przypisany do wersji żywego materiału.</summary>
+[RequiresScope(MaterialsScopes.DictionariesWrite)]
+public sealed record DeleteTag(string Code, string Language) : ICommand;

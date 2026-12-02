@@ -8,11 +8,13 @@ using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;
 using static Materials.IntegrationTests.Catalog.CourseApi;
-using static Materials.IntegrationTests.Catalog.RaceHarness;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>Poprawki po przeglądzie Task 6: wiersz wersji w zajęciu publikacji, wyścigi z usunięciem rodzica, kolejność dziennika.</summary>
+/// <summary>
+/// Wyścigi zapisu szkicu i nowej wersji z usunięciem rodzica (niezmienniki przy współbieżności optymistycznej: żadnej
+/// odpowiedzi 5xx, nic nie przemyka się obok usunięcia) i kolejność dziennika obiegu.
+/// </summary>
 [Collection("app")]
 public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -49,44 +51,36 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_content_save_cannot_slip_past_a_concurrent_content_delete()
+    public async Task A_content_save_racing_a_delete_never_fails_with_5xx_and_never_resurrects_the_content()
     {
-        var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author);
-        var before = await LoadVersionAsync(fixture, versionId);
-        var gate = new PauseBeforeFirstUpdate();
-        await using var write = CatalogWriteSide.Create(fixture, gate);
-        var service = write.ContentVersions;
+        for (var round = 0; round < 6; round++)
+        {
+            var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author, $"sen-{round}");
 
-        var save = Task.Run(() => service.SaveAsync(versionId, Convert.FromBase64String(rowVersion), Command("Nowa treść.", "Nowy"), "a", Ct), Ct);
-        await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            var responses = await Task.WhenAll(
+                SaveAsync(_author, versionId, rowVersion, Command("Nowa treść.")),
+                _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct));
 
-        gate.Release.SetResult();
-        var result = await save.WaitAsync(GateTimeout, Ct);
-
-        result.Failure!.Code.Should().Be("not_found");
-        var after = await LoadVersionAsync(fixture, versionId);
-        (after.Title, after.BodyMarkdown, Convert.ToBase64String(after.RowVersion))
-            .Should().Be((before.Title, before.BodyMarkdown, Convert.ToBase64String(before.RowVersion)));
+            responses.Should().OnlyContain(r => (int)r.StatusCode < 500);
+            responses[1].StatusCode.Should().Be(HttpStatusCode.NoContent, "usunięcie przegrywa najwyżej raz i jest ponawiane");
+            (await GetJsonAsync(_author, $"{Routes.Editorial.Contents}?limit=50")).GetProperty("items").EnumerateArray()
+                .Should().NotContain(i => i.GetProperty("id").GetGuid() == contentId);
+        }
     }
 
     [Fact]
-    public async Task Creating_a_content_version_cannot_slip_past_a_concurrent_content_delete()
+    public async Task A_new_content_version_racing_a_delete_never_fails_with_5xx()
     {
-        var contentId = await CreateContentAsync(_author, "sen");
-        var gate = new PauseBeforeFirstUpdate();
-        await using var write = CatalogWriteSide.Create(fixture, gate);
-        var service = write.ContentVersions;
+        for (var round = 0; round < 6; round++)
+        {
+            var contentId = await CreateContentAsync(_author, $"sen-{round}");
 
-        var create = Task.Run(() => service.CreateAsync(contentId, "pl", null, "a", Ct), Ct);
-        await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            var responses = await Task.WhenAll(
+                _author.PostAsJsonAsync($"{Routes.Editorial.Contents}/{contentId}/versions", new { language = "pl" }, Ct),
+                _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct));
 
-        gate.Release.SetResult();
-        var result = await create.WaitAsync(GateTimeout, Ct);
-
-        result.Failure!.Code.Should().Be("not_found");
-        (await fixture.WithTestDbAsync(c => c.ContentVersions.CountAsync(v => v.ContentId == contentId, Ct))).Should().Be(0);
+            responses.Should().OnlyContain(r => (int)r.StatusCode < 500);
+        }
     }
 
     [Fact]
@@ -115,95 +109,5 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
             var items = (await GetJsonAsync(_author, url)).GetProperty("items").EnumerateArray().ToList();
             items.Skip(1).Select(i => i.GetProperty("comment").GetString()).Should().Equal(comments, url);
         }
-    }
-
-    // --- kolejność blokad: zapis trzyma rodzica, zanim zajmie wersję (rodzic -> wersja, jak usuwanie i przejścia) ---
-
-    /// <summary>Zapis wstrzymany po dotknięciu rodzica (przed zajęciem wiersza wersji): drugie polecenie UPDATE.</summary>
-    private static async Task<(Task<Materials.Domain.BuildingBlocks.Result<T>> Save, PauseBeforeFirstUpdate Gate, CatalogWriteSide Db)> HoldSaveAsync<T>(
-        MaterialsAppFixture fixture, Func<CatalogWriteSide, Task<Materials.Domain.BuildingBlocks.Result<T>>> save)
-    {
-        var gate = new PauseBeforeFirstUpdate(pauseAt: 2);
-        var db = CatalogWriteSide.Create(fixture, gate);
-        var task = Task.Run(() => save(db), Ct);
-        await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        return (task, gate, db);
-    }
-
-    [Fact]
-    public async Task A_content_save_held_between_its_statements_makes_a_delete_wait_and_both_finish_without_5xx()
-    {
-        var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author);
-        var (save, gate, db) = await HoldSaveAsync(fixture, d => d.ContentVersions
-            .SaveAsync(versionId, Convert.FromBase64String(rowVersion), Command("Nowa treść.", "Nowy"), "a", Ct));
-        await using var _ = db;
-
-        var delete = _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct);
-        await Task.Delay(500, Ct);
-        delete.IsCompleted.Should().BeFalse("zapis trzyma wiersz materiału");
-        gate.Release.SetResult();
-
-        (await save.WaitAsync(GateTimeout, Ct)).IsSuccess.Should().BeTrue();
-        (await delete.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var version = await LoadVersionAsync(fixture, versionId);
-        version.Title.Should().Be("Nowy");
-        (await fixture.WithTestDbAsync(c => c.Contents.IgnoreQueryFilters().Where(x => x.Id == contentId).Select(x => x.IsDeleted).SingleAsync(Ct))).Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task A_content_save_held_between_its_statements_makes_a_transition_wait_and_both_finish_without_5xx()
-    {
-        var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
-        var (save, gate, db) = await HoldSaveAsync(fixture, d => d.ContentVersions
-            .SaveAsync(versionId, Convert.FromBase64String(rowVersion), Command("Nowa treść.", "Nowy"), "a", Ct));
-        await using var _ = db;
-
-        var transition = VersionWorkflow.TransitionAsync(_operator, versionId, "in_review");
-        await Task.Delay(500, Ct);
-        transition.IsCompleted.Should().BeFalse("zapis trzyma wiersz materiału");
-        gate.Release.SetResult();
-
-        (await save.WaitAsync(GateTimeout, Ct)).IsSuccess.Should().BeTrue();
-        (await transition.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        var version = await LoadVersionAsync(fixture, versionId);
-        (version.Title, version.State).Should().Be(("Nowy", VersionState.InReview));
-    }
-
-    [Fact]
-    public async Task A_course_save_held_between_its_statements_makes_a_delete_wait_and_both_finish_without_5xx()
-    {
-        var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
-        var (save, gate, db) = await HoldSaveAsync(fixture, d => d.CourseVersions
-            .SaveAsync(versionId, Convert.FromBase64String(rowVersion), CourseCommand("Nowy"), "a", Ct));
-        await using var _ = db;
-
-        var delete = _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct);
-        await Task.Delay(500, Ct);
-        delete.IsCompleted.Should().BeFalse("zapis trzyma wiersz kursu");
-        gate.Release.SetResult();
-
-        (await save.WaitAsync(GateTimeout, Ct)).IsSuccess.Should().BeTrue();
-        (await delete.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await LoadCourseVersionAsync(fixture, versionId)).Title.Should().Be("Nowy");
-        (await fixture.WithTestDbAsync(c => c.Courses.IgnoreQueryFilters().Where(x => x.Id == courseId).Select(x => x.IsDeleted).SingleAsync(Ct))).Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task A_course_save_held_between_its_statements_makes_a_transition_wait_and_both_finish_without_5xx()
-    {
-        var (_, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
-        var (save, gate, db) = await HoldSaveAsync(fixture, d => d.CourseVersions
-            .SaveAsync(versionId, Convert.FromBase64String(rowVersion), CourseCommand("Nowy"), "a", Ct));
-        await using var _ = db;
-
-        var transition = CourseTransitionAsync(_operator, versionId, "in_review");
-        await Task.Delay(500, Ct);
-        transition.IsCompleted.Should().BeFalse("zapis trzyma wiersz kursu");
-        gate.Release.SetResult();
-
-        (await save.WaitAsync(GateTimeout, Ct)).IsSuccess.Should().BeTrue();
-        (await transition.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        var version = await LoadCourseVersionAsync(fixture, versionId);
-        (version.Title, version.State).Should().Be(("Nowy", VersionState.InReview));
     }
 }

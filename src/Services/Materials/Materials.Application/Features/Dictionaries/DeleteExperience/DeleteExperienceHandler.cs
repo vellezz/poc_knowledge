@@ -1,30 +1,17 @@
-using Materials.Application.BuildingBlocks;
-using Materials.Domain.Experiences;
+using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
-using MediatR;
+using Materials.Domain.Experiences;
 
 namespace Materials.Application.Features.Dictionaries;
 
-/// <summary>Usunięcie twarde, zablokowane, gdy kodu używa jakakolwiek wersja.</summary>
-internal sealed class DeleteExperienceHandler(IExperienceRepository experiences, IUnitOfWork unitOfWork)
-    : IRequestHandler<DeleteExperience, Result<Done>>
+internal sealed class DeleteExperienceHandler(IExperienceRepository experiences) : ICommandHandler<DeleteExperience>
 {
-    public async Task<Result<Done>> Handle(DeleteExperience request, CancellationToken ct)
+    public async Task<Result> Handle(DeleteExperience command, CancellationToken cancellationToken)
     {
-        var experience = await experiences.FindAsync(request.Code, ct);
-        if (experience is null)
-        {
-            return DictionaryFailures.ExperienceNotFound(request.Code);
-        }
-
-        var deletion = experience.Delete(await experiences.IsUsedByVersionsAsync(experience, ct));
-        if (!deletion.IsSuccess)
-        {
-            return deletion;
-        }
-
-        experiences.Remove(experience);
-        await unitOfWork.SaveChangesAsync(ct);
-        return Done.Value;
+        var experience = await experiences.FindAsync(command.Code, cancellationToken);
+        if (experience is null) return ExperienceErrors.NotFound(command.Code);
+        var deletion = experience.Delete(await experiences.IsUsedByVersionsAsync(experience, cancellationToken));
+        if (deletion.IsSuccess) experiences.Remove(experience);
+        return deletion;
     }
 }

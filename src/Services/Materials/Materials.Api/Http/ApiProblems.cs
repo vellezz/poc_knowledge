@@ -69,7 +69,11 @@ public static class ApiProblems
 
     /// <summary>Wynik przypadku użycia jako odpowiedź HTTP: sukces przez <paramref name="onSuccess"/>, porażka jako problem.</summary>
     public static IResult ToHttp<T>(this Result<T> result, Func<T, IResult> onSuccess)
-        => result.IsSuccess ? onSuccess(result.Value) : From(result.Failure!);
+        => result.IsSuccess ? onSuccess(result.Value) : From(result.Failure);
+
+    /// <summary>Wynik komendy bez wartości jako odpowiedź HTTP.</summary>
+    public static IResult ToHttp(this Result result, Func<IResult> onSuccess)
+        => result.IsSuccess ? onSuccess() : From(result.Failure);
 
     /// <summary>Domyślny kod problemu dla statusu, gdy odpowiedź nie niesie własnego (np. 401/403 z middleware).</summary>
     public static string DefaultCode(int status) => status switch

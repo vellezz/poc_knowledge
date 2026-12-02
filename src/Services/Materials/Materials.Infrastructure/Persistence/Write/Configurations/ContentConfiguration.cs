@@ -28,6 +28,7 @@ internal sealed class ContentConfiguration : IEntityTypeConfiguration<Content>
         builder.Property(x => x.CreatedAt).HasColumnName("contx_created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("contx_updated_at");
         builder.Property(x => x.IsDeleted).HasColumnName("contx_is_deleted").HasDefaultValue(false, "DF_contx_contx_is_deleted");
+        builder.Property(x => x.LastPublishedAt).HasColumnName("contx_last_published_at");
         builder.Property<byte[]>(RowVersion).HasColumnName("contx_row_version").IsRowVersion().IsRequired();
 
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);

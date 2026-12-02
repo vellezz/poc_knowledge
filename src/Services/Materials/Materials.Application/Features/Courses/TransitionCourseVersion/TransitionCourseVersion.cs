@@ -1,8 +1,12 @@
-using Materials.Application.Features.Workflow;
-using Materials.Domain.BuildingBlocks;
-using MediatR;
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.BuildingBlocks.Security;
 
 namespace Materials.Application.Features.Courses;
 
-/// <summary>Przejście wersji kursu (<c>POST /v1/editorial/course-versions/{id}/transitions</c>).</summary>
-public sealed record TransitionCourseVersion(Guid VersionId, string? To, string? Comment, string UserId, EditorialGrants Grants) : IRequest<Result<TransitionResult>>;
+/// <summary>
+/// Operacja obiegu wersji kursu wskazana stanem docelowym (<c>POST /v1/editorial/course-versions/{id}/transitions</c>,
+/// kontrakt kursów zachowany bez zmian): <c>in_review</c> to wysłanie do recenzji, <c>approved</c> — zatwierdzenie,
+/// <c>draft</c> — odrzucenie albo cofnięcie do szkicu, <c>published</c> — publikacja, <c>withdrawn</c> — wycofanie.
+/// </summary>
+[RequiresScope(MaterialsScopes.ContentRead)]
+public sealed record TransitionCourseVersion(Guid VersionId, string? To, string? Comment) : ICommand, IRerunnableCommand;

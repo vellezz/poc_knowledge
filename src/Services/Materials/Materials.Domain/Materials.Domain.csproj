@@ -1,12 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Model domenowy serwisu: agregaty, obiekty wartości, zdarzenia domenowe, interfejsy repozytoriów i klocki domenowe
-    (BuildingBlocks/). Tylko BCL; jedyny wyjątek to Markdig — parser znaczników, na którym stoi Markup/ (agregat wersji
-    materiału przetwarza treść przy tworzeniu i zapisie). Pilnuje tego test architektury po nazwach zestawów.
+    (BuildingBlocks/). Tylko BCL: przetwarzanie treści (parser Markdig) stoi za portem Markup/IMarkupProcessor, który
+    implementuje infrastruktura. Pilnuje tego test architektury po nazwach zestawów.
   -->
-  <ItemGroup>
-    <PackageReference Include="Markdig" />
-  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Materials.Domain.Tests" />
   </ItemGroup>

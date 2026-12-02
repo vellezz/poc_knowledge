@@ -1,47 +1,26 @@
-using Materials.Application.Common;
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Experiences;
-using Materials.Application.BuildingBlocks;
-using Materials.Domain.BuildingBlocks;
-using MediatR;
 
 namespace Materials.Application.Features.Dictionaries;
 
-/// <summary>Słownik experience (D8): nowy wpis bez migracji.</summary>
-internal sealed class UpsertExperienceHandler(IExperienceRepository experiences, IUnitOfWork unitOfWork, IPersistenceErrors persistence)
-    : IRequestHandler<UpsertExperience, Result<Upserted<ExperienceDto>>>
+internal sealed class UpsertExperienceHandler(IExperienceRepository experiences) : ICommandHandler<UpsertExperience, Result<Upserted<ExperienceDto>>>
 {
-    public async Task<Result<Upserted<ExperienceDto>>> Handle(UpsertExperience request, CancellationToken ct)
+    public async Task<Result<Upserted<ExperienceDto>>> Handle(UpsertExperience command, CancellationToken cancellationToken)
     {
-        var errors = new List<ValidationError>();
-        var code = DictionaryCode.Create(request.Code);
-        if (!code.IsSuccess)
+        var name = command.Input.Name!;
+        var experience = await experiences.FindAsync(command.Code, cancellationToken);
+        if (experience is not null)
         {
-            errors.AddRange(code.Failure!.Errors);
+            experience.Rename(name);
+            return new Upserted<ExperienceDto>(ToDto(experience), Created: false);
         }
 
-        FieldRules.RequiredText(errors, "name", request.Input.Name, Experience.NameMaxLength);
-        if (errors.Count > 0)
-        {
-            return Failure.Validation(errors);
-        }
-
-        var name = request.Input.Name!;
-        return await DictionaryUpsert.WithRetryAsync<Upserted<ExperienceDto>>(unitOfWork, persistence, async () =>
-        {
-            var experience = await experiences.FindAsync(code.Value.Value, ct);
-            var created = experience is null;
-            if (experience is null)
-            {
-                experience = Experience.Create(code.Value, name);
-                experiences.Add(experience);
-            }
-            else
-            {
-                experience.Rename(name);
-            }
-
-            return () => new Upserted<ExperienceDto>(new ExperienceDto(experience.Code.Value, experience.Name), created);
-        }, ct);
+        experience = Experience.Create(DictionaryCode.FromTrusted(command.Code), name);
+        experiences.Add(experience);
+        return new Upserted<ExperienceDto>(ToDto(experience), Created: true);
     }
+
+    private static ExperienceDto ToDto(Experience experience) => new(experience.Code.Value, experience.Name);
 }

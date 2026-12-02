@@ -4,6 +4,7 @@ using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Contracts;
 using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.Features.Versions;
 using Materials.Infrastructure.Outbox;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -423,7 +424,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         var response = await VersionWorkflow.PostAsync(editor, versionId, Actions.Publish);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "concurrency_conflict");
-        stale.Attempts.Should().Be(TransactionBehavior<ICommand, Materials.Domain.BuildingBlocks.Result<object>>.MaxAttempts);
+        stale.Attempts.Should().Be(TransactionBehavior<PublishVersion, Materials.Domain.BuildingBlocks.Result>.MaxAttempts);
         (await StateAsync(versionId)).Should().Be(VersionState.Approved);
         (await OutboxAsync<ContentPublished>()).Should().BeEmpty();
     }

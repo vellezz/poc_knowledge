@@ -1,5 +1,3 @@
-using Materials.Domain.BuildingBlocks;
-
 namespace Materials.Application.BuildingBlocks;
 
 /// <summary>
@@ -14,9 +12,6 @@ public interface IPersistenceErrors
     /// <summary>Zapis wiersza, którego znacznik współbieżności zmienił się od odczytu.</summary>
     bool IsStaleWrite(Exception exception);
 
-    /// <summary>Naruszenie dowolnego indeksu unikalnego: wyścig, który rozstrzygnęła baza.</summary>
+    /// <summary>Naruszenie dowolnego indeksu unikalnego: wyścig, który rozstrzygnęła baza (ponowione wykonanie widzi zwycięzcę).</summary>
     bool IsUniqueViolation(Exception exception);
-
-    /// <summary>Naruszenie indeksu, który pilnuje reguły <paramref name="rule"/>.</summary>
-    bool IsUniqueViolation(Exception exception, UniqueRule rule);
 }

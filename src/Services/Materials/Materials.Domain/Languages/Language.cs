@@ -42,8 +42,9 @@ public sealed class Language : AggregateRoot<LanguageId>
         Collation = collation;
     }
 
-    public Result<Done> Delete(bool inUse)
-        => inUse
-            ? Failure.Conflict(CatalogErrorCodes.InUse, $"Język '{Code}' jest używany przez wersje lub słowniki.")
-            : Done.Value;
+    public Result Delete(bool inUse)
+    {
+        if (inUse) return LanguageErrors.InUse(Code);
+        return Result.Success();
+    }
 }

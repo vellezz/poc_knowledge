@@ -4,6 +4,7 @@ using System.Text.Json;
 using Materials.Application.Features.Versions;
 using Materials.Domain.Common;
 using Materials.Domain.Markup;
+using Materials.Infrastructure.Markup;
 using Materials.Domain.Tests.Markup;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -307,15 +308,18 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
         var before = await SnapshotAsync(fixture, versionId);
 
+        // Kształt komendy (powtórzenia) sprawdza walidator przed przypadkiem użycia, więc zgłasza go osobno.
+        var duplicated = await SaveAsync(_author, versionId, rowVersion, Command("Akapit.") with { Experiences = ["mental", "mental", "kosmos"] });
+        await duplicated.ShouldBeValidationErrorAsync("duplicate_value", field: "experiences[1]");
+
         var response = await SaveAsync(_author, versionId, rowVersion, Command("Akapit.") with
         {
-            Experiences = ["mental", "mental", "kosmos"], // indeks błędu to pozycja w komendzie, także po powtórzeniu
+            Experiences = ["mental", "kosmos"], // indeks błędu to pozycja w komendzie
             Tags = ["angielski"],
             Persons = [new PersonRef("anna", "author"), new PersonRef("nikt", "reviewer")],
         });
 
-        await response.ShouldBeValidationErrorAsync("duplicate_value", field: "experiences[1]");
-        await response.ShouldBeValidationErrorAsync("unknown_experience", field: "experiences[2]");
+        await response.ShouldBeValidationErrorAsync("unknown_experience", field: "experiences[1]");
         await response.ShouldBeValidationErrorAsync("unknown_tag", field: "tags[0]");
         await response.ShouldBeValidationErrorAsync("unknown_person", field: "persons[1].personCode");
         (await SnapshotAsync(fixture, versionId)).Should().Be(before);

@@ -24,6 +24,9 @@ public class ArchitectureTests
 
     private const string Markup = "Materials.Domain.Markup";
 
+    /// <summary>Parser treści na Markdig: implementacja portu <c>IMarkupProcessor</c> domeny.</summary>
+    private const string MarkupParser = "Materials.Infrastructure.Markup";
+
     /// <summary>Szkielety, których nie wolno używać w Markup.</summary>
     private static readonly string[] MarkupForbiddenFrameworks =
         ["Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "MediatR", "Meilisearch"];
@@ -65,11 +68,11 @@ public class ArchitectureTests
         => Check(nameof(Project_references_only_the_projects_below_it) + "_" + project,
             [.. ReferencedAssemblies(project).Where(name => IsIn(name, "Materials") && !allowed.Contains(name))]);
 
-    /// <summary>Domena zależy tylko od BCL i Markdig (parser, na którym stoi <c>Materials.Domain.Markup</c>).</summary>
+    /// <summary>Domena zależy tylko od BCL; parser treści (Markdig) stoi za portem <c>IMarkupProcessor</c> w infrastrukturze.</summary>
     [Fact]
-    public void Domain_references_only_the_BCL_and_Markdig()
-        => Check(nameof(Domain_references_only_the_BCL_and_Markdig),
-            [.. ReferencedAssemblies(DomainProject).Where(name => !(IsIn(name, "System") || name is "netstandard" or "mscorlib" or "Markdig"))]);
+    public void Domain_references_only_the_BCL()
+        => Check(nameof(Domain_references_only_the_BCL),
+            [.. ReferencedAssemblies(DomainProject).Where(name => !(IsIn(name, "System") || name is "netstandard" or "mscorlib"))]);
 
     /// <summary>
     /// Aplikacja nie zna EF Core, klienta SQL, hosta HTTP, MassTransit/RabbitMQ ani Meilisearch: zapisy przez repozytoria
@@ -82,13 +85,13 @@ public class ArchitectureTests
                 || IsMessagingFramework(name) || IsIn(name, "Meilisearch"))]);
 
     /// <summary>
-    /// Typy domeny zależą tylko od BCL (<c>System.*</c>), domeny i Markdig. Pusta przestrzeń to typy pomocnicze kompilatora.
+    /// Typy domeny zależą tylko od BCL (<c>System.*</c>) i domeny. Pusta przestrzeń to typy pomocnicze kompilatora.
     /// </summary>
     [Fact]
-    public void Domain_types_depend_only_on_BCL_Markdig_and_the_domain()
-        => Check(nameof(Domain_types_depend_only_on_BCL_Markdig_and_the_domain),
+    public void Domain_types_depend_only_on_BCL_and_the_domain()
+        => Check(nameof(Domain_types_depend_only_on_BCL_and_the_domain),
             Service.TypeViolations(t => t.Assembly == DomainProject,
-                d => !(d.Namespace.Length == 0 || IsIn(d.Namespace, "System") || IsIn(d.Namespace, "Markdig") || IsIn(d.Namespace, DomainProject))));
+                d => !(d.Namespace.Length == 0 || IsIn(d.Namespace, "System") || IsIn(d.Namespace, DomainProject))));
 
     /// <summary>
     /// Domena i przypadki użycia zmieniające dane: Katalog i Biblioteka nie znają nawzajem swoich typów (agregaty odwołują
@@ -112,8 +115,8 @@ public class ArchitectureTests
     [Fact]
     public void Markup_depends_on_no_framework_and_no_other_service_namespace()
         => Check(nameof(Markup_depends_on_no_framework_and_no_other_service_namespace),
-            Service.Violations(ns => IsIn(ns, Markup),
-                ns => MarkupForbiddenFrameworks.Any(f => IsIn(ns, f)) || (IsIn(ns, "Materials") && !IsIn(ns, Markup))));
+            Service.Violations(ns => IsIn(ns, Markup) || IsIn(ns, MarkupParser),
+                ns => MarkupForbiddenFrameworks.Any(f => IsIn(ns, f)) || (IsIn(ns, "Materials") && !IsIn(ns, Markup) && !IsIn(ns, MarkupParser))));
 
     /// <summary>
     /// Strona zapisu katalogu: handlery komend (<c>*Handler</c>), ich pomocnicy i tłumacze zdarzeń nie znają EF Core,
@@ -137,9 +140,11 @@ public class ArchitectureTests
 
         handlers.Select(t => t.FullName).Should().Contain(
         [
-            Workflow + "SubmitVersionForReviewHandler", Workflow + "ApproveVersionHandler",
-            Workflow + "RejectVersionHandler", Workflow + "SendVersionBackToDraftHandler",
-            Workflow + "PublishVersionHandler", Workflow + "WithdrawVersionHandler",
+            Versions + "SubmitVersionForReviewHandler", Versions + "ApproveVersionHandler",
+            Versions + "RejectVersionHandler", Versions + "SendVersionBackToDraftHandler",
+            Versions + "PublishVersionHandler", Versions + "WithdrawVersionHandler", Versions + "SaveVersionHandler",
+            Versions + "CreateVersionHandler", "Materials.Application.Features.Courses.TransitionCourseVersionHandler",
+            "Materials.Application.Features.Contents.DeleteContentHandler", "Materials.Application.Features.Dictionaries.UpsertTagHandler",
         ]);
         Check(nameof(Pipeline_command_handlers_leave_transactions_saving_and_conflicts_to_the_pipeline),
             handlers
@@ -149,7 +154,7 @@ public class ArchitectureTests
                 .ToList());
     }
 
-    private const string Workflow = "Materials.Application.Features.Workflow.";
+    private const string Versions = "Materials.Application.Features.Versions.";
     private const string PipelineHandler = "Materials.Application.BuildingBlocks.Pipeline.ICommandHandler";
 
     private static bool IsTransactionMechanics(string fullName, string ns)
@@ -163,7 +168,8 @@ public class ArchitectureTests
     public void Every_pipeline_command_has_a_pipeline_handler()
     {
         var types = ServiceTypes;
-        var commands = types.Where(t => t is { IsClass: true, IsAbstract: false } && typeof(Materials.Application.BuildingBlocks.Pipeline.ICommand).IsAssignableFrom(t)).ToList();
+        var commands = types.Where(t => t is { IsClass: true, IsAbstract: false }
+            && t.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(Materials.Application.BuildingBlocks.Pipeline.ICommand<>))).ToList();
         var handled = types
             .SelectMany(t => t.GetInterfaces())
             .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(Materials.Application.BuildingBlocks.Pipeline.ICommandHandler<,>))
@@ -192,7 +198,8 @@ public class ArchitectureTests
             [.. types
                 .Where(t => t is { IsClass: true, Namespace: not null })
                 .Where(t => !((AreaOf(t) == area && t.Assembly == Projects[DomainProject])
-                              || (AreaOf(t) == Area.Persistence && t.Assembly == Projects[InfrastructureProject])))
+                              || (AreaOf(t) == Area.Persistence && t.Assembly == Projects[InfrastructureProject])
+                              || IsIn(t.Namespace!, MarkupParser)))
                 .Where(t => t.GetInterfaces().Any(i => ports.Contains(i.IsGenericType ? i.GetGenericTypeDefinition() : i)))
                 .Select(t => t.FullName!)]);
     }
@@ -205,12 +212,12 @@ public class ArchitectureTests
                 d => IsPersistenceFramework(d.Namespace) || IsIn(d.Namespace, "Microsoft.AspNetCore")));
 
     private static readonly string[] WriteSideHelpers =
-        ["DraftSave", "DraftFailures", "ReferenceChecks", "DictionaryChecks", "VersionCommandValidator", "CourseCommandValidator", "TransitionTarget"];
+        ["ReferenceChecks", "CourseReferenceChecks", "DictionaryChecks", "ContentRevisionMapping", "CourseRevisionMapping", "CurrentEditor", "FieldRules", "ListRules"];
 
     private static bool IsWriteSide(TypeDependencies.TypeInfo type)
     {
         var name = type.FullName[(type.FullName.LastIndexOf('.') + 1)..].Split('`')[0];
-        return name.EndsWith("Handler", StringComparison.Ordinal) || WriteSideHelpers.Contains(name)
+        return name.EndsWith("Handler", StringComparison.Ordinal) || name.EndsWith("Validator", StringComparison.Ordinal) || WriteSideHelpers.Contains(name)
             || IsIn(type.Namespace, "Materials.Application.IntegrationEvents");
     }
 

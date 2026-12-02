@@ -1,6 +1,9 @@
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.BuildingBlocks.Security;
 using Materials.Domain.BuildingBlocks;
-using MediatR;
 
 namespace Materials.Application.Features.Dictionaries;
 
-public sealed record UpsertTerm(string Code, string Language, TermInput Input) : IRequest<Result<Upserted<TermDto>>>;
+/// <summary>Utworzenie, zmiana albo przywrócenie pojęcia w języku (<c>PUT /v1/editorial/terms/{code}/{language}</c>).</summary>
+[RequiresScope(MaterialsScopes.DictionariesWrite)]
+public sealed record UpsertTerm(string Code, string Language, TermInput Input) : ICommand<Result<Upserted<TermDto>>>, IRerunnableCommand;

@@ -1,17 +1,18 @@
-using Materials.Domain.Contents;
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
+using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions.Events;
 using Materials.Domain.Markup;
 using Materials.Domain.Workflow;
-using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Workflow.Events;
 
 namespace Materials.Domain.ContentVersions;
 
 /// <summary>
 /// Wersja materiału w linii języka: opis, próg ukończenia, treść z polami wyliczonymi, kolekcje (experience, tagi,
 /// osoby, bibliografia, „co dalej”) oraz spisy odwołań i mediów liczone od nowa przy każdym zapisie. Szkic zmienia
-/// <see cref="Revise"/>; stan zmieniają operacje obiegu nazwane intencją: <see cref="SubmitForReview"/>, <see cref="Approve"/>,
-/// <see cref="Reject"/>, <see cref="SendBackToDraft"/>, <see cref="Publish"/> i <see cref="Withdraw"/>.
+/// <see cref="Revise"/>; stan zmieniają operacje obiegu (<see cref="EditorialVersion{TId}"/>), <see cref="Publish"/>
+/// i <see cref="Withdraw"/>.
 /// </summary>
 public sealed class ContentVersion : EditorialVersion<ContentVersionId>
 {
@@ -73,40 +74,27 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
 
     protected override SubjectKind Subject => SubjectKind.Content;
 
-    /// <summary>W linii języka może być najwyżej jedna otwarta wersja (<see cref="EditorialWorkflow.OpenStates"/>).</summary>
-    public static Failure OpenVersionExists(LanguageCode language)
-        => Failure.Conflict(CatalogErrorCodes.OpenVersionExists, $"Materiał ma już otwartą wersję w języku '{language}'.");
-
     /// <summary>
-    /// Nowy szkic w linii języka: pusty albo kopia <paramref name="source"/> (wersji tego samego materiału). Kopia w innym
-    /// języku jest tłumaczeniem. Treść kopii przechodzi przez procesor; treść, której bieżący procesor już nie przyjmuje,
-    /// jest kopiowana dosłownie razem ze spisami. Kody słownikowe kopii nie są sprawdzane: tłumacz poprawia je przed zapisem.
+    /// Nowy szkic materiału <paramref name="content"/> (wywołuje <see cref="Content.StartVersion"/>): pusty albo kopia
+    /// <paramref name="source"/>. Treść kopii, której bieżący procesor już nie przyjmuje, jest kopiowana dosłownie razem ze
+    /// spisami. Kody słownikowe kopii nie są sprawdzane: tłumacz poprawia je przed zapisem.
     /// </summary>
-    public static ContentVersion StartDraft(
-        ContentId contentId, LanguageCode language, VersionNo versionNo, ContentVersion? source, string userId, DateTimeOffset now)
+    /// <param name="body">Treść szkicu po przetworzeniu: pusta albo treść źródła.</param>
+    internal static ContentVersion StartDraft(
+        ContentId contentId, LanguageCode language, VersionNo versionNo, ContentVersion? source, MarkupResult body, string userId, DateTimeOffset now)
     {
         var version = new ContentVersion(ContentVersionId.New(), contentId, language, versionNo);
         if (source is null)
         {
-            version.Write(ContentRevision.Empty, MarkupProcessor.Process(string.Empty));
+            version.Write(ContentRevision.Empty, body);
+        }
+        else if (body.IsValid)
+        {
+            version.Write(ContentRevision.CopyOf(source), body);
         }
         else
         {
-            if (source.ContentId != contentId)
-            {
-                throw new ArgumentException($"Wersja {source.Id} nie należy do materiału {contentId}.", nameof(source));
-            }
-
-            var revision = ContentRevision.CopyOf(source);
-            var markup = MarkupProcessor.Process(source.Body.Markdown);
-            if (markup.IsValid)
-            {
-                version.Write(revision, markup);
-            }
-            else
-            {
-                version.WriteVerbatim(revision, source);
-            }
+            version.WriteVerbatim(ContentRevision.CopyOf(source), source);
         }
 
         version.StartedAsDraft(source?.SourceForCopyIn(language), userId, now);
@@ -115,109 +103,80 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
 
     /// <summary>
     /// Zapis szkicu: zastępuje opis, treść z polami wyliczonymi i kolekcje, przelicza spis odwołań (z treści i „co dalej”,
-    /// z wymaganiami do ukończenia) i spis mediów.
+    /// z wymaganiami do ukończenia) i spis mediów. Zapis szkicu odświeża też czas zmiany materiału.
     /// </summary>
-    /// <param name="markup">Wynik procesora dla nowej treści; musi być poprawny.</param>
-    public void Revise(ContentRevision revision, MarkupResult markup)
+    /// <param name="expectedRowVersion">Wersja wiersza, którą widział klient (<c>If-Match</c>).</param>
+    /// <param name="markup">Wynik procesora dla nowej treści.</param>
+    /// <param name="unknownCodes">Kody wskazane przez zapis, których nie ma w słownikach i katalogu (pozycje listy błędów 422).</param>
+    public Result Revise(
+        Content content, EditorialActor actor, byte[] expectedRowVersion, ContentRevision revision, MarkupResult markup,
+        IReadOnlyList<ValidationError> unknownCodes, DateTimeOffset now)
     {
-        RequireDraft();
+        if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
+        if (State != VersionState.Draft) return EditorialVersionErrors.NotEditable;
+        if (!IsAt(expectedRowVersion)) return EditorialVersionErrors.StaleDraft;
+        if (!markup.IsValid || unknownCodes.Count > 0) return ContentVersionErrors.InvalidDraft(markup, unknownCodes);
         Write(revision, markup);
+        content.RecordDraftChange(now);
+        return Result.Success();
     }
 
-    /// <summary>Autor oddaje szkic do recenzji. Uwaga z poprzedniej recenzji znika.</summary>
-    public Result<Done> SubmitForReview(EditorialActor actor, string? comment, DateTimeOffset now)
-        => Perform(EditorialWorkflow.Submission, actor, comment, now);
-
-    /// <summary>Recenzent zatwierdza wersję w recenzji; od tej chwili można ją opublikować.</summary>
-    public Result<Done> Approve(EditorialActor actor, string? comment, DateTimeOffset now)
-        => Perform(EditorialWorkflow.Approval, actor, comment, now);
-
     /// <summary>
-    /// Recenzent odrzuca wersję w recenzji: wraca do szkicu, a wymagany komentarz zostaje przy wersji jako uwaga recenzji
-    /// dla autora.
+    /// Redaktor publikuje zatwierdzoną wersję. Odmowy w kolejności: stan, uprawnienie, blokady samej wersji (experience,
+    /// warunek ukończenia, poprawna treść), odwołania, które przestały istnieć. Poprzednia opublikowana wersja linii schodzi
+    /// do <c>withdrawn</c> (zastąpiona, bez zdarzenia wycofania), a materiał zapisuje czas publikacji — to jedyny przypadek
+    /// użycia, który zmienia kilka agregatów naraz: „jedna opublikowana wersja na linię” i „brak publikacji usuniętego
+    /// materiału” muszą być prawdziwe w jednej transakcji.
     /// </summary>
-    public Result<Done> Reject(EditorialActor actor, string? comment, DateTimeOffset now)
-        => Perform(EditorialWorkflow.Rejection, actor, comment, now);
-
-    /// <summary>Redaktor cofa zatwierdzoną wersję do szkicu; komentarz trafia tylko do dziennika obiegu.</summary>
-    public Result<Done> SendBackToDraft(EditorialActor actor, string? comment, DateTimeOffset now)
-        => Perform(EditorialWorkflow.SendBack, actor, comment, now);
-
-    /// <summary>
-    /// Redaktor publikuje zatwierdzoną wersję żywego materiału. Odmowy w kolejności: stan, uprawnienie i komentarz, potem
-    /// blokady publikacji samej wersji (<see cref="ContentPublicationGuards.CheckVersion"/>: experience, warunek ukończenia,
-    /// poprawna treść), na końcu odwołania, które przestały istnieć. Poprzednią opublikowaną wersję linii zdejmuje
-    /// <see cref="ContentPublication"/>, bo to już inny agregat.
-    /// </summary>
+    /// <param name="currentPublication">Opublikowana wersja tej linii, jeśli jest.</param>
+    /// <param name="body">Treść tej wersji przetworzona bieżącym procesorem.</param>
     /// <param name="brokenReferences">Kody wskazane przez wersję, których już nie ma (<see cref="BrokenReferences"/>).</param>
-    public Result<Done> Publish(
-        Content content, EditorialActor actor, string? comment, IReadOnlyList<ValidationError> brokenReferences, DateTimeOffset now)
+    public Result Publish(
+        Content content, ContentVersion? currentPublication, EditorialActor actor, string? comment, MarkupResult body,
+        IReadOnlyList<ValidationError> brokenReferences, DateTimeOffset now)
     {
-        RequireOwn(content);
-        if (content.IsDeleted)
-        {
-            return NotFound(Id);
-        }
-
-        var step = EditorialWorkflow.Publication.Authorize(State, actor, comment);
-        if (!step.IsSuccess)
-        {
-            return step.Failure!;
-        }
-
-        if (ContentPublicationGuards.CheckVersion(this) is { IsSuccess: false } blocked)
-        {
-            return blocked.Failure!;
-        }
-
-        if (ContentPublicationGuards.CheckReferences(brokenReferences) is { IsSuccess: false } broken)
-        {
-            return broken.Failure!;
-        }
-
-        ApplyStep(step.Value, [], now);
+        if (State != VersionState.Approved) return EditorialVersionErrors.InvalidTransition(State, VersionState.Published);
+        if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
+        if (_experiences.Count == 0) return ContentVersionErrors.ExperienceRequired;
+        if (!HasCompletionCondition) return ContentVersionErrors.CompletionConditionRequired;
+        if (!body.IsValid) return ContentVersionErrors.InvalidBody(body.Errors);
+        if (brokenReferences.Count > 0) return ContentVersionErrors.BrokenReferences(brokenReferences);
+        currentPublication?.WithdrawAsSuperseded(actor, now);
+        State = VersionState.Published;
+        PublishedAt = now;
+        content.RecordPublication(now);
+        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Approved, VersionState.Published, actor.UserId, CommentText(comment), now));
         Raise(new ContentVersionPublished(
             ContentId, content.Slug.Value, content.Type, Id, Language.Value,
             [.. _experiences.Select(e => e.Code)], [.. _tags.Select(t => t.Code)], IsMajorChange, now));
-        return Done.Value;
+        return Result.Success();
     }
 
     /// <summary>Redaktor wycofuje opublikowaną wersję: materiał przestaje być dostępny w tym języku. Stan końcowy.</summary>
-    public Result<Done> Withdraw(Content content, EditorialActor actor, string? comment, DateTimeOffset now)
+    public Result Withdraw(Content content, EditorialActor actor, string? comment, DateTimeOffset now)
     {
-        RequireOwn(content);
-        var withdrawn = Perform(EditorialWorkflow.Withdrawal, actor, comment, now);
-        if (withdrawn.IsSuccess)
-        {
-            Raise(new ContentVersionWithdrawn(ContentId, content.Slug.Value, Id, Language.Value, now));
-        }
-
-        return withdrawn;
+        if (State != VersionState.Published) return EditorialVersionErrors.InvalidTransition(State, VersionState.Withdrawn);
+        if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
+        State = VersionState.Withdrawn;
+        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Published, VersionState.Withdrawn, actor.UserId, CommentText(comment), now));
+        Raise(new ContentVersionWithdrawn(ContentId, content.Slug.Value, Id, Language.Value, now));
+        return Result.Success();
     }
 
     /// <summary>
-    /// Publikacja <paramref name="successor"/> w tej samej linii zdejmuje tę opublikowaną wersję. Materiał pozostaje dostępny
-    /// (w nowej wersji), więc zdarzenie wycofania nie powstaje — tylko wpis dziennika z komentarzem „superseded”.
+    /// Opublikowana wersja schodzi razem z usuwanym materiałem; dziennik i zdarzenie wycofania podnosi
+    /// <see cref="Content.Delete"/>, w kolejności języków.
     /// </summary>
-    public void SupersededBy(ContentVersion successor, EditorialActor publisher, DateTimeOffset now)
+    internal void WithdrawWithDeletedContent() => State = VersionState.Withdrawn;
+
+    /// <summary>
+    /// Nowsza publikacja w tej samej linii zdejmuje tę wersję. Materiał pozostaje dostępny (w nowej wersji), więc zdarzenie
+    /// wycofania nie powstaje — tylko wpis dziennika z komentarzem <see cref="WorkflowComments.Superseded"/>.
+    /// </summary>
+    private void WithdrawAsSuperseded(EditorialActor publisher, DateTimeOffset now)
     {
-        if (successor.Id == Id || successor.ContentId != ContentId || successor.Language != Language)
-        {
-            throw new ArgumentException($"Wersja {successor.Id} nie jest inną wersją linii wersji {Id}.", nameof(successor));
-        }
-
-        Supersede(publisher.UserId, now);
-    }
-
-    /// <summary>Wersja nie istnieje — także wtedy, gdy jej materiał został usunięty.</summary>
-    public static Failure NotFound(ContentVersionId id) => Failure.NotFound($"Wersja {id.Value} nie istnieje.");
-
-    private void RequireOwn(Content content)
-    {
-        if (content.Id != ContentId)
-        {
-            throw new ArgumentException($"Materiał {content.Id} nie jest rodzicem wersji {Id}.", nameof(content));
-        }
+        State = VersionState.Withdrawn;
+        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Published, VersionState.Withdrawn, publisher.UserId, WorkflowComments.Superseded, now));
     }
 
     private void Write(ContentRevision revision, MarkupResult markup)

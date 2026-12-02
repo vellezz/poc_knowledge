@@ -5,6 +5,9 @@
   <ItemGroup>
     <!-- MediatR 13+ wymaga klucza licencyjnego; 12.x jest ostatnia wolna. -->
     <PackageVersion Include="MediatR" Version="12.5.0" />
+    <!-- Walidatory kształtu wejścia przypadków użycia (wersja wzorca organizacji). -->
+    <PackageVersion Include="FluentValidation" Version="12.1.1" />
+    <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
     <!-- MassTransit 9+ ma licencję komercyjną; 8.5.x (Apache-2.0) jest ostatnią otwartą linią. -->
     <PackageVersion Include="MassTransit" Version="8.5.12" />
     <PackageVersion Include="MassTransit.RabbitMQ" Version="8.5.12" />

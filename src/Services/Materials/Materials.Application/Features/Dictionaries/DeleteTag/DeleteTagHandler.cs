@@ -1,29 +1,17 @@
-using Materials.Application.BuildingBlocks;
-using Materials.Domain.Tags;
+using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
-using MediatR;
+using Materials.Domain.Tags;
 
 namespace Materials.Application.Features.Dictionaries;
 
-/// <summary>Usunięcie twarde, zablokowane, gdy tag ma wersja nieusuniętego materiału.</summary>
-internal sealed class DeleteTagHandler(ITagRepository tags, IUnitOfWork unitOfWork) : IRequestHandler<DeleteTag, Result<Done>>
+internal sealed class DeleteTagHandler(ITagRepository tags) : ICommandHandler<DeleteTag>
 {
-    public async Task<Result<Done>> Handle(DeleteTag request, CancellationToken ct)
+    public async Task<Result> Handle(DeleteTag command, CancellationToken cancellationToken)
     {
-        var tag = await tags.FindAsync(request.Code, request.Language, ct);
-        if (tag is null)
-        {
-            return DictionaryFailures.TagNotFound(request.Code, request.Language);
-        }
-
-        var deletion = tag.Delete(await tags.IsUsedByLiveContentAsync(tag, ct));
-        if (!deletion.IsSuccess)
-        {
-            return deletion;
-        }
-
-        tags.Remove(tag);
-        await unitOfWork.SaveChangesAsync(ct);
-        return Done.Value;
+        var tag = await tags.FindAsync(command.Code, command.Language, cancellationToken);
+        if (tag is null) return TagErrors.NotFound(command.Code, command.Language);
+        var deletion = tag.Delete(await tags.IsUsedByLiveContentAsync(tag, cancellationToken));
+        if (deletion.IsSuccess) tags.Remove(tag);
+        return deletion;
     }
 }

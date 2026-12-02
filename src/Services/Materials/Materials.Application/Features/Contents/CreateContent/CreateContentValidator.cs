@@ -1,0 +1,16 @@
+using FluentValidation;
+using Materials.Application.Common;
+using Materials.Application.Validation;
+using Materials.Domain.Common;
+
+namespace Materials.Application.Features.Contents;
+
+internal sealed class CreateContentValidator : AbstractValidator<CreateContent>
+{
+    public CreateContentValidator()
+    {
+        RuleFor(c => c.Slug).WellFormedCode("slug", Slug.MaxLength);
+        RuleFor(c => c.Type).Must(type => EnumText.TryParse<ContentType>(type, out _))
+            .WithErrorCode(CatalogErrors.InvalidValue).WithMessage("Typ to article, lesson, audio albo video.");
+    }
+}

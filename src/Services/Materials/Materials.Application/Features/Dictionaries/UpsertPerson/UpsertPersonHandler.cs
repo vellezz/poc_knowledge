@@ -1,53 +1,31 @@
-using Materials.Application.Common;
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
+using Materials.Domain.Languages;
 using Materials.Domain.Markup;
 using Materials.Domain.Persons;
-using Materials.Application.BuildingBlocks;
-using Materials.Domain.BuildingBlocks;
-using MediatR;
 
 namespace Materials.Application.Features.Dictionaries;
 
-/// <summary>Osoba: wpis na kod i język; zdjęcie to identyfikator z rejestru mediów (base62 w API).</summary>
-internal sealed class UpsertPersonHandler(
-    IPersonRepository persons, IReferenceDirectory directory, IUnitOfWork unitOfWork, IPersistenceErrors persistence)
-    : IRequestHandler<UpsertPerson, Result<Upserted<PersonDto>>>
+/// <summary>Osoba w języku ze słownika: nowa albo opisana na nowo (zdjęcie to kod medium base62).</summary>
+internal sealed class UpsertPersonHandler(IPersonRepository persons, IReferenceDirectory directory)
+    : ICommandHandler<UpsertPerson, Result<Upserted<PersonDto>>>
 {
-    public async Task<Result<Upserted<PersonDto>>> Handle(UpsertPerson request, CancellationToken ct)
+    public async Task<Result<Upserted<PersonDto>>> Handle(UpsertPerson command, CancellationToken cancellationToken)
     {
-        var input = request.Input;
-        var errors = new List<ValidationError>();
-        var key = await DictionaryKeys.ValidateAsync(directory, request.Code, request.Language, errors, ct);
-        FieldRules.RequiredText(errors, "name", input.Name, Person.NameMaxLength);
-        FieldRules.MaxLength(errors, "title", input.Title, Person.TitleMaxLength);
-        Guid? photo = null;
-        if (input.PhotoMediaCode is not null && FieldRules.ExternalCode(errors, "photoMediaCode", input.PhotoMediaCode, out var photoId))
+        if (await directory.FindLanguageAsync(command.Language, cancellationToken) is not { } language) return LanguageErrors.Unknown(command.Language);
+        var input = command.Input;
+        Guid? photo = ExternalId.TryParse(input.PhotoMediaCode, out var photoId) ? photoId : null;
+        var person = await persons.FindAsync(command.Code, language.Value, cancellationToken);
+        if (person is not null)
         {
-            photo = photoId;
+            person.Describe(input.Name!, input.Title, input.Bio, photo);
+            return new Upserted<PersonDto>(ToDto(person), Created: false);
         }
 
-        if (errors.Count > 0)
-        {
-            return Failure.Validation(errors);
-        }
-
-        var (code, language) = key!.Value;
-        return await DictionaryUpsert.WithRetryAsync<Upserted<PersonDto>>(unitOfWork, persistence, async () =>
-        {
-            var person = await persons.FindAsync(code.Value, language.Value, ct);
-            var created = person is null;
-            if (person is null)
-            {
-                person = Person.Create(code, language, input.Name!, input.Title, input.Bio, photo);
-                persons.Add(person);
-            }
-            else
-            {
-                person.Describe(input.Name!, input.Title, input.Bio, photo);
-            }
-
-            return () => new Upserted<PersonDto>(ToDto(person), created);
-        }, ct);
+        person = Person.Create(DictionaryCode.FromTrusted(command.Code), language, input.Name!, input.Title, input.Bio, photo);
+        persons.Add(person);
+        return new Upserted<PersonDto>(ToDto(person), Created: true);
     }
 
     private static PersonDto ToDto(Person p)

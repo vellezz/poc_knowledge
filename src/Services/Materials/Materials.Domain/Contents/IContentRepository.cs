@@ -1,24 +1,21 @@
-using Materials.Domain.ContentVersions;
-using Materials.Domain.Workflow;
+using Materials.Domain.Common;
 
 namespace Materials.Domain.Contents;
 
-/// <summary>Materiały: operacje wspólne z kursami (<see cref="IEditorialParentRepository{TParent, TParentId}"/>) i użycia materiału.</summary>
-public interface IContentRepository : IEditorialParentRepository<Content, ContentId>
+/// <summary>Materiały. Odczyty do zmiany są śledzone; zapisuje jednostka pracy.</summary>
+public interface IContentRepository
 {
-    /// <summary>Żywy materiał do zmiany (usunięty to <c>null</c>); zmiany zapisze jednostka pracy.</summary>
+    /// <summary>Żywy materiał do zmiany; usunięty albo nieistniejący to <c>null</c>.</summary>
     Task<Content?> GetAsync(ContentId id, CancellationToken ct);
 
-    /// <summary>
-    /// Wiąże bieżący zapis jednostki pracy z niezmienionym materiałem: zapis nie powiedzie się, jeśli materiał zmienił się od
-    /// odczytu (np. został usunięty), a dla równoległych operacji sam liczy się jako zmiana materiału. Dla operacji na innym
-    /// agregacie, która jest poprawna tylko przy żywym materiale (publikacja wersji).
-    /// </summary>
-    void RequireUnchangedOnSave(Content content);
+    /// <summary>Czy slug jest zajęty, także przez usunięty materiał.</summary>
+    Task<bool> SlugExistsAsync(Slug slug, CancellationToken ct);
 
     /// <summary>
     /// Quizy sprawdzające materiał wg <see cref="ContentUsage"/>; gdy żadnego nie ma — także żywe kursy, w których materiał
     /// jest lekcją (osobne polecenie).
     /// </summary>
     Task<ContentUsage> FindUsageAsync(ContentId id, CancellationToken ct);
+
+    void Add(Content content);
 }

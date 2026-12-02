@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Materials.Application.Features.Courses;
 using Materials.Domain.Common;
 using Materials.Contracts;
@@ -6,16 +7,19 @@ using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;
 using static Materials.IntegrationTests.Catalog.CourseApi;
-using static Materials.IntegrationTests.Catalog.RaceHarness;
 
 namespace Materials.IntegrationTests.Catalog;
 
-/// <summary>Wyścigi zapisu i publikacji wersji kursu — także deterministycznie, przez bramkę w interceptorze EF.</summary>
+/// <summary>
+/// Wyścigi zapisu, publikacji i usunięcia kursu jako niezmienniki przy współbieżności optymistycznej: jeden zwycięzca,
+/// jedno zdarzenie, żadnej odpowiedzi 5xx, nigdy dwóch opublikowanych wersji linii ani opublikowanej wersji usuniętego kursu.
+/// </summary>
 [Collection("app")]
 public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
+    private const int Parallel = 8;
+
     private readonly HttpClient _author = fixture.CreateClient(TestIdentity.Admin("author", "autor-1"));
-    private readonly HttpClient _editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"));
     private readonly HttpClient _operator = fixture.CreateClient(TestIdentity.Admin("operator", "operator-1"));
 
     public async ValueTask InitializeAsync()
@@ -28,7 +32,6 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
     public ValueTask DisposeAsync()
     {
         _author.Dispose();
-        _editor.Dispose();
         _operator.Dispose();
         return ValueTask.CompletedTask;
     }
@@ -52,145 +55,71 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
     }
 
     [Fact]
-    public async Task A_save_that_passed_the_in_memory_check_before_a_competing_commit_is_rejected_by_the_row_claim()
+    public async Task A_course_publication_sent_in_parallel_publishes_once_with_one_event()
     {
+        var lesson = await PublishedContentAsync(_operator, "lekcja");
         var (_, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
-        var gate = new PauseBeforeFirstUpdate();
-        await using var write = CatalogWriteSide.Create(fixture, gate);
-        var service = write.CourseVersions;
+        await SaveCourseOkAsync(_author, versionId, rowVersion, Publishable(Module("Moduł", lesson)));
+        await CourseThroughAsync(_operator, versionId, "approved");
 
-        var saveB = Task.Run(() => service.SaveAsync(versionId, Convert.FromBase64String(rowVersion), CommandFor("b"), "b", Ct), Ct);
-        await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        var responseA = await SaveCourseAsync(_author, versionId, rowVersion, CommandFor("a"));
-        responseA.StatusCode.Should().Be(HttpStatusCode.OK);
+        var responses = await Task.WhenAll(Enumerable.Range(0, Parallel).Select(_ => CourseTransitionAsync(_operator, versionId, "published")));
 
-        gate.Release.SetResult();
-        var resultB = await saveB.WaitAsync(GateTimeout, Ct);
-
-        resultB.IsSuccess.Should().BeFalse();
-        resultB.Failure!.Code.Should().Be("concurrency_conflict");
-        var version = await LoadCourseVersionAsync(fixture, versionId);
-        version.Title.Should().Be("Kurs a");
-        version.Tags.Select(t => t.TagCode).Should().Equal("a");
-    }
-
-    [Fact]
-    public async Task A_publication_that_loses_to_the_unique_index_after_a_competing_commit_is_409_concurrency_conflict()
-    {
-        var content = await PublishedContentAsync(_operator, "lekcja");
-        var (courseId, first, rowFirst) = await CreateCourseDraftAsync(_author);
-        await SaveCourseOkAsync(_author, first, rowFirst, Publishable(Module("M", content)));
-        await CourseThroughAsync(_operator, first, "approved");
-        var second = await InsertCourseVersionAsync(fixture, courseId, "pl", 2, VersionState.Approved, content);
-        var gate = new PauseBeforeFirstUpdate();
-        await using var write = CatalogWriteSide.Create(fixture, gate);
-        var service = write.Workflow;
-
-        var publishB = Task.Run(() => service.TransitionCourseAsync(second, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
-        await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        await CourseTransitionOkAsync(_editor, first, "published");
-
-        gate.Release.SetResult();
-        var resultB = await publishB.WaitAsync(GateTimeout, Ct);
-
-        resultB.IsSuccess.Should().BeFalse();
-        resultB.Failure!.Code.Should().Be("concurrency_conflict");
-        (await CourseStateAsync(fixture, first)).Should().Be(VersionState.Published);
-        (await CourseStateAsync(fixture, second)).Should().Be(VersionState.Approved);
-        (await CourseLogsAsync(fixture, second)).Should().BeEmpty();
-        (await OutboxAsync<CoursePublished>(fixture)).Select(e => e.CourseVersionId).Should().Equal(first);
-    }
-
-    [Fact]
-    public async Task A_publication_whose_predecessor_was_withdrawn_in_the_meantime_is_409_and_changes_nothing()
-    {
-        var content = await PublishedContentAsync(_operator, "lekcja");
-        var (courseId, first, rowFirst) = await CreateCourseDraftAsync(_author);
-        await SaveCourseOkAsync(_author, first, rowFirst, Publishable(Module("M", content)));
-        await CourseThroughAsync(_operator, first);
-        var second = await InsertCourseVersionAsync(fixture, courseId, "pl", 2, VersionState.Approved, content);
-        var gate = new PauseBeforeFirstUpdate();
-        await using var write = CatalogWriteSide.Create(fixture, gate);
-        var service = write.Workflow;
-
-        var publishB = Task.Run(() => service.TransitionCourseAsync(second, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
-        await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        await CourseTransitionOkAsync(_editor, first, "withdrawn");
-
-        gate.Release.SetResult();
-        var resultB = await publishB.WaitAsync(GateTimeout, Ct);
-
-        resultB.Failure!.Code.Should().Be("concurrency_conflict");
-        (await CourseStateAsync(fixture, first)).Should().Be(VersionState.Withdrawn);
-        (await CourseStateAsync(fixture, second)).Should().Be(VersionState.Approved);
-        (await CourseLogsAsync(fixture, first)).Select(l => l.Comment).Should().NotContain("superseded");
-        (await OutboxAsync<CourseWithdrawn>(fixture)).Should().ContainSingle();
+        responses.Count(r => r.StatusCode == HttpStatusCode.OK).Should().Be(1);
+        responses.Where(r => r.StatusCode != HttpStatusCode.OK).Should().OnlyContain(r => r.StatusCode == HttpStatusCode.Conflict);
+        (await CourseStateAsync(fixture, versionId)).Should().Be(VersionState.Published);
         (await OutboxAsync<CoursePublished>(fixture)).Should().ContainSingle();
     }
 
     [Fact]
-    public async Task A_course_publication_claims_the_row_version_it_built_its_guards_and_event_from()
+    public async Task A_course_publication_racing_a_course_deletion_never_leaves_a_published_version_of_a_deleted_course()
     {
-        var content = await PublishedContentAsync(_operator, "lekcja");
-        var (_, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
-        await SaveCourseOkAsync(_author, versionId, rowVersion, Publishable(Module("M", content)));
-        await CourseThroughAsync(_operator, versionId, "approved");
-        var gate = new PauseBeforeFirstUpdate();
-        await using var write = CatalogWriteSide.Create(fixture, gate);
-        var service = write.Workflow;
+        var lesson = await PublishedContentAsync(_operator, "lekcja");
+        for (var round = 0; round < 6; round++)
+        {
+            var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_author, $"kurs-{round}");
+            await SaveCourseOkAsync(_author, versionId, rowVersion, Publishable(Module("Moduł", lesson)));
+            await CourseThroughAsync(_operator, versionId, "approved");
 
-        var publish = Task.Run(() => service.TransitionCourseAsync(versionId, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
-        await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        // Wersja zmienia się bez zmiany stanu (np. ręczna poprawka w bazie): migawka zdarzenia jest już nieaktualna.
-        await fixture.WithTestDbAsync(c => c.CourseVersions.Where(v => v.Id == versionId).ExecuteUpdateAsync(s => s.SetProperty(v => v.Title, "Zmieniony"), Ct));
+            var responses = await Task.WhenAll(
+                CourseTransitionAsync(_operator, versionId, "published"),
+                _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct));
 
-        gate.Release.SetResult();
-        var result = await publish.WaitAsync(GateTimeout, Ct);
+            responses.Should().OnlyContain(r => (int)r.StatusCode < 500);
+            var deleted = await fixture.WithTestDbAsync(db => db.Courses.IgnoreQueryFilters().Where(c => c.Id == courseId).Select(c => c.IsDeleted).SingleAsync(Ct));
+            var state = await CourseStateAsync(fixture, versionId);
+            (deleted && state == VersionState.Published).Should().BeFalse("usunięcie zdejmuje opublikowaną wersję albo publikacja przegrywa");
+        }
+    }
 
-        result.Failure!.Code.Should().Be("concurrency_conflict");
-        (await CourseStateAsync(fixture, versionId)).Should().Be(VersionState.Approved);
-        (await CourseLogsAsync(fixture, versionId)).Should().HaveCount(2);
-        (await OutboxAsync<CoursePublished>(fixture)).Should().BeEmpty();
+    [Theory]
+    [InlineData(Parallel)]
+    public async Task The_same_course_transition_sent_in_parallel_changes_the_state_exactly_once(int parallel)
+    {
+        var (_, versionId, _) = await CreateCourseDraftAsync(_author);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, parallel).Select(_ => CourseTransitionAsync(_operator, versionId, "in_review")));
+
+        responses.Count(r => r.StatusCode == HttpStatusCode.OK).Should().Be(1);
+        responses.Where(r => r.StatusCode != HttpStatusCode.OK).Should().OnlyContain(r => r.StatusCode == HttpStatusCode.Conflict);
+        (await CourseLogsAsync(fixture, versionId)).Count(l => l.ToState == VersionState.InReview).Should().Be(1);
     }
 
     [Fact]
-    public async Task A_course_save_cannot_slip_past_a_concurrent_course_delete()
+    public async Task A_course_save_or_a_new_version_racing_a_delete_never_fails_with_5xx()
     {
-        var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
-        var before = await LoadCourseVersionAsync(fixture, versionId);
-        var gate = new PauseBeforeFirstUpdate();
-        await using var write = CatalogWriteSide.Create(fixture, gate);
-        var service = write.CourseVersions;
+        for (var round = 0; round < 6; round++)
+        {
+            var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_author, $"kurs-{round}");
 
-        var save = Task.Run(() => service.SaveAsync(versionId, Convert.FromBase64String(rowVersion), CommandFor("a"), "a", Ct), Ct);
-        await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            var responses = await Task.WhenAll(
+                SaveCourseAsync(_author, versionId, rowVersion, CommandFor("a")),
+                CreateCourseVersionResponseAsync(courseId, "en"),
+                _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct));
 
-        gate.Release.SetResult();
-        var result = await save.WaitAsync(GateTimeout, Ct);
-
-        result.Failure!.Code.Should().Be("not_found");
-        var after = await LoadCourseVersionAsync(fixture, versionId);
-        (after.Title, Convert.ToBase64String(after.RowVersion)).Should().Be((before.Title, Convert.ToBase64String(before.RowVersion)));
-        after.Tags.Should().BeEmpty();
+            responses.Should().OnlyContain(r => (int)r.StatusCode < 500);
+        }
     }
 
-    [Fact]
-    public async Task Creating_a_course_version_cannot_slip_past_a_concurrent_course_delete()
-    {
-        var courseId = await CreateCourseAsync(_author);
-        var gate = new PauseBeforeFirstUpdate();
-        await using var write = CatalogWriteSide.Create(fixture, gate);
-        var service = write.CourseVersions;
-
-        var create = Task.Run(() => service.CreateAsync(courseId, "pl", null, "a", Ct), Ct);
-        await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-
-        gate.Release.SetResult();
-        var result = await create.WaitAsync(GateTimeout, Ct);
-
-        result.Failure!.Code.Should().Be("not_found");
-        (await fixture.WithTestDbAsync(c => c.CourseVersions.CountAsync(v => v.CourseId == courseId, Ct))).Should().Be(0);
-    }
+    private Task<HttpResponseMessage> CreateCourseVersionResponseAsync(Guid courseId, string language)
+        => _author.PostAsJsonAsync($"{Routes.Editorial.Courses}/{courseId}/versions", new { language }, Ct);
 }

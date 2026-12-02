@@ -19,16 +19,20 @@ internal sealed class ReferenceChecks(IReferenceDirectory directory)
     private const string TermKind = "term";
     private const string CiteKind = "cite";
 
-    /// <param name="revision">Dane komendy po walidacji pól (źródła i pozycje „co dalej” bez błędów).</param>
-    public async Task CheckAsync(
-        LanguageCode language, SaveVersionCommand cmd, MarkupResult markup, ContentRevision revision, List<ValidationError> errors, CancellationToken ct)
+    /// <summary>Kody wskazane przez zapis, których nie ma — pozycje listy błędów 422 (puste, gdy wszystkie istnieją).</summary>
+    /// <param name="revision">Dane komendy po walidacji pól.</param>
+    public async Task<IReadOnlyList<ValidationError>> FindUnknownAsync(
+        LanguageCode language, SaveVersionCommand cmd, MarkupResult markup, ContentRevision revision, CancellationToken ct)
     {
+        var errors = new List<ValidationError>();
         await CheckBodyAsync(language, cmd.BodyMarkdown ?? string.Empty, markup, revision, errors, ct);
         await CheckDictionariesAsync(language, cmd, errors, ct);
         if (markup.IsValid)
         {
             CheckRequiredQuizzes(markup, revision, cmd.RequiredQuizCodes ?? [], errors);
         }
+
+        return errors;
     }
 
     private async Task CheckBodyAsync(

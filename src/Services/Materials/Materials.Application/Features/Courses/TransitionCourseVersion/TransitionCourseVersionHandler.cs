@@ -1,40 +1,44 @@
-using Materials.Application.Features.Workflow;
-using Materials.Domain.ContentVersions;
-using Materials.Domain.Contents;
-using Materials.Domain.CourseVersions;
-using Materials.Domain.Courses;
-using Materials.Domain.Workflow;
-using Materials.Application.BuildingBlocks;
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.BuildingBlocks.Security;
+using Materials.Application.BuildingBlocks.Time;
+using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
-using MediatR;
+using Materials.Domain.Common;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.Courses;
+using Materials.Domain.CourseVersions;
 
 namespace Materials.Application.Features.Courses;
 
-/// <summary>Obieg wersji kursu: blokady publikacji z <see cref="CoursePublicationGuards"/> i zdarzenia publikacji/wycofania.</summary>
+/// <summary>
+/// Kontrakt kursów wskazuje operację stanem docelowym, więc handler tłumaczy stan na jedną metodę agregatu nazwaną
+/// intencją. Wczytuje wersję i jej żywy kurs, a dla publikacji także bieżącą publikację linii i materiały lekcji
+/// opublikowane w języku wersji.
+/// </summary>
 internal sealed class TransitionCourseVersionHandler(
-    ICourseRepository courses, ICourseVersionRepository versions, IContentVersionRepository contentVersions,
-    IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
-    : EditorialTransitionHandler<CourseVersion, CourseVersionId, Course, CourseId>(courses, versions, unitOfWork, persistence, clock),
-      IRequestHandler<TransitionCourseVersion, Result<TransitionResult>>
+    ICourseVersionRepository versions, ICourseRepository courses, IContentVersionRepository contentVersions, ICurrentUser user, IClock clock)
+    : ICommandHandler<TransitionCourseVersion>
 {
-    public Task<Result<TransitionResult>> Handle(TransitionCourseVersion request, CancellationToken ct)
-        => TransitionAsync(CourseVersionId.From(request.VersionId), request.To, request.Comment, request.Grants.ToActor(request.UserId), ct);
-
-    protected override CourseId ParentOf(CourseVersion version) => version.CourseId;
-
-    protected override async Task<Failure?> CheckPublicationAsync(CourseVersion version, CancellationToken ct)
+    public async Task<Result> Handle(TransitionCourseVersion command, CancellationToken cancellationToken)
     {
-        var checkedVersion = CoursePublicationGuards.CheckVersion(version);
-        if (!checkedVersion.IsSuccess)
+        var version = await versions.GetAsync(CourseVersionId.From(command.VersionId), cancellationToken);
+        var course = version is null ? null : await courses.GetAsync(version.CourseId, cancellationToken);
+        if (version is null || course is null) return CourseVersionErrors.NotFound(command.VersionId);
+        var editor = user.AsEditor();
+        var now = clock.UtcNow;
+        return EnumText.Parse<VersionState>(command.To!) switch
         {
-            return checkedVersion.Failure;
-        }
-
-        var published = await contentVersions.PublishedInAsync(CoursePublicationGuards.LessonContents(version), version.Language, ct);
-        return CoursePublicationGuards.CheckLessonsPublished(version, published).Failure;
+            VersionState.InReview => version.SubmitForReview(editor, command.Comment, now),
+            VersionState.Approved => version.Approve(editor, command.Comment, now),
+            VersionState.Draft => version.ReturnToDraft(editor, command.Comment, now),
+            VersionState.Published => version.Publish(
+                course,
+                await versions.FindPublishedAsync(version.CourseId, version.Language, cancellationToken),
+                editor,
+                command.Comment,
+                await contentVersions.PublishedInAsync(version.LessonContentIds, version.Language, cancellationToken),
+                now),
+            _ => version.Withdraw(course, editor, command.Comment, now),
+        };
     }
-
-    protected override void Apply(
-        CourseVersion version, WorkflowStep step, Course parent, IReadOnlyCollection<CourseVersionId> superseded, DateTimeOffset now)
-        => version.ApplyTransition(step, parent, superseded, now);
 }

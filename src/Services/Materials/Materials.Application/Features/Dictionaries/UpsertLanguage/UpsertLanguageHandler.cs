@@ -1,58 +1,29 @@
-using Materials.Application.Common;
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Languages;
-using Materials.Application.BuildingBlocks;
-using Materials.Domain.BuildingBlocks;
-using MediatR;
 
 namespace Materials.Application.Features.Dictionaries;
 
-/// <summary>Słownik języków (D8): nowy wpis bez migracji; kolacja musi istnieć w SQL Serverze (zapytania sortujące jej używają).</summary>
-internal sealed class UpsertLanguageHandler(ILanguageRepository languages, IUnitOfWork unitOfWork, IPersistenceErrors persistence)
-    : IRequestHandler<UpsertLanguage, Result<Upserted<LanguageDto>>>
+/// <summary>Język z kolacją, którą zna SQL Server (kolacja porządkuje teksty w tym języku).</summary>
+internal sealed class UpsertLanguageHandler(ILanguageRepository languages) : ICommandHandler<UpsertLanguage, Result<Upserted<LanguageDto>>>
 {
-    public async Task<Result<Upserted<LanguageDto>>> Handle(UpsertLanguage request, CancellationToken ct)
+    public async Task<Result<Upserted<LanguageDto>>> Handle(UpsertLanguage command, CancellationToken cancellationToken)
     {
-        var input = request.Input;
-        var errors = new List<ValidationError>();
-        var code = LanguageCode.Create(request.Code);
-        if (!code.IsSuccess)
+        var collation = Collation.FromTrusted(command.Input.Collation!);
+        if (!await languages.CollationExistsAsync(collation, cancellationToken)) return LanguageErrors.UnknownCollation(command.Input.Collation!);
+        var name = command.Input.Name!;
+        var language = await languages.FindAsync(command.Code, cancellationToken);
+        if (language is not null)
         {
-            errors.AddRange(code.Failure!.Errors);
+            language.Describe(name, collation);
+            return new Upserted<LanguageDto>(ToDto(language), Created: false);
         }
 
-        FieldRules.RequiredText(errors, "name", input.Name, Language.NameMaxLength);
-        var collation = Collation.Create(input.Collation);
-        if (!collation.IsSuccess)
-        {
-            errors.AddRange(collation.Failure!.Errors);
-        }
-        else if (!await languages.CollationExistsAsync(collation.Value, ct))
-        {
-            errors.Add(ValidationError.ForField("collation", CatalogErrors.UnknownCollation, $"SQL Server nie zna kolacji '{input.Collation}'."));
-        }
-
-        if (errors.Count > 0)
-        {
-            return Failure.Validation(errors);
-        }
-
-        var name = input.Name!;
-        return await DictionaryUpsert.WithRetryAsync<Upserted<LanguageDto>>(unitOfWork, persistence, async () =>
-        {
-            var language = await languages.FindAsync(code.Value.Value, ct);
-            var created = language is null;
-            if (language is null)
-            {
-                language = Language.Create(code.Value, name, collation.Value);
-                languages.Add(language);
-            }
-            else
-            {
-                language.Describe(name, collation.Value);
-            }
-
-            return () => new Upserted<LanguageDto>(new LanguageDto(language.Code.Value, language.Name, language.Collation.Value), created);
-        }, ct);
+        language = Language.Create(LanguageCode.FromTrusted(command.Code), name, collation);
+        languages.Add(language);
+        return new Upserted<LanguageDto>(ToDto(language), Created: true);
     }
+
+    private static LanguageDto ToDto(Language language) => new(language.Code.Value, language.Name, language.Collation.Value);
 }

@@ -16,7 +16,7 @@ internal sealed class PersonQueryHandlers(MaterialsReadDbContext db)
     public async Task<Result<PersonDto>> Handle(GetPerson request, CancellationToken ct)
         => await db.People.AsNoTracking().SingleOrDefaultAsync(p => p.Code == request.Code && p.Language == request.Language, ct) is { } person
             ? ToDto(person)
-            : DictionaryFailures.PersonNotFound(request.Code, request.Language);
+            : Domain.Persons.PersonErrors.NotFound(request.Code, request.Language);
 
     public async Task<Result<Page<PersonDto>>> Handle(ListPersons request, CancellationToken ct)
     {

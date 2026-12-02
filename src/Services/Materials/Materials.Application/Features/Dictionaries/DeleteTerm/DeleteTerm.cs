@@ -1,6 +1,8 @@
-using Materials.Domain.BuildingBlocks;
-using MediatR;
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.BuildingBlocks.Security;
 
 namespace Materials.Application.Features.Dictionaries;
 
-public sealed record DeleteTerm(string Code, string Language) : IRequest<Result<Done>>;
+/// <summary>Miękkie usunięcie pojęcia w języku, o ile nie jest używane w opublikowanej wersji materiału.</summary>
+[RequiresScope(MaterialsScopes.DictionariesWrite)]
+public sealed record DeleteTerm(string Code, string Language) : ICommand;

@@ -1,6 +1,9 @@
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.BuildingBlocks.Security;
 using Materials.Domain.BuildingBlocks;
-using MediatR;
 
 namespace Materials.Application.Features.Dictionaries;
 
-public sealed record UpsertTag(string Code, string Language, TagInput Input) : IRequest<Result<Upserted<TagDto>>>;
+/// <summary>Utworzenie albo zmiana nazwy tagu w języku (<c>PUT /v1/editorial/tags/{code}/{language}</c>).</summary>
+[RequiresScope(MaterialsScopes.DictionariesWrite)]
+public sealed record UpsertTag(string Code, string Language, TagInput Input) : ICommand<Result<Upserted<TagDto>>>, IRerunnableCommand;

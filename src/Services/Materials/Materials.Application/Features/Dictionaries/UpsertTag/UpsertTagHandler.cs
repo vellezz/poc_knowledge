@@ -1,44 +1,32 @@
-using Materials.Application.Common;
-using Materials.Domain.Common;
-using Materials.Domain.Tags;
-using Materials.Application.BuildingBlocks;
+using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
-using MediatR;
+using Materials.Domain.Common;
+using Materials.Domain.Languages;
+using Materials.Domain.Tags;
 
 namespace Materials.Application.Features.Dictionaries;
 
-/// <summary>Tag: wpis na kod i język.</summary>
-internal sealed class UpsertTagHandler(
-    ITagRepository tags, IReferenceDirectory directory, IUnitOfWork unitOfWork, IPersistenceErrors persistence)
-    : IRequestHandler<UpsertTag, Result<Upserted<TagDto>>>
+/// <summary>
+/// Tag w języku ze słownika: nowy albo przemianowany. Równoległe utworzenie tego samego tagu rozstrzyga indeks unikalny,
+/// a ponowione wykonanie przegranego zmienia nazwę już istniejącego.
+/// </summary>
+internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory directory) : ICommandHandler<UpsertTag, Result<Upserted<TagDto>>>
 {
-    public async Task<Result<Upserted<TagDto>>> Handle(UpsertTag request, CancellationToken ct)
+    public async Task<Result<Upserted<TagDto>>> Handle(UpsertTag command, CancellationToken cancellationToken)
     {
-        var errors = new List<ValidationError>();
-        var key = await DictionaryKeys.ValidateAsync(directory, request.Code, request.Language, errors, ct);
-        FieldRules.RequiredText(errors, "name", request.Input.Name, Tag.NameMaxLength);
-        if (errors.Count > 0)
+        if (await directory.FindLanguageAsync(command.Language, cancellationToken) is not { } language) return LanguageErrors.Unknown(command.Language);
+        var name = command.Input.Name!;
+        var tag = await tags.FindAsync(command.Code, language.Value, cancellationToken);
+        if (tag is not null)
         {
-            return Failure.Validation(errors);
+            tag.Rename(name);
+            return new Upserted<TagDto>(ToDto(tag), Created: false);
         }
 
-        var (code, language) = key!.Value;
-        var name = request.Input.Name!;
-        return await DictionaryUpsert.WithRetryAsync<Upserted<TagDto>>(unitOfWork, persistence, async () =>
-        {
-            var tag = await tags.FindAsync(code.Value, language.Value, ct);
-            var created = tag is null;
-            if (tag is null)
-            {
-                tag = Tag.Create(code, language, name);
-                tags.Add(tag);
-            }
-            else
-            {
-                tag.Rename(name);
-            }
-
-            return () => new Upserted<TagDto>(new TagDto(tag.Code.Value, tag.Language.Value, tag.Name), created);
-        }, ct);
+        tag = Tag.Create(DictionaryCode.FromTrusted(command.Code), language, name);
+        tags.Add(tag);
+        return new Upserted<TagDto>(ToDto(tag), Created: true);
     }
+
+    private static TagDto ToDto(Tag tag) => new(tag.Code.Value, tag.Language.Value, tag.Name);
 }

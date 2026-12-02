@@ -1,82 +1,33 @@
-using Materials.Application.Common;
-using Materials.Application.Features.Versions;
-using Materials.Domain.Common;
-using Materials.Domain.CourseVersions;
-using Materials.Domain.Courses;
-using Materials.Domain.Workflow;
-using Materials.Application.BuildingBlocks;
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.BuildingBlocks.Security;
+using Materials.Application.BuildingBlocks.Time;
+using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
-using MediatR;
+using Materials.Domain.Common;
+using Materials.Domain.Courses;
+using Materials.Domain.CourseVersions;
 
 namespace Materials.Application.Features.Courses;
 
 /// <summary>
-/// Nowy szkic kursu w linii języka: <c>VersionNo</c> o jeden większy od najwyższego w tym języku, z wersji źródłowej kopia
-/// albo tłumaczenie (<see cref="CourseVersion.StartDraft"/>). W linii może być najwyżej jedna otwarta wersja; wyścig dwóch
-/// utworzeń rozstrzyga indeks unikalny numeru wersji.
+/// Wczytuje żywy kurs, język ze słownika, wersję źródłową i stan linii i woła <see cref="Course.StartVersion"/>; nowy
+/// agregat trafia do repozytorium.
 /// </summary>
 internal sealed class CreateCourseVersionHandler(
-    ICourseRepository courses, ICourseVersionRepository versions, IReferenceDirectory directory,
-    IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
-    : IRequestHandler<CreateCourseVersion, Result<CourseVersionCreated>>
+    ICourseRepository courses, ICourseVersionRepository versions, IReferenceDirectory directory, ICurrentUser user, IClock clock)
+    : ICommandHandler<CreateCourseVersion, Result<Guid>>
 {
-    public async Task<Result<CourseVersionCreated>> Handle(CreateCourseVersion request, CancellationToken ct)
+    public async Task<Result<Guid>> Handle(CreateCourseVersion command, CancellationToken cancellationToken)
     {
-        var courseId = CourseId.From(request.CourseId);
-        if (!await courses.ExistsAsync(courseId, ct))
-        {
-            return Failure.NotFound($"Kurs {request.CourseId} nie istnieje.");
-        }
-
-        var language = string.IsNullOrWhiteSpace(request.Language) ? null : await directory.FindLanguageAsync(request.Language, ct);
-        if (language is not { } languageCode)
-        {
-            return Failure.Validation(ValidationError.ForField("language", CatalogErrors.UnknownLanguage, $"Język '{request.Language}' nie istnieje w słowniku."));
-        }
-
-        CourseVersion? source = null;
-        if (request.FromVersionId is { } sourceId)
-        {
-            source = await versions.FindAsync(CourseVersionId.From(sourceId), ct);
-            if (source is null || source.CourseId != courseId)
-            {
-                return Failure.Validation(ValidationError.ForField("fromVersionId", CatalogErrors.UnknownVersion, $"Wersja {sourceId} nie należy do tego kursu."));
-            }
-        }
-
-        if (await versions.AnyInLineAsync(courseId, languageCode, EditorialWorkflow.OpenStates, ct))
-        {
-            return CourseVersion.OpenVersionExists(languageCode);
-        }
-
-        var now = clock.GetUtcNow();
-        var versionNo = VersionNo.After(await versions.HighestVersionNoAsync(courseId, languageCode, ct));
-        var version = CourseVersion.StartDraft(courseId, languageCode, versionNo, source, request.UserId, now);
-
-        try
-        {
-            await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
-
-            // Kurs usunięty po odczycie: nowa wersja nie może się przemknąć (dotknięcie żywego wiersza kursu).
-            if (!await courses.TouchAsync(courseId, now, ct))
-            {
-                return Failure.NotFound($"Kurs {request.CourseId} nie istnieje.");
-            }
-
-            versions.Add(version);
-            await unitOfWork.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-        }
-        catch (Exception exception) when (persistence.IsUniqueViolation(exception, CatalogUniqueRules.CourseVersionNo))
-        {
-            // Równoległe utworzenie wersji w tym samym języku zajęło numer (indeks unikalny).
-            return CourseVersion.OpenVersionExists(languageCode);
-        }
-        catch (Exception exception) when (persistence.IsConcurrencyLoss(exception))
-        {
-            return DraftFailures.ConcurrencyConflict();
-        }
-
-        return new CourseVersionCreated(version.Id.Value, version.VersionNo.Value, version.RowVersion);
+        var course = await courses.GetAsync(CourseId.From(command.CourseId), cancellationToken);
+        if (course is null) return CourseErrors.NotFound(command.CourseId);
+        var language = string.IsNullOrWhiteSpace(command.Language) ? null : await directory.FindLanguageAsync(command.Language, cancellationToken);
+        if (language is not { } languageCode) return CourseVersionErrors.UnknownLanguage(command.Language);
+        var source = command.FromVersionId is { } sourceId ? await versions.GetAsync(CourseVersionId.From(sourceId), cancellationToken) : null;
+        if (command.FromVersionId is { } requestedSource && source is null) return CourseVersionErrors.UnknownSourceVersion(requestedSource);
+        var line = await versions.GetLineAsync(course.Id, languageCode, cancellationToken);
+        if (!course.StartVersion(languageCode, line, source, user.AsEditor(), clock.UtcNow).TryGetValue(out var version, out var failure)) return failure;
+        versions.Add(version);
+        return version.Id.Value;
     }
 }

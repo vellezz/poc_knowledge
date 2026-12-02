@@ -36,7 +36,7 @@ public sealed record Body
             throw new ArgumentException("Zapisać można tylko poprawną treść.", nameof(markup));
         }
 
-        return new Body(markup.Markdown, markup.BodyJson, markup.BodyText, MarkupProcessor.FormatVersion, MarkupProcessor.SchemaVersion);
+        return new Body(markup.Markdown, markup.BodyJson, markup.BodyText, MarkupFormat.FormatVersion, MarkupFormat.SchemaVersion);
     }
 
     /// <summary>

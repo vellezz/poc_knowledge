@@ -15,7 +15,7 @@ internal sealed class TermQueryHandlers(MaterialsReadDbContext db)
     public async Task<Result<TermDto>> Handle(GetTerm request, CancellationToken ct)
         => await db.Terms.AsNoTracking().SingleOrDefaultAsync(t => t.Code == request.Code && t.Language == request.Language, ct) is { } term
             ? ToDto(term)
-            : DictionaryFailures.TermNotFound(request.Code, request.Language);
+            : Domain.Terms.TermErrors.NotFound(request.Code, request.Language);
 
     public async Task<Result<Page<TermDto>>> Handle(ListTerms request, CancellationToken ct)
     {

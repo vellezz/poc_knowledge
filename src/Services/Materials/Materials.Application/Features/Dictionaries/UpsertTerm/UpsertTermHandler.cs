@@ -1,47 +1,35 @@
-using Materials.Application.Common;
-using Materials.Domain.Common;
-using Materials.Domain.Terms;
-using Materials.Application.BuildingBlocks;
+using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.BuildingBlocks.Time;
 using Materials.Domain.BuildingBlocks;
-using MediatR;
+using Materials.Domain.Common;
+using Materials.Domain.Languages;
+using Materials.Domain.Terms;
 
 namespace Materials.Application.Features.Dictionaries;
 
-/// <summary><c>PUT</c> pojęcia; na usuniętym pojęciu przywraca ten sam wiersz (wynik jak przy utworzeniu).</summary>
-internal sealed class UpsertTermHandler(
-    ITermRepository terms, IReferenceDirectory directory, IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
-    : IRequestHandler<UpsertTerm, Result<Upserted<TermDto>>>
+/// <summary>
+/// Pojęcie w języku ze słownika. Indeks unikalny obejmuje też usunięte pojęcia, więc usunięte jest przywracane (i liczy
+/// się jako utworzone), a nie wstawiane obok.
+/// </summary>
+internal sealed class UpsertTermHandler(ITermRepository terms, IReferenceDirectory directory, IClock clock)
+    : ICommandHandler<UpsertTerm, Result<Upserted<TermDto>>>
 {
-    public async Task<Result<Upserted<TermDto>>> Handle(UpsertTerm request, CancellationToken ct)
+    public async Task<Result<Upserted<TermDto>>> Handle(UpsertTerm command, CancellationToken cancellationToken)
     {
-        var input = request.Input;
-        var errors = new List<ValidationError>();
-        var key = await DictionaryKeys.ValidateAsync(directory, request.Code, request.Language, errors, ct);
-        FieldRules.RequiredText(errors, "name", input.Name, Term.NameMaxLength);
-        FieldRules.RequiredText(errors, "definition", input.Definition);
-        if (errors.Count > 0)
+        if (await directory.FindLanguageAsync(command.Language, cancellationToken) is not { } language) return LanguageErrors.Unknown(command.Language);
+        var input = command.Input;
+        var term = await terms.FindIncludingDeletedAsync(command.Code, language.Value, cancellationToken);
+        if (term is not null)
         {
-            return Failure.Validation(errors);
+            var revived = term.IsDeleted;
+            term.Revise(input.Name!, input.Definition!, clock.UtcNow);
+            return new Upserted<TermDto>(ToDto(term), Created: revived);
         }
 
-        var (code, language) = key!.Value;
-
-        // Indeks unikalny obejmuje też usunięte pojęcia, więc usunięte jest przywracane, a nie wstawiane obok.
-        return await DictionaryUpsert.WithRetryAsync<Upserted<TermDto>>(unitOfWork, persistence, async () =>
-        {
-            var term = await terms.FindIncludingDeletedAsync(code.Value, language.Value, ct);
-            var created = term is null || term.IsDeleted;
-            if (term is null)
-            {
-                term = Term.Create(code, language, input.Name!, input.Definition!, clock.GetUtcNow());
-                terms.Add(term);
-            }
-            else
-            {
-                term.Revise(input.Name!, input.Definition!, clock.GetUtcNow());
-            }
-
-            return () => new Upserted<TermDto>(new TermDto(term.Code.Value, term.Language.Value, term.Name, term.Definition, term.UpdatedAt), created);
-        }, ct);
+        term = Term.Create(DictionaryCode.FromTrusted(command.Code), language, input.Name!, input.Definition!, clock.UtcNow);
+        terms.Add(term);
+        return new Upserted<TermDto>(ToDto(term), Created: true);
     }
+
+    private static TermDto ToDto(Term term) => new(term.Code.Value, term.Language.Value, term.Name, term.Definition, term.UpdatedAt);
 }

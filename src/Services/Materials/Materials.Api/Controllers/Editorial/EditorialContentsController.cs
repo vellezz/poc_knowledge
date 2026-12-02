@@ -59,7 +59,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(Guid id)
-        => Send(new DeleteContent(id, User.UserId(), User.EditorialGrants()), EditorialResults.NoContent);
+        => Send(new DeleteContent(id), EditorialResults.NoContent);
 
     /// <summary>Nowa wersja materiału w języku (pusta albo kopia wskazanej wersji); 201 z <c>ETag</c> = <c>rowVersion</c>.</summary>
     /// <param name="id">Identyfikator materiału.</param>
@@ -74,5 +74,5 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
     [RowVersionETag]
     public Task<IResult> AddVersion(Guid id, CreateVersionRequest body)
-        => Send(new CreateVersion(id, body.Language, body.FromVersionId, User.UserId()), created => EditorialResults.CreatedVersion(Response, created));
+        => SendThenRead(new CreateVersion(id, body.Language, body.FromVersionId), versionId => new GetVersion(versionId), created => EditorialResults.CreatedVersion(Response, created));
 }

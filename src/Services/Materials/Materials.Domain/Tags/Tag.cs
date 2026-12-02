@@ -33,8 +33,9 @@ public sealed class Tag : AggregateRoot<TagId>
     public void Rename(string name) => Name = DictionaryText.Required(name, NameMaxLength);
 
     /// <summary>Zgoda na usunięcie: nie, gdy tag ma wersja nieusuniętego materiału.</summary>
-    public Result<Done> Delete(bool usedByLiveContent)
-        => usedByLiveContent
-            ? Failure.Conflict(CatalogErrorCodes.InUse, $"Tag '{Code}' ({Language}) jest przypisany do wersji materiału.")
-            : Done.Value;
+    public Result Delete(bool usedByLiveContent)
+    {
+        if (usedByLiveContent) return TagErrors.InUse(Code, Language);
+        return Result.Success();
+    }
 }

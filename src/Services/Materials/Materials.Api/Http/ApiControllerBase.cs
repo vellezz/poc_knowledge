@@ -21,4 +21,25 @@ public abstract class ApiControllerBase(ISender sender) : ControllerBase
     /// <summary>Wysyła żądanie i mapuje wynik: sukces przez <paramref name="onSuccess"/>, porażka jako <c>problem+json</c>.</summary>
     protected async Task<IResult> Send<T>(IRequest<Result<T>> request, Func<T, IResult> onSuccess)
         => (await sender.Send(request, HttpContext.RequestAborted)).ToHttp(onSuccess);
+
+    /// <summary>Wysyła komendę bez wartości wyniku: sukces przez <paramref name="onSuccess"/>, porażka jako <c>problem+json</c>.</summary>
+    protected async Task<IResult> Send(IRequest<Result> command, Func<IResult> onSuccess)
+        => (await sender.Send(command, HttpContext.RequestAborted)).ToHttp(onSuccess);
+
+    /// <summary>
+    /// Komenda, a po jej sukcesie (zatwierdzonej transakcji) zapytanie, z którego powstaje odpowiedź — komenda zwraca tylko
+    /// sukces albo identyfikator, a stan po zapisie (np. <c>rowVersion</c> nadany przez bazę) czyta zapytanie.
+    /// </summary>
+    protected async Task<IResult> SendThenRead<TRead>(IRequest<Result> command, IRequest<Result<TRead>> read, Func<TRead, IResult> onSuccess)
+    {
+        var done = await sender.Send(command, HttpContext.RequestAborted);
+        return done.IsSuccess ? await Send(read, onSuccess) : ApiProblems.From(done.Failure);
+    }
+
+    /// <inheritdoc cref="SendThenRead{TRead}(IRequest{Result}, IRequest{Result{TRead}}, Func{TRead, IResult})"/>
+    protected async Task<IResult> SendThenRead<TId, TRead>(IRequest<Result<TId>> command, Func<TId, IRequest<Result<TRead>>> read, Func<TRead, IResult> onSuccess)
+    {
+        var created = await sender.Send(command, HttpContext.RequestAborted);
+        return created.IsSuccess ? await Send(read(created.Value), onSuccess) : ApiProblems.From(created.Failure);
+    }
 }

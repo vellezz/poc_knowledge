@@ -1,29 +1,17 @@
-using Materials.Application.BuildingBlocks;
-using Materials.Domain.Persons;
+using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
-using MediatR;
+using Materials.Domain.Persons;
 
 namespace Materials.Application.Features.Dictionaries;
 
-/// <summary>Usunięcie twarde, zablokowane, gdy osobę ma wersja nieusuniętego materiału.</summary>
-internal sealed class DeletePersonHandler(IPersonRepository persons, IUnitOfWork unitOfWork) : IRequestHandler<DeletePerson, Result<Done>>
+internal sealed class DeletePersonHandler(IPersonRepository persons) : ICommandHandler<DeletePerson>
 {
-    public async Task<Result<Done>> Handle(DeletePerson request, CancellationToken ct)
+    public async Task<Result> Handle(DeletePerson command, CancellationToken cancellationToken)
     {
-        var person = await persons.FindAsync(request.Code, request.Language, ct);
-        if (person is null)
-        {
-            return DictionaryFailures.PersonNotFound(request.Code, request.Language);
-        }
-
-        var deletion = person.Delete(await persons.IsUsedByLiveContentAsync(person, ct));
-        if (!deletion.IsSuccess)
-        {
-            return deletion;
-        }
-
-        persons.Remove(person);
-        await unitOfWork.SaveChangesAsync(ct);
-        return Done.Value;
+        var person = await persons.FindAsync(command.Code, command.Language, cancellationToken);
+        if (person is null) return PersonErrors.NotFound(command.Code, command.Language);
+        var deletion = person.Delete(await persons.IsUsedByLiveContentAsync(person, cancellationToken));
+        if (deletion.IsSuccess) persons.Remove(person);
+        return deletion;
     }
 }

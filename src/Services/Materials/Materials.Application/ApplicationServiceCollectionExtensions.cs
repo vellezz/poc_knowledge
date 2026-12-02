@@ -1,5 +1,6 @@
+using FluentValidation;
 using Materials.Application.BuildingBlocks;
-using Materials.Application.Common;
+using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.IntegrationEvents;
 using Materials.Application.Library.Courses;
 using Materials.Application.Library.Features.Completion;
@@ -18,12 +19,23 @@ namespace Materials.Application;
 public static class ApplicationServiceCollectionExtensions
 {
     /// <summary>
-    /// Katalog: potok komend (<see cref="ICatalogCommand"/>: transakcja, zapis jednostki pracy, przegrana współbieżności)
-    /// i tłumacze zdarzeń domenowych katalogu na kontrakty.
+    /// Potok przypadków użycia w kolejności wzorca: Logging → Authorization (<c>[RequiresScope]</c>) → Validation
+    /// (walidatory FluentValidation tego zestawu) → Transaction (tylko komendy). Kolejność rejestracji jest kolejnością
+    /// wykonania zachowań MediatR.
     /// </summary>
+    public static IServiceCollection AddApplicationPipeline(this IServiceCollection services)
+    {
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
+        services.AddValidatorsFromAssembly(typeof(MaterialsApplication).Assembly, includeInternalTypes: true);
+        return services;
+    }
+
+    /// <summary>Katalog: tłumacze zdarzeń domenowych katalogu na kontrakty.</summary>
     public static IServiceCollection AddCatalogApplication(this IServiceCollection services)
     {
-        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(CatalogTransactionBehavior<,>));
 
         services.AddSingleton<IIntegrationEventTranslator, ContentVersionPublishedTranslator>();
         services.AddSingleton<IIntegrationEventTranslator, ContentVersionWithdrawnTranslator>();

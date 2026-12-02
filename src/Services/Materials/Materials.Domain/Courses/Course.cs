@@ -1,17 +1,15 @@
-using Materials.Domain.CourseVersions;
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
+using Materials.Domain.CourseVersions;
 using Materials.Domain.CourseVersions.Events;
 using Materials.Domain.Workflow;
 using Materials.Domain.Workflow.Events;
-using Materials.Domain.BuildingBlocks;
-using VersionState = Materials.Domain.Common.VersionState;
-using SubjectKind = Materials.Domain.Common.SubjectKind;
 
 namespace Materials.Domain.Courses;
 
 /// <summary>
 /// Kurs: tożsamość, slug (unikalny także wśród usuniętych) i miękkie usunięcie. Wersje w liniach języków są osobnymi
-/// agregatami (<see cref="CourseVersion"/>).
+/// agregatami (<see cref="CourseVersion"/>). Wiersz kursu rozstrzyga wyścigi publikacji, zapisu szkicu i usunięcia.
 /// </summary>
 public sealed class Course : AggregateRoot<CourseId>
 {
@@ -31,36 +29,52 @@ public sealed class Course : AggregateRoot<CourseId>
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>Ostatnia zmiana redakcyjna: utworzenie, nowa wersja, zapis szkicu, usunięcie.</summary>
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    /// <summary>Ostatnia publikacja którejkolwiek wersji kursu.</summary>
+    public DateTimeOffset? LastPublishedAt { get; private set; }
 
     public bool IsDeleted { get; private set; }
 
     public static Course Create(Slug slug, DateTimeOffset now) => new(CourseId.New(), slug, now);
 
-    public static Failure SlugTaken(Slug slug) => Failure.Conflict(CatalogErrorCodes.SlugTaken, $"Slug '{slug}' jest już zajęty.");
-
-    /// <summary>Miękkie usunięcie; nic go nie blokuje. Opublikowane wersje zdejmuje potem <see cref="RecordWithdrawnOnDeletion"/>.</summary>
-    public void Delete(DateTimeOffset now)
+    /// <summary>
+    /// Nowy szkic w linii języka: <c>VersionNo</c> o jeden większy od najwyższego w linii, pusty albo kopia
+    /// <paramref name="source"/> (wersji tego kursu). W linii może być najwyżej jedna otwarta wersja.
+    /// </summary>
+    public Result<CourseVersion> StartVersion(
+        LanguageCode language, VersionLine line, CourseVersion? source, EditorialActor actor, DateTimeOffset now)
     {
-        IsDeleted = true;
+        if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
+        if (source is not null && source.CourseId != Id) return CourseVersionErrors.UnknownSourceVersion(source.Id.Value);
+        if (line.HasOpenVersion) return CourseVersionErrors.OpenVersionExists(language);
         UpdatedAt = now;
+        return CourseVersion.StartDraft(Id, language, VersionNo.After(line.HighestVersionNo), source, actor.UserId, now);
     }
 
     /// <summary>
-    /// Opublikowane wersje usuwanego kursu przeszły do <c>withdrawn</c>: wpis dziennika i <c>CourseWithdrawn</c>
-    /// dla każdego języka, w kolejności języków.
+    /// Miękkie usunięcie; nic go nie blokuje. Opublikowane wersje schodzą razem z kursem: wpis dziennika i
+    /// <c>CourseWithdrawn</c> dla każdego języka, w kolejności języków.
     /// </summary>
-    public void RecordWithdrawnOnDeletion(IReadOnlyCollection<PublishedVersion<CourseVersionId>> withdrawn, string userId, DateTimeOffset now)
+    public Result Delete(EditorialActor actor, IReadOnlyList<CourseVersion> publishedVersions, DateTimeOffset now)
     {
-        if (!IsDeleted)
+        if (!actor.Can(EditorialPermission.Delete)) return EditorialVersionErrors.DeleteRequired;
+        IsDeleted = true;
+        UpdatedAt = now;
+        foreach (var version in publishedVersions.OrderBy(v => v.Language.Value, StringComparer.Ordinal))
         {
-            throw new InvalidOperationException($"Kurs {Id} nie jest usunięty.");
-        }
-
-        foreach (var version in withdrawn.OrderBy(v => v.Language.Value, StringComparer.Ordinal))
-        {
-            Raise(new VersionStateChanged(SubjectKind.Course, version.Id.Value, EditorialWorkflow.Withdrawal.From, EditorialWorkflow.Withdrawal.To, userId, WorkflowComments.Deleted, now));
+            version.WithdrawWithDeletedCourse();
+            Raise(new VersionStateChanged(SubjectKind.Course, version.Id.Value, VersionState.Published, VersionState.Withdrawn, actor.UserId, WorkflowComments.Deleted, now));
             Raise(new CourseVersionWithdrawn(Id, Slug.Value, version.Id, version.Language.Value, now));
         }
+
+        return Result.Success();
     }
+
+    /// <summary>Zapis szkicu którejś wersji jest zmianą redakcyjną kursu.</summary>
+    internal void RecordDraftChange(DateTimeOffset now) => UpdatedAt = now;
+
+    /// <summary>Publikacja wersji jest możliwa tylko dla żywego kursu; zapis tego faktu rozstrzyga wyścig z usunięciem.</summary>
+    internal void RecordPublication(DateTimeOffset now) => LastPublishedAt = now;
 }

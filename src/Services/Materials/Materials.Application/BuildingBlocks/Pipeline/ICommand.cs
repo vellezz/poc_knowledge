@@ -1,14 +1,9 @@
 using Materials.Domain.BuildingBlocks;
-using MediatR;
 
 namespace Materials.Application.BuildingBlocks.Pipeline;
 
 /// <summary>
-/// Komenda: żądanie, które zmienia stan. Wykonuje się w potoku z <see cref="TransactionBehavior{TRequest, TResponse}"/> —
-/// transakcja, zapis jednostki pracy (agregaty, dziennik, outbox) i obsługa przegranej współbieżności są poza handlerem.
-/// Zapytania tego znacznika nie mają i potok transakcji je pomija.
+/// Komenda bez wartości wyniku: niesie wyłącznie intencję (użytkownik pochodzi z <c>ICurrentUser</c>, czas z <c>IClock</c>).
+/// Wykonuje się w potoku Logging → Authorization → Validation → Transaction.
 /// </summary>
-public interface ICommand;
-
-/// <summary>Komenda z wynikiem <typeparamref name="TResult"/> albo oczekiwaną porażką.</summary>
-public interface ICommand<TResult> : ICommand, IRequest<Result<TResult>>;
+public interface ICommand : ICommand<Result>;
