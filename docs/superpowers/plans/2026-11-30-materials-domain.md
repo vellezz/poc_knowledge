@@ -1,5 +1,9 @@
 # Serwis materiałów — plan implementacji
 
+> **Zastąpiony przez** `2026-12-01-ddd-restructure-and-bff.md`, a on przez `2026-12-02-template-alignment.md`. Zostaje jako
+> historia: układ projektów, moduły Katalog i Aktywność z dwoma kontekstami oraz własny outbox opisane niżej już nie istnieją.
+> Aktualny stan opisuje `README.md` i `docs/contracts/`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Zbudować serwis materiałów (moduły Katalog i Aktywność) z parserem rozszerzonego markdownu, obiegiem redakcyjnym, API dla BFF-ów, wyszukiwaniem w Meilisearch i zdarzeniami przez outbox.

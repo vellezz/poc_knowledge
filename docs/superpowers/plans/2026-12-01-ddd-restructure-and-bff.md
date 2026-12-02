@@ -1,5 +1,9 @@
 # Serwis materiałów — przebudowa na DDD, czyste API domenowe i BFF-y
 
+> **Zastąpiony przez** `2026-12-02-template-alignment.md` (niedokończone etapy R6b, R7 i D przejął tamten plan). Zostaje jako
+> historia: jeden projekt serwisu, `Bff.Experience.Shared` i własny outbox opisane niżej już nie istnieją. Aktualny stan
+> opisuje `README.md` i `docs/contracts/`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task.
 
 **Goal:** Przebudować gotowy serwis materiałów tak, żeby (1) był jednym projektem zorganizowanym według DDD, (2) wystawiał wyłącznie wewnętrzne API domenowe dla BFF-ów, (3) cała komunikacja z zewnątrz szła przez BFF-y dodane do tego repozytorium — bez zmiany zachowania domeny.

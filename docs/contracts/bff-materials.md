@@ -1,6 +1,7 @@
 # Kontrakt BFF ↔ serwis materiałów
 
-Obowiązuje od zadania R4 (plan `docs/superpowers/plans/2026-12-01-ddd-restructure-and-bff.md`, sekcja „Granica BFF ↔ serwis”).
+Obowiązuje od wyrównania do wzorca organizacji (plan `docs/superpowers/plans/2026-12-02-template-alignment.md`; granica
+BFF ↔ serwis pochodzi z planu `2026-12-01-ddd-restructure-and-bff.md`).
 Ten dokument opisuje zasady; **lista endpointów, parametrów, kształtów odpowiedzi i wymaganych zakresów jest wyłącznie
 w dokumencie OpenAPI** `src/Services/Materials/Materials.Api/openapi/Materials.Api.json` (generowanym przy budowaniu i zatwierdzanym w repozytorium).
 Klient BFF-a (Refit/Refitter) generuje się z tego pliku. Tu nie powielamy listy endpointów.
@@ -26,8 +27,8 @@ Klient BFF-a (Refit/Refitter) generuje się z tego pliku. Tu nie powielamy listy
   i pracy lokalnej: poza środowiskami `Development` i `Testing` serwis z nim nie wystartuje.
 - Każdy endpoint wymaga uwierzytelnienia (polityka domyślna); bez tokenu albo ze złym tokenem → 401 `unauthorized`.
   Wyjątek: sprawdzenia zdrowia dla platformy (poza `/v1` i poza OpenAPI): liveness = `/health/live` (tylko proces),
-  readiness = `/health/ready` (tylko SQL Server; broker i Meilisearch nie wpływają), monitoring = `/health` (SQL Server,
-  Meilisearch, RabbitMQ; niezdrowe lub zdegradowane → 503). Szczegóły: `docs/contracts/events.md`.
+  readiness = `/health/ready` (SQL Server i magazyn plików, gdy skonfigurowany; broker i Meilisearch nie wpływają),
+  monitoring = `/health` (SQL Server, magazyn, Meilisearch, RabbitMQ; niezdrowe lub zdegradowane → 503). Szczegóły: `docs/contracts/events.md`.
 - Użytkownik to claim `sub`. Endpointy `/v1/me/…` bez `sub` (albo z `sub` dłuższym niż 64 znaki) → 401 `unauthorized`.
   Zakresy redakcji wymagają `sub` (działający użytkownik trafia do dziennika obiegu); bez niego → 403 `forbidden`.
   Odczyty `/v1/catalog/…` nie potrzebują `sub`.

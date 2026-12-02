@@ -1,6 +1,7 @@
 # Zdarzenia serwisu materiałów na magistrali (RabbitMQ)
 
-Obowiązuje od zadania T4 (wzorzec organizacji: outbox i inbox EF MassTransit, `Materials.Worker`). Kontrakty to rekordy
+Obowiązuje od wyrównania do wzorca organizacji (plan `docs/superpowers/plans/2026-12-02-template-alignment.md`; outbox
+i inbox EF MassTransit, `Materials.Worker`). Kontrakty to rekordy
 z projektu `src/Services/Materials/Materials.Contracts` (pakiet `Materials.Contracts`, bez zależności). Transport: MassTransit
 8.5 (ostatnia linia Apache-2.0) na RabbitMQ; serializacja MassTransit (koperta JSON, `application/vnd.masstransit+json`, pola
 camelCase).
@@ -84,8 +85,13 @@ zdarzenia służy tylko do wskazania materiału i języka — dokument zawsze po
   restart silnika krótszy niż ok. 14 min leczy się sama i nic nie trafia do `materials-search-index_error`. Dopiero dłuższa
   awaria kończy się w `_error` — naprawa: przeniesienie wiadomości z powrotem albo przebudowa indeksu
   (`POST /v1/editorial/search/reindex`). Opóźnione ponowne dostarczenie (redelivery) nie jest używane: wymaga wtyczki
-  delayed-exchange RabbitMQ albo harmonogramu, których serwis nie ma. Limit jest krótszy niż domyślny limit potwierdzenia
-  RabbitMQ (`consumer_timeout`, 30 min).
+  delayed-exchange RabbitMQ albo harmonogramu, których serwis nie ma.
+- **`consumer_timeout` RabbitMQ (domyślnie 30 min):** budżet ok. 14 min dotyczy wiadomości na czele kolejki, ale kolejne,
+  już pobrane (prefetch) i niepotwierdzone, starzeją się równolegle, a każda dostaje własny budżet ponowień. Przy awarii
+  dłuższej niż ok. 14 min trzecia pobrana wiadomość może przekroczyć 30 min bez potwierdzenia; wtedy broker zamyka kanał
+  i oddaje wiadomości do kolejki (konsument łączy się ponownie, nic nie ginie). Skutek: przy długiej awarii wiadomości mogą
+  przejść przez kolejkę ponowień od nowa zamiast trafić od razu do `_error`. Jeśli awarie Meilisearch bywają dłuższe,
+  podnieść `consumer_timeout` na brokerze albo odbudować indeks po awarii.
 - Porażka komendy (np. brak zakresu przy źle skonfigurowanej tożsamości) jest logowana (EventId 301/302) i potwierdzana.
 
 ### `QuizCompleted` (serwis testów, D17): `materials-quiz-completed`
@@ -113,10 +119,13 @@ i wyjątków. Worker wystawia te same adresy (odpowiedź tekstowa z samym stanem
 | Adres | Przeznaczenie | Sprawdza | Kod |
 |---|---|---|---|
 | `/health/live` | liveness | nic (proces) | 200, dopóki proces odpowiada |
-| `/health/ready` | readiness | SQL Server (`sqlserver`) | 200 / 503 |
-| `/health` | monitoring | SQL Server, Meilisearch (`meilisearch`), RabbitMQ (`rabbitmq` — połączenie magistrali) | Api: 503, gdy którekolwiek jest niezdrowe albo zdegradowane; Worker: 503, gdy niezdrowe |
+| `/health/ready` | readiness | SQL Server (`sqlserver`) i, gdy skonfigurowano sekcję `Storage`, magazyn plików (`storage`) | 200 / 503 |
+| `/health` | monitoring | SQL Server, magazyn plików (gdy skonfigurowany), Meilisearch (`meilisearch`), RabbitMQ (`rabbitmq` — połączenie magistrali) | Api: 503, gdy którekolwiek jest niezdrowe albo zdegradowane; Worker: 503, gdy niezdrowe |
 
 Broker i Meilisearch nie wpływają na gotowość: zapisy idą do outboxa, a bez silnika nie działa tylko wyszukiwanie.
+Magazyn plików wpływa: sprawdzenie `storage` przy każdym wywołaniu listuje kubełek, więc awaria magazynu albo brak kubełka
+wyłącza gotowość (pod wypada z rotacji). Kubełek zakłada wdrożenie; przy `Storage:CreateBucketIfMissing=true` zakłada go
+usługa startowa hosta (z ponawianiem).
 
 ## Znane ograniczenia
 

@@ -1,5 +1,10 @@
 # Domena materiałów: specyfikacja do implementacji
 
+> **Uwaga o stanie wdrożenia.** Dokument opisuje domenę, nie układ techniczny. Podział na moduły Katalog i Aktywność (schematy
+> `catalog` i `activity`, osobne `DbContext`) jest w kodzie obszarami jednego serwisu z jednym kontekstem zapisu, jednym
+> kontekstem odczytu i jednym schematem `materials`; zdarzenia idą przez outbox MassTransit. Aktualny układ: `README.md`,
+> `docs/contracts/`.
+
 ## Jak korzystać z tego dokumentu
 
 Dokument opisuje domenę materiałów (bazę wiedzy) aplikacji zdrowotnej: serwis domenowy, jego model danych i format treści. Jest kompletnym źródłem wymagań dla tej domeny.
