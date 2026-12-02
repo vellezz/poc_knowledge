@@ -27,7 +27,8 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     private static readonly TimeSpan Patience = MessagingFixture.Patience;
     private static readonly string QuizExchange = MessagingTopology.ExchangeFor(typeof(QuizCompleted));
     private const string QuizErrorQueue = "materials-quiz-completed" + MessagingTopology.ErrorQueueSuffix;
-    private const string SearchErrorQueue = MessagingModule.SearchIndexQueue + MessagingTopology.ErrorQueueSuffix;
+    private const string PublishedQueue = "materials-content-published";
+    private const string WithdrawnQueue = "materials-content-withdrawn";
 
     private readonly HttpClient _operator = fixture.App.CreateClient(TestIdentity.Admin("operator", "operator-1"));
     private readonly HttpClient _reader = fixture.App.Reader();
@@ -37,7 +38,8 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         fixture.Quizzes.Fail = null;
         // Worker kończy pracę poprzedniego testu (outbox wysłany, kolejki puste), zanim dane znikną spod niego.
         await Eventually.ThatAsync(async () => await fixture.App.OutboxCountAsync() == 0
-                                               && await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), MessagingModule.SearchIndexQueue) == 0
+                                               && await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), PublishedQueue) == 0
+                                               && await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), WithdrawnQueue) == 0
                                                && await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), "materials-quiz-completed") == 0,
             Patience, "Worker bezczynny");
         await fixture.App.ResetAsync();
@@ -97,7 +99,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     public async Task With_meilisearch_down_the_consumer_retries_and_the_event_is_published_once()
     {
         await using var probe = await BrokerProbe.BindAsync(fixture.App.BrokerConnection(), "Materials.Contracts:ContentPublished");
-        var errorsBefore = await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), SearchErrorQueue);
+        var errorsBefore = await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), PublishedQueue + MessagingTopology.ErrorQueueSuffix);
 
         await fixture.App.PauseSearchEngineAsync();
         Guid contentId;
@@ -117,50 +119,29 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         await fixture.Search.WaitForAsync(contentId, fixture.Search.Failures(contentId) + 1, Patience);
         await Task.Delay(TimeSpan.FromSeconds(2), Ct);
         await probe.Invoking(p => p.NextAsync(TimeSpan.FromSeconds(3))).Should().ThrowAsync<TimeoutException>("ponowienia konsumenta nie publikują zdarzenia drugi raz");
-        (await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), SearchErrorQueue)).Should().Be(errorsBefore);
+        (await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), PublishedQueue + MessagingTopology.ErrorQueueSuffix)).Should().Be(errorsBefore);
         fixture.Search.Attempts(contentId).Should().Be(fixture.Search.Failures(contentId) + 1);
     }
 
     [Fact]
-    public async Task A_meilisearch_outage_longer_than_the_immediate_retries_heals_by_itself_without_the_error_queue()
+    public async Task With_meilisearch_down_the_api_write_succeeds_and_exhausted_retries_end_in_the_error_queue()
     {
-        await using var probe = await BrokerProbe.BindAsync(fixture.App.BrokerConnection(), "Materials.Contracts:ContentPublished");
-        var errorsBefore = await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), SearchErrorQueue);
+        var errorQueue = PublishedQueue + MessagingTopology.ErrorQueueSuffix;
+        var errorsBefore = await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), errorQueue);
 
         await fixture.App.PauseSearchEngineAsync();
-        Guid contentId;
         try
         {
-            (contentId, _) = await PublishAsync(_operator, "sen", Body("Melatonina", "Treść."));
-            (await probe.NextAsync(Patience)).Message.GetProperty("contentId").GetGuid().Should().Be(contentId);
-            // Dłużej niż ponowienia wzorca (100 ms, 500 ms, 1 s, 5 s): wiadomość nadal czeka na kolejce, nie w _error.
-            await Eventually.ThatAsync(() => Task.FromResult(fixture.Search.Failures(contentId) >= 5), Patience, "krótkie ponowienia wyczerpane");
-            await Task.Delay(TimeSpan.FromSeconds(10), Ct);
-            (await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), SearchErrorQueue)).Should().Be(errorsBefore);
+            var (contentId, _) = await PublishAsync(_operator, "sen", Body("Melatonina", "Treść."));
+
+            await Eventually.ThatAsync(async () => await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), errorQueue) > errorsBefore,
+                Patience, "wiadomość w kolejce _error po wyczerpaniu ponowień");
+            fixture.Search.Failures(contentId).Should().Be(5, "próba i cztery ponowienia (100 ms, 500 ms, 1 s, 5 s)");
         }
         finally
         {
             await fixture.App.UnpauseSearchEngineAsync();
         }
-
-        await Eventually.ThatAsync(async () => await fixture.App.EngineDocumentAsync("pl", contentId) is not null, Patience,
-            "dokument zaindeksowany po powrocie silnika");
-        (await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), SearchErrorQueue)).Should().Be(errorsBefore);
-        await probe.Invoking(p => p.NextAsync(TimeSpan.FromSeconds(2))).Should().ThrowAsync<TimeoutException>("ponowienia nie publikują drugi raz");
-    }
-
-    [Fact]
-    public async Task The_search_index_queue_has_a_single_active_consumer_across_workers()
-    {
-        var output = await fixture.App.BrokerQueuesAsync();
-        var queues = output.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-
-        queues.Where(q => QueueName(q) == MessagingModule.SearchIndexQueue).Should().ContainSingle(output)
-            .Which.Should().Contain("quorum").And.Contain("x-single-active-consumer");
-        queues.Where(q => QueueName(q) == "materials-quiz-completed").Should().ContainSingle(output)
-            .Which.Should().NotContain("x-single-active-consumer");
-
-        static string QueueName(string line) => line.Split('\t', ' ')[0];
     }
 
     [Fact]

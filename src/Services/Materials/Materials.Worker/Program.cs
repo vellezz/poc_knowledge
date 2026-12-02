@@ -14,10 +14,8 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, OutboxDelivery.Enabled, bus =>
 {
     bus.AddConsumer<QuizCompletedConsumer>();
-    // Oba typy zdarzeń materiału na jednej kolejce indeksowania (jeden aktywny konsument, po jednej wiadomości, długie
-    // ponowienia i kill switch przy niedostępnym silniku — MessagingModule.SearchIndexQueue).
-    bus.AddConsumer<ContentPublishedConsumer>().Endpoint(e => e.Name = MessagingModule.SearchIndexQueue);
-    bus.AddConsumer<ContentWithdrawnConsumer>().Endpoint(e => e.Name = MessagingModule.SearchIndexQueue);
+    bus.AddConsumer<ContentPublishedConsumer>();
+    bus.AddConsumer<ContentWithdrawnConsumer>();
 });
 
 var app = builder.Build();

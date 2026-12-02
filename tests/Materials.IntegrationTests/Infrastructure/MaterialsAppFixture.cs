@@ -145,13 +145,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     public Task StopBrokerAsync() => _broker.StopAsync();
 
-    /// <summary>Kolejki brokera z typem i argumentami (<c>rabbitmqctl list_queues</c>), np. do sprawdzenia single active consumer.</summary>
-    public async Task<string> BrokerQueuesAsync()
-    {
-        var result = await _broker.ExecAsync(["rabbitmqctl", "list_queues", "--quiet", "name", "type", "arguments"], TestContext.Current.CancellationToken);
-        return result.Stdout + result.Stderr;
-    }
-
     public Task StartBrokerAsync() => _broker.StartAsync();
 
     private static int FreePort()

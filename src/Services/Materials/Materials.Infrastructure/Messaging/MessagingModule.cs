@@ -1,7 +1,6 @@
 using System.Data;
 using MassTransit;
 using Materials.Application.BuildingBlocks;
-using Materials.Application.Search;
 using Materials.Infrastructure.Persistence.Write;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,8 +19,7 @@ namespace Materials.Infrastructure.Messaging;
 /// <item><b>Inbox na każdym konsumencie:</b> odebrana wiadomość jest zapisywana (<c>InboxState</c>, klucz
 /// <c>MessageId</c> + konsument), więc ponowne dostarczenie tej samej wiadomości przetwarza się raz; komenda konsumenta i jej
 /// wychodzące zdarzenia dzielą jedną transakcję.</item>
-/// <item><b>Ponowienia:</b> po 100 ms, 500 ms, 1 s i 5 s, potem kolejka <c>{kolejka}_error</c>; kolejka indeksowania
-/// wyszukiwania (<see cref="SearchIndexQueue"/>) ponawia dłużej — patrz <see cref="SearchIndexQueue"/>.</item>
+/// <item><b>Ponowienia:</b> po 100 ms, 500 ms, 1 s i 5 s, potem kolejka <c>{kolejka}_error</c>.</item>
 /// <item><b>Kolejki kworum</b> i nazwy kebab-case z prefiksem <see cref="QueuePrefix"/> (np. <c>materials-quiz-completed</c>).</item>
 /// <item>Exchange typu kontraktu: <see cref="MessagingTopology.ExchangeFor"/> (stała nazwa, na której polegają inne serwisy).</item>
 /// <item>Transakcje outboxa i inboxa w READ COMMITTED (decyzja organizacji; domyślne MassTransit to REPEATABLE READ).</item>
@@ -36,14 +34,6 @@ public static class MessagingModule
 
     /// <summary>Nazwa sprawdzenia zdrowia połączenia magistrali (gotowość Workera, w Api tylko raport <c>/health</c>).</summary>
     public const string HealthCheckName = "rabbitmq";
-
-    /// <summary>
-    /// Kolejka indeksowania wyszukiwania (konsumenci <c>ContentPublished</c> i <c>ContentWithdrawn</c> w Workerze). Indeks
-    /// uzgadnia obecny stan materiału, więc dwa uzgodnienia nie mogą biec naraz (starszy odczyt nadpisałby nowszy): jeden
-    /// aktywny konsument w całym klastrze (RabbitMQ single active consumer) i jedna wiadomość naraz.
-    /// </summary>
-    public const string SearchIndexQueue = QueuePrefix + "-search-index";
-
 
     /// <param name="services">Kontener hosta.</param>
     /// <param name="configuration">Konfiguracja z łańcuchem połączenia <c>RabbitMq</c>.</param>
@@ -71,16 +61,11 @@ public static class MessagingModule
                 });
             });
 
-            bus.AddConfigureEndpointsCallback((context, queue, endpoint) =>
+            bus.AddConfigureEndpointsCallback((context, _, endpoint) =>
             {
-                var searchIndex = queue == SearchIndexQueue;
-                if (searchIndex) ConfigureSearchIndexRecovery(endpoint);
-                else endpoint.UseMessageRetry(retry => retry.Intervals(100, 500, 1000, 5000)); // the template's retries
+                endpoint.UseMessageRetry(retry => retry.Intervals(100, 500, 1000, 5000)); // the template's retries
                 endpoint.UseEntityFrameworkOutbox<MaterialsWriteDbContext>(context);
-                if (searchIndex) endpoint.ConcurrentMessageLimit = 1;
-                if (endpoint is not IRabbitMqReceiveEndpointConfigurator rabbitMq) return;
-                rabbitMq.SetQuorumQueue();
-                if (searchIndex) rabbitMq.SingleActiveConsumer = true;
+                if (endpoint is IRabbitMqReceiveEndpointConfigurator rabbitMq) rabbitMq.SetQuorumQueue();
             });
 
             bus.ConfigureHealthCheckOptions(health =>
@@ -102,29 +87,5 @@ public static class MessagingModule
             });
         });
         return services;
-    }
-
-    /// <summary>
-    /// Search index queue: a Meilisearch outage must heal without <c>_error</c>, in order and without republishing.
-    /// <list type="bullet">
-    /// <item>In-process exponential retry (100 ms growing to a 1 min cap, about 13 min in total): the message stays unacked
-    /// at the head of the queue, each attempt in a new inbox transaction, and the next ones wait behind it. The budget stays
-    /// below RabbitMQ's 30 min <c>consumer_timeout</c>.</item>
-    /// <item>Kill switch: if an outage outlasts the budget, the first fault stops the endpoint for a minute, so the rest of
-    /// the queue waits instead of burning its retries into <c>_error</c>.</item>
-    /// </list>
-    /// Delayed or scheduled redelivery is not used: on RabbitMQ both need the delayed-message-exchange plugin, which the
-    /// broker image (<c>rabbitmq:4</c>) does not ship, and a redelivered message would go to the back of the queue.
-    /// </summary>
-    private static void ConfigureSearchIndexRecovery(IReceiveEndpointConfigurator endpoint)
-    {
-        endpoint.UseKillSwitch(killSwitch => killSwitch
-            .SetActivationThreshold(1)
-            .SetTripThreshold(1)
-            .SetTrackingPeriod(TimeSpan.FromMinutes(1))
-            .SetRestartTimeout(TimeSpan.FromMinutes(1))
-            .SetExceptionFilter(filter => filter.Handle<SearchUnavailableException>()));
-        endpoint.UseMessageRetry(retry => retry.Exponential(
-            20, TimeSpan.FromMilliseconds(100), TimeSpan.FromMinutes(1), TimeSpan.FromMilliseconds(200)));
     }
 }
