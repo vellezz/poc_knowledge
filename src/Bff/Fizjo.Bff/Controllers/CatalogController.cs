@@ -1,7 +1,10 @@
 using System.Net.Mime;
-using Bff.Common.Http;
+using System.Security.Cryptography;
+using System.Text.Json;
 using Fizjo.Bff.Clients.Materials;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 namespace Fizjo.Bff.Controllers;
 
@@ -16,17 +19,17 @@ namespace Fizjo.Bff.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, MediaTypeNames.Application.ProblemJson)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status504GatewayTimeout, MediaTypeNames.Application.ProblemJson)]
-public sealed class CatalogController(IMaterialsApi materials) : ControllerBase
+public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOptions> json) : ControllerBase
 {
     /// <summary>Lista opublikowanych materiałów (stronicowanie kursorem).</summary>
     [HttpGet("contents")]
     [ProducesResponseType<PageOfContentSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> ListContents(
+    public Task<PageOfContentSummary> ListContents(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? type, [FromQuery] string? tag,
         [FromQuery] string? level, [FromQuery] string? ageBand, [FromQuery] string? sort, [FromQuery] string? cursor,
         [FromQuery] int? limit, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.CatalogContentsListAsync(FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), type, tag, level, ageBand, sort, cursor, limit, cancellationToken));
+        => materials.CatalogContentsListAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), type, tag, level, ageBand, sort, cursor, limit, cancellationToken);
 
     /// <summary>Szczegóły materiału z ETagiem BFF-a (304 na pasujące <c>If-None-Match</c>).</summary>
     [HttpGet("contents/{slug}")]
@@ -35,36 +38,43 @@ public sealed class CatalogController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public async Task<IActionResult> GetContent(
         string slug, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
-        => this.ToActionResultWithETag(await materials.CatalogContentsGetAsync(slug, FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken));
+    {
+        var detail = await materials.CatalogContentsGetAsync(slug, FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
+        var body = JsonSerializer.SerializeToUtf8Bytes(detail, json.Value.JsonSerializerOptions);
+        Response.Headers.CacheControl = "private, no-cache";
+        Response.Headers.Vary = "Accept-Language, Authorization";
+        var etag = new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(SHA256.HashData(body).AsSpan(0, 16))}\"");
+        return File(body, "application/json; charset=utf-8", lastModified: null, entityTag: etag);
+    }
 
     /// <summary>Wiele materiałów naraz, po identyfikatorach albo slugach; niewidoczne są pomijane.</summary>
     [HttpPost("contents/batch")]
     [ProducesResponseType<ICollection<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> Batch(
+    public Task<ICollection<ContentSummary>> Batch(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromBody] ContentBatchRequest body,
         CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.CatalogContentsBatchAsync(FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), body, cancellationToken));
+        => materials.CatalogContentsBatchAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), body, cancellationToken);
 
     /// <summary>Paczka offline: szczegóły materiału i wszystkie pliki do pobrania.</summary>
     [HttpGet("contents/{slug}/offline")]
     [ProducesResponseType<OfflinePackage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
-    public async Task<IActionResult> Offline(
+    public Task<OfflinePackage> Offline(
         string slug, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.CatalogContentsOfflineAsync(slug, FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken));
+        => materials.CatalogContentsOfflineAsync(slug, FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
 
     /// <summary>Lista opublikowanych kursów (stronicowanie kursorem).</summary>
     [HttpGet("courses")]
     [ProducesResponseType<PageOfCourseSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> ListCourses(
+    public Task<PageOfCourseSummary> ListCourses(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? tag, [FromQuery] string? level,
         [FromQuery] string? ageBand, [FromQuery] string? sort, [FromQuery] string? cursor, [FromQuery] int? limit,
         CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.CatalogCoursesListAsync(FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), tag, level, ageBand, sort, cursor, limit, cancellationToken));
+        => materials.CatalogCoursesListAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), tag, level, ageBand, sort, cursor, limit, cancellationToken);
 
     /// <summary>Szczegóły kursu z ETagiem BFF-a (304 na pasujące <c>If-None-Match</c>).</summary>
     [HttpGet("courses/{slug}")]
@@ -73,41 +83,48 @@ public sealed class CatalogController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public async Task<IActionResult> GetCourse(
         string slug, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
-        => this.ToActionResultWithETag(await materials.CatalogCoursesGetAsync(slug, FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken));
+    {
+        var detail = await materials.CatalogCoursesGetAsync(slug, FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
+        var body = JsonSerializer.SerializeToUtf8Bytes(detail, json.Value.JsonSerializerOptions);
+        Response.Headers.CacheControl = "private, no-cache";
+        Response.Headers.Vary = "Accept-Language, Authorization";
+        var etag = new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(SHA256.HashData(body).AsSpan(0, 16))}\"");
+        return File(body, "application/json; charset=utf-8", lastModified: null, entityTag: etag);
+    }
 
     /// <summary>Opublikowane materiały, które odwołują się do kodu.</summary>
     [HttpGet("references")]
     [ProducesResponseType<PageOfContentSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> References(
+    public Task<PageOfContentSummary> References(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? kind, [FromQuery] string? code,
         [FromQuery] string? role, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.CatalogReferencesFindAsync(FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), kind, code, role, cursor, limit, cancellationToken));
+        => materials.CatalogReferencesFindAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), kind, code, role, cursor, limit, cancellationToken);
 
     /// <summary>Wyszukiwanie pełnotekstowe z filtrami (stronicowanie kursorem).</summary>
     [HttpGet("search")]
     [ProducesResponseType<SearchPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> Search(
+    public Task<SearchPage> Search(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? q, [FromQuery] string? type,
         [FromQuery] string? tag, [FromQuery] string? level, [FromQuery] string? ageBand, [FromQuery] string? cursor,
         [FromQuery] int? limit, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.CatalogSearchSearchAsync(FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), q, type, tag, level, ageBand, cursor, limit, cancellationToken));
+        => materials.CatalogSearchSearchAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), q, type, tag, level, ageBand, cursor, limit, cancellationToken);
 
     /// <summary>Podpowiedzi tytułów dla wpisywanego tekstu.</summary>
     [HttpGet("search/suggest")]
     [ProducesResponseType<ICollection<Suggestion>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> Suggest(
+    public Task<ICollection<Suggestion>> Suggest(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? q, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.CatalogSearchSuggestAsync(FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), q, cancellationToken));
+        => materials.CatalogSearchSuggestAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), q, cancellationToken);
 
     /// <summary>Synchronizacja katalogu od podanej chwili.</summary>
     [HttpGet("sync")]
     [ProducesResponseType<SyncResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> Sync(
+    public Task<SyncResult> Sync(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? since, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.CatalogSyncSyncAsync(FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), since, cancellationToken));
+        => materials.CatalogSyncSyncAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), since, cancellationToken);
 }

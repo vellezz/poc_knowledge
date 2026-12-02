@@ -14,7 +14,7 @@
   "trimUnusedSchema": true,
   "operationNameGenerator": "SingleClientFromOperationId",
   "operationNameTemplate": "{operationName}Async",
-  "returnIApiResponse": true,
+  "returnIApiResponse": false,
   "generateContracts": true,
   "typeAccessibility": "Public",
   "useCancellationTokens": true,

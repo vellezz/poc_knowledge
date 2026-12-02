@@ -25,10 +25,11 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
         /// <param name="limit">Rozmiar strony.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/me/favorites")]
-        Task<IApiResponse<MyContentPage>> MeLibraryFavoritesAsync([Query] string experience, [Query] string language, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<MyContentPage> MeLibraryFavoritesAsync([Query] string experience, [Query] string language, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>Historia, od najnowszej aktywności (stronicowanie kursorem).</summary>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
@@ -37,49 +38,54 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
         /// <param name="limit">Rozmiar strony.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/me/history")]
-        Task<IApiResponse<MyContentPage>> MeLibraryHistoryAsync([Query] string experience, [Query] string language, [Query] string? status = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<MyContentPage> MeLibraryHistoryAsync([Query] string experience, [Query] string language, [Query] string? status = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>„Kontynuuj”: rozpoczęte, nieukończone materiały, od najnowszej aktywności; bez kursora.</summary>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
         /// <param name="limit">Liczba pozycji.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/me/continue")]
-        Task<IApiResponse<MyContentList>> MeLibraryContinueAsync([Query] string experience, [Query] string language, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<MyContentList> MeLibraryContinueAsync([Query] string experience, [Query] string language, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>Stan materiału użytkownika.</summary>
         /// <param name="contentId">Identyfikator materiału.</param>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/me/contents/{contentId}/state")]
-        Task<IApiResponse<ContentStateDto>> MeLibraryContentStateAsync(System.Guid contentId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
+        Task<ContentStateDto> MeLibraryContentStateAsync(System.Guid contentId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
         /// <summary>Kursy użytkownika z postępem, od najnowszego zapisu.</summary>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/me/courses")]
-        Task<IApiResponse<MyCourseList>> MeLibraryCoursesAsync([Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
+        Task<MyCourseList> MeLibraryCoursesAsync([Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
         /// <summary>Kurs użytkownika z postępem; brak zapisu albo kurs niewidoczny to 404.</summary>
         /// <param name="courseId">Identyfikator kursu.</param>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/me/courses/{courseId}")]
-        Task<IApiResponse<MyCourseDto>> MeLibraryCourseAsync(System.Guid courseId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
+        Task<MyCourseDto> MeLibraryCourseAsync(System.Guid courseId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
         /// <summary>Lista opublikowanych materiałów widocznych dla experience i języka żądania (stronicowanie kursorem).</summary>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
@@ -92,40 +98,44 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
         /// <param name="limit">Rozmiar strony.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/catalog/contents")]
-        Task<IApiResponse<PageOfContentSummary>> CatalogContentsListAsync([Query] string experience, [Query] string language, [Query] string? type = default, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? sort = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfContentSummary> CatalogContentsListAsync([Query] string experience, [Query] string language, [Query] string? type = default, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? sort = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>Szczegóły materiału z blokami treści.</summary>
         /// <param name="slug">Slug materiału.</param>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/catalog/contents/{slug}")]
-        Task<IApiResponse<ReadingContentDetail>> CatalogContentsGetAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
+        Task<ReadingContentDetail> CatalogContentsGetAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
         /// <summary>Wiele materiałów naraz, po identyfikatorach albo slugach; niewidoczne są pomijane.</summary>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
         /// <param name="body">Experience i język żądania (wymagane).</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
         [Post("/v1/catalog/contents/batch")]
-        Task<IApiResponse<ICollection<ContentSummary>>> CatalogContentsBatchAsync([Query] string experience, [Query] string language, [Body] ContentBatchRequest body, CancellationToken cancellationToken = default);
+        Task<ICollection<ContentSummary>> CatalogContentsBatchAsync([Query] string experience, [Query] string language, [Body] ContentBatchRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Paczka offline: szczegóły materiału i wszystkie pliki do pobrania.</summary>
         /// <param name="slug">Slug materiału.</param>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/catalog/contents/{slug}/offline")]
-        Task<IApiResponse<OfflinePackage>> CatalogContentsOfflineAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
+        Task<OfflinePackage> CatalogContentsOfflineAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
         /// <summary>Lista opublikowanych kursów widocznych dla experience i języka żądania (stronicowanie kursorem).</summary>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
@@ -137,20 +147,22 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
         /// <param name="limit">Rozmiar strony.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/catalog/courses")]
-        Task<IApiResponse<PageOfCourseSummary>> CatalogCoursesListAsync([Query] string experience, [Query] string language, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? sort = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfCourseSummary> CatalogCoursesListAsync([Query] string experience, [Query] string language, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? sort = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>Szczegóły kursu: moduły i widoczne lekcje.</summary>
         /// <param name="slug">Slug kursu.</param>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/catalog/courses/{slug}")]
-        Task<IApiResponse<ReadingCourseDetail>> CatalogCoursesGetAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
+        Task<ReadingCourseDetail> CatalogCoursesGetAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
         /// <summary>Opublikowane, widoczne materiały, które odwołują się do kodu.</summary>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
@@ -161,10 +173,11 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
         /// <param name="limit">Rozmiar strony.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/catalog/references")]
-        Task<IApiResponse<PageOfContentSummary>> CatalogReferencesFindAsync([Query] string experience, [Query] string language, [Query] string? kind = default, [Query] string? code = default, [Query] string? role = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfContentSummary> CatalogReferencesFindAsync([Query] string experience, [Query] string language, [Query] string? kind = default, [Query] string? code = default, [Query] string? role = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>Wyszukiwanie pełnotekstowe z filtrami (stronicowanie kursorem).</summary>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
@@ -177,39 +190,43 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cursor">Kursor następnej strony z poprzedniej odpowiedzi.</param>
         /// <param name="limit">Rozmiar strony.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/catalog/search")]
-        Task<IApiResponse<SearchPage>> CatalogSearchSearchAsync([Query] string experience, [Query] string language, [Query] string? q = default, [Query] string? type = default, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<SearchPage> CatalogSearchSearchAsync([Query] string experience, [Query] string language, [Query] string? q = default, [Query] string? type = default, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>Podpowiedzi tytułów dla wpisywanego tekstu.</summary>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
         /// <param name="q">Wpisywany tekst.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/catalog/search/suggest")]
-        Task<IApiResponse<ICollection<Suggestion>>> CatalogSearchSuggestAsync([Query] string experience, [Query] string language, [Query] string? q = default, CancellationToken cancellationToken = default);
+        Task<ICollection<Suggestion>> CatalogSearchSuggestAsync([Query] string experience, [Query] string language, [Query] string? q = default, CancellationToken cancellationToken = default);
 
         /// <summary>Materiały zmienione od tokenu, identyfikatory tych, które przestały być widoczne, i token następnego wywołania.</summary>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
         /// <param name="since">Token z poprzedniej synchronizacji; brak to pełna synchronizacja.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json")]
         [Get("/v1/catalog/sync")]
-        Task<IApiResponse<SyncResult>> CatalogSyncSyncAsync([Query] string experience, [Query] string language, [Query] string? since = default, CancellationToken cancellationToken = default);
+        Task<SyncResult> CatalogSyncSyncAsync([Query] string experience, [Query] string language, [Query] string? since = default, CancellationToken cancellationToken = default);
 
         /// <summary>Zapisuje partię zdarzeń; zdarzenie powtórzone albo odrzucone ma swój wynik, partia nie przerywa się.</summary>
         /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
         /// <param name="body">Partia zdarzeń.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
         [Post("/v1/me/events")]
-        Task<IApiResponse<EventsResponse>> MeEventsIngestAsync([Query] string experience, [Body] EventsRequest? body = default, CancellationToken cancellationToken = default);
+        Task<EventsResponse> MeEventsIngestAsync([Query] string experience, [Body] EventsRequest? body = default, CancellationToken cancellationToken = default);
 
     }
 

@@ -1,6 +1,5 @@
 using System.Net.Mime;
 using Admin.Bff.Clients.Materials;
-using Bff.Common.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Admin.Bff.Controllers;
@@ -18,6 +17,6 @@ public sealed class WhereUsedController(IMaterialsApi materials) : ControllerBas
     /// <summary>Materiały i kursy, które odwołują się do kodu.</summary>
     [HttpGet]
     [ProducesResponseType<ItemListOfWhereUsedItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> Find([FromQuery] string? kind, [FromQuery] string? code, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.EditorialWhereUsedFindAsync(kind, code, cancellationToken));
+    public Task<ItemListOfWhereUsedItem> Find([FromQuery] string? kind, [FromQuery] string? code, CancellationToken cancellationToken)
+        => materials.EditorialWhereUsedFindAsync(kind, code, cancellationToken);
 }

@@ -1,6 +1,5 @@
 using System.Net.Mime;
 using Admin.Bff.Clients.Materials;
-using Bff.Common.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Admin.Bff.Controllers;
@@ -18,6 +17,6 @@ public sealed class SearchIndexController(IMaterialsApi materials) : ControllerB
     /// <summary>Przebudowuje indeks wyszukiwania (cały albo jednego języka).</summary>
     [HttpPost("reindex")]
     [ProducesResponseType<ReindexResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> Reindex([FromQuery] string? language, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.EditorialSearchIndexReindexAsync(language, cancellationToken));
+    public Task<ReindexResult> Reindex([FromQuery] string? language, CancellationToken cancellationToken)
+        => materials.EditorialSearchIndexReindexAsync(language, cancellationToken);
 }

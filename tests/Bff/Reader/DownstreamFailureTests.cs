@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 
-namespace Mental.Bff.Tests.Http;
+namespace Bff.Tests.Reader;
 
 public class DownstreamFailureTests
 {

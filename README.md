@@ -21,11 +21,10 @@ src/
     Materials.Api/             kontrolery MVC, żądania, Program.cs, openapi/Materials.Api.json
     Materials.Worker/          konsumenci MassTransit i dostarczanie outboxa
   Bff/
-    Mental.Bff/  Fizjo.Bff/  Admin.Bff/   kontrolery, Clients/Materials (Refitter), Program.cs
-    Bff.Common/                wspólny kod techniczny BFF-ów (bez kontrolerów i bez wywołań serwisu)
+    Mental.Bff/  Fizjo.Bff/  Admin.Bff/   samodzielne: kontrolery, Clients/Materials (Refitter), Program.cs
 tests/
   Materials.Domain.Tests/  Materials.Application.Tests/  Materials.IntegrationTests/  Materials.ArchitectureTests/
-  Bff/Mental.Bff.Tests/  Bff/Fizjo.Bff.Tests/  Bff/Admin.Bff.Tests/  Bff/Bff.Common.Tests/
+  Bff/Mental.Bff.Tests/  Bff/Fizjo.Bff.Tests/  Bff/Admin.Bff.Tests/  (wspólne pliki: Bff/Shared, Bff/Reader)
 docs/
   contracts/   events.md (zdarzenia, kolejki, zdrowie), bff-materials.md (granica BFF i serwisu, zakresy, kody błędów)
   spec/        materials-domain.md (specyfikacja domeny)
@@ -87,7 +86,7 @@ dotnet test tests/Materials.ArchitectureTests
 dotnet test tests/Materials.Domain.Tests
 dotnet test tests/Materials.Application.Tests
 dotnet test tests/Materials.IntegrationTests      # Docker: Testcontainers (SQL Server, RabbitMQ, Meilisearch, SeaweedFS)
-dotnet test tests/Bff/Mental.Bff.Tests            # analogicznie Fizjo.Bff.Tests, Admin.Bff.Tests, Bff.Common.Tests (bez Dockera)
+dotnet test tests/Bff/Mental.Bff.Tests            # analogicznie Fizjo.Bff.Tests, Admin.Bff.Tests (bez Dockera)
 ```
 
 Do `dotnet test` nie przekazywać `--nologo` (platforma testowa xUnit v3 go odrzuca).
@@ -134,7 +133,7 @@ Zatwierdzić zmienione pliki; różnica jest częścią przeglądu zmiany kontra
 
 ## Sondy Kubernetes
 
-Te same adresy w każdym hoście (stałe: `HealthTags` w serwisie, `BffHealth` w BFF-ach); bez tokenu, bez limitów żądań, poza
+Te same adresy w każdym hoście (stałe: `HealthTags` w serwisie, `Program.cs` każdego BFF-a); bez tokenu, bez limitów żądań, poza
 OpenAPI. Liveness nie sprawdza zależności, więc awaria bazy czy brokera nie restartuje podów. Co wchodzi w gotowość i
 dlaczego: `docs/contracts/events.md` („Zdrowie”).
 

@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+    <Compile Include="..\Reader\*.cs" LinkBase="Reader" />
   </ItemGroup>
 </Project>

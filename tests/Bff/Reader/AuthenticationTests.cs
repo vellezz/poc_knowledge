@@ -1,7 +1,7 @@
 using System.Net;
 using Microsoft.AspNetCore.Hosting;
 
-namespace Mental.Bff.Tests.Http;
+namespace Bff.Tests.Reader;
 
 public class AuthenticationTests
 {
@@ -9,7 +9,7 @@ public class AuthenticationTests
 
     public static TheoryData<string> InvalidTokens =>
     [
-        TestTokens.For("user-1", "fizjo-bff", TestTokens.ServiceAudience),
+        TestTokens.For("user-1", "admin-bff", TestTokens.ServiceAudience),
         TestTokens.Create("user-1", DateTime.UtcNow.AddHours(-1), TestTokens.SigningKey, TestTokens.BffAudience),
         TestTokens.Create("user-1", DateTime.UtcNow.AddHours(1), "another-signing-key-with-at-least-32-bytes!", TestTokens.BffAudience),
     ];

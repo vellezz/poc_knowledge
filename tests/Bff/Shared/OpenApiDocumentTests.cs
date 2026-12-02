@@ -1,5 +1,4 @@
 using System.Net;
-using Bff.Common.Hosting;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
@@ -17,7 +16,7 @@ public class OpenApiDocumentTests
     {
         await using var bff = new BffHost(StubDownstream.Json(HttpStatusCode.OK, "{}"));
         await using var scope = bff.Services.CreateAsyncScope();
-        var provider = scope.ServiceProvider.GetRequiredKeyedService<IOpenApiDocumentProvider>(BffOpenApiExtensions.DocumentName);
+        var provider = scope.ServiceProvider.GetRequiredKeyedService<IOpenApiDocumentProvider>("public");
         var document = await provider.GetOpenApiDocumentAsync(Ct);
         var generated = Lf(await document.SerializeAsJsonAsync(OpenApiSpecVersion.OpenApi3_0, Ct)) + "\n";
 

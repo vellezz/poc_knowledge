@@ -13,7 +13,7 @@ public class ClientSettingsTests
         settings["openApiPath"]!.GetValue<string>().Should().Be("../../../../Services/Materials/Materials.Api/openapi/Materials.Api.json");
         settings["outputFolder"]!.GetValue<string>().Should().Be("./Generated");
         settings["generateContracts"]!.GetValue<bool>().Should().BeTrue();
-        settings["returnIApiResponse"]!.GetValue<bool>().Should().BeTrue();
+        settings["returnIApiResponse"]!.GetValue<bool>().Should().BeFalse();
         settings["includePathMatches"]!.AsArray().Select(p => p!.GetValue<string>()).Should().Equal("^/v1/catalog/", "^/v1/me/");
     }
 }

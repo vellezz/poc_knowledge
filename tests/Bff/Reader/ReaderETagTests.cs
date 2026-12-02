@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 
-namespace Mental.Bff.Tests.Http;
+namespace Bff.Tests.Reader;
 
 public class ReaderETagTests
 {

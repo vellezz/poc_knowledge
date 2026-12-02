@@ -107,7 +107,7 @@ QuizCompleted(Guid EventId, DateTimeOffset CompletedAt, string UserId, Guid Quiz
 ## Zdrowie
 
 Sondy Kubernetes: adresy i znaczniki w jednym miejscu na rodzinę hostów — `Materials.Infrastructure.HealthTags` (Api i
-Worker) i `Bff.Common.Hosting.BffHealth` (BFF-y). Wszystkie poza `/v1`, bez uwierzytelnienia, bez limitów żądań, poza
+Worker) i `Program.cs` każdego BFF-a. Wszystkie poza `/v1`, bez uwierzytelnienia, bez limitów żądań, poza
 OpenAPI. Api odpowiada `{"status": …, "checks": {nazwa: stan}}` bez opisów i wyjątków; Worker i BFF-y — tekstem z samym
 stanem.
 

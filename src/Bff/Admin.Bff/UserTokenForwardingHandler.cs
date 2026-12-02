@@ -1,6 +1,4 @@
-using Microsoft.AspNetCore.Http;
-
-namespace Bff.Common.Downstream;
+namespace Admin.Bff;
 
 public sealed class UserTokenForwardingHandler(IHttpContextAccessor accessor) : DelegatingHandler
 {
@@ -8,9 +6,7 @@ public sealed class UserTokenForwardingHandler(IHttpContextAccessor accessor) : 
     {
         request.Headers.Remove("Authorization");
         if (accessor.HttpContext?.Request.Headers.Authorization is { Count: > 0 } authorization)
-        {
             request.Headers.TryAddWithoutValidation("Authorization", authorization.ToString());
-        }
 
         return base.SendAsync(request, cancellationToken);
     }

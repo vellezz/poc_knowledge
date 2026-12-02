@@ -1,5 +1,4 @@
 using System.Net.Mime;
-using Bff.Common.Http;
 using Fizjo.Bff.Clients.Materials;
 using Microsoft.AspNetCore.Mvc;
 
@@ -24,60 +23,60 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
     /// <summary>Ulubione, od najnowszego dodania (stronicowanie kursorem).</summary>
     [HttpGet("favorites")]
     [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> Favorites(
+    public Task<MyContentPage> Favorites(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? cursor, [FromQuery] int? limit,
         CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.MeLibraryFavoritesAsync(FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), cursor, limit, cancellationToken));
+        => materials.MeLibraryFavoritesAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), cursor, limit, cancellationToken);
 
     /// <summary>Historia, od najnowszej aktywności (stronicowanie kursorem).</summary>
     [HttpGet("history")]
     [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> History(
+    public Task<MyContentPage> History(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? status, [FromQuery] string? cursor,
         [FromQuery] int? limit, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.MeLibraryHistoryAsync(FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), status, cursor, limit, cancellationToken));
+        => materials.MeLibraryHistoryAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), status, cursor, limit, cancellationToken);
 
     /// <summary>„Kontynuuj”: rozpoczęte, nieukończone materiały.</summary>
     [HttpGet("continue")]
     [ProducesResponseType<MyContentList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> Continue(
+    public Task<MyContentList> Continue(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] int? limit, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.MeLibraryContinueAsync(FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), limit, cancellationToken));
+        => materials.MeLibraryContinueAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), limit, cancellationToken);
 
     /// <summary>Stan materiału użytkownika.</summary>
     [HttpGet("contents/{contentId:guid}/state")]
     [ProducesResponseType<ContentStateDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
-    public async Task<IActionResult> ContentState(
+    public Task<ContentStateDto> ContentState(
         Guid contentId, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.MeLibraryContentStateAsync(contentId, FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken));
+        => materials.MeLibraryContentStateAsync(contentId, FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
 
     /// <summary>Kursy użytkownika z postępem.</summary>
     [HttpGet("courses")]
     [ProducesResponseType<MyCourseList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> Courses(
+    public Task<MyCourseList> Courses(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.MeLibraryCoursesAsync(FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken));
+        => materials.MeLibraryCoursesAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
 
     /// <summary>Kurs użytkownika z postępem.</summary>
     [HttpGet("courses/{courseId:guid}")]
     [ProducesResponseType<MyCourseDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
-    public async Task<IActionResult> Course(
+    public Task<MyCourseDto> Course(
         Guid courseId, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.MeLibraryCourseAsync(courseId, FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken));
+        => materials.MeLibraryCourseAsync(courseId, FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
 
     /// <summary>Partia zdarzeń użytkownika (język nie dotyczy); POST nie jest ponawiany.</summary>
     [HttpPost("events")]
     [RequestSizeLimit(EventsMaxBodyBytes)]
     [ProducesResponseType<EventsResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, MediaTypeNames.Application.ProblemJson)]
-    public async Task<IActionResult> Events([FromBody] EventsRequest body, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.MeEventsIngestAsync(FizjoExperience.Code, body, cancellationToken));
+    public Task<EventsResponse> Events([FromBody] EventsRequest body, CancellationToken cancellationToken)
+        => materials.MeEventsIngestAsync(FizjoExperience.Code, body, cancellationToken);
 }

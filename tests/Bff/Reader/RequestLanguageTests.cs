@@ -1,6 +1,4 @@
-using Bff.Common.Http;
-
-namespace Bff.Common.Tests;
+namespace Bff.Tests.Reader;
 
 public class RequestLanguageTests
 {

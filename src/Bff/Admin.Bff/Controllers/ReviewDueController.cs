@@ -1,6 +1,5 @@
 using System.Net.Mime;
 using Admin.Bff.Clients.Materials;
-using Bff.Common.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Admin.Bff.Controllers;
@@ -18,7 +17,7 @@ public sealed class ReviewDueController(IMaterialsApi materials) : ControllerBas
     /// <summary>Wersje z terminem przeglądu przed podaną datą (stronicowanie kursorem).</summary>
     [HttpGet]
     [ProducesResponseType<PageOfReviewDueItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> List(
+    public Task<PageOfReviewDueItem> List(
         [FromQuery] string? before, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.EditorialReviewDueListAsync(before, cursor, limit, cancellationToken));
+        => materials.EditorialReviewDueListAsync(before, cursor, limit, cancellationToken);
 }

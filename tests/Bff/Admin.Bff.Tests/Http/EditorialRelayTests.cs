@@ -88,6 +88,7 @@ public class EditorialRelayTests
     public static TheoryData<string, string, string, string> Creations => new()
     {
         { "/v1/materials/editorial/contents", "/v1/editorial/contents/" + VersionId, "/v1/materials/editorial/contents/" + VersionId, """{"slug":"sen","type":"article"}""" },
+        { "/v1/materials/editorial/courses", "/v1/editorial/courses/" + VersionId, "/v1/materials/editorial/courses/" + VersionId, """{"slug":"kurs"}""" },
         { "/v1/materials/editorial/contents/" + VersionId + "/versions", "/v1/editorial/versions/" + VersionId, "/v1/materials/editorial/versions/" + VersionId, """{"language":"pl"}""" },
         { "/v1/materials/editorial/courses/" + VersionId + "/versions", "/v1/editorial/course-versions/" + VersionId, "/v1/materials/editorial/course-versions/" + VersionId, """{"language":"pl"}""" },
     };

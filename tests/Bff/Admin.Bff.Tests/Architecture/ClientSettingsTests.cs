@@ -11,6 +11,6 @@ public class ClientSettingsTests
         var settings = JsonNode.Parse(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken))!;
 
         settings["includePathMatches"]!.AsArray().Select(p => p!.GetValue<string>()).Should().Equal("^/v1/editorial/");
-        settings["returnIApiResponse"]!.GetValue<bool>().Should().BeTrue();
+        settings["returnIApiResponse"]!.GetValue<bool>().Should().BeFalse();
     }
 }

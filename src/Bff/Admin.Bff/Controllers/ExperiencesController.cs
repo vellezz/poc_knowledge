@@ -1,7 +1,9 @@
+using System.Net;
 using System.Net.Mime;
 using Admin.Bff.Clients.Materials;
-using Bff.Common.Http;
 using Microsoft.AspNetCore.Mvc;
+using Refit;
+using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
 namespace Admin.Bff.Controllers;
 
@@ -18,8 +20,8 @@ public sealed class ExperiencesController(IMaterialsApi materials) : ControllerB
     /// <summary>Wszystkie experience.</summary>
     [HttpGet]
     [ProducesResponseType<ItemListOfExperienceDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IActionResult> List(CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.EditorialExperiencesListAsync(cancellationToken));
+    public Task<ItemListOfExperienceDto> List(CancellationToken cancellationToken)
+        => materials.EditorialExperiencesListAsync(cancellationToken);
 
     /// <summary>Tworzy (201) albo zmienia (200) experience.</summary>
     [HttpPut("{code}")]
@@ -28,7 +30,11 @@ public sealed class ExperiencesController(IMaterialsApi materials) : ControllerB
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     public async Task<IActionResult> Upsert(string code, [FromBody] ExperienceInput body, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.EditorialExperiencesUpsertAsync(code, body, cancellationToken));
+    {
+        var response = await materials.EditorialExperiencesUpsertAsync(code, body, cancellationToken);
+        await response.EnsureSuccessStatusCodeAsync();
+        return response.StatusCode == HttpStatusCode.Created ? Created(Request.Path.Value, response.Content) : Ok(response.Content);
+    }
 
     /// <summary>Usuwa experience.</summary>
     [HttpDelete("{code}")]
@@ -36,5 +42,8 @@ public sealed class ExperiencesController(IMaterialsApi materials) : ControllerB
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     public async Task<IActionResult> Delete(string code, CancellationToken cancellationToken)
-        => this.ToActionResult(await materials.EditorialExperiencesDeleteAsync(code, cancellationToken));
+    {
+        await materials.EditorialExperiencesDeleteAsync(code, cancellationToken);
+        return NoContent();
+    }
 }

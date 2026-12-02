@@ -137,17 +137,19 @@ Każde experience ma własny BFF, a panel redakcyjny — swój:
 
 Każdy BFF to osobny projekt MVC (jak `Example.Bff` wzorca): własne `Controllers/`, własny klient serwisu w
 `Clients/Materials/` i własny `Program.cs`; konfiguracja w `appsettings.json` (`Auth:Authority`, `Auth:Audiences`,
-`Downstream:Materials:BaseAddress`, opcjonalnie `Downstream:Materials:Resilience`). Akcja kontrolera to jedno wywołanie
-wygenerowanego klienta i `ToActionResult` — bez logiki, walidacji i własnego parsowania parametrów. Wspólny kod techniczny
-jest w małej bibliotece `src/Bff/Bff.Common` **bez kontrolerów i bez wywołań serwisu**: uwierzytelnienie
-(`AddBffDefaults`/`UseBffDefaults`), rejestracja klienta (`AddDownstreamApi<T>(…).AddUserTokenForwarding()`), odpowiedź
-klienta jako wynik akcji (`ToActionResult`, `ToActionResultWithETag`), język z `Accept-Language` (`RequestLanguage`),
-kody problemów BFF-a i dokument OpenAPI BFF-a. BFF-y nie mają bazy i nie odwołują się do żadnego projektu serwisu (także
+`Downstream:Materials:BaseAddress`, opcjonalnie `Downstream:Materials:Resilience`). Każdy BFF jest samodzielny — nie ma
+wspólnej biblioteki: `Program.cs` wprost konfiguruje JWT, klienta Refit z przekazywaniem tokenu
+(`UserTokenForwardingHandler`) i odpornością, problemy (`AddProblemDetails`), sondy, dokument OpenAPI i filtr
+`DownstreamExceptionFilter`. Akcja kontrolera zwraca DTO z wywołania wygenerowanego klienta; nagłówki i status ustawia
+jawnie tylko tam, gdzie są potrzebne (`ETag`, 201 z `Location`, 200/201 upsertu, ETag/304 szczegółów czytelnika) — bez
+logiki, walidacji i własnego parsowania parametrów. BFF-y nie mają bazy i nie odwołują się do żadnego projektu (także
 `Materials.Contracts`) — pilnują tego testy `BoundaryTests` w `tests/Bff/{Projekt}.Tests`.
 
 - **Klient serwisu:** `Clients/Materials/materials.refitter` → `Clients/Materials/Generated/IMaterialsApi.cs`, generowany
   narzędziem Refitter (lokalne narzędzie z `dotnet-tools.json`) z tego dokumentu OpenAPI: typowane DTO
-  (`generateContracts`, nieznane pola zostają w `AdditionalProperties`), metody zwracają `IApiResponse<T>`. Mental i Fizjo
+  (`generateContracts`, nieznane pola zostają w `AdditionalProperties`), metody zwracają `Task<T>` i rzucają wyjątek przy błędzie
+  (`returnIApiResponse: false`); operacje, których akcja potrzebuje nagłówków albo statusu serwisu, mają w
+  `responseTypeOverride` typ `IApiResponse<T>`. Mental i Fizjo
   biorą ścieżki `/v1/catalog/` i `/v1/me/`, Admin — `/v1/editorial/`. Po zmianie API serwisu:
   `dotnet refitter --settings-file src/Bff/{Projekt}/Clients/Materials/materials.refitter` i zatwierdzić wynik; test
   `GeneratedClientTests` projektu testów BFF-a nie przechodzi, gdy zatwierdzony klient różni się od wygenerowanego.
@@ -156,9 +158,10 @@ kody problemów BFF-a i dokument OpenAPI BFF-a. BFF-y nie mają bazy i nie odwo�
   najpierw go nadpisuje (procedura w README, sekcja „OpenAPI i klienci BFF-ów”). Dokumentu wewnętrznego (`_internal`) nie ma — BFF-y nie mają API dla innych experience.
 - **Odpowiedzi:** sukces — status serwisu i typowana treść (204 bez treści; nieznane pola zostają). `null` jest pomijany
   tylko w odpowiedziach czytelnika (Mental, Fizjo — tak jak serwis w `/v1/catalog` i `/v1/me`); Admin.Bff oddaje `null`
-  tak, jak zapisał go serwis. Problem serwisu — status, `Content-Type` i treść **bez zmian**. Przechodzą nagłówki `ETag`
-  (wersja redakcyjna), `Retry-After` i `WWW-Authenticate`; `Location` utworzonego zasobu (201) jest tłumaczony na adres
-  BFF-a (np. `/v1/editorial/versions/{id}` → `/v1/materials/editorial/versions/{id}`).
+  tak, jak zapisał go serwis. Problem serwisu (`ApiException` klienta) — status, `Content-Type` i treść **bez zmian**,
+  razem z nagłówkami `Retry-After` i `WWW-Authenticate`; brak odpowiedzi serwisu → 503 `downstream.unavailable`, przekroczony
+  czas → 504 `downstream.timeout` (filtr `DownstreamExceptionFilter`). `ETag` wersji redakcyjnej przechodzi bez zmian;
+  `Location` utworzonego zasobu (201) wskazuje trasę BFF-a (np. `/v1/materials/editorial/versions/{id}`).
 - **Ciało żądania** (batch, zdarzenia, zapisy redakcji) BFF wiąże do typu z wygenerowanego klienta i wysyła serwisowi jako
   JSON. Błędy, które BFF zgłasza sam, zanim zawoła serwis, mają kształt problemu serwisu `{ status, code }` (bez członu
   `errors`, który w kontrakcie jest listą błędów 422): nieczytelny JSON, brak ciała albo nieczytelna wartość zapytania → 400

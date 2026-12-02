@@ -47,7 +47,7 @@ Reguły kodu (ze wzorca):
 - **Infrastruktura:** handlery zapytań w `Features/` na kontekście odczytu z płaskimi modelami `…Row`; repozytoria `internal sealed`, jedno na agregat, bez zapisu; jeden kontekst zapisu (właściciel schematu i migracji, implementuje `IUnitOfWork`) i jeden kontekst odczytu; współbieżność optymistyczna (`rowversion`) + unikalne indeksy mapowane na konflikty.
 - **Zdarzenia:** zdarzenie domenowe → translator w `Application/IntegrationEvents/` → outbox EF MassTransit w tej samej transakcji. Api tylko zapisuje outbox; Worker dostarcza i konsumuje (inbox).
 - **Api:** cienkie kontrolery MVC (`ISender` + wspólne mapowanie wyniku), rekordy żądań osobno od komend, OpenAPI zatwierdzony w repozytorium.
-- **BFF:** osobny projekt na BFF; kontrolery w projekcie BFF-a; akcja przekazująca to jedno wywołanie wygenerowanego klienta Refit i `ToActionResult`; bez bazy, bez referencji do projektów serwisu. Wspólny kod techniczny BFF-ów (przekazywanie tokenu, mapowanie odpowiedzi, błędy 503/504) w jednej małej bibliotece technicznej **bez kontrolerów i bez wywołań serwisu**.
+- **BFF:** osobny projekt na BFF; kontrolery w projekcie BFF-a; akcja zwraca DTO z wywołania wygenerowanego klienta Refit, nagłówki i status ustawia jawnie tylko tam, gdzie trzeba; bez bazy, bez referencji do innych projektów. Każdy BFF samodzielny (zmiana 2026-12-02: bez wspólnej biblioteki; przekazywanie tokenu, filtr błędów serwisu i 503/504 w każdym BFF-ie).
 - **Budowa:** `TreatWarningsAsErrors`, nullable, centralne wersje pakietów, jeden publiczny typ na plik.
 
 Decyzje użytkownika, które zostają mimo wzorca:
@@ -108,7 +108,7 @@ Agregaty aktywności ze stanem w pamięci i współbieżnością optymistyczną;
 
 ### Task T6: BFF-y jak we wzorcu
 
-`Mental.Bff`, `Fizjo.Bff`, `Admin.Bff` jako osobne projekty z własnymi kontrolerami; klient Refit generowany Refitterem z OpenAPI serwisu (typowany, `IApiResponse`), akcja = jedno wywołanie + `ToActionResult`; mała biblioteka techniczna bez kontrolerów. `Bff.Experience.Shared` i ręczne przekazywanie bajtów (buforowanie, limitowane strumienie, własne parsowanie parametrów) znikają. Zostają: stała experience hosta, język z `Accept-Language`, ETag/304 dla szczegółów, 503/504, ponowienia tylko dla odczytów. Testy BFF-ów przeniesione, uproszczone tam, gdzie testowały usuniętą maszynerię.
+`Mental.Bff`, `Fizjo.Bff`, `Admin.Bff` jako osobne projekty z własnymi kontrolerami; klient Refit generowany Refitterem z OpenAPI serwisu (typowany, `Task<T>`; `IApiResponse<T>` tylko dla operacji z nagłówkami/statusem), akcja = jedno wywołanie; bez wspólnej biblioteki. `Bff.Experience.Shared` i ręczne przekazywanie bajtów (buforowanie, limitowane strumienie, własne parsowanie parametrów) znikają. Zostają: stała experience hosta, język z `Accept-Language`, ETag/304 dla szczegółów, 503/504, ponowienia tylko dla odczytów. Testy BFF-ów przeniesione, uproszczone tam, gdzie testowały usuniętą maszynerię.
 
 - Commit(y): `refactor(bff): one project per BFF, thin controllers`.
 

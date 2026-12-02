@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Bff.Common.Http;
+namespace Fizjo.Bff;
 
 public static partial class RequestLanguage
 {
