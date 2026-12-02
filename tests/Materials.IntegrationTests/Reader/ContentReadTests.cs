@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.Versions;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
 using Materials.Domain.Tests.Markup;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -241,7 +240,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.OK, text);
         var detail = JsonDocument.Parse(text).RootElement;
 
-        var stored = await fixture.WithCatalogAsync(db => db.ContentVersions.AsNoTracking().SingleAsync(v => v.Id == versionId, Ct));
+        var stored = await fixture.WithReadModelAsync(db => db.ContentVersions.AsNoTracking().SingleAsync(v => v.Id == versionId, Ct));
         JsonElement.DeepEquals(detail.GetProperty("body"), JsonDocument.Parse(stored.BodyJson).RootElement).Should().BeTrue();
         detail.GetProperty("bodySchemaVersion").GetInt32().Should().Be(stored.BodySchemaVersion);
         detail.GetProperty("summary").GetProperty("id").GetGuid().Should().Be(contentId);
@@ -298,7 +297,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_person_without_a_row_in_the_request_language_is_omitted()
     {
         await PublishDetailedAsync();
-        await fixture.WithCatalogAsync(db => db.People.Where(p => p.Code == "jan").ExecuteDeleteAsync(Ct));
+        await fixture.WithReadModelAsync(db => db.People.Where(p => p.Code == "jan").ExecuteDeleteAsync(Ct));
 
         var detail = await _reader.ReadOkAsync($"{Routes.Catalog.Contents}/sen");
         detail.GetProperty("persons").EnumerateArray().Select(p => p.GetProperty("code").GetString()).Should().Equal("anna");

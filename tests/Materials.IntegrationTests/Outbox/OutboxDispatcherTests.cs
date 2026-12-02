@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Materials.Infrastructure.Persistence.Catalog;
+using Materials.Infrastructure.Persistence.Write;
 using Materials.Contracts;
 using Materials.Infrastructure.Outbox;
 using Materials.IntegrationTests.Infrastructure;
@@ -26,7 +26,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         await fixture.ResetAsync();
-        _connectionString = await fixture.WithCatalogAsync(db => Task.FromResult(db.Database.GetConnectionString()!));
+        _connectionString = await fixture.WithWriteModelAsync(db => Task.FromResult(db.Database.GetConnectionString()!));
         await DropSecondTableAsync();
         await ExecuteAsync(
             $"CREATE SCHEMA [{SecondOutboxContext.Schema}]",
@@ -90,7 +90,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     private async Task<OutboxMessage[]> SeedCatalogAsync(params OutboxMessage[] rows)
     {
-        await fixture.WithCatalogAsync(async db =>
+        await fixture.WithWriteModelAsync(async db =>
         {
             db.Set<OutboxMessage>().AddRange(rows);
             await db.SaveChangesAsync(Ct);
@@ -107,7 +107,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private Task<Dictionary<Guid, DateTimeOffset?>> CatalogSentAsync()
-        => fixture.WithCatalogAsync(async db => await db.Set<OutboxMessage>().AsNoTracking().ToDictionaryAsync(m => m.Id, m => m.SentAt, Ct));
+        => fixture.WithWriteModelAsync(async db => await db.Set<OutboxMessage>().AsNoTracking().ToDictionaryAsync(m => m.Id, m => m.SentAt, Ct));
 
     private async Task<Dictionary<Guid, DateTimeOffset?>> SecondSentAsync()
     {
@@ -346,7 +346,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private sealed record ChannelStates(DateTimeOffset? PublishedAt, DateTimeOffset? HandledAt, DateTimeOffset? SentAt);
 
     private Task<Dictionary<Guid, ChannelStates>> CatalogStatesAsync()
-        => fixture.WithCatalogAsync(async db => await db.Set<OutboxMessage>().AsNoTracking()
+        => fixture.WithWriteModelAsync(async db => await db.Set<OutboxMessage>().AsNoTracking()
             .ToDictionaryAsync(m => m.Id, m => new ChannelStates(m.PublishedAt, m.HandledAt, m.SentAt), Ct));
 
     /// <summary>Subskrybent wołający zadaną akcję po każdej obsłużonej wiadomości.</summary>
@@ -377,7 +377,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
         sent[rows[1].Id].Should().BeNull();
         sent[rows[2].Id].Should().BeNull();
 
-        await fixture.WithCatalogAsync(async db =>
+        await fixture.WithWriteModelAsync(async db =>
         {
             var bad = await db.Set<OutboxMessage>().SingleAsync(m => m.Id == rows[1].Id, Ct);
             bad.Type = nameof(ContentWithdrawn);
@@ -401,7 +401,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await dispatcher.DispatchOnceAsync(Ct);
 
         var error = logs.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error && e.Category.Contains("OutboxDispatcher")).Subject;
-        error.Message.Should().Contain(row.Id.ToString()).And.Contain("ContentWithdrawn").And.Contain("catalog");
+        error.Message.Should().Contain(row.Id.ToString()).And.Contain("ContentWithdrawn").And.Contain("materials");
         logs.Entries.Should().NotContain(e => e.Message.Contains("tajny-slug-w-tresci"));
     }
 
@@ -443,7 +443,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var transport = new RecordingTransport();
         var commands = new FailingCommands(() => SqlExceptionFactory.Create(SqlExceptionFactory.Deadlock));
-        var dispatcher = Host(transport, configure: s => s.ConfigureDbContext<CatalogDbContext>(o => o.AddInterceptors(commands)));
+        var dispatcher = Host(transport, configure: s => s.ConfigureDbContext<MaterialsWriteDbContext>(o => o.AddInterceptors(commands)));
         var row = (await SeedCatalogAsync(Row(Event(), T0)))[0];
 
         commands.Arm();
@@ -557,7 +557,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var earlier = Row(Event(), T0.AddMinutes(1));
 
         await using var scope = fixture.CreateScope();
-        var publisher = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
+        var publisher = scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>();
         await using var publishTransaction = await publisher.Database.BeginTransactionAsync(Ct);
         publisher.Set<OutboxMessage>().Add(earlier);
         await publisher.SaveChangesAsync(Ct);
@@ -632,7 +632,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private Task<string[]> ExperienceCodesAsync()
-        => fixture.WithCatalogAsync(async db => await db.Set<Materials.Infrastructure.Persistence.Catalog.ReadModel.Experience>().Select(e => e.Code).ToArrayAsync(Ct));
+        => fixture.WithReadModelAsync(async db => await db.Experiences.Select(e => e.Code).ToArrayAsync(Ct));
 
     [Fact]
     public async Task Background_loop_delivers_without_explicit_calls_and_stops_promptly()

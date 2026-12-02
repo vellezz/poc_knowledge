@@ -8,7 +8,7 @@ using MediatR;
 namespace Materials.Application.Features.Dictionaries;
 
 /// <summary>Słownik experience (D8): nowy wpis bez migracji.</summary>
-internal sealed class UpsertExperienceHandler(IExperienceRepository experiences, ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence)
+internal sealed class UpsertExperienceHandler(IExperienceRepository experiences, IUnitOfWork unitOfWork, IPersistenceErrors persistence)
     : IRequestHandler<UpsertExperience, Result<Upserted<ExperienceDto>>>
 {
     public async Task<Result<Upserted<ExperienceDto>>> Handle(UpsertExperience request, CancellationToken ct)

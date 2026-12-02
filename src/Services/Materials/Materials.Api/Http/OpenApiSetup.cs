@@ -29,7 +29,7 @@ public static class OpenApiSetup
     {
         // Nazwy publicznych typów serwisu powtarzające się w różnych przestrzeniach (wszystkie warstwy, bez kontraktów zdarzeń).
         Assembly[] service =
-            [typeof(MaterialsDomain).Assembly, typeof(MaterialsApplication).Assembly, typeof(InfrastructureServiceCollectionExtensions).Assembly, typeof(OpenApiSetup).Assembly];
+            [typeof(MaterialsDomain).Assembly, typeof(MaterialsApplication).Assembly, typeof(DependencyInjection).Assembly, typeof(OpenApiSetup).Assembly];
         var duplicateNames = service.SelectMany(a => a.GetExportedTypes())
             .GroupBy(t => t.Name)
             .Where(g => g.Count() > 1)

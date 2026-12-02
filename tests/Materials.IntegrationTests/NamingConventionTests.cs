@@ -1,39 +1,27 @@
-using Materials.Infrastructure.Persistence.Library;
-using Materials.Infrastructure.Persistence.Catalog;
 using Materials.Infrastructure.Persistence;
+using Materials.Infrastructure.Persistence.Write;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Materials.IntegrationTests;
 
-/// <summary>Konwencja nazewnictwa bazy: weryfikator czyta modele EF obu modułów (bez połączenia z bazą).</summary>
+/// <summary>Konwencja nazewnictwa bazy: weryfikator czyta model zapisu — właściciela schematu (bez połączenia z bazą).</summary>
 public class NamingConventionTests
 {
     private const string FakeConnection = "Server=localhost;Database=naming-test;Trusted_Connection=True;TrustServerCertificate=True";
 
-    public static TheoryData<string> Contexts => ["Catalog", "Activity"];
-
-    [Theory]
-    [MemberData(nameof(Contexts))]
-    public void Model_follows_the_naming_convention(string module)
+    [Fact]
+    public void Model_follows_the_naming_convention_with_table_prefixes_unique_across_the_service()
     {
-        var violations = NamingConventionVerifier.Verify(ModelOf(module));
+        var violations = NamingConventionVerifier.Verify(WriteModel());
 
         violations.Should().BeEmpty();
     }
 
     [Fact]
-    public void Table_prefixes_are_unique_across_the_service()
-    {
-        var violations = NamingConventionVerifier.Verify(ModelOf("Catalog"), ModelOf("Activity"));
-
-        violations.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Catalog_model_is_not_empty()
-        => ModelOf("Catalog").GetEntityTypes().Should().NotBeEmpty();
+    public void Write_model_is_not_empty()
+        => WriteModel().GetEntityTypes().Should().NotBeEmpty();
 
     [Fact]
     public void Verifier_reports_violations_for_a_model_with_default_ef_names()
@@ -195,23 +183,12 @@ public class NamingConventionTests
         protected override void OnModelCreating(ModelBuilder modelBuilder) => configure(modelBuilder);
     }
 
-    private static IModel ModelOf(string module)
+    private static IModel WriteModel()
     {
-        DbContext db = module switch
-        {
-            "Catalog" => new CatalogDbContext(Options<CatalogDbContext>(CatalogDbContext.Configure)),
-            "Activity" => new ActivityDbContext(Options<ActivityDbContext>(ActivityDbContext.Configure)),
-            _ => throw new ArgumentOutOfRangeException(nameof(module)),
-        };
-        using (db)
-            return db.GetService<IDesignTimeModel>().Model;
-    }
-
-    private static DbContextOptions<T> Options<T>(Action<DbContextOptionsBuilder, string> configure) where T : DbContext
-    {
-        var builder = new DbContextOptionsBuilder<T>();
-        configure(builder, FakeConnection);
-        return builder.Options;
+        var builder = new DbContextOptionsBuilder<MaterialsWriteDbContext>();
+        MaterialsWriteDbContext.Configure(builder, FakeConnection);
+        using var db = new MaterialsWriteDbContext(builder.Options, []);
+        return db.GetService<IDesignTimeModel>().Model;
     }
 
     private sealed class Stamped

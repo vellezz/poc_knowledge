@@ -1,7 +1,7 @@
 using Materials.Application.Features.Dictionaries;
 using Materials.Domain.Markup;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;
 using MediatR;
@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Materials.Infrastructure.Features.Dictionaries;
 
 /// <summary>Odczyt osób: wpis po kodzie i języku, lista stronicowana kursorem (kod, id). Zdjęcie jako base62.</summary>
-internal sealed class PersonQueryHandlers(CatalogDbContext db)
+internal sealed class PersonQueryHandlers(MaterialsReadDbContext db)
     : IRequestHandler<GetPerson, Result<PersonDto>>, IRequestHandler<ListPersons, Result<Page<PersonDto>>>
 {
     public async Task<Result<PersonDto>> Handle(GetPerson request, CancellationToken ct)
@@ -42,6 +42,6 @@ internal sealed class PersonQueryHandlers(CatalogDbContext db)
         return DictionaryPaging.ToPage(rows, take, p => p.Code, p => p.Id, ToDto);
     }
 
-    private static PersonDto ToDto(Person p)
+    private static PersonDto ToDto(PersonRow p)
         => new(p.Code, p.Language, p.Name, p.Title, p.Bio, p.PhotoMediaId is { } id ? ExternalId.Format(id) : null);
 }

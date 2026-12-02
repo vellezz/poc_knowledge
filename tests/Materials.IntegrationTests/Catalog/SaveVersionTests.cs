@@ -4,7 +4,6 @@ using System.Text.Json;
 using Materials.Application.Features.Versions;
 using Materials.Domain.Common;
 using Materials.Domain.Markup;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
 using Materials.Domain.Tests.Markup;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -695,11 +694,11 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Saving_updates_the_content_timestamp()
     {
         var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author);
-        var before = await fixture.WithCatalogAsync(db => db.Contents.Where(c => c.Id == contentId).Select(c => c.UpdatedAt).SingleAsync(Ct));
+        var before = await fixture.WithReadModelAsync(db => db.Contents.Where(c => c.Id == contentId).Select(c => c.UpdatedAt).SingleAsync(Ct));
 
         await SaveOkAsync(_author, versionId, rowVersion, Command("Akapit."));
 
-        var after = await fixture.WithCatalogAsync(db => db.Contents.Where(c => c.Id == contentId).Select(c => c.UpdatedAt).SingleAsync(Ct));
+        var after = await fixture.WithReadModelAsync(db => db.Contents.Where(c => c.Id == contentId).Select(c => c.UpdatedAt).SingleAsync(Ct));
         after.Should().BeAfter(before);
     }
 }

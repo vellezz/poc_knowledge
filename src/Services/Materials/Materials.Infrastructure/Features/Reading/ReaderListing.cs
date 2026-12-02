@@ -2,8 +2,8 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Materials.Application.Common;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;
 using Microsoft.EntityFrameworkCore;
@@ -146,7 +146,7 @@ internal static partial class ReaderListing
     /// nazwa kolacji (ze słownika, sprawdzona wzorcem <c>^[A-Za-z0-9_]+$</c>) jest jedynym wstawionym tekstem;
     /// zapytanie nie ma żadnych wartości, a filtry i keyset dokłada LINQ jako parametry.
     /// </summary>
-    public static IQueryable<TitleKey> TitleKeys(CatalogDbContext db, TitleSource source, string collation)
+    public static IQueryable<TitleKey> TitleKeys(MaterialsReadDbContext db, TitleSource source, string collation)
     {
         if (!CollationPattern().IsMatch(collation))
         {
@@ -154,8 +154,8 @@ internal static partial class ReaderListing
         }
 
         var sql = source == TitleSource.ContentVersions
-            ? "SELECT [covex_id] AS [VersionId], [covex_title] COLLATE " + collation + " AS [SortTitle] FROM [catalog].[covex_content_version]"
-            : "SELECT [cuvex_id] AS [VersionId], [cuvex_title] COLLATE " + collation + " AS [SortTitle] FROM [catalog].[cuvex_course_version]";
+            ? "SELECT [covex_id] AS [VersionId], [covex_title] COLLATE " + collation + " AS [SortTitle] FROM [materials].[covex_content_version]"
+            : "SELECT [cuvex_id] AS [VersionId], [cuvex_title] COLLATE " + collation + " AS [SortTitle] FROM [materials].[cuvex_course_version]";
         return db.Database.SqlQueryRaw<TitleKey>(sql);
     }
 }

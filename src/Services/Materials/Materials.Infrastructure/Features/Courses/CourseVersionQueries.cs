@@ -1,7 +1,7 @@
 using Materials.Application.Features.Courses;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Infrastructure.Features.Versions;
 using Materials.Domain.BuildingBlocks;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Materials.Infrastructure.Features.Courses;
 
 /// <summary>Odczyt wersji kursu dla panelu.</summary>
-public sealed class CourseVersionQueries(CatalogDbContext db)
+public sealed class CourseVersionQueries(MaterialsReadDbContext db)
 {
     /// <summary>Wersja ze wszystkimi polami, modułami i lekcjami; wersje usuniętych kursów są niewidoczne.</summary>
     public async Task<Result<CourseVersionDetail>> GetAsync(Guid versionId, CancellationToken ct)
@@ -31,7 +31,7 @@ public sealed class CourseVersionQueries(CatalogDbContext db)
     /// </summary>
     private Task<bool> ParentAliveAsync(Guid courseId, CancellationToken ct) => db.Courses.AnyAsync(c => c.Id == courseId, ct);
 
-    private static IQueryable<CourseVersion> LoadWithCollections(IQueryable<CourseVersion> query)
+    private static IQueryable<CourseVersionRow> LoadWithCollections(IQueryable<CourseVersionRow> query)
         => query
             .Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.Modules).ThenInclude(m => m.Lessons)
             .AsSplitQuery();

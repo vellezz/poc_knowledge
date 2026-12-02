@@ -1,6 +1,6 @@
 using Materials.Application.Features.Dictionaries;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;
 using MediatR;
@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Materials.Infrastructure.Features.Dictionaries;
 
 /// <summary>Odczyt tagów: wpis po kodzie i języku, lista stronicowana kursorem (kod, id).</summary>
-internal sealed class TagQueryHandlers(CatalogDbContext db)
+internal sealed class TagQueryHandlers(MaterialsReadDbContext db)
     : IRequestHandler<GetTag, Result<TagDto>>, IRequestHandler<ListTags, Result<Page<TagDto>>>
 {
     public async Task<Result<TagDto>> Handle(GetTag request, CancellationToken ct)
@@ -41,5 +41,5 @@ internal sealed class TagQueryHandlers(CatalogDbContext db)
         return DictionaryPaging.ToPage(rows, take, t => t.Code, t => t.Id, ToDto);
     }
 
-    private static TagDto ToDto(Tag tag) => new(tag.Code, tag.Language, tag.Name);
+    private static TagDto ToDto(TagRow tag) => new(tag.Code, tag.Language, tag.Name);
 }

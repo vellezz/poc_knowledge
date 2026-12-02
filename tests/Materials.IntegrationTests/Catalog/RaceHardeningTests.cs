@@ -2,8 +2,7 @@ using System.Data.SqlTypes;
 using System.Net;
 using System.Net.Http.Json;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Contracts;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -87,7 +86,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var result = await create.WaitAsync(GateTimeout, Ct);
 
         result.Failure!.Code.Should().Be("not_found");
-        (await fixture.WithCatalogAsync(c => c.ContentVersions.CountAsync(v => v.ContentId == contentId, Ct))).Should().Be(0);
+        (await fixture.WithReadModelAsync(c => c.ContentVersions.CountAsync(v => v.ContentId == contentId, Ct))).Should().Be(0);
     }
 
     [Fact]
@@ -100,13 +99,13 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var contentIds = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).OrderBy(g => new SqlGuid(g)).ToArray();
         var courseIds = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).OrderBy(g => new SqlGuid(g)).ToArray();
         string[] comments = ["pierwszy", "drugi", "trzeci"];
-        await fixture.WithCatalogAsync(async db =>
+        await fixture.WithReadModelAsync(async db =>
         {
             // Wstawiane od końca, żeby kolejność wstawienia nie pokrywała się z kolejnością identyfikatorów.
             foreach (var i in new[] { 2, 0, 1 })
             {
-                db.WorkflowLogs.Add(new WorkflowLog { Id = contentIds[i], VersionId = contentVersion, SubjectKind = SubjectKind.Content, FromState = VersionState.Draft, ToState = VersionState.InReview, UserId = "u", At = at, Comment = comments[i] });
-                db.WorkflowLogs.Add(new WorkflowLog { Id = courseIds[i], VersionId = courseVersion, SubjectKind = SubjectKind.Course, FromState = VersionState.Draft, ToState = VersionState.InReview, UserId = "u", At = at, Comment = comments[i] });
+                db.WorkflowLogs.Add(new WorkflowLogRow { Id = contentIds[i], VersionId = contentVersion, SubjectKind = SubjectKind.Content, FromState = VersionState.Draft, ToState = VersionState.InReview, UserId = "u", At = at, Comment = comments[i] });
+                db.WorkflowLogs.Add(new WorkflowLogRow { Id = courseIds[i], VersionId = courseVersion, SubjectKind = SubjectKind.Course, FromState = VersionState.Draft, ToState = VersionState.InReview, UserId = "u", At = at, Comment = comments[i] });
                 await db.SaveChangesAsync(Ct);
             }
         });
@@ -148,7 +147,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await delete.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         var version = await LoadVersionAsync(fixture, versionId);
         version.Title.Should().Be("Nowy");
-        (await fixture.WithCatalogAsync(c => c.Contents.IgnoreQueryFilters().Where(x => x.Id == contentId).Select(x => x.IsDeleted).SingleAsync(Ct))).Should().BeTrue();
+        (await fixture.WithReadModelAsync(c => c.Contents.IgnoreQueryFilters().Where(x => x.Id == contentId).Select(x => x.IsDeleted).SingleAsync(Ct))).Should().BeTrue();
     }
 
     [Fact]
@@ -186,7 +185,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await save.WaitAsync(GateTimeout, Ct)).IsSuccess.Should().BeTrue();
         (await delete.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await LoadCourseVersionAsync(fixture, versionId)).Title.Should().Be("Nowy");
-        (await fixture.WithCatalogAsync(c => c.Courses.IgnoreQueryFilters().Where(x => x.Id == courseId).Select(x => x.IsDeleted).SingleAsync(Ct))).Should().BeTrue();
+        (await fixture.WithReadModelAsync(c => c.Courses.IgnoreQueryFilters().Where(x => x.Id == courseId).Select(x => x.IsDeleted).SingleAsync(Ct))).Should().BeTrue();
     }
 
     [Fact]

@@ -1,10 +1,10 @@
-using Materials.Application.Library.Common;
+using Materials.Application.BuildingBlocks;
 using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Progress;
 using Materials.Domain.Library.Quizzes;
 using Materials.Domain.Library.Ratings;
-using Materials.Infrastructure.Persistence.Library.ReadModel;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,9 +55,9 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
         var contentId = Guid.CreateVersion7();
         if (storedPlPosition is { } storedPl)
         {
-            await fixture.WithActivityAsync(async db =>
+            await fixture.WithReadModelAsync(async db =>
             {
-                db.UserContentPositions.Add(new UserContentPosition
+                db.UserContentPositions.Add(new UserContentPositionRow
                 {
                     Id = Guid.CreateVersion7(), UserId = userId.Value, ContentId = contentId, Language = "pl", Position = storedPl, UpdatedAt = T0,
                 });
@@ -72,7 +72,7 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
             var entry = Entry(contentId, step);
             await using (var scope = fixture.CreateScope())
             {
-                var unitOfWork = scope.ServiceProvider.GetRequiredService<IActivityUnitOfWork>();
+                var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
                 await using var transaction = await unitOfWork.BeginTransactionAsync(Ct);
                 await scope.ServiceProvider.GetRequiredService<IContentProgressRepository>()
                     .RecordProgressAsync(ContentProgress.Of(userId, contentId), entry, Ct);
@@ -94,7 +94,7 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
         }
 
         var state = await StateAsync(fixture, userId.Value, contentId);
-        var positions = await fixture.WithActivityAsync(db => db.UserContentPositions.AsNoTracking()
+        var positions = await fixture.WithReadModelAsync(db => db.UserContentPositions.AsNoTracking()
             .Where(x => x.UserId == userId.Value && x.ContentId == contentId).ToDictionaryAsync(x => x.Language, x => x.Position, Ct));
 
         (state.LastVersionId, state.ProgressPercent, state.MaxPosition, state.TimeSpentSec, state.Status, state.CompletedAt)
@@ -113,9 +113,9 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
         var userId = UserId.From("rate-" + Guid.NewGuid().ToString("N")[..12]);
         var contentId = Guid.CreateVersion7();
         var storedAt = T0.AddMinutes(storedOffsetMinutes);
-        await fixture.WithActivityAsync(async db =>
+        await fixture.WithReadModelAsync(async db =>
         {
-            db.ContentRatings.Add(new Materials.Infrastructure.Persistence.Library.ReadModel.ContentRating
+            db.ContentRatings.Add(new ContentRatingRow
             {
                 Id = Guid.CreateVersion7(), UserId = userId.Value, ContentId = contentId, Rating = 2, At = storedAt,
             });
@@ -132,7 +132,7 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
 
         var overrides = LatestWins.Overrides(storedAt, T0);
         changed.Should().Be(overrides);
-        var row = await fixture.WithActivityAsync(db => db.ContentRatings.AsNoTracking().SingleAsync(r => r.UserId == userId.Value, Ct));
+        var row = await fixture.WithReadModelAsync(db => db.ContentRatings.AsNoTracking().SingleAsync(r => r.UserId == userId.Value, Ct));
         (row.Rating, row.At).Should().Be(overrides ? (5, T0) : (2, storedAt));
     }
 
@@ -145,20 +145,20 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
         var userId = UserId.From("quiz-" + Guid.NewGuid().ToString("N")[..12]);
         var quizId = Guid.CreateVersion7();
         var reported = T0.AddMinutes(reportedOffsetMinutes);
-        await fixture.WithActivityAsync(async db =>
+        await fixture.WithReadModelAsync(async db =>
         {
-            db.UserQuizCompletions.Add(new UserQuizCompletion { Id = Guid.CreateVersion7(), UserId = userId.Value, QuizId = quizId, CompletedAt = T0 });
+            db.UserQuizCompletions.Add(new UserQuizCompletionRow { Id = Guid.CreateVersion7(), UserId = userId.Value, QuizId = quizId, CompletedAt = T0 });
             await db.SaveChangesAsync(Ct);
         });
 
         await using (var scope = fixture.CreateScope())
         {
-            var unitOfWork = scope.ServiceProvider.GetRequiredService<IActivityUnitOfWork>();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
             await scope.ServiceProvider.GetRequiredService<IQuizCompletionRepository>().RecordAsync(QuizCompletion.Record(userId, quizId, reported), Ct);
             await unitOfWork.SaveChangesAsync(Ct);
         }
 
-        var row = await fixture.WithActivityAsync(db => db.UserQuizCompletions.AsNoTracking().SingleAsync(q => q.UserId == userId.Value, Ct));
+        var row = await fixture.WithReadModelAsync(db => db.UserQuizCompletions.AsNoTracking().SingleAsync(q => q.UserId == userId.Value, Ct));
         row.CompletedAt.Should().Be(QuizCompletion.Earliest(T0, reported));
     }
 

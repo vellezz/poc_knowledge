@@ -1,4 +1,4 @@
-using Materials.Application.Common;
+using Materials.Application.BuildingBlocks;
 using Materials.Domain.Tags;
 using Materials.Domain.BuildingBlocks;
 using MediatR;
@@ -6,7 +6,7 @@ using MediatR;
 namespace Materials.Application.Features.Dictionaries;
 
 /// <summary>Usunięcie twarde, zablokowane, gdy tag ma wersja nieusuniętego materiału.</summary>
-internal sealed class DeleteTagHandler(ITagRepository tags, ICatalogUnitOfWork unitOfWork) : IRequestHandler<DeleteTag, Result<Done>>
+internal sealed class DeleteTagHandler(ITagRepository tags, IUnitOfWork unitOfWork) : IRequestHandler<DeleteTag, Result<Done>>
 {
     public async Task<Result<Done>> Handle(DeleteTag request, CancellationToken ct)
     {

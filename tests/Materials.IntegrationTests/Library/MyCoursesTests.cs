@@ -1,6 +1,5 @@
 using System.Net;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
 using Materials.IntegrationTests.Catalog;
 using Materials.IntegrationTests.Infrastructure;
 using static Materials.IntegrationTests.Library.ActivityApi;

@@ -1,4 +1,3 @@
-using Materials.Application.Common;
 using Materials.Application.Features.Workflow;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.Contents;
@@ -14,7 +13,7 @@ namespace Materials.Application.Features.Courses;
 /// <summary>Obieg wersji kursu: blokady publikacji z <see cref="CoursePublicationGuards"/> i zdarzenia publikacji/wycofania.</summary>
 internal sealed class TransitionCourseVersionHandler(
     ICourseRepository courses, ICourseVersionRepository versions, IContentVersionRepository contentVersions,
-    ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
+    IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
     : EditorialTransitionHandler<CourseVersion, CourseVersionId, Course, CourseId>(courses, versions, unitOfWork, persistence, clock),
       IRequestHandler<TransitionCourseVersion, Result<TransitionResult>>
 {

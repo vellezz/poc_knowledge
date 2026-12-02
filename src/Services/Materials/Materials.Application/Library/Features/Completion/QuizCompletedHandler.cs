@@ -1,5 +1,4 @@
 using Materials.Application.BuildingBlocks;
-using Materials.Application.Library.Common;
 using Materials.Application.Library.Courses;
 using Materials.Application.Library.Ports;
 using Materials.Domain.Library.Common;
@@ -21,7 +20,7 @@ namespace Materials.Application.Library.Features.Completion;
 /// stanu kończy materiał dokładnie raz. Przerwanie między transakcjami naprawia ponowne dostarczenie wiadomości.
 /// </remarks>
 internal sealed partial class QuizCompletedHandler(
-    IActivityUnitOfWork unitOfWork, IQuizCompletionRepository quizzes, IContentProgressRepository progressStore, ICatalogFacts catalog,
+    IUnitOfWork unitOfWork, IQuizCompletionRepository quizzes, IContentProgressRepository progressStore, ICatalogFacts catalog,
     ContentCompletion completion, EnrollmentService enrollments, IPersistenceErrors errors, TimeProvider time,
     ILogger<QuizCompletedHandler> logger)
 {

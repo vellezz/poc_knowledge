@@ -1,14 +1,14 @@
 using Materials.Application.Features.Versions;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Versions;
 
 /// <summary>Odczyt wersji materiału dla panelu.</summary>
-public sealed class ContentVersionQueries(CatalogDbContext db)
+public sealed class ContentVersionQueries(MaterialsReadDbContext db)
 {
     /// <summary>Wersja ze wszystkimi polami i kolekcjami; wersje usuniętych materiałów są niewidoczne.</summary>
     public async Task<Result<VersionDetail>> GetAsync(Guid versionId, CancellationToken ct)
@@ -30,7 +30,7 @@ public sealed class ContentVersionQueries(CatalogDbContext db)
     /// </summary>
     private Task<bool> ParentAliveAsync(Guid contentId, CancellationToken ct) => db.Contents.AnyAsync(c => c.Id == contentId, ct);
 
-    private static IQueryable<ContentVersion> LoadWithCollections(IQueryable<ContentVersion> query)
+    private static IQueryable<ContentVersionRow> LoadWithCollections(IQueryable<ContentVersionRow> query)
         => query
             .Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.People).Include(v => v.Sources)
             .Include(v => v.FollowUps).Include(v => v.References).Include(v => v.Media)

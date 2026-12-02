@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.Versions;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.Tests.Markup;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +34,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
         response.Headers.Location!.ToString().Should().Be($"{Routes.Editorial.Contents}/{id}");
-        var content = await fixture.WithCatalogAsync(db => db.Contents.SingleAsync(c => c.Id == id, Ct));
+        var content = await fixture.WithReadModelAsync(db => db.Contents.SingleAsync(c => c.Id == id, Ct));
         (content.Slug, content.Type).Should().Be(("sen-dobry", ContentType.Audio));
     }
 
@@ -48,7 +48,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var response = await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { slug, type }, Ct);
 
         await response.ShouldBeValidationErrorAsync("invalid_value", field: field);
-        (await fixture.WithCatalogAsync(db => db.Contents.IgnoreQueryFilters().CountAsync(Ct))).Should().Be(0);
+        (await fixture.WithReadModelAsync(db => db.Contents.IgnoreQueryFilters().CountAsync(Ct))).Should().Be(0);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         version.BodyFormatVersion.Should().Be(1);
         version.Experiences.Should().BeEmpty();
         version.References.Should().BeEmpty();
-        var log = await fixture.WithCatalogAsync(db => db.WorkflowLogs.SingleAsync(Ct));
+        var log = await fixture.WithReadModelAsync(db => db.WorkflowLogs.SingleAsync(Ct));
         (log.VersionId, log.SubjectKind, log.FromState, log.ToState, log.UserId).Should().Be((versionId, SubjectKind.Content, null, VersionState.Draft, "autor-7"));
 
         var (enId, _) = await CreateVersionAsync(_author, contentId, "en");
@@ -164,7 +164,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return (contentId, versionId);
     }
 
-    private static void ShouldBeCopyOf(ContentVersion copy, ContentVersion source)
+    private static void ShouldBeCopyOf(ContentVersionRow copy, ContentVersionRow source)
     {
         copy.State.Should().Be(VersionState.Draft);
         copy.Title.Should().Be(source.Title);
@@ -267,7 +267,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
             ids.Add(await CreateContentAsync(_author, slug));
         // Ten sam znacznik czasu dla dwóch pozycji: remis rozstrzyga Id.
         var tie = DateTimeOffset.UtcNow.AddMinutes(5);
-        await fixture.WithCatalogAsync(db => db.Contents.Where(c => c.Slug == "b" || c.Slug == "d")
+        await fixture.WithReadModelAsync(db => db.Contents.Where(c => c.Slug == "b" || c.Slug == "d")
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.UpdatedAt, tie), Ct));
 
         var seen = new List<string>();
@@ -329,10 +329,10 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task The_list_limit_is_capped_at_50()
     {
-        await fixture.WithCatalogAsync(async db =>
+        await fixture.WithReadModelAsync(async db =>
         {
             for (var i = 0; i < 55; i++)
-                db.Contents.Add(new Content { Id = Guid.CreateVersion7(), Slug = $"m-{i}", Type = ContentType.Article, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
+                db.Contents.Add(new ContentRow { Id = Guid.CreateVersion7(), Slug = $"m-{i}", Type = ContentType.Article, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
             await db.SaveChangesAsync(Ct);
         });
 

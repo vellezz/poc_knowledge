@@ -3,8 +3,8 @@ using Materials.Domain.Library.CatalogView;
 namespace Materials.Application.Library.Ports;
 
 /// <summary>
-/// Fakty z Katalogu, o które pyta Aktywność (konteksty nie mają do siebie referencji; implementuje <c>ContextMap</c>).
-/// „Dostępna” wersja to wersja nieusuniętego materiału (kursu), która jest albo była opublikowana — telefon może
+/// Fakty o materiałach i kursach, o które pytają przypadki użycia biblioteki (zdarzenia klienta, ukończenie); implementuje
+/// zapytanie na modelu odczytu serwisu. „Dostępna” wersja to wersja nieusuniętego materiału (kursu), która jest albo była opublikowana — telefon może
 /// wysłać zdarzenia offline do wersji zastąpionej w międzyczasie nowszą.
 /// </summary>
 public interface ICatalogFacts

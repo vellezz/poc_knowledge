@@ -1,7 +1,6 @@
 using Materials.Domain.Common;
 using Materials.Infrastructure.Features.Reading;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Search.Indexing;
@@ -20,7 +19,7 @@ public sealed record IndexableContent(
 /// odporne na powtórzenia i kolejność zdarzeń. Materiał jest indeksowany w języku, gdy nie jest usunięty i ma w tym
 /// języku wersję <c>published</c> (<see cref="Visibility.Indexable"/>); experience nie zawęża, bo jest filtrem indeksu.
 /// </summary>
-public sealed class SearchSourceService(CatalogDbContext db)
+public sealed class SearchSourceService(MaterialsReadDbContext db)
 {
     /// <summary>Opublikowany stan materiału w języku albo <c>null</c>, gdy go nie ma (wycofany, usunięty, nieznany).</summary>
     public async Task<IndexableContent?> GetPublishedAsync(Guid contentId, string language, CancellationToken ct)

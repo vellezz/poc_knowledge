@@ -1,9 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using Materials.Application.Library.Features.Completion;
-using Materials.Infrastructure.Persistence.Library.ReadModel;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;
 using Materials.IntegrationTests.Infrastructure;
 using MediatR;
@@ -24,9 +23,9 @@ internal static class LibraryApi
     public static Task<SeededContent> SeedRuleAsync(
         MaterialsAppFixture fixture, string slug, int? percent, int? minSec, Guid[]? quizzes = null,
         string language = "pl", string experience = "mental")
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
-            var content = new Content
+            var content = new ContentRow
             {
                 Id = Guid.CreateVersion7(), Slug = slug, Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0,
             };
@@ -42,7 +41,7 @@ internal static class LibraryApi
     public static Task<SeededContent> AddLanguageAsync(
         MaterialsAppFixture fixture, Guid contentId, string language, int? percent = 80, int? minSec = null, string experience = "mental",
         int versionNo = 1)
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
             var version = NewVersion(language, VersionState.Published, true, null, experience, [], percent, minSec);
             version.ContentId = contentId;
@@ -56,9 +55,9 @@ internal static class LibraryApi
     public static Task<SeededCourse> SeedCourseAsync(
         MaterialsAppFixture fixture, string slug, Guid[] lessonContentIds, string experience = "mental", string language = "pl",
         VersionState state = VersionState.Published, bool everPublished = true)
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
-            var course = new Course { Id = Guid.CreateVersion7(), Slug = slug, CreatedAt = T0, UpdatedAt = T0 };
+            var course = new CourseRow { Id = Guid.CreateVersion7(), Slug = slug, CreatedAt = T0, UpdatedAt = T0 };
             db.Courses.Add(course);
             var (version, lessons) = NewCourseVersion(course.Id, 1, language, experience, state, everPublished, lessonContentIds);
             db.CourseVersions.Add(version);
@@ -70,7 +69,7 @@ internal static class LibraryApi
     public static Task<SeededCourse> AddCourseVersionAsync(
         MaterialsAppFixture fixture, Guid courseId, int versionNo, Guid[] lessonContentIds, string language = "pl",
         string experience = "mental", VersionState state = VersionState.Published)
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
             var (version, lessons) = NewCourseVersion(courseId, versionNo, language, experience, state, true, lessonContentIds);
             db.CourseVersions.Add(version);
@@ -78,31 +77,31 @@ internal static class LibraryApi
             return new SeededCourse(courseId, version.Id, lessons, language);
         });
 
-    private static (CourseVersion Version, Guid[] Lessons) NewCourseVersion(
+    private static (CourseVersionRow Version, Guid[] Lessons) NewCourseVersion(
         Guid courseId, int versionNo, string language, string experience, VersionState state, bool everPublished, Guid[] lessonContentIds)
     {
-        var version = new CourseVersion
+        var version = new CourseVersionRow
         {
             Id = Guid.CreateVersion7(), CourseId = courseId, Language = language, VersionNo = versionNo, State = state,
             Title = $"Kurs {versionNo}", PublishedAt = everPublished ? T0 : null,
         };
-        version.Experiences.Add(new CourseVersionExperience { Id = Guid.CreateVersion7(), ExperienceCode = experience });
-        var module = new CourseModule { Id = Guid.CreateVersion7(), Order = 0, Title = "Moduł" };
-        module.Lessons.AddRange(lessonContentIds.Select((id, i) => new Lesson { Id = Guid.CreateVersion7(), Order = i, ContentId = id }));
+        version.Experiences.Add(new CourseVersionExperienceRow { Id = Guid.CreateVersion7(), ExperienceCode = experience });
+        var module = new CourseModuleRow { Id = Guid.CreateVersion7(), Order = 0, Title = "Moduł" };
+        module.Lessons.AddRange(lessonContentIds.Select((id, i) => new LessonRow { Id = Guid.CreateVersion7(), Order = i, ContentId = id }));
         version.Modules.Add(module);
         return (version, [.. module.Lessons.Select(l => l.Id)]);
     }
 
     public static Task SetContentStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state)
-        => fixture.WithCatalogAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
+        => fixture.WithReadModelAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state), Ct));
 
     public static Task SetDeletedAsync(MaterialsAppFixture fixture, Guid contentId, bool deleted = true)
-        => fixture.WithCatalogAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == contentId)
+        => fixture.WithReadModelAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == contentId)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, deleted), Ct));
 
     public static Task SetCourseVersionStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state)
-        => fixture.WithCatalogAsync(db => db.CourseVersions.Where(v => v.Id == versionId)
+        => fixture.WithReadModelAsync(db => db.CourseVersions.Where(v => v.Id == versionId)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state), Ct));
 
     // --- zdarzenia kursów ---
@@ -137,14 +136,14 @@ internal static class LibraryApi
 
     // --- odczyt bazy Aktywności ---
 
-    public static Task<Enrollment?> EnrollmentAsync(MaterialsAppFixture fixture, string userId, Guid courseId)
-        => fixture.WithActivityAsync(db => db.Enrollments.AsNoTracking().SingleOrDefaultAsync(e => e.UserId == userId && e.CourseId == courseId, Ct));
+    public static Task<EnrollmentRow?> EnrollmentAsync(MaterialsAppFixture fixture, string userId, Guid courseId)
+        => fixture.WithReadModelAsync(db => db.Enrollments.AsNoTracking().SingleOrDefaultAsync(e => e.UserId == userId && e.CourseId == courseId, Ct));
 
-    public static Task<UserContentState?> StateOrNullAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
-        => fixture.WithActivityAsync(db => db.UserContentStates.AsNoTracking().SingleOrDefaultAsync(s => s.UserId == userId && s.ContentId == contentId, Ct));
+    public static Task<UserContentStateRow?> StateOrNullAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
+        => fixture.WithReadModelAsync(db => db.UserContentStates.AsNoTracking().SingleOrDefaultAsync(s => s.UserId == userId && s.ContentId == contentId, Ct));
 
-    public static Task<List<UserQuizCompletion>> QuizzesAsync(MaterialsAppFixture fixture, string userId)
-        => fixture.WithActivityAsync(db => db.UserQuizCompletions.AsNoTracking().Where(q => q.UserId == userId).ToListAsync(Ct));
+    public static Task<List<UserQuizCompletionRow>> QuizzesAsync(MaterialsAppFixture fixture, string userId)
+        => fixture.WithReadModelAsync(db => db.UserQuizCompletions.AsNoTracking().Where(q => q.UserId == userId).ToListAsync(Ct));
 
     // --- API „moje” ---
 

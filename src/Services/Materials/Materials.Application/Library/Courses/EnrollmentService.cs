@@ -1,4 +1,4 @@
-using Materials.Application.Library.Common;
+using Materials.Application.BuildingBlocks;
 using Materials.Application.Library.Features.Ingest;
 using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Library.Common;
@@ -18,7 +18,7 @@ namespace Materials.Application.Library.Courses;
 /// pierwszego. Bez tego oba mogłyby sprawdzić kurs jednocześnie, czekając wzajemnie na swoje wiersze stanu (zakleszczenie).
 /// </remarks>
 internal sealed class EnrollmentService(
-    IEnrollmentRepository enrollments, IContentProgressRepository progressStore, EventChecks facts, IActivityUnitOfWork unitOfWork)
+    IEnrollmentRepository enrollments, IContentProgressRepository progressStore, EventChecks facts, IUnitOfWork unitOfWork)
 {
     private bool? _hasOpen;
 

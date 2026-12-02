@@ -1,8 +1,8 @@
 using System.Linq.Expressions;
 using Materials.Application.Features.Reading;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +13,7 @@ namespace Materials.Infrastructure.Features.Reading;
 /// Kursy dla czytelnika. Kurs jest widoczny wg <see cref="Visibility.Course"/>; jego lekcje — wg widoczności materiału
 /// (niewidoczna lekcja jest pomijana, kurs zostaje; moduł bez widocznych lekcji też jest pomijany).
 /// </summary>
-public sealed class CourseReadService(CatalogDbContext db, ContentReadService contents, ReaderDictionary dictionary)
+public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadService contents, ReaderDictionary dictionary)
 {
     public async Task<Result<Page<CourseSummary>>> ListAsync(ReaderContext reader, CourseListQuery query, CancellationToken ct)
     {
@@ -156,7 +156,7 @@ public sealed class CourseReadService(CatalogDbContext db, ContentReadService co
         Guid CourseId, string Slug, Guid VersionId, string Language, string Title, string? Summary, int? DurationSec,
         string? Level, string? AgeBand, DateTimeOffset PublishedAt)
     {
-        public static readonly Expression<Func<CourseVersion, CourseRow>> Projection = v => new CourseRow(
+        public static readonly Expression<Func<CourseVersionRow, CourseRow>> Projection = v => new CourseRow(
             v.CourseId, v.Course.Slug, v.Id, v.Language, v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand, v.PublishedAt!.Value);
 
         public CourseSummary ToSummary(IReadOnlyList<TagDto> tags, int lessonCount) => new(

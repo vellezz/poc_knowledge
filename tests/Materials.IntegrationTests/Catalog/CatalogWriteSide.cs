@@ -3,8 +3,8 @@ using Materials.Application.Features.Courses;
 using Materials.Application.Features.Versions;
 using Materials.Application.Features.Workflow;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure;
+using Materials.Infrastructure.Persistence.Write;
 using Materials.Domain.BuildingBlocks;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Materials.IntegrationTests.Catalog;
 
 /// <summary>
-/// Strona zapisu katalogu poza kontenerem DI aplikacji (własny zakres, konfiguracja bazy katalogu z podanym interceptorem): handlery
+/// Strona zapisu katalogu poza kontenerem DI aplikacji (własny zakres, model zapisu z podanym interceptorem): handlery
 /// komend pod nazwami dawnych serwisów, żeby testy wyścigów mogły wstrzymać jedno wywołanie na wybranym poleceniu SQL.
 /// </summary>
 internal sealed class CatalogWriteSide : IAsyncDisposable
@@ -25,13 +25,14 @@ internal sealed class CatalogWriteSide : IAsyncDisposable
 
     private CatalogWriteSide(string connectionString, IInterceptor interceptor)
     {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Materials"] = connectionString })
+            .Build();
         var services = new ServiceCollection();
-        services.AddDbContext<CatalogDbContext>(options =>
-        {
-            CatalogDbContext.Configure(options, connectionString);
-            options.AddInterceptors(interceptor);
-        });
-        services.AddCatalogWriteModel();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddLogging();
+        services.AddInfrastructure(configuration);
+        services.ConfigureDbContext<MaterialsWriteDbContext>(options => options.AddInterceptors(interceptor));
         _provider = services.BuildServiceProvider();
         _scope = _provider.CreateAsyncScope();
         ContentVersions = new ContentVersionCommands(_scope.ServiceProvider);

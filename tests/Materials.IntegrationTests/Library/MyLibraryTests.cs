@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
 using Materials.IntegrationTests.Catalog;
 using Materials.IntegrationTests.Infrastructure;
 using static Materials.IntegrationTests.Library.ActivityApi;
@@ -224,9 +223,9 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         for (var i = 0; i < 25; i++)
             contents.Add(await SeedRuleAsync(fixture, $"f{i:00}", percent: 90, minSec: null));
         await _events.PostAsync([.. contents.SelectMany((c, i) => new[] { Favorite(c, T0.AddMinutes(i)), Progress(c, T0.AddMinutes(i), percent: 10, position: 5) })]);
-        var catalog = new CommandCounter();
-        var activity = new CommandCounter();
-        await using var host = fixture.WithCatalogInterceptor(catalog).WithActivityInterceptor(activity);
+        var catalog = new CommandCounter(sql => !LibraryTables.Touches(sql));
+        var activity = new CommandCounter(LibraryTables.Touches);
+        await using var host = fixture.WithDbInterceptor(catalog).WithDbInterceptor(activity);
         using var client = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), host);
 
         await client.GetOkAsync(Routes.Me.Favorites); // rozgrzewka

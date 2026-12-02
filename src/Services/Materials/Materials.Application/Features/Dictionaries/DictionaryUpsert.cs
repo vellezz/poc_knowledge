@@ -13,7 +13,7 @@ internal static class DictionaryUpsert
 {
     /// <param name="attempt">Wczytuje albo tworzy wpis i zmienia go; zwraca wynik do oddania po udanym zapisie.</param>
     public static async Task<Result<T>> WithRetryAsync<T>(
-        ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence, Func<Task<Func<T>>> attempt, CancellationToken ct)
+        IUnitOfWork unitOfWork, IPersistenceErrors persistence, Func<Task<Func<T>>> attempt, CancellationToken ct)
     {
         for (var retry = 0; ; retry++)
         {

@@ -206,11 +206,11 @@ public class OutboxChannelsTests(MessagingFixture fixture) : IAsyncLifetime
     }
 
     private Task<OutboxMessage> RowOfAsync(Guid contentId)
-        => fixture.App.WithCatalogAsync(db => db.OutboxMessages.AsNoTracking()
+        => fixture.App.WithWriteModelAsync(db => db.OutboxMessages.AsNoTracking()
             .SingleAsync(m => m.Type == nameof(ContentPublished) && m.Payload.Contains(contentId.ToString()), Ct));
 
     private Task<OutboxMessage> RowAsync(Guid id)
-        => fixture.App.WithCatalogAsync(db => db.OutboxMessages.AsNoTracking().SingleAsync(m => m.Id == id, Ct));
+        => fixture.App.WithWriteModelAsync(db => db.OutboxMessages.AsNoTracking().SingleAsync(m => m.Id == id, Ct));
 
     /// <summary>Subskrybent <see cref="ContentPublished"/> zapisujący id materiałów; potrafi raz zawieść na wskazanym.</summary>
     private sealed class ScriptedSubscriber : IEventSubscriber

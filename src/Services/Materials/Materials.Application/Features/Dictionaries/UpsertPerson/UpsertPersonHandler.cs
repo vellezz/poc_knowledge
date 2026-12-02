@@ -10,7 +10,7 @@ namespace Materials.Application.Features.Dictionaries;
 
 /// <summary>Osoba: wpis na kod i język; zdjęcie to identyfikator z rejestru mediów (base62 w API).</summary>
 internal sealed class UpsertPersonHandler(
-    IPersonRepository persons, IReferenceDirectory directory, ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence)
+    IPersonRepository persons, IReferenceDirectory directory, IUnitOfWork unitOfWork, IPersistenceErrors persistence)
     : IRequestHandler<UpsertPerson, Result<Upserted<PersonDto>>>
 {
     public async Task<Result<Upserted<PersonDto>>> Handle(UpsertPerson request, CancellationToken ct)

@@ -1,6 +1,5 @@
 using Materials.Application.Library.Features.Completion;
 using Materials.Domain.Library.Progress;
-using Materials.Infrastructure.Persistence.Library.ReadModel;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -213,8 +212,8 @@ public class CompletionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         for (var i = 0; i < 5; i++)
             events.Add(Opened(await SeedRuleAsync(fixture, $"m{i}", percent: 90, minSec: null), T0.AddMinutes(i)));
         await _user.PostAsync([.. events]);
-        var catalog = new CommandCounter();
-        await using var host = fixture.WithCatalogInterceptor(catalog);
+        var catalog = new CommandCounter(sql => !LibraryTables.Touches(sql));
+        await using var host = fixture.WithDbInterceptor(catalog);
 
         await CompleteQuizAsync(host, "user-1", Quiz1, T0.AddHours(1));
 
@@ -231,7 +230,7 @@ public class CompletionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await sender.Send(new RecordQuizCompletion("", Quiz1, T0, Guid.NewGuid()), Ct)).Failure!.Code.Should().Be("invalid_message");
         (await sender.Send(new RecordQuizCompletion(new string('u', 65), Quiz1, T0, Guid.NewGuid()), Ct)).Failure!.Code.Should().Be("invalid_message");
         (await sender.Send(new RecordQuizCompletion("user-1", Guid.Empty, T0, Guid.NewGuid()), Ct)).Failure!.Code.Should().Be("invalid_message");
-        (await fixture.WithActivityAsync(db => db.UserQuizCompletions.CountAsync(Ct))).Should().Be(0);
+        (await fixture.WithReadModelAsync(db => db.UserQuizCompletions.CountAsync(Ct))).Should().Be(0);
     }
 
     [Fact]

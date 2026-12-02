@@ -2,14 +2,14 @@ using Materials.Application.Features.Courses;
 using Materials.Application.Features.Versions;
 using Materials.Domain.Common;
 using Materials.Domain.Markup;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read.Models;
 
 namespace Materials.Infrastructure.Features.Versions;
 
 /// <summary>Szczegóły wersji dla panelu z wierszy modelu odczytu: enumy jako tekst, identyfikatory zewnętrzne jako base62 (D19).</summary>
 internal static class VersionDetails
 {
-    public static VersionDetail From(ContentVersion v, bool isStale) => new(
+    public static VersionDetail From(ContentVersionRow v, bool isStale) => new(
         v.Id, v.ContentId, v.Language, v.VersionNo, EnumText.ToText(v.State),
         v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand,
         v.ReviewComment, v.PublishedAt, v.ReviewDueAt, v.IsMajorChange,
@@ -31,14 +31,14 @@ internal static class VersionDetails
         [.. v.References.Where(r => r is { Kind: ReferenceKind.Quiz, RequiredForCompletion: true, ExternalId: not null })
             .Select(r => ExternalId.Format(r.ExternalId!.Value)).Distinct().Order(StringComparer.Ordinal)]);
 
-    public static ReferenceDto Reference(ContentVersionReference r) => new(
+    public static ReferenceDto Reference(ContentVersionReferenceRow r) => new(
         EnumText.ToText(r.Kind),
         r.ExternalId is { } id ? ExternalId.Format(id) : r.Code ?? string.Empty,
         EnumText.ToText(r.Placement),
         r.Role is { } role ? EnumText.ToText(role) : null,
         r.RequiredForCompletion);
 
-    public static CourseVersionDetail From(CourseVersion v, bool isStale) => new(
+    public static CourseVersionDetail From(CourseVersionRow v, bool isStale) => new(
         v.Id, v.CourseId, v.Language, v.VersionNo, EnumText.ToText(v.State),
         v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand,
         v.ReviewComment, v.PublishedAt, v.ReviewDueAt, v.IsMajorChange,

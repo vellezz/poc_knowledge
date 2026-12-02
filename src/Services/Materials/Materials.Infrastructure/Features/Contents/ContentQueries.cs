@@ -1,8 +1,8 @@
 using Materials.Application.Common;
 using Materials.Application.Features.Contents;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Features.Versions;
 using Materials.Domain.BuildingBlocks;
@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Materials.Infrastructure.Features.Contents;
 
 /// <summary>Materiały w panelu: odczyt z listą wersji, lista stronicowana kursorem.</summary>
-public sealed class ContentQueries(CatalogDbContext db)
+public sealed class ContentQueries(MaterialsReadDbContext db)
 {
     public const int DefaultLimit = 20;
     public const int MaxLimit = 50;

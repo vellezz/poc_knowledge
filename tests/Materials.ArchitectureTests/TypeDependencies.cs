@@ -7,7 +7,7 @@ namespace Materials.ArchitectureTests;
 
 /// <summary>
 /// Zależności typów zestawu odczytane z IL (sygnatury, atrybuty, ciała metod): kompilator pilnuje granic między projektami,
-/// ale nie między obszarami (Katalog, Biblioteka, ContextMap) wewnątrz warstwy, więc robią to testy architektury. Typy zagnieżdżone i wygenerowane
+/// ale nie między obszarami (Katalog, Biblioteka, trwałość) wewnątrz warstwy, więc robią to testy architektury. Typy zagnieżdżone i wygenerowane
 /// przez kompilator (domknięcia, maszyny stanów) liczą się jako zależności typu, w którym są zadeklarowane.
 /// </summary>
 internal sealed class TypeDependencies

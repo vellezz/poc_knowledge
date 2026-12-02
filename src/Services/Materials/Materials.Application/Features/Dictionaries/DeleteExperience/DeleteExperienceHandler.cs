@@ -1,4 +1,4 @@
-using Materials.Application.Common;
+using Materials.Application.BuildingBlocks;
 using Materials.Domain.Experiences;
 using Materials.Domain.BuildingBlocks;
 using MediatR;
@@ -6,7 +6,7 @@ using MediatR;
 namespace Materials.Application.Features.Dictionaries;
 
 /// <summary>Usunięcie twarde, zablokowane, gdy kodu używa jakakolwiek wersja.</summary>
-internal sealed class DeleteExperienceHandler(IExperienceRepository experiences, ICatalogUnitOfWork unitOfWork)
+internal sealed class DeleteExperienceHandler(IExperienceRepository experiences, IUnitOfWork unitOfWork)
     : IRequestHandler<DeleteExperience, Result<Done>>
 {
     public async Task<Result<Done>> Handle(DeleteExperience request, CancellationToken ct)

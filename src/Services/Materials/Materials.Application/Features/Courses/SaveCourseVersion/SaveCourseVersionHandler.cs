@@ -18,7 +18,7 @@ namespace Materials.Application.Features.Courses;
 /// </summary>
 internal sealed class SaveCourseVersionHandler(
     ICourseRepository courses, ICourseVersionRepository versions, IReferenceDirectory directory,
-    ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
+    IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
     : IRequestHandler<SaveCourseVersion, Result<CourseSaveResult>>
 {
     private readonly DraftSave<CourseVersion, CourseVersionId, Course, CourseId> _save = new(courses, versions, unitOfWork, persistence, clock);

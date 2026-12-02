@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Contracts;
 using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Infrastructure.Outbox;
@@ -57,42 +57,42 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
 
     /// <summary>Kolejna wersja linii wprost w bazie: API pozwala na jedną otwartą wersję, a wyścig publikacji potrzebuje kilku zatwierdzonych.</summary>
     private Task<Guid> InsertVersionAsync(Guid contentId, int versionNo, VersionState state, Guid? id = null)
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
-            var version = new ContentVersion
+            var version = new ContentVersionRow
             {
                 Id = id ?? Guid.CreateVersion7(), ContentId = contentId, Language = "pl", VersionNo = versionNo, State = state,
                 Title = $"Wersja {versionNo}", BodyMarkdown = "Treść.", BodyJson = "{}", BodyText = "Treść.",
                 BodyFormatVersion = 1, BodySchemaVersion = 1, CompletionPercent = 100,
                 PublishedAt = state == VersionState.Published ? DateTimeOffset.UtcNow : null,
             };
-            version.Experiences.Add(new ContentVersionExperience { Id = Guid.CreateVersion7(), ExperienceCode = "mental" });
+            version.Experiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), ExperienceCode = "mental" });
             db.ContentVersions.Add(version);
             await db.SaveChangesAsync(Ct);
             return version.Id;
         });
 
     private Task<VersionState> StateAsync(Guid versionId)
-        => fixture.WithCatalogAsync(db => db.ContentVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
+        => fixture.WithReadModelAsync(db => db.ContentVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
 
     private Task<List<Guid>> PublishedAsync(Guid contentId)
-        => fixture.WithCatalogAsync(db => db.ContentVersions
+        => fixture.WithReadModelAsync(db => db.ContentVersions
             .Where(v => v.ContentId == contentId && v.State == VersionState.Published).Select(v => v.Id).ToListAsync(Ct));
 
     /// <summary>Wpisy dziennika wersji o przejściach (bez utworzenia szkicu), w kolejności zapisu.</summary>
-    private Task<List<WorkflowLog>> LogsAsync(Guid versionId)
-        => fixture.WithCatalogAsync(db => db.WorkflowLogs.AsNoTracking()
+    private Task<List<WorkflowLogRow>> LogsAsync(Guid versionId)
+        => fixture.WithReadModelAsync(db => db.WorkflowLogs.AsNoTracking()
             .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ThenBy(l => l.Id).ToListAsync(Ct));
 
     private async Task<List<T>> OutboxAsync<T>() where T : class
     {
-        var rows = await fixture.WithCatalogAsync(db => db.Set<OutboxMessage>().AsNoTracking()
+        var rows = await fixture.WithWriteModelAsync(db => db.Set<OutboxMessage>().AsNoTracking()
             .Where(m => m.Type == typeof(T).Name).OrderBy(m => m.CreatedAt).ThenBy(m => m.Id).ToListAsync(Ct));
         return [.. rows.Select(r => JsonSerializer.Deserialize<T>(r.Payload, JsonSerializerOptions.Web)!)];
     }
 
     private Task<bool> IsDeletedAsync(Guid contentId)
-        => fixture.WithCatalogAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == contentId).Select(c => c.IsDeleted).SingleAsync(Ct));
+        => fixture.WithReadModelAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == contentId).Select(c => c.IsDeleted).SingleAsync(Ct));
 
     /// <summary>Równoległe wywołania startujące razem (osobne wątki, wspólny sygnał).</summary>
     private static async Task<HttpResponseMessage[]> TogetherAsync(params Func<Task<HttpResponseMessage>>[] calls)
@@ -197,7 +197,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     {
         var (contentId, versionId) = await VersionAsync("sen", path);
         var logsBefore = (await LogsAsync(versionId)).Count;
-        var outboxBefore = await fixture.WithCatalogAsync(db => db.Set<OutboxMessage>().CountAsync(Ct));
+        var outboxBefore = await fixture.WithWriteModelAsync(db => db.Set<OutboxMessage>().CountAsync(Ct));
 
         var responses = await TogetherAsync([.. Enumerable.Range(0, Contenders)
             .Select(_ => (Func<Task<HttpResponseMessage>>)(() => VersionWorkflow.PostAsync(_operator, versionId, action, "powód")))]);
@@ -211,7 +211,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         (await StateAsync(versionId)).Should().Be(target);
         (await LogsAsync(versionId)).Skip(logsBefore).Select(l => l.ToState).Should().Equal([target], "jeden wpis dziennika na zmianę stanu");
         var expectedEvents = action is Actions.Publish or Actions.Withdraw ? 1 : 0;
-        (await fixture.WithCatalogAsync(db => db.Set<OutboxMessage>().CountAsync(Ct))).Should().Be(outboxBefore + expectedEvents);
+        (await fixture.WithWriteModelAsync(db => db.Set<OutboxMessage>().CountAsync(Ct))).Should().Be(outboxBefore + expectedEvents);
         (await PublishedAsync(contentId)).Should().HaveCount(target == VersionState.Published ? 1 : 0);
     }
 
@@ -288,7 +288,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     {
         var (contentId, versionId) = await ApprovedAsync();
         var gate = new PauseBeforeSave();
-        await using var host = fixture.WithCatalogInterceptor(gate);
+        await using var host = fixture.WithDbInterceptor(gate);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
 
         var publish = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Publish), Ct);
@@ -307,7 +307,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     {
         var (contentId, versionId) = await ApprovedAsync();
         var gate = new PauseBeforeCommit();
-        await using var host = fixture.WithCatalogInterceptor(gate);
+        await using var host = fixture.WithDbInterceptor(gate);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
 
         var publish = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Publish), Ct);
@@ -331,7 +331,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         var (contentId, first) = await ApprovedAsync();
         var second = await InsertVersionAsync(contentId, 2, VersionState.Approved);
         var gate = new PauseBeforeSave();
-        await using var host = fixture.WithCatalogInterceptor(gate);
+        await using var host = fixture.WithDbInterceptor(gate);
         using var other = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-b"), host);
 
         // B zdecydował, że w linii nic nie jest opublikowane, i stoi tuż przed zapisem; A publikuje w całości.
@@ -355,7 +355,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         var (contentId, first) = await VersionAsync("sen", "in_review", "approved", "published");
         var second = await InsertVersionAsync(contentId, 2, VersionState.Approved);
         var gate = new PauseBeforeSave();
-        await using var host = fixture.WithCatalogInterceptor(gate);
+        await using var host = fixture.WithDbInterceptor(gate);
         using var other = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-b"), host);
 
         // B widział pierwszą wersję jako opublikowaną (do zastąpienia) i stoi tuż przed zapisem; A ją wycofuje.
@@ -377,7 +377,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     {
         var (_, versionId) = await VersionAsync("sen");
         var gate = new PauseBeforeSave();
-        await using var host = fixture.WithCatalogInterceptor(gate);
+        await using var host = fixture.WithDbInterceptor(gate);
         using var other = fixture.CreateClient(TestIdentity.Admin("author", "autor-b"), host);
 
         var submitB = Task.Run(() => VersionWorkflow.PostAsync(other, versionId, Actions.Submit), Ct);
@@ -394,13 +394,13 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     {
         var (_, versionId) = await ApprovedAsync();
         var gate = new PauseBeforeSave();
-        await using var host = fixture.WithCatalogInterceptor(gate);
+        await using var host = fixture.WithDbInterceptor(gate);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
 
         // Publikacja policzyła blokady i zdarzenie z odczytanej wersji; zanim zapisała, wersja się zmieniła.
         var publish = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Publish), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        await fixture.WithCatalogAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
+        await fixture.WithReadModelAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.IsMajorChange, true), Ct));
         gate.Release.SetResult();
 
@@ -417,7 +417,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     {
         var (_, versionId) = await ApprovedAsync();
         var stale = new StaleSaves();
-        await using var host = fixture.WithCatalogInterceptor(stale);
+        await using var host = fixture.WithDbInterceptor(stale);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
 
         var response = await VersionWorkflow.PostAsync(editor, versionId, Actions.Publish);
@@ -434,7 +434,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         var (_, versionId) = await ApprovedAsync();
         var failing = new FailingCommands(() => SqlExceptionFactory.Create(SqlExceptionFactory.Deadlock),
             sql => sql.Contains("UPDATE", StringComparison.Ordinal));
-        await using var host = fixture.WithCatalogInterceptor(failing);
+        await using var host = fixture.WithDbInterceptor(failing);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
         failing.Arm();
 

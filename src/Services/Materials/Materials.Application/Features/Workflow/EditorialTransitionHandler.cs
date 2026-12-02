@@ -1,4 +1,3 @@
-using Materials.Application.Common;
 using Materials.Domain.Common;
 using Materials.Domain.Workflow;
 using Materials.Application.BuildingBlocks;
@@ -17,7 +16,7 @@ namespace Materials.Application.Features.Workflow;
 internal abstract class EditorialTransitionHandler<TVersion, TId, TParent, TParentId>(
     IEditorialParentRepository<TParent, TParentId> parents,
     IEditorialVersionRepository<TVersion, TId, TParentId> versions,
-    ICatalogUnitOfWork unitOfWork,
+    IUnitOfWork unitOfWork,
     IPersistenceErrors persistence,
     TimeProvider clock)
     where TVersion : EditorialVersion<TId>

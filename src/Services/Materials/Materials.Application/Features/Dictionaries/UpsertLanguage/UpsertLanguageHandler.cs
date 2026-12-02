@@ -8,7 +8,7 @@ using MediatR;
 namespace Materials.Application.Features.Dictionaries;
 
 /// <summary>Słownik języków (D8): nowy wpis bez migracji; kolacja musi istnieć w SQL Serverze (zapytania sortujące jej używają).</summary>
-internal sealed class UpsertLanguageHandler(ILanguageRepository languages, ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence)
+internal sealed class UpsertLanguageHandler(ILanguageRepository languages, IUnitOfWork unitOfWork, IPersistenceErrors persistence)
     : IRequestHandler<UpsertLanguage, Result<Upserted<LanguageDto>>>
 {
     public async Task<Result<Upserted<LanguageDto>>> Handle(UpsertLanguage request, CancellationToken ct)

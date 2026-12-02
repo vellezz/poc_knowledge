@@ -4,8 +4,8 @@ using Materials.Application.Common;
 using Materials.Application.Features.Reading;
 using Materials.Domain.Common;
 using Materials.Domain.Markup;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +17,7 @@ namespace Materials.Infrastructure.Features.Reading;
 /// od <see cref="Visibility.VisibleContentVersions"/>; niewidoczny materiał to 404 w szczegółach i pominięcie gdzie indziej.
 /// Strona listy to stała liczba zapytań: strona wersji i jedno zapytanie o tagi wszystkich jej pozycji.
 /// </summary>
-public sealed class ContentReadService(CatalogDbContext db, ReaderDictionary dictionary)
+public sealed class ContentReadService(MaterialsReadDbContext db, ReaderDictionary dictionary)
 {
     public const int MaxBatchSize = 100;
 
@@ -71,7 +71,7 @@ public sealed class ContentReadService(CatalogDbContext db, ReaderDictionary dic
     }
 
     /// <summary>Strona widocznych wersji (już przefiltrowanych) w porządku i od pozycji z <paramref name="page"/>.</summary>
-    internal async Task<Page<ContentSummary>> PageAsync(IQueryable<ContentVersion> versions, ReaderPage page, Language language, CancellationToken ct)
+    internal async Task<Page<ContentSummary>> PageAsync(IQueryable<ContentVersionRow> versions, ReaderPage page, LanguageRow language, CancellationToken ct)
     {
         var titleKeys = page.Sort == ReaderSort.Title ? ReaderListing.TitleKeys(db, TitleSource.ContentVersions, language.Collation) : null;
         var rows = await ReaderListing.Ordered(versions, page, titleKeys).Take(page.Take + 1).Select(SummaryRow.Projection).ToListAsync(ct);
@@ -290,7 +290,7 @@ internal sealed record SummaryRow(
     Guid ContentId, string Slug, ContentType Type, Guid VersionId, string Language, string Title, string? Summary,
     int? DurationSec, string? Level, string? AgeBand, DateTimeOffset PublishedAt, string? MinAppVersion, bool AllowOffline)
 {
-    public static readonly Expression<Func<ContentVersion, SummaryRow>> Projection = v => new SummaryRow(
+    public static readonly Expression<Func<ContentVersionRow, SummaryRow>> Projection = v => new SummaryRow(
         v.ContentId, v.Content.Slug, v.Content.Type, v.Id, v.Language, v.Title, v.Summary, v.DurationSec,
         v.Level, v.AgeBand, v.PublishedAt!.Value, v.MinAppVersion, v.AllowOffline);
 
@@ -303,7 +303,7 @@ internal sealed record SummaryRow(
 internal static class ReaderTags
 {
     public static async Task<Dictionary<Guid, IReadOnlyList<TagDto>>> ForContentVersionsAsync(
-        CatalogDbContext db, IReadOnlyList<Guid> versionIds, string language, CancellationToken ct)
+        MaterialsReadDbContext db, IReadOnlyList<Guid> versionIds, string language, CancellationToken ct)
     {
         var rows = await (
                 from t in db.ContentVersionTags.AsNoTracking()
@@ -315,7 +315,7 @@ internal static class ReaderTags
     }
 
     public static async Task<Dictionary<Guid, IReadOnlyList<TagDto>>> ForCourseVersionsAsync(
-        CatalogDbContext db, IReadOnlyList<Guid> versionIds, string language, CancellationToken ct)
+        MaterialsReadDbContext db, IReadOnlyList<Guid> versionIds, string language, CancellationToken ct)
     {
         var rows = await (
                 from t in db.CourseVersionTags.AsNoTracking()

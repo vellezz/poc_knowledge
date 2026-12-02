@@ -1,7 +1,7 @@
 using System.Data.Common;
 using System.Reflection;
-using Materials.Infrastructure.Persistence.Library;
-using Materials.Infrastructure.Persistence.Catalog;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Write;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
@@ -11,32 +11,40 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Materials.IntegrationTests.Infrastructure;
 
-internal static class CatalogInterception
+internal static class DbInterception
 {
-    /// <summary>Osobny host aplikacji, którego <see cref="CatalogDbContext"/> ma dodatkowy interceptor.</summary>
-    public static WebApplicationFactory<Program> WithCatalogInterceptor(this MaterialsAppFixture fixture, IInterceptor interceptor)
-        => fixture.WithServices(services => services.ConfigureDbContext<CatalogDbContext>(options => options.AddInterceptors(interceptor)));
+    /// <summary>Osobny host aplikacji, którego konteksty EF (zapisu i odczytu) mają dodatkowy interceptor.</summary>
+    public static WebApplicationFactory<Program> WithDbInterceptor(this MaterialsAppFixture fixture, IInterceptor interceptor)
+        => fixture.WithServices(services => AddInterceptor(services, interceptor));
 
     /// <summary>Jak wyżej, ale na bazie podanego hosta (np. <see cref="MaterialsAppFixture.WithConnectionString"/>).</summary>
-    public static WebApplicationFactory<Program> WithCatalogInterceptor(this WebApplicationFactory<Program> host, IInterceptor interceptor)
-        => host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.ConfigureDbContext<CatalogDbContext>(options => options.AddInterceptors(interceptor))));
+    public static WebApplicationFactory<Program> WithDbInterceptor(this WebApplicationFactory<Program> host, IInterceptor interceptor)
+        => host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => AddInterceptor(services, interceptor)));
+
+    private static void AddInterceptor(IServiceCollection services, IInterceptor interceptor)
+    {
+        services.ConfigureDbContext<MaterialsWriteDbContext>(options => options.AddInterceptors(interceptor));
+        services.ConfigureDbContext<MaterialsReadDbContext>(options => options.AddInterceptors(interceptor));
+    }
 }
 
-internal static class ActivityInterception
+/// <summary>Polecenia SQL na tabelach biblioteki użytkownika — żeby liczyć osobno odczyty biblioteki i katalogu jednego żądania.</summary>
+internal static class LibraryTables
 {
-    /// <summary>Osobny host aplikacji, którego <see cref="ActivityDbContext"/> ma dodatkowy interceptor.</summary>
-    public static WebApplicationFactory<Program> WithActivityInterceptor(this MaterialsAppFixture fixture, IInterceptor interceptor)
-        => fixture.WithServices(services => services.ConfigureDbContext<ActivityDbContext>(options => options.AddInterceptors(interceptor)));
+    private static readonly string[] Names =
+    [
+        "[favor_favorite]", "[ucsta_user_content_state]", "[ucpos_user_content_position]", "[enrol_enrollment]",
+        "[blkst_block_state]", "[crate_content_rating]", "[pcevt_processed_client_event]", "[uqcom_user_quiz_completion]",
+    ];
 
-    /// <summary>Jak wyżej, ale na bazie podanego hosta (np. z innym interceptorem).</summary>
-    public static WebApplicationFactory<Program> WithActivityInterceptor(this WebApplicationFactory<Program> host, IInterceptor interceptor)
-        => host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.ConfigureDbContext<ActivityDbContext>(options => options.AddInterceptors(interceptor))));
+    public static bool Touches(string sql) => Names.Any(name => sql.Contains(name, StringComparison.Ordinal));
 }
 
-/// <summary>Liczy polecenia SQL wykonane przez <see cref="CatalogDbContext"/> hosta (szukanie zapytań per pozycja, N+1).</summary>
-internal sealed class CommandCounter : DbCommandInterceptor
+/// <summary>
+/// Liczy polecenia SQL wykonane przez konteksty EF hosta (szukanie zapytań per pozycja, N+1); z <paramref name="matches"/>
+/// tylko polecenia, których tekst spełnia warunek.
+/// </summary>
+internal sealed class CommandCounter(Func<string, bool>? matches = null) : DbCommandInterceptor
 {
     private int _count;
 
@@ -44,30 +52,36 @@ internal sealed class CommandCounter : DbCommandInterceptor
 
     public void Reset() => Interlocked.Exchange(ref _count, 0);
 
+    private void Record(DbCommand command)
+    {
+        if (matches is null || matches(command.CommandText))
+            Interlocked.Increment(ref _count);
+    }
+
     public override InterceptionResult<DbDataReader> ReaderExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
     {
-        Interlocked.Increment(ref _count);
+        Record(command);
         return result;
     }
 
     public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
     {
-        Interlocked.Increment(ref _count);
+        Record(command);
         return ValueTask.FromResult(result);
     }
 
     public override ValueTask<InterceptionResult<object>> ScalarExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<object> result, CancellationToken cancellationToken = default)
     {
-        Interlocked.Increment(ref _count);
+        Record(command);
         return ValueTask.FromResult(result);
     }
 
     public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
-        Interlocked.Increment(ref _count);
+        Record(command);
         return ValueTask.FromResult(result);
     }
 
@@ -78,7 +92,7 @@ internal sealed class CommandCounter : DbCommandInterceptor
     public static async Task<(T Result, int Commands)> CountAsync<T>(MaterialsAppFixture fixture, Func<HttpClient, Task<T>> action)
     {
         var counter = new CommandCounter();
-        await using var factory = fixture.WithCatalogInterceptor(counter);
+        await using var factory = fixture.WithDbInterceptor(counter);
         using var client = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), factory);
 
         await action(client);
@@ -183,31 +197,40 @@ internal sealed class PauseBeforeCommand(Func<string, bool> matches) : DbCommand
     }
 }
 
-/// <summary>Zapisuje teksty poleceń SQL wykonanych przez kontekst hosta.</summary>
-internal sealed class CommandLog : DbCommandInterceptor
+/// <summary>
+/// Zapisuje teksty poleceń SQL wykonanych przez konteksty EF hosta; z <paramref name="matches"/> tylko polecenia, których
+/// tekst spełnia warunek.
+/// </summary>
+internal sealed class CommandLog(Func<string, bool>? matches = null) : DbCommandInterceptor
 {
     private readonly System.Collections.Concurrent.ConcurrentQueue<string> _commands = new();
 
     public string[] Commands => [.. _commands];
 
+    private void Record(DbCommand command)
+    {
+        if (matches is null || matches(command.CommandText))
+            _commands.Enqueue(command.CommandText);
+    }
+
     public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
     {
-        _commands.Enqueue(command.CommandText);
+        Record(command);
         return ValueTask.FromResult(result);
     }
 
     public override ValueTask<InterceptionResult<object>> ScalarExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<object> result, CancellationToken cancellationToken = default)
     {
-        _commands.Enqueue(command.CommandText);
+        Record(command);
         return ValueTask.FromResult(result);
     }
 
     public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
-        _commands.Enqueue(command.CommandText);
+        Record(command);
         return ValueTask.FromResult(result);
     }
 }

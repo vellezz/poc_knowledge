@@ -1,6 +1,5 @@
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Versions;
@@ -16,22 +15,22 @@ internal static class StaleCheck
         => TranslationStaleness.IsStale(sourceVersionId,
             [.. versionsOfContent.Select(v => new VersionLineFact(v.Id, v.Language, v.VersionNo, v.State, v.IsMajorChange))]);
 
-    public static async Task<List<VersionFacts>> LoadFactsAsync(CatalogDbContext db, Guid contentId, CancellationToken ct)
+    public static async Task<List<VersionFacts>> LoadFactsAsync(MaterialsReadDbContext db, Guid contentId, CancellationToken ct)
         => await db.ContentVersions.AsNoTracking()
             .Where(v => v.ContentId == contentId)
             .Select(v => new VersionFacts(v.Id, v.Language, v.VersionNo, v.State, v.IsMajorChange))
             .ToListAsync(ct);
 
-    public static async Task<bool> IsStaleAsync(CatalogDbContext db, Guid contentId, Guid? sourceVersionId, CancellationToken ct)
+    public static async Task<bool> IsStaleAsync(MaterialsReadDbContext db, Guid contentId, Guid? sourceVersionId, CancellationToken ct)
         => sourceVersionId is not null && IsStale(sourceVersionId, await LoadFactsAsync(db, contentId, ct));
 
     /// <summary>Fakty o wersjach kursu (ta sama reguła nieaktualności co dla materiałów).</summary>
-    public static async Task<List<VersionFacts>> LoadCourseFactsAsync(CatalogDbContext db, Guid courseId, CancellationToken ct)
+    public static async Task<List<VersionFacts>> LoadCourseFactsAsync(MaterialsReadDbContext db, Guid courseId, CancellationToken ct)
         => await db.CourseVersions.AsNoTracking()
             .Where(v => v.CourseId == courseId)
             .Select(v => new VersionFacts(v.Id, v.Language, v.VersionNo, v.State, v.IsMajorChange))
             .ToListAsync(ct);
 
-    public static async Task<bool> IsCourseStaleAsync(CatalogDbContext db, Guid courseId, Guid? sourceVersionId, CancellationToken ct)
+    public static async Task<bool> IsCourseStaleAsync(MaterialsReadDbContext db, Guid courseId, Guid? sourceVersionId, CancellationToken ct)
         => sourceVersionId is not null && IsStale(sourceVersionId, await LoadCourseFactsAsync(db, courseId, ct));
 }

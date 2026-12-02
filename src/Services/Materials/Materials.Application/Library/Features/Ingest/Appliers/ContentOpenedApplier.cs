@@ -1,4 +1,4 @@
-using Materials.Application.Library.Common;
+using Materials.Application.BuildingBlocks;
 using Materials.Application.Library.Courses;
 using Materials.Application.Library.Features.Completion;
 using Materials.Domain.Library.ClientEvents;
@@ -12,7 +12,7 @@ namespace Materials.Application.Library.Features.Ingest.Appliers;
 /// </summary>
 internal sealed class ContentOpenedApplier(
     EventChecks checks, EnrollmentService enrollments, IContentProgressRepository progressStore, ContentCompletion completion,
-    IActivityUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork)
     : ClientEventApplier<OpenContent>
 {
     public override string Type => ClientEventTypes.ContentOpened;

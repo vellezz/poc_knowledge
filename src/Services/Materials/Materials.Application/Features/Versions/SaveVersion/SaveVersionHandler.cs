@@ -19,7 +19,7 @@ namespace Materials.Application.Features.Versions;
 /// </summary>
 internal sealed class SaveVersionHandler(
     IContentRepository contents, IContentVersionRepository versions, IReferenceDirectory directory,
-    ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
+    IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
     : IRequestHandler<SaveVersion, Result<SaveResult>>
 {
     private readonly DraftSave<ContentVersion, ContentVersionId, Content, ContentId> _save = new(contents, versions, unitOfWork, persistence, clock);

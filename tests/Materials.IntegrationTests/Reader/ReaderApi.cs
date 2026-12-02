@@ -3,7 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.Versions;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.IntegrationTests.Infrastructure;
 using static Materials.IntegrationTests.Catalog.AdminApi;
 
@@ -132,7 +133,7 @@ internal static class ReaderApi
         MaterialsAppFixture fixture, string slug, string title, DateTimeOffset publishedAt,
         string language = "pl", string experience = "mental", ContentType type = ContentType.Article,
         string? level = null, string? ageBand = null, params string[] tags)
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
             var content = InsertContent(db, slug, title, publishedAt, language, experience, type, level, ageBand, tags);
             await db.SaveChangesAsync(Ct);
@@ -145,7 +146,7 @@ internal static class ReaderApi
     /// </summary>
     public static Task<List<Guid>> InsertManyPublishedAsync(
         MaterialsAppFixture fixture, string prefix, int count, DateTimeOffset? newest = null, TimeSpan? step = null)
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
             var start = newest ?? DateTimeOffset.UtcNow.AddMinutes(-1);
             var interval = step ?? TimeSpan.FromSeconds(1);
@@ -156,23 +157,23 @@ internal static class ReaderApi
             return ids;
         });
 
-    private static Content InsertContent(
-        Materials.Infrastructure.Persistence.Catalog.CatalogDbContext db, string slug, string title, DateTimeOffset publishedAt,
+    private static ContentRow InsertContent(
+        MaterialsReadDbContext db, string slug, string title, DateTimeOffset publishedAt,
         string language, string experience, ContentType type, string? level, string? ageBand, string[] tags)
     {
-        var content = new Content
+        var content = new ContentRow
         {
             Id = Guid.CreateVersion7(), Slug = slug, Type = type, CreatedAt = publishedAt, UpdatedAt = publishedAt,
         };
-        var version = new ContentVersion
+        var version = new ContentVersionRow
         {
             Id = Guid.CreateVersion7(), Language = language, VersionNo = 1, State = VersionState.Published,
             Title = title, Level = level, AgeBand = ageBand, PublishedAt = publishedAt, CompletionPercent = 100,
             BodyMarkdown = string.Empty, BodyJson = """{"schemaVersion":1,"blocks":[]}""", BodyText = string.Empty,
             BodyFormatVersion = 1, BodySchemaVersion = 1,
         };
-        version.Experiences.Add(new ContentVersionExperience { Id = Guid.CreateVersion7(), ExperienceCode = experience });
-        version.Tags.AddRange(tags.Select(t => new ContentVersionTag { Id = Guid.CreateVersion7(), TagCode = t }));
+        version.Experiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), ExperienceCode = experience });
+        version.Tags.AddRange(tags.Select(t => new ContentVersionTagRow { Id = Guid.CreateVersion7(), TagCode = t }));
         content.Versions.Add(version);
         db.Contents.Add(content);
         return content;

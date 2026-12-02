@@ -103,7 +103,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_deadlock_victim_on_a_reader_or_admin_endpoint_is_503_retry_later()
     {
         var failing = new FailingCommands(() => SqlExceptionFactory.Create(SqlExceptionFactory.Deadlock));
-        await using var factory = fixture.WithCatalogInterceptor(failing);
+        await using var factory = fixture.WithDbInterceptor(failing);
         using var reader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), factory);
         using var admin = fixture.CreateClient(TestIdentity.Admin("operator"), factory);
         failing.Arm();
@@ -129,7 +129,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Another_unhandled_exception_stays_500_internal_error_without_details()
     {
         var failing = new FailingCommands(() => new InvalidOperationException("tajny-szczegol-bazy"));
-        await using var factory = fixture.WithCatalogInterceptor(failing);
+        await using var factory = fixture.WithDbInterceptor(failing);
         using var reader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), factory);
         failing.Arm();
 
@@ -139,7 +139,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
         response.Headers.RetryAfter.Should().BeNull();
 
         var otherSql = new FailingCommands(() => SqlExceptionFactory.Create(547, "constraint"));
-        await using var factory2 = fixture.WithCatalogInterceptor(otherSql);
+        await using var factory2 = fixture.WithDbInterceptor(otherSql);
         using var reader2 = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), factory2);
         otherSql.Arm();
         await (await reader2.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.InternalServerError, "internal_error");

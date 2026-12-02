@@ -9,7 +9,7 @@ namespace Materials.Application.Features.Dictionaries;
 
 /// <summary>Tag: wpis na kod i język.</summary>
 internal sealed class UpsertTagHandler(
-    ITagRepository tags, IReferenceDirectory directory, ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence)
+    ITagRepository tags, IReferenceDirectory directory, IUnitOfWork unitOfWork, IPersistenceErrors persistence)
     : IRequestHandler<UpsertTag, Result<Upserted<TagDto>>>
 {
     public async Task<Result<Upserted<TagDto>>> Handle(UpsertTag request, CancellationToken ct)

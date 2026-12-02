@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Trwałość (EF Core, SQL Server, migracje), handlery zapytań (Features/), wyszukiwanie (Meilisearch), outbox i transport
-    zdarzeń (MassTransit) oraz InfrastructureServiceCollectionExtensions — składanie warstwy dla hostów.
+    zdarzeń (MassTransit) oraz DependencyInjection — składanie warstwy dla hostów.
   -->
   <ItemGroup>
     <ProjectReference Include="..\Materials.Application\Materials.Application.csproj" />

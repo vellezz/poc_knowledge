@@ -1,7 +1,7 @@
 using System.Globalization;
 using Materials.Application.Common;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;
 using Microsoft.EntityFrameworkCore;

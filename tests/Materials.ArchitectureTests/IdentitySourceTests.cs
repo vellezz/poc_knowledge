@@ -15,7 +15,7 @@ public class IdentitySourceTests
     [
         typeof(Materials.Domain.MaterialsDomain).Assembly.Location,
         typeof(Materials.Application.MaterialsApplication).Assembly.Location,
-        typeof(Materials.Infrastructure.InfrastructureServiceCollectionExtensions).Assembly.Location,
+        typeof(Materials.Infrastructure.DependencyInjection).Assembly.Location,
         typeof(Program).Assembly.Location,
     ];
 

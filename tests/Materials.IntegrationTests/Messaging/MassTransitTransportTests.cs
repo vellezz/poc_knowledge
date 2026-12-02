@@ -170,7 +170,7 @@ public class MassTransitTransportTests(MessagingFixture fixture) : IAsyncLifetim
                 Patience, "/health zgłasza niedostępny broker");
             (await HealthReportAsync(HealthEndpoints.All))[MessagingModule.HealthCheckName].Should().NotBe("Healthy");
             (await fixture.HealthStatusAsync(HealthEndpoints.Ready)).Should().Be(HttpStatusCode.OK, "HTTP działa bez brokera");
-            (await HealthReportAsync(HealthEndpoints.Ready)).Keys.Should().BeEquivalentTo("sqlserver-catalog", "sqlserver-activity");
+            (await HealthReportAsync(HealthEndpoints.Ready)).Keys.Should().BeEquivalentTo("sqlserver");
             (await fixture.HealthStatusAsync(HealthEndpoints.Live)).Should().Be(HttpStatusCode.OK);
         }
         finally
@@ -354,5 +354,5 @@ public class MassTransitTransportTests(MessagingFixture fixture) : IAsyncLifetim
     private Task<uint> ErrorDepthAsync() => BrokerProbe.QueueDepthAsync(fixture.BrokerConnection(), ErrorQueue);
 
     private Task<OutboxMessage> OutboxRowAsync(string type)
-        => fixture.App.WithActivityAsync(db => db.OutboxMessages.AsNoTracking().SingleAsync(m => m.Type == type, Ct));
+        => fixture.App.WithWriteModelAsync(db => db.OutboxMessages.AsNoTracking().SingleAsync(m => m.Type == type, Ct));
 }

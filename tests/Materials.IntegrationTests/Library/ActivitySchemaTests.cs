@@ -1,11 +1,14 @@
 using Materials.Domain.Library.Progress;
-using Materials.Infrastructure.Persistence.Library.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>Schemat <c>activity</c>: tabele, klucze naturalne jako indeksy unikalne (D16), CHECK-i, brak kluczy obcych.</summary>
+/// <summary>
+/// Tabele biblioteki użytkownika w schemacie <c>materials</c>: klucze naturalne jako indeksy unikalne (D16), CHECK-i, brak kluczy obcych.
+/// </summary>
 [Collection("app")]
 public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -15,7 +18,6 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [
         "favor_favorite", "ucsta_user_content_state", "ucpos_user_content_position", "enrol_enrollment",
         "blkst_block_state", "crate_content_rating", "pcevt_processed_client_event", "uqcom_user_quiz_completion",
-        "aoutb_outbox_message",
     ];
 
     private static readonly string[] ExpectedUniqueIndexes =
@@ -30,29 +32,40 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         "UQ_uqcom_uqcom_user_id_uqcom_quiz_id",
     ];
 
+    /// <summary>Lista tabel biblioteki jako literał SQL (<c>'favor_favorite', …</c>).</summary>
+    private static readonly string TableList = string.Join(", ", ExpectedTables.Select(t => $"'{t}'"));
+
+    private static readonly string UniqueIndexesSql = $"""
+        SELECT i.name AS Value FROM sys.indexes i JOIN sys.tables t ON t.object_id = i.object_id
+        WHERE SCHEMA_NAME(t.schema_id) = 'materials' AND t.name IN ({TableList}) AND i.is_unique = 1 AND i.is_primary_key = 0
+        """;
+
+    private static readonly string ForeignKeysSql = $"""
+        SELECT COUNT(*) AS Value FROM sys.foreign_keys fk JOIN sys.tables t ON t.object_id = fk.parent_object_id
+        WHERE (SCHEMA_NAME(t.schema_id) = 'materials' AND t.name IN ({TableList})) OR fk.referenced_object_id IN
+            (SELECT object_id FROM sys.tables WHERE SCHEMA_NAME(schema_id) = 'materials' AND name IN ({TableList}))
+        """;
+
     public async ValueTask InitializeAsync() => await fixture.ResetAsync();
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
-    public async Task Migration_creates_all_tables_in_the_activity_schema()
+    public async Task Migration_creates_all_tables_in_the_materials_schema()
     {
-        var tables = await fixture.WithActivityAsync(db => db.Database
-            .SqlQueryRaw<string>("SELECT TABLE_NAME AS Value FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'activity' AND TABLE_TYPE = 'BASE TABLE'")
+        var tables = await fixture.WithReadModelAsync(db => db.Database
+            .SqlQueryRaw<string>("SELECT TABLE_NAME AS Value FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'materials' AND TABLE_TYPE = 'BASE TABLE'")
             .ToListAsync(Ct));
 
-        tables.Where(t => !t.StartsWith("__")).Should().BeEquivalentTo(ExpectedTables);
+        tables.Should().Contain(ExpectedTables);
         tables.Should().Contain("__EFMigrationsHistory");
     }
 
     [Fact]
     public async Task Natural_keys_are_unique_indexes()
     {
-        var unique = await fixture.WithActivityAsync(db => db.Database
-            .SqlQueryRaw<string>("""
-                SELECT i.name AS Value FROM sys.indexes i JOIN sys.tables t ON t.object_id = i.object_id
-                WHERE SCHEMA_NAME(t.schema_id) = 'activity' AND i.is_unique = 1 AND i.is_primary_key = 0
-                """)
+        var unique = await fixture.WithReadModelAsync(db => db.Database
+            .SqlQueryRaw<string>(UniqueIndexesSql)
             .ToListAsync(Ct));
 
         unique.Should().BeEquivalentTo(ExpectedUniqueIndexes);
@@ -61,13 +74,12 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Activity_has_no_foreign_keys_in_the_model_or_the_database()
     {
-        var model = await fixture.WithActivityAsync(db => Task.FromResult(db.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()).Count()));
-        var inDatabase = await fixture.WithActivityAsync(db => db.Database
-            .SqlQueryRaw<int>("""
-                SELECT COUNT(*) AS Value FROM sys.foreign_keys fk JOIN sys.tables t ON t.object_id = fk.parent_object_id
-                WHERE SCHEMA_NAME(t.schema_id) = 'activity' OR fk.referenced_object_id IN
-                    (SELECT object_id FROM sys.tables WHERE SCHEMA_NAME(schema_id) = 'activity')
-                """)
+        var model = await fixture.WithWriteModelAsync(db => Task.FromResult(db.Model.GetEntityTypes()
+            .Where(e => ExpectedTables.Contains(e.GetTableName()))
+            .SelectMany(e => e.GetForeignKeys().Concat(e.GetReferencingForeignKeys()))
+            .Count()));
+        var inDatabase = await fixture.WithReadModelAsync(db => db.Database
+            .SqlQueryRaw<int>(ForeignKeysSql)
             .SingleAsync(Ct));
 
         model.Should().Be(0);
@@ -77,10 +89,10 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Catalog_identifiers_and_quiz_ids_are_own_uniqueidentifier_columns()
     {
-        var columns = await fixture.WithActivityAsync(db => db.Database
+        var columns = await fixture.WithReadModelAsync(db => db.Database
             .SqlQueryRaw<string>("""
                 SELECT COLUMN_NAME + ':' + DATA_TYPE AS Value FROM INFORMATION_SCHEMA.COLUMNS
-                WHERE TABLE_SCHEMA = 'activity' AND COLUMN_NAME IN
+                WHERE TABLE_SCHEMA = 'materials' AND COLUMN_NAME IN
                     ('favor_content_id', 'favor_user_id', 'uqcom_quiz_id', 'ucsta_last_version_id', 'enrol_course_version_id', 'ucsta_first_opened_at')
                 """)
             .ToListAsync(Ct));
@@ -93,18 +105,18 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Status_is_stored_as_text_and_checks_reject_out_of_range_values()
     {
-        await fixture.WithActivityAsync(async db =>
+        await fixture.WithReadModelAsync(async db =>
         {
             db.UserContentStates.Add(State("u-1", progress: 40));
             await db.SaveChangesAsync(Ct);
         });
 
-        var status = await fixture.WithActivityAsync(db => db.Database
-            .SqlQueryRaw<string>("SELECT ucsta_status AS Value FROM activity.ucsta_user_content_state").SingleAsync(Ct));
+        var status = await fixture.WithReadModelAsync(db => db.Database
+            .SqlQueryRaw<string>("SELECT ucsta_status AS Value FROM materials.ucsta_user_content_state").SingleAsync(Ct));
         status.Should().Be("started");
 
         await Rejected(db => db.UserContentStates.Add(State("u-2", progress: 101)));
-        await Rejected(db => db.ContentRatings.Add(new ContentRating
+        await Rejected(db => db.ContentRatings.Add(new ContentRatingRow
         {
             Id = Guid.NewGuid(), UserId = "u-1", ContentId = Guid.NewGuid(), Rating = 6, At = ActivityApi.T0,
         }));
@@ -120,26 +132,26 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task The_natural_key_rejects_a_second_processed_event_with_the_same_client_event_id()
     {
         var id = Guid.NewGuid();
-        await fixture.WithActivityAsync(async db =>
+        await fixture.WithReadModelAsync(async db =>
         {
-            db.ProcessedClientEvents.Add(new ProcessedClientEvent { Id = Guid.NewGuid(), UserId = "u-1", ClientEventId = id, ReceivedAt = ActivityApi.T0 });
-            db.ProcessedClientEvents.Add(new ProcessedClientEvent { Id = Guid.NewGuid(), UserId = "u-2", ClientEventId = id, ReceivedAt = ActivityApi.T0 });
+            db.ProcessedClientEvents.Add(new ProcessedClientEventRow { Id = Guid.NewGuid(), UserId = "u-1", ClientEventId = id, ReceivedAt = ActivityApi.T0 });
+            db.ProcessedClientEvents.Add(new ProcessedClientEventRow { Id = Guid.NewGuid(), UserId = "u-2", ClientEventId = id, ReceivedAt = ActivityApi.T0 });
             await db.SaveChangesAsync(Ct);
         });
 
         await Rejected(db => db.ProcessedClientEvents.Add(
-            new ProcessedClientEvent { Id = Guid.NewGuid(), UserId = "u-1", ClientEventId = id, ReceivedAt = ActivityApi.T0 }));
+            new ProcessedClientEventRow { Id = Guid.NewGuid(), UserId = "u-1", ClientEventId = id, ReceivedAt = ActivityApi.T0 }));
     }
 
-    private Task Rejected(Action<Materials.Infrastructure.Persistence.Library.ActivityDbContext> add)
-        => fixture.WithActivityAsync(async db =>
+    private Task Rejected(Action<MaterialsReadDbContext> add)
+        => fixture.WithReadModelAsync(async db =>
         {
             add(db);
             var save = () => db.SaveChangesAsync(Ct);
             await save.Should().ThrowAsync<DbUpdateException>();
         });
 
-    private static UserContentState State(string userId, int progress) => new()
+    private static UserContentStateRow State(string userId, int progress) => new()
     {
         Id = Guid.NewGuid(), UserId = userId, ContentId = Guid.NewGuid(), LastVersionId = Guid.NewGuid(),
         ProgressPercent = progress, Status = UserContentStatus.Started,

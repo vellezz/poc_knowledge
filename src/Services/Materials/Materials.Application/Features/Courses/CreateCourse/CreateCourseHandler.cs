@@ -1,4 +1,3 @@
-using Materials.Application.Common;
 using Materials.Domain.Common;
 using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
@@ -9,7 +8,7 @@ using MediatR;
 namespace Materials.Application.Features.Courses;
 
 internal sealed class CreateCourseHandler(
-    ICourseRepository courses, ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
+    ICourseRepository courses, IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
     : IRequestHandler<CreateCourse, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(CreateCourse request, CancellationToken ct)

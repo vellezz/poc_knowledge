@@ -1,7 +1,7 @@
 using Materials.Application.Common;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,9 +12,9 @@ namespace Materials.Infrastructure.Features.Reading;
 /// parametrów przed handlerem (<see cref="CheckAsync"/>) czyta oba słowniki jednym zapytaniem i zapamiętuje wiersz
 /// języka, więc handler, który potrzebuje języka (kolacja sortowania), nie pyta bazy drugi raz.
 /// </summary>
-public sealed class ReaderDictionary(CatalogDbContext db)
+public sealed class ReaderDictionary(MaterialsReadDbContext db)
 {
-    private readonly Dictionary<string, Language?> _languages = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, LanguageRow?> _languages = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Kolejność: experience (brak, format kodu, słownik) → <c>invalid_experience</c>, potem język, gdy wymagany
@@ -52,7 +52,7 @@ public sealed class ReaderDictionary(CatalogDbContext db)
     }
 
     /// <summary>Język ze słownika (daje kolację do sortowania); nieznany to <c>invalid_language</c>.</summary>
-    public async Task<Result<Language>> FindLanguageAsync(string code, CancellationToken ct)
+    public async Task<Result<LanguageRow>> FindLanguageAsync(string code, CancellationToken ct)
     {
         if (!_languages.TryGetValue(code, out var language))
         {

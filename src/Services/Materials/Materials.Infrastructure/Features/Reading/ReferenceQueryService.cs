@@ -3,8 +3,8 @@ using Materials.Application.Common;
 using Materials.Application.Features.Reading;
 using Materials.Domain.Common;
 using Materials.Domain.Markup;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +17,7 @@ namespace Materials.Infrastructure.Features.Reading;
 /// kod wskazują — ze spisu odwołań albo, dla mediów, ze spisu mediów. Kod quizu, ćwiczenia, testu, narzędzia i medium
 /// to base62 (D19); kod materiału i pojęcia — tekst.
 /// </summary>
-public sealed class ReferenceQueryService(CatalogDbContext db, ContentReadService contents, ReaderDictionary dictionary)
+public sealed class ReferenceQueryService(MaterialsReadDbContext db, ContentReadService contents, ReaderDictionary dictionary)
 {
     public const string MediaKind = "media";
     private const int MaxTextCodeLength = 200;
@@ -102,7 +102,7 @@ public sealed class ReferenceQueryService(CatalogDbContext db, ContentReadServic
     }
 
     /// <summary>Wiersz spisu odwołań wskazujący cel: rodzaj i GUID (rodzaje zewnętrzne) albo kod tekstowy (<c>content|term</c>).</summary>
-    private static Expression<Func<ContentVersionReference, bool>> Matches(Target target)
+    private static Expression<Func<ContentVersionReferenceRow, bool>> Matches(Target target)
     {
         var kind = target.Kind!.Value;
         if (target.ExternalId is { } id)

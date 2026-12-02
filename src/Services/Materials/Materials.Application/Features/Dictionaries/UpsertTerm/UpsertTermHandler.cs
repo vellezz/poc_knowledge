@@ -9,7 +9,7 @@ namespace Materials.Application.Features.Dictionaries;
 
 /// <summary><c>PUT</c> pojęcia; na usuniętym pojęciu przywraca ten sam wiersz (wynik jak przy utworzeniu).</summary>
 internal sealed class UpsertTermHandler(
-    ITermRepository terms, IReferenceDirectory directory, ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
+    ITermRepository terms, IReferenceDirectory directory, IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
     : IRequestHandler<UpsertTerm, Result<Upserted<TermDto>>>
 {
     public async Task<Result<Upserted<TermDto>>> Handle(UpsertTerm request, CancellationToken ct)

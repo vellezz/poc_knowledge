@@ -25,11 +25,11 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
     {
         // A (bez pozycji) zatrzymuje się tuż przed wstawieniem stanu (jego UPDATE nie znalazł wiersza); B w tym czasie wstawia stan
         // i zatwierdza. Wstawienie A narusza indeks unikalny, więc A ponawia zdarzenie, które staje się aktualizacją.
-        var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [activity].[ucsta_user_content_state]", StringComparison.Ordinal));
-        var inserts = new MatchingCommands(sql => sql.Contains("INSERT INTO [activity].[ucsta_user_content_state]", StringComparison.Ordinal));
+        var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
+        var inserts = new MatchingCommands(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         var logs = new Outbox.CapturingLoggerProvider();
         await using var gatedHost = fixture.WithServices(s => s.AddSingleton<ILoggerProvider>(logs))
-            .WithActivityInterceptor(gate).WithActivityInterceptor(inserts);
+            .WithDbInterceptor(gate).WithDbInterceptor(inserts);
         using var first = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), gatedHost);
         using var second = fixture.User("user-1");
         var a = Progress(_content, T0, percent: 30, delta: 10);
@@ -53,8 +53,8 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
         state.MaxPosition.Should().Be(100);
         state.FirstOpenedAt.Should().Be(T0);
         state.LastActivityAt.Should().Be(T0.AddMinutes(1));
-        (await fixture.WithActivityAsync(db => db.UserContentPositions.SingleAsync(Ct))).Position.Should().Be(100);
-        (await fixture.WithActivityAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(2);
+        (await fixture.WithReadModelAsync(db => db.UserContentPositions.SingleAsync(Ct))).Position.Should().Be(100);
+        (await fixture.WithReadModelAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(2);
     }
 
     [Fact]
@@ -62,8 +62,8 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
     {
         // A trzyma niezatwierdzony wiersz ProcessedClientEvent; B z tym samym clientEventId czeka na niego
         // i po zatwierdzeniu A dostaje duplicate.
-        var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [activity].[ucsta_user_content_state]", StringComparison.Ordinal));
-        await using var gatedHost = fixture.WithActivityInterceptor(gate);
+        var gate = new PauseBeforeCommand(sql => sql.Contains("INSERT INTO [materials].[ucsta_user_content_state]", StringComparison.Ordinal));
+        await using var gatedHost = fixture.WithDbInterceptor(gate);
         using var first = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), gatedHost);
         using var second = fixture.User("user-1");
         var evt = Progress(_content, T0, delta: 15);
@@ -103,8 +103,8 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
             state.ProgressPercent.Should().Be(progress.Max(e => e.ProgressPercent!.Value));
             state.MaxPosition.Should().Be(progress.Max(e => e.Position!.Value));
             state.FirstOpenedAt.Should().Be(T0);
-            (await fixture.WithActivityAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(batches * perBatch);
-            (await fixture.WithActivityAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(1);
+            (await fixture.WithReadModelAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(batches * perBatch);
+            (await fixture.WithReadModelAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(1);
             (await OutboxAsync(fixture, "FavoriteAdded")).Should().ContainSingle();
         }
         finally
@@ -120,12 +120,12 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
         var losing = new FailingCommands(
             () => SqlExceptionFactory.Create(2627, "Violation of UNIQUE KEY constraint 'UQ_ucsta_ucsta_user_id_ucsta_content_id'. "
                 + "The duplicate key value is (user-1, 0198a5c2-0000-0000-0000-000000000001)."),
-            sql => sql.Contains("[activity].[ucsta_user_content_state]", StringComparison.Ordinal));
+            sql => sql.Contains("[materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         losing.Arm();
-        var attempts = new MatchingCommands(sql => sql.Contains("[activity].[ucsta_user_content_state]", StringComparison.Ordinal));
+        var attempts = new MatchingCommands(sql => sql.Contains("[materials].[ucsta_user_content_state]", StringComparison.Ordinal));
         var logs = new Outbox.CapturingLoggerProvider();
         await using var host = fixture.WithServices(s => s.AddSingleton<ILoggerProvider>(logs))
-            .WithActivityInterceptor(attempts).WithActivityInterceptor(losing);
+            .WithDbInterceptor(attempts).WithDbInterceptor(losing);
         using var client = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), host);
         var favorite = Favorite(_content, T0);
         var progress = Progress(_content, T0.AddMinutes(1), delta: 5);
@@ -141,7 +141,7 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
             .Should().NotContain(e => e.Message.Contains("user-1") || e.Message.Contains("duplicate key"));
 
         // Ulubione zostało zatwierdzone przed postępem; ponowienie partii daje dla niego duplicate.
-        (await fixture.WithActivityAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(1);
+        (await fixture.WithReadModelAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(1);
         using var normal = fixture.User("user-1");
         (await normal.PostAsync(favorite, progress)).Should().Equal(
             EventResult.Duplicate(favorite.ClientEventId!.Value), EventResult.Applied(progress.ClientEventId!.Value));

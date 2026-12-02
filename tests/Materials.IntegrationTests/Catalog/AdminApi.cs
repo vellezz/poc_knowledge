@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.Versions;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -111,9 +111,9 @@ internal static class AdminApi
     // --- dane redakcyjne wprost w bazie ---
 
     public static Task AddTermAsync(MaterialsAppFixture fixture, string code, string language = "pl", bool deleted = false)
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
-            db.Terms.Add(new Term
+            db.Terms.Add(new TermRow
             {
                 Id = Guid.CreateVersion7(), Code = code, Language = language, Name = code, Definition = "Definicja",
                 UpdatedAt = DateTimeOffset.UtcNow, IsDeleted = deleted,
@@ -122,24 +122,24 @@ internal static class AdminApi
         });
 
     public static Task AddTagAsync(MaterialsAppFixture fixture, string code, string language = "pl")
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
-            db.Tags.Add(new Tag { Id = Guid.CreateVersion7(), Code = code, Language = language, Name = code });
+            db.Tags.Add(new TagRow { Id = Guid.CreateVersion7(), Code = code, Language = language, Name = code });
             await db.SaveChangesAsync(Ct);
         });
 
     public static Task AddPersonAsync(MaterialsAppFixture fixture, string code, string language = "pl")
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
-            db.People.Add(new Person { Id = Guid.CreateVersion7(), Code = code, Language = language, Name = code });
+            db.People.Add(new PersonRow { Id = Guid.CreateVersion7(), Code = code, Language = language, Name = code });
             await db.SaveChangesAsync(Ct);
         });
 
     /// <summary>Materiał wprost w bazie (np. cel linku <c>content:</c>).</summary>
     public static Task<Guid> AddContentAsync(MaterialsAppFixture fixture, string slug, bool deleted = false)
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
-            var content = new Content
+            var content = new ContentRow
             {
                 Id = Guid.CreateVersion7(), Slug = slug, Type = ContentType.Article,
                 CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow, IsDeleted = deleted,
@@ -150,11 +150,11 @@ internal static class AdminApi
         });
 
     public static Task SetStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state, bool isMajorChange = false)
-        => fixture.WithCatalogAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
+        => fixture.WithReadModelAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state).SetProperty(v => v.IsMajorChange, isMajorChange), Ct));
 
-    public static Task<ContentVersion> LoadVersionAsync(MaterialsAppFixture fixture, Guid versionId)
-        => fixture.WithCatalogAsync(db => db.ContentVersions.AsNoTracking()
+    public static Task<ContentVersionRow> LoadVersionAsync(MaterialsAppFixture fixture, Guid versionId)
+        => fixture.WithReadModelAsync(db => db.ContentVersions.AsNoTracking()
             .Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.People).Include(v => v.Sources)
             .Include(v => v.FollowUps).Include(v => v.References).Include(v => v.Media)
             .AsSplitQuery()
@@ -164,7 +164,7 @@ internal static class AdminApi
     public static async Task<string> SnapshotAsync(MaterialsAppFixture fixture, Guid versionId)
     {
         var v = await LoadVersionAsync(fixture, versionId);
-        var content = await fixture.WithCatalogAsync(db => db.Contents.AsNoTracking().SingleAsync(c => c.Id == v.ContentId, Ct));
+        var content = await fixture.WithReadModelAsync(db => db.Contents.AsNoTracking().SingleAsync(c => c.Id == v.ContentId, Ct));
         return JsonSerializer.Serialize(new
         {
             v.Title, v.BodyMarkdown, v.BodyJson, v.BodyText, RowVersion = Convert.ToBase64String(v.RowVersion),

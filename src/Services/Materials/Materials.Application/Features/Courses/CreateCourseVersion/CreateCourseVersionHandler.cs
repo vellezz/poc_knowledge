@@ -17,7 +17,7 @@ namespace Materials.Application.Features.Courses;
 /// </summary>
 internal sealed class CreateCourseVersionHandler(
     ICourseRepository courses, ICourseVersionRepository versions, IReferenceDirectory directory,
-    ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
+    IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
     : IRequestHandler<CreateCourseVersion, Result<CourseVersionCreated>>
 {
     public async Task<Result<CourseVersionCreated>> Handle(CreateCourseVersion request, CancellationToken ct)

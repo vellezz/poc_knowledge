@@ -1,13 +1,17 @@
-using Materials.Application.Library.Reading;
+using Materials.Application.Library.Features.MyLibrary;
 using Materials.Domain.Library.Progress;
-using Materials.Infrastructure.Persistence.Library;
+using Materials.Infrastructure.Persistence.Read;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Library;
 
-/// <summary>Odczyty list „moje” nad modelem odczytu (<see cref="ActivityDbContext"/>): po jednym zapytaniu na tabelę.</summary>
-internal sealed class ActivityReader(ActivityDbContext db) : IActivityReader
+/// <summary>
+/// Odczyty biblioteki użytkownika dla list „moje”: strony identyfikatorów w porządku keyset i stany wielu materiałów naraz —
+/// po jednym zapytaniu na tabelę, bez zapytań na pozycję.
+/// </summary>
+internal sealed class ActivityReader(MaterialsReadDbContext db)
 {
+    /// <summary>Ulubione od najnowszego dodania; po <paramref name="after"/> (wyłącznie).</summary>
     public async Task<IReadOnlyList<ActivityEntry>> FavoritesAsync(string userId, ActivityKey? after, int take, CancellationToken ct)
     {
         var rows = db.Favorites.AsNoTracking().Where(f => f.UserId == userId);
@@ -17,6 +21,7 @@ internal sealed class ActivityReader(ActivityDbContext db) : IActivityReader
             .Take(take).Select(f => new ActivityEntry(f.ContentId, f.AddedAt)).ToListAsync(ct);
     }
 
+    /// <summary>Materiały z aktywnością od najnowszej; <paramref name="status"/> zawęża do rozpoczętych albo ukończonych.</summary>
     public async Task<IReadOnlyList<ActivityEntry>> HistoryAsync(
         string userId, UserContentStatus? status, ActivityKey? after, int take, CancellationToken ct)
     {
@@ -29,6 +34,7 @@ internal sealed class ActivityReader(ActivityDbContext db) : IActivityReader
             .Take(take).Select(s => new ActivityEntry(s.ContentId, s.LastActivityAt)).ToListAsync(ct);
     }
 
+    /// <summary>Stany podanych materiałów dla języka żądania (każdy identyfikator w wyniku, także bez żadnego wiersza).</summary>
     public async Task<IReadOnlyDictionary<Guid, ContentStateDto>> StatesAsync(
         string userId, IReadOnlyCollection<Guid> contentIds, string language, CancellationToken ct)
     {
@@ -62,6 +68,7 @@ internal sealed class ActivityReader(ActivityDbContext db) : IActivityReader
         });
     }
 
+    /// <summary>Zapisy użytkownika od najnowszego.</summary>
     public async Task<IReadOnlyList<EnrollmentEntry>> EnrollmentsAsync(string userId, Guid? courseId, CancellationToken ct)
     {
         var rows = db.Enrollments.AsNoTracking().Where(e => e.UserId == userId);
@@ -72,6 +79,7 @@ internal sealed class ActivityReader(ActivityDbContext db) : IActivityReader
             .ToListAsync(ct);
     }
 
+    /// <summary>Które z podanych materiałów użytkownik ukończył.</summary>
     public async Task<IReadOnlySet<Guid>> CompletedAsync(string userId, IReadOnlyCollection<Guid> contentIds, CancellationToken ct)
     {
         if (contentIds.Count == 0)

@@ -1,5 +1,5 @@
 using Materials.Application.Features.Dictionaries;
-using Materials.Infrastructure.Persistence.Catalog;
+using Materials.Infrastructure.Persistence.Read;
 using Materials.Domain.BuildingBlocks;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Materials.Infrastructure.Features.Dictionaries;
 
 /// <summary>Listy słowników experience i języków (krótkie, bez stronicowania), po kodzie.</summary>
-internal sealed class DictionaryQueryHandlers(CatalogDbContext db)
+internal sealed class DictionaryQueryHandlers(MaterialsReadDbContext db)
     : IRequestHandler<ListExperiences, Result<ItemList<ExperienceDto>>>, IRequestHandler<ListLanguages, Result<ItemList<LanguageDto>>>
 {
     public async Task<Result<ItemList<ExperienceDto>>> Handle(ListExperiences request, CancellationToken ct)

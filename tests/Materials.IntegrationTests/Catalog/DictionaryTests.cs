@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.Versions;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
 using Materials.Domain.Tests.Markup;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -40,7 +39,7 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private Task SoftDeleteContentAsync(Guid contentId)
-        => fixture.WithCatalogAsync(db => db.Contents.Where(c => c.Id == contentId)
+        => fixture.WithReadModelAsync(db => db.Contents.Where(c => c.Id == contentId)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
 
     // --- tagi ---
@@ -58,7 +57,7 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var json = await GetJsonAsync(_editor, $"{Routes.Editorial.Tags}/sen/pl");
         (json.GetProperty("code").GetString(), json.GetProperty("language").GetString(), json.GetProperty("name").GetString())
             .Should().Be(("sen", "pl", "Sen i odpoczynek"));
-        (await fixture.WithCatalogAsync(db => db.Tags.CountAsync(Ct))).Should().Be(1);
+        (await fixture.WithReadModelAsync(db => db.Tags.CountAsync(Ct))).Should().Be(1);
     }
 
     [Theory]
@@ -69,7 +68,7 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Put_tag_validates_code_name_and_language(string url, string name, string error, string field)
     {
         await (await Put(url, new { name })).ShouldBeValidationErrorAsync(error, field: field);
-        (await fixture.WithCatalogAsync(db => db.Tags.CountAsync(Ct))).Should().Be(0);
+        (await fixture.WithReadModelAsync(db => db.Tags.CountAsync(Ct))).Should().Be(0);
     }
 
     [Fact]
@@ -116,7 +115,7 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         await SoftDeleteContentAsync(contentId);
         (await Delete($"{Routes.Editorial.Tags}/sen/pl")).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await fixture.WithCatalogAsync(db => db.Tags.CountAsync(Ct))).Should().Be(0);
+        (await fixture.WithReadModelAsync(db => db.Tags.CountAsync(Ct))).Should().Be(0);
     }
 
     // --- osoby ---
@@ -127,7 +126,7 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var response = await Put($"{Routes.Editorial.Persons}/anna/pl", new { name = "dr Anna Przykładowa", title = "lekarka", bio = "Bio", photoMediaCode = SampleIds.FazySnu });
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        var person = await fixture.WithCatalogAsync(db => db.People.SingleAsync(Ct));
+        var person = await fixture.WithReadModelAsync(db => db.People.SingleAsync(Ct));
         person.PhotoMediaId.Should().Be(SampleIds.FazySnuGuid);
         var json = await GetJsonAsync(_editor, $"{Routes.Editorial.Persons}/anna/pl");
         json.GetProperty("photoMediaCode").GetString().Should().Be(SampleIds.FazySnu);
@@ -135,7 +134,7 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         json.GetProperty("bio").GetString().Should().Be("Bio");
 
         (await Put($"{Routes.Editorial.Persons}/anna/pl", new { name = "Anna", photoMediaCode = (string?)null })).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await fixture.WithCatalogAsync(db => db.People.SingleAsync(Ct))).PhotoMediaId.Should().BeNull();
+        (await fixture.WithReadModelAsync(db => db.People.SingleAsync(Ct))).PhotoMediaId.Should().BeNull();
         (await GetJsonAsync(_editor, $"{Routes.Editorial.Persons}?language=pl")).GetProperty("items").GetArrayLength().Should().Be(1);
     }
 
@@ -169,7 +168,7 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await Delete($"{Routes.Editorial.Terms}/melatonina/pl")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        var row = await fixture.WithCatalogAsync(db => db.Terms.IgnoreQueryFilters().SingleAsync(Ct));
+        var row = await fixture.WithReadModelAsync(db => db.Terms.IgnoreQueryFilters().SingleAsync(Ct));
         row.IsDeleted.Should().BeTrue();
         await (await _editor.GetAsync($"{Routes.Editorial.Terms}/melatonina/pl", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         (await GetJsonAsync(_editor, Routes.Editorial.Terms)).GetProperty("items").GetArrayLength().Should().Be(0);
@@ -177,7 +176,7 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         // Ponowny PUT przywraca pojęcie (ten sam wiersz, bo klucz naturalny jest unikalny).
         (await Put($"{Routes.Editorial.Terms}/melatonina/pl", new { name = "Melatonina", definition = "Nowa." })).StatusCode.Should().Be(HttpStatusCode.Created);
-        var revived = await fixture.WithCatalogAsync(db => db.Terms.IgnoreQueryFilters().SingleAsync(Ct));
+        var revived = await fixture.WithReadModelAsync(db => db.Terms.IgnoreQueryFilters().SingleAsync(Ct));
         (revived.Id, revived.IsDeleted, revived.Definition).Should().Be((row.Id, false, "Nowa."));
     }
 
@@ -302,7 +301,7 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         statuses.Should().OnlyContain(s => s == HttpStatusCode.Created || s == HttpStatusCode.OK, string.Join(", ", statuses));
         statuses.Count(s => s == HttpStatusCode.Created).Should().Be(1);
         var kind = url[(Routes.Editorial.Root.Length + 1)..].Split('/')[0];
-        var rows = await fixture.WithCatalogAsync(db => kind switch
+        var rows = await fixture.WithReadModelAsync(db => kind switch
         {
             "tags" => db.Tags.CountAsync(t => t.Code == "rownolegly", Ct),
             "persons" => db.People.CountAsync(p => p.Code == "rownolegla", Ct),

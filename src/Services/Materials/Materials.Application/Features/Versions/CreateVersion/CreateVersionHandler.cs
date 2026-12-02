@@ -16,7 +16,7 @@ namespace Materials.Application.Features.Versions;
 /// </summary>
 internal sealed class CreateVersionHandler(
     IContentRepository contents, IContentVersionRepository versions, IReferenceDirectory directory,
-    ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
+    IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
     : IRequestHandler<CreateVersion, Result<VersionCreated>>
 {
     public async Task<Result<VersionCreated>> Handle(CreateVersion request, CancellationToken ct)

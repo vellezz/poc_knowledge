@@ -1,5 +1,4 @@
 using Materials.Application.BuildingBlocks;
-using Materials.Application.Library.Common;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Common;
 using Microsoft.Extensions.Logging;
@@ -14,7 +13,7 @@ namespace Materials.Application.Library.Features.Ingest;
 /// o duplikacie. Pominięte zdarzenia (<c>ignored</c>) nie są zapisywane, więc poprawione można wysłać ponownie.
 /// </summary>
 internal sealed partial class ClientEventProcessor(
-    IActivityUnitOfWork unitOfWork, IProcessedClientEventRepository processed, IPersistenceErrors errors, TimeProvider time,
+    IUnitOfWork unitOfWork, IProcessedClientEventRepository processed, IPersistenceErrors errors, TimeProvider time,
     IEnumerable<IClientEventApplier> appliers, ILogger<ClientEventProcessor> logger)
 {
     /// <summary>Próby jednego zdarzenia przy przegranej współbieżności (wyścig wstawień, ofiara zakleszczenia).</summary>

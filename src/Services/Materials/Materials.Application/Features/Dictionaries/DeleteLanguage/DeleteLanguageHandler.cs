@@ -1,4 +1,4 @@
-using Materials.Application.Common;
+using Materials.Application.BuildingBlocks;
 using Materials.Domain.Languages;
 using Materials.Domain.BuildingBlocks;
 using MediatR;
@@ -6,7 +6,7 @@ using MediatR;
 namespace Materials.Application.Features.Dictionaries;
 
 /// <summary>Usunięcie twarde, zablokowane, gdy języka używa wersja albo słownik (tagi, osoby, nieusunięte pojęcia).</summary>
-internal sealed class DeleteLanguageHandler(ILanguageRepository languages, ICatalogUnitOfWork unitOfWork)
+internal sealed class DeleteLanguageHandler(ILanguageRepository languages, IUnitOfWork unitOfWork)
     : IRequestHandler<DeleteLanguage, Result<Done>>
 {
     public async Task<Result<Done>> Handle(DeleteLanguage request, CancellationToken ct)

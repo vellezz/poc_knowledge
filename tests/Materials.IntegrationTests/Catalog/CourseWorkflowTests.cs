@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Contracts;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -261,14 +261,14 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var draftOnly = await CreateContentAsync(_author, "szkic");
         await CreateVersionAsync(_author, draftOnly, "pl");
         var withdrawn = await LessonContentAsync("wycofana");
-        var withdrawnVersion = await fixture.WithCatalogAsync(db => db.ContentVersions.Where(v => v.ContentId == withdrawn).Select(v => v.Id).SingleAsync(Ct));
+        var withdrawnVersion = await fixture.WithReadModelAsync(db => db.ContentVersions.Where(v => v.ContentId == withdrawn).Select(v => v.Id).SingleAsync(Ct));
         await (await VersionWorkflow.TransitionAsync(_operator, withdrawnVersion, "withdrawn")).ShouldBeOkAsync();
         var (_, versionId) = await ApprovedAsync("kurs", "pl", published, draftOnly, withdrawn);
         // Materiał usunięty po zapisaniu kursu (wprost w bazie, bo API blokuje usunięcie lekcji z żywego kursu).
         var deleted = await AddContentAsync(fixture, "usuniety");
-        await fixture.WithCatalogAsync(db => db.Database.ExecuteSqlAsync(
-            $"INSERT INTO [catalog].[lesso_lesson] ([lesso_id], [cumod_id], [lesso_order], [contx_id]) SELECT {Guid.NewGuid()}, MIN([cumod_id]), 9, {deleted} FROM [catalog].[cumod_course_module] WHERE [cuvex_id] = {versionId}", Ct));
-        await fixture.WithCatalogAsync(db => db.Contents.Where(c => c.Id == deleted).ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
+        await fixture.WithReadModelAsync(db => db.Database.ExecuteSqlAsync(
+            $"INSERT INTO [materials].[lesso_lesson] ([lesso_id], [cumod_id], [lesso_order], [contx_id]) SELECT {Guid.NewGuid()}, MIN([cumod_id]), 9, {deleted} FROM [materials].[cumod_course_module] WHERE [cuvex_id] = {versionId}", Ct));
+        await fixture.WithReadModelAsync(db => db.Contents.Where(c => c.Id == deleted).ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
 
         var json = await (await CourseTransitionAsync(_editor, versionId, "published")).ShouldBeProblemAsync(HttpStatusCode.Conflict, "lesson_not_published");
 
@@ -293,7 +293,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await CourseStateAsync(fixture, second)).Should().Be(VersionState.Published);
         (await CourseStateAsync(fixture, english)).Should().Be(VersionState.Published, "inny język nietknięty");
         var firstLogs = await CourseLogsAsync(fixture, first);
-        firstLogs.Last().Should().Match<WorkflowLog>(l => l.FromState == VersionState.Published && l.ToState == VersionState.Withdrawn && l.Comment == "superseded");
+        firstLogs.Last().Should().Match<WorkflowLogRow>(l => l.FromState == VersionState.Published && l.ToState == VersionState.Withdrawn && l.Comment == "superseded");
         (await OutboxAsync<CourseWithdrawn>(fixture)).Should().BeEmpty();
         (await OutboxAsync<CoursePublished>(fixture)).Select(e => e.CourseVersionId).Should().Equal(first, second);
     }
@@ -324,7 +324,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         responses.Select(r => r.StatusCode).Should().OnlyContain(s => s == HttpStatusCode.OK || s == HttpStatusCode.Conflict);
         responses.Should().Contain(r => r.StatusCode == HttpStatusCode.OK);
-        var published = await fixture.WithCatalogAsync(db => db.CourseVersions
+        var published = await fixture.WithReadModelAsync(db => db.CourseVersions
             .Where(v => v.CourseId == courseId && v.State == VersionState.Published).Select(v => v.Id).ToListAsync(Ct));
         published.Should().HaveCount(1);
         (await OutboxAsync<CoursePublished>(fixture)).Should().HaveCount(responses.Count(r => r.StatusCode == HttpStatusCode.OK));
@@ -347,7 +347,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var response = await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var course = await fixture.WithCatalogAsync(db => db.Courses.IgnoreQueryFilters().AsNoTracking().SingleAsync(c => c.Id == courseId, Ct));
+        var course = await fixture.WithReadModelAsync(db => db.Courses.IgnoreQueryFilters().AsNoTracking().SingleAsync(c => c.Id == courseId, Ct));
         course.IsDeleted.Should().BeTrue();
         (await CourseStateAsync(fixture, published)).Should().Be(VersionState.Withdrawn);
         (await CourseStateAsync(fixture, englishId)).Should().Be(VersionState.Withdrawn);
@@ -417,7 +417,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var content = await LessonContentAsync("lekcja");
         var (_, versionId) = await PublishedAsync("kurs", "pl", content);
-        var contentVersion = await fixture.WithCatalogAsync(db => db.ContentVersions.Where(v => v.ContentId == content).Select(v => v.Id).SingleAsync(Ct));
+        var contentVersion = await fixture.WithReadModelAsync(db => db.ContentVersions.Where(v => v.ContentId == content).Select(v => v.Id).SingleAsync(Ct));
 
         var response = await VersionWorkflow.TransitionAsync(_editor, contentVersion, "withdrawn");
 

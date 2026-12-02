@@ -1,8 +1,8 @@
 using System.Linq.Expressions;
 using Materials.Application.Features.Reading;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
@@ -15,7 +15,7 @@ namespace Materials.Infrastructure.Features.Reading;
 /// </summary>
 internal static class Visibility
 {
-    public static Expression<Func<ContentVersion, bool>> Content(string experience, string language)
+    public static Expression<Func<ContentVersionRow, bool>> Content(string experience, string language)
         => v => v.State == VersionState.Published
                 && v.Language == language
                 && !v.Content.IsDeleted
@@ -26,12 +26,12 @@ internal static class Visibility
     /// reguła co <see cref="Content"/> bez experience — experience jest filtrem indeksu, a wynik wyszukiwania i tak
     /// przechodzi przez <see cref="Content"/>.
     /// </summary>
-    public static Expression<Func<ContentVersion, bool>> Indexable(string language)
+    public static Expression<Func<ContentVersionRow, bool>> Indexable(string language)
         => v => v.State == VersionState.Published
                 && v.Language == language
                 && !v.Content.IsDeleted;
 
-    public static Expression<Func<CourseVersion, bool>> Course(string experience, string language)
+    public static Expression<Func<CourseVersionRow, bool>> Course(string experience, string language)
         => v => v.State == VersionState.Published
                 && v.Language == language
                 && !v.Course.IsDeleted
@@ -41,18 +41,18 @@ internal static class Visibility
     /// Wersja, przez którą materiał mógł być kiedyś widoczny dla (experience, język): w tym języku, przypisana do
     /// experience i kiedyś opublikowana. Podstawa listy <c>removed</c> w synchronizacji (bez względu na usunięcie materiału).
     /// </summary>
-    public static Expression<Func<ContentVersion, bool>> OnceVisible(string experience, string language)
+    public static Expression<Func<ContentVersionRow, bool>> OnceVisible(string experience, string language)
         => v => v.Language == language
                 && v.PublishedAt != null
                 && v.Experiences.Any(e => e.ExperienceCode == experience);
 
-    public static IQueryable<ContentVersion> VisibleContentVersions(this CatalogDbContext db, ReaderContext reader)
+    public static IQueryable<ContentVersionRow> VisibleContentVersions(this MaterialsReadDbContext db, ReaderContext reader)
         => db.ContentVersions.AsNoTracking().Where(Content(reader.Experience, reader.Language));
 
-    public static IQueryable<CourseVersion> VisibleCourseVersions(this CatalogDbContext db, ReaderContext reader)
+    public static IQueryable<CourseVersionRow> VisibleCourseVersions(this MaterialsReadDbContext db, ReaderContext reader)
         => db.CourseVersions.AsNoTracking().Where(Course(reader.Experience, reader.Language));
 
     /// <summary>Identyfikatory materiałów widocznych dla czytelnika (podzapytanie, np. do filtrowania lekcji).</summary>
-    public static IQueryable<Guid> VisibleContentIds(this CatalogDbContext db, ReaderContext reader)
+    public static IQueryable<Guid> VisibleContentIds(this MaterialsReadDbContext db, ReaderContext reader)
         => db.VisibleContentVersions(reader).Select(v => v.ContentId);
 }

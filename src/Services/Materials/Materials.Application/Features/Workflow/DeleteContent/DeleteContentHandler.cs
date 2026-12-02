@@ -14,7 +14,7 @@ namespace Materials.Application.Features.Workflow;
 /// wersje niepublikowane zostają bez zmian.
 /// </summary>
 internal sealed class DeleteContentHandler(
-    IContentRepository contents, IContentVersionRepository versions, ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
+    IContentRepository contents, IContentVersionRepository versions, IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
     : IRequestHandler<DeleteContent, Result<Done>>
 {
     public async Task<Result<Done>> Handle(DeleteContent request, CancellationToken ct)

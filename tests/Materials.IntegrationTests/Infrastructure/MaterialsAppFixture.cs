@@ -1,9 +1,9 @@
 using System.Net.Http.Headers;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
-using Materials.Infrastructure.Persistence.Library;
-using Materials.Infrastructure.Persistence.Catalog;
 using Materials.Infrastructure.Outbox;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Write;
 using Meilisearch;
 using Meilisearch.QueryParameters;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -72,8 +72,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         });
 
         await using var scope = Factory.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<CatalogDbContext>().Database.MigrateAsync();
-        await scope.ServiceProvider.GetRequiredService<ActivityDbContext>().Database.MigrateAsync();
+        await scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>().Database.MigrateAsync();
     }
 
     public async ValueTask DisposeAsync()
@@ -167,44 +166,46 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     /// <summary>Tworzy zakres DI dla usług zakresowych (np. DbContext). Wywołujący go zwalnia.</summary>
     public AsyncServiceScope CreateScope() => Factory.Services.CreateAsyncScope();
 
-    /// <summary>Wykonuje akcję na świeżym <see cref="CatalogDbContext"/> z własnego zakresu DI.</summary>
-    public async Task WithCatalogAsync(Func<CatalogDbContext, Task> action)
+    /// <summary>
+    /// Wykonuje akcję na świeżym <see cref="MaterialsReadDbContext"/> z własnego zakresu DI (odczyt stanu i zasiewanie
+    /// wierszy w testach: zapytania nie śledzą zmian, dodane wiersze zapisuje <c>SaveChangesAsync</c>).
+    /// </summary>
+    public async Task WithReadModelAsync(Func<MaterialsReadDbContext, Task> action)
     {
         await using var scope = CreateScope();
-        await action(scope.ServiceProvider.GetRequiredService<CatalogDbContext>());
+        await action(scope.ServiceProvider.GetRequiredService<MaterialsReadDbContext>());
     }
 
-    /// <summary>Jak <see cref="WithCatalogAsync(Func{CatalogDbContext, Task})"/>, ale zwraca wynik.</summary>
-    public async Task<T> WithCatalogAsync<T>(Func<CatalogDbContext, Task<T>> action)
+    /// <summary>Jak <see cref="WithReadModelAsync(Func{MaterialsReadDbContext, Task})"/>, ale zwraca wynik.</summary>
+    public async Task<T> WithReadModelAsync<T>(Func<MaterialsReadDbContext, Task<T>> action)
     {
         await using var scope = CreateScope();
-        return await action(scope.ServiceProvider.GetRequiredService<CatalogDbContext>());
+        return await action(scope.ServiceProvider.GetRequiredService<MaterialsReadDbContext>());
     }
 
-    /// <summary>Wykonuje akcję na świeżym <see cref="ActivityDbContext"/> z własnego zakresu DI.</summary>
-    public async Task WithActivityAsync(Func<ActivityDbContext, Task> action)
+    /// <summary>Wykonuje akcję na świeżym <see cref="MaterialsWriteDbContext"/> z własnego zakresu DI (np. outbox).</summary>
+    public async Task WithWriteModelAsync(Func<MaterialsWriteDbContext, Task> action)
     {
         await using var scope = CreateScope();
-        await action(scope.ServiceProvider.GetRequiredService<ActivityDbContext>());
+        await action(scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>());
     }
 
-    /// <summary>Jak <see cref="WithActivityAsync(Func{ActivityDbContext, Task})"/>, ale zwraca wynik.</summary>
-    public async Task<T> WithActivityAsync<T>(Func<ActivityDbContext, Task<T>> action)
+    /// <summary>Jak <see cref="WithWriteModelAsync(Func{MaterialsWriteDbContext, Task})"/>, ale zwraca wynik.</summary>
+    public async Task<T> WithWriteModelAsync<T>(Func<MaterialsWriteDbContext, Task<T>> action)
     {
         await using var scope = CreateScope();
-        return await action(scope.ServiceProvider.GetRequiredService<ActivityDbContext>());
+        return await action(scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>());
     }
 
     /// <summary>
-    /// Czyści tabele obu modeli EF, dzieci przed rodzicami. Wiersze z danych początkowych (słowniki, HasData)
-    /// zostają, reszta znika. Bez encji nic nie robi. Czyści też dokumenty indeksów wyszukiwania tego uruchomienia
+    /// Czyści tabele modelu zapisu (właściciela schematu), dzieci przed rodzicami. Wiersze z danych początkowych (słowniki,
+    /// HasData) zostają, reszta znika. Bez encji nic nie robi. Czyści też dokumenty indeksów wyszukiwania tego uruchomienia
     /// (indeksy i ich ustawienia zostają).
     /// </summary>
     public async Task ResetAsync()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
-        await ClearAsync(scope.ServiceProvider.GetRequiredService<CatalogDbContext>());
-        await ClearAsync(scope.ServiceProvider.GetRequiredService<ActivityDbContext>());
+        await ClearAsync(scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>());
         await ClearSearchAsync();
     }
 
@@ -247,7 +248,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         var key = entityType.FindPrimaryKey()!.Properties.Single();
         var keyColumn = key.GetColumnName(store)!;
 
-        foreach (var row in entityType.GetSeedData())
+        foreach (var row in entityType.GetSeedData(providerValues: true))
         {
             var columns = row.Keys.Select(name => entityType.FindProperty(name)!)
                 .Select(p => (Property: p, Column: p.GetColumnName(store)!))
@@ -269,7 +270,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     private static string SeedExclusion(IEntityType entityType)
     {
-        var seeded = entityType.GetSeedData().ToList();
+        var seeded = entityType.GetSeedData(providerValues: true).ToList();
         if (seeded.Count == 0)
             return string.Empty;
 

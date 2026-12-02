@@ -4,8 +4,7 @@ using Materials.Api.Health;
 using Materials.Api.Http;
 using Materials.Application;
 using Materials.Infrastructure;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Library;
+using Materials.Infrastructure.Persistence.Write;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,17 +17,16 @@ builder.Services.AddExceptionHandler<SearchUnavailableExceptionHandler>(); // ni
 builder.Services.AddApiControllers();
 builder.Services.AddMaterialsOpenApi(); // jeden dokument v1, generowany przy budowaniu do openapi/Materials.Api.json
 
-// Bazy obu kontekstów, moduły, port Aktywności nad Katalogiem, outbox, transport (Events:Transport = none|rabbitmq), wyszukiwanie.
-builder.Services.AddMaterialsInfrastructure(builder.Configuration);
+// Model zapisu i odczytu, repozytoria, zapytania, outbox, transport (Events:Transport = none|rabbitmq), wyszukiwanie.
+builder.Services.AddInfrastructure(builder.Configuration);
 
 // Handlery komend i zapytań: komendy w warstwie aplikacji, zapytania (strona odczytu) w infrastrukturze.
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblies(
-    typeof(MaterialsApplication).Assembly, typeof(InfrastructureServiceCollectionExtensions).Assembly));
+    typeof(MaterialsApplication).Assembly, typeof(DependencyInjection).Assembly));
 
-// /health/ready: tylko SQL Server (baza obu kontekstów). Raport /health dodaje Meilisearch (AddSearch) i RabbitMQ (AddMessaging).
+// /health/ready: tylko SQL Server. Raport /health dodaje Meilisearch (AddSearch) i RabbitMQ (AddMessaging).
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<CatalogDbContext>("sqlserver-catalog", tags: [HealthTags.Ready])
-    .AddDbContextCheck<ActivityDbContext>("sqlserver-activity", tags: [HealthTags.Ready]);
+    .AddDbContextCheck<MaterialsWriteDbContext>("sqlserver", tags: [HealthTags.Ready]);
 
 var app = builder.Build();
 

@@ -1,7 +1,7 @@
 using System.Data;
 using Materials.Application.Common;
 using Materials.Application.Features.Reading;
-using Materials.Infrastructure.Persistence.Catalog;
+using Materials.Infrastructure.Persistence.Read;
 using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;
 using Microsoft.Data.SqlClient;
@@ -34,7 +34,7 @@ namespace Materials.Infrastructure.Features.Reading;
 /// <c>upper</c> jako <c>next</c> pada dopiero po wyczerpaniu okna.
 /// </para>
 /// </summary>
-public sealed class SyncService(CatalogDbContext db, ContentReadService contents, ReaderDictionary dictionary)
+public sealed class SyncService(MaterialsReadDbContext db, ContentReadService contents, ReaderDictionary dictionary)
 {
     public const int MaxChanged = 500;
 
@@ -118,7 +118,7 @@ public sealed class SyncService(CatalogDbContext db, ContentReadService contents
     /// </summary>
     private IQueryable<WindowRow> Window(byte[]? since, byte[] upper, byte[]? lastRowVersion, Guid lastVersionId)
         => db.Database.SqlQueryRaw<WindowRow>(
-            "SELECT [covex_id] AS [VersionId], [covex_row_version] AS [RowVersion] FROM [catalog].[covex_content_version] "
+            "SELECT [covex_id] AS [VersionId], [covex_row_version] AS [RowVersion] FROM [materials].[covex_content_version] "
             + "WHERE [covex_row_version] >= @since AND [covex_row_version] < @upper "
             + "AND ([covex_row_version] > @lastRowVersion OR ([covex_row_version] = @lastRowVersion AND [covex_id] > @lastVersionId))",
             Binary("@since", since ?? Lowest),

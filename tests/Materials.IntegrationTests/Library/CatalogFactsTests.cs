@@ -1,7 +1,6 @@
 using Materials.Application.Library.Ports;
 using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
 using Materials.Domain.Tests.Markup;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +10,10 @@ using static Materials.IntegrationTests.Reader.ReaderApi;
 
 namespace Materials.IntegrationTests.Library;
 
-/// <summary>Port <see cref="ICatalogFacts"/> zaimplementowany przez host nad danymi Katalogu.</summary>
+/// <summary>
+/// Port <see cref="ICatalogFacts"/> zaimplementowany przez host nad modelem odczytu. Logi poleceń pomijają tabele biblioteki
+/// użytkownika: liczą tylko odczyty danych materiałów i kursów.
+/// </summary>
 [Collection("app")]
 public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
 {
@@ -106,8 +108,8 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var superseded = await SeedContentAsync(fixture, "b", state: VersionState.Withdrawn);
         var draft = await SeedContentAsync(fixture, "c", state: VersionState.Draft, everPublished: false);
         var deleted = await SeedContentAsync(fixture, "d", deleted: true);
-        var log = new CommandLog();
-        await using var host = fixture.WithCatalogInterceptor(log);
+        var log = new CommandLog(sql => !LibraryTables.Touches(sql));
+        await using var host = fixture.WithDbInterceptor(log);
         await using var scope = host.Services.CreateAsyncScope();
 
         var facts = await scope.ServiceProvider.GetRequiredService<ICatalogFacts>().GetVersionsAsync(
@@ -164,8 +166,8 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_batch_of_progress_events_reads_version_facts_once_without_the_body()
     {
         var content = await SeedContentAsync(fixture, "sen");
-        var log = new CommandLog();
-        await using var host = fixture.WithCatalogInterceptor(log);
+        var log = new CommandLog(sql => !LibraryTables.Touches(sql));
+        await using var host = fixture.WithDbInterceptor(log);
         using var user = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), host);
         var events = Enumerable.Range(0, 50).Select(i => Progress(content, T0.AddSeconds(i), percent: i, delta: 1)).ToArray();
 
@@ -183,8 +185,8 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Checklist_items_are_read_only_for_checklist_events_and_once_per_version()
     {
         var content = await SeedContentAsync(fixture, "sen");
-        var log = new CommandLog();
-        await using var host = fixture.WithCatalogInterceptor(log);
+        var log = new CommandLog(sql => !LibraryTables.Touches(sql));
+        await using var host = fixture.WithDbInterceptor(log);
         using var user = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), host);
 
         (await user.PostAsync(Check(content, T0, "l1", "i1", true), Check(content, T0.AddSeconds(1), "l1", "i2", true)))

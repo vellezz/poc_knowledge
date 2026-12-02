@@ -1,4 +1,4 @@
-using Materials.Application.Common;
+using Materials.Application.BuildingBlocks;
 using Materials.Domain.Persons;
 using Materials.Domain.BuildingBlocks;
 using MediatR;
@@ -6,7 +6,7 @@ using MediatR;
 namespace Materials.Application.Features.Dictionaries;
 
 /// <summary>Usunięcie twarde, zablokowane, gdy osobę ma wersja nieusuniętego materiału.</summary>
-internal sealed class DeletePersonHandler(IPersonRepository persons, ICatalogUnitOfWork unitOfWork) : IRequestHandler<DeletePerson, Result<Done>>
+internal sealed class DeletePersonHandler(IPersonRepository persons, IUnitOfWork unitOfWork) : IRequestHandler<DeletePerson, Result<Done>>
 {
     public async Task<Result<Done>> Handle(DeletePerson request, CancellationToken ct)
     {

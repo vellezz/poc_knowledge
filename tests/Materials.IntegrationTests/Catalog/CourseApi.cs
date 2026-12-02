@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.Courses;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Infrastructure.Outbox;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -112,28 +112,28 @@ internal static class CourseApi
 
     // --- odczyt bazy ---
 
-    public static Task<CourseVersion> LoadCourseVersionAsync(MaterialsAppFixture fixture, Guid versionId)
-        => fixture.WithCatalogAsync(db => db.CourseVersions.AsNoTracking()
+    public static Task<CourseVersionRow> LoadCourseVersionAsync(MaterialsAppFixture fixture, Guid versionId)
+        => fixture.WithReadModelAsync(db => db.CourseVersions.AsNoTracking()
             .Include(v => v.Experiences).Include(v => v.Tags)
             .Include(v => v.Modules).ThenInclude(m => m.Lessons)
             .AsSplitQuery()
             .SingleAsync(v => v.Id == versionId, Ct));
 
     public static Task<VersionState> CourseStateAsync(MaterialsAppFixture fixture, Guid versionId)
-        => fixture.WithCatalogAsync(db => db.CourseVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
+        => fixture.WithReadModelAsync(db => db.CourseVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
 
     public static Task SetCourseStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state, bool isMajorChange = false)
-        => fixture.WithCatalogAsync(db => db.CourseVersions.Where(v => v.Id == versionId)
+        => fixture.WithReadModelAsync(db => db.CourseVersions.Where(v => v.Id == versionId)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state).SetProperty(v => v.IsMajorChange, isMajorChange), Ct));
 
     /// <summary>Wiersze dziennika kursu bez wpisu utworzenia, od najstarszego.</summary>
-    public static Task<List<WorkflowLog>> CourseLogsAsync(MaterialsAppFixture fixture, Guid versionId)
-        => fixture.WithCatalogAsync(db => db.WorkflowLogs.AsNoTracking()
+    public static Task<List<WorkflowLogRow>> CourseLogsAsync(MaterialsAppFixture fixture, Guid versionId)
+        => fixture.WithReadModelAsync(db => db.WorkflowLogs.AsNoTracking()
             .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ThenBy(l => l.Id).ToListAsync(Ct));
 
     public static async Task<List<T>> OutboxAsync<T>(MaterialsAppFixture fixture) where T : class
     {
-        var rows = await fixture.WithCatalogAsync(db => db.Set<OutboxMessage>().AsNoTracking()
+        var rows = await fixture.WithWriteModelAsync(db => db.Set<OutboxMessage>().AsNoTracking()
             .Where(m => m.Type == typeof(T).Name).OrderBy(m => m.CreatedAt).ToListAsync(Ct));
         return [.. rows.Select(r => JsonSerializer.Deserialize<T>(r.Payload, JsonSerializerOptions.Web)!)];
     }
@@ -141,16 +141,16 @@ internal static class CourseApi
     /// <summary>Kurs z wersją wprost w bazie, w danym stanie (do układów, których API nie pozwala zbudować).</summary>
     public static Task<Guid> InsertCourseVersionAsync(
         MaterialsAppFixture fixture, Guid courseId, string language, int versionNo, VersionState state, params Guid[] lessonContentIds)
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
-            var version = new CourseVersion
+            var version = new CourseVersionRow
             {
                 Id = Guid.CreateVersion7(), CourseId = courseId, Language = language, VersionNo = versionNo, State = state,
                 Title = $"Wersja {versionNo}", PublishedAt = state == VersionState.Published ? DateTimeOffset.UtcNow : null,
             };
-            version.Experiences.Add(new CourseVersionExperience { Id = Guid.CreateVersion7(), ExperienceCode = "mental" });
-            var module = new CourseModule { Id = Guid.CreateVersion7(), Order = 0, Title = "Moduł" };
-            module.Lessons.AddRange(lessonContentIds.Select((id, i) => new Lesson { Id = Guid.CreateVersion7(), Order = i, ContentId = id }));
+            version.Experiences.Add(new CourseVersionExperienceRow { Id = Guid.CreateVersion7(), ExperienceCode = "mental" });
+            var module = new CourseModuleRow { Id = Guid.CreateVersion7(), Order = 0, Title = "Moduł" };
+            module.Lessons.AddRange(lessonContentIds.Select((id, i) => new LessonRow { Id = Guid.CreateVersion7(), Order = i, ContentId = id }));
             version.Modules.Add(module);
             db.CourseVersions.Add(version);
             await db.SaveChangesAsync(Ct);

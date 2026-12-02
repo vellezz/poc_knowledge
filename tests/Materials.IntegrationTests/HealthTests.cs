@@ -27,13 +27,13 @@ public class HealthTests(MaterialsAppFixture fixture)
     }
 
     [Fact]
-    public async Task Ready_checks_only_the_database_of_both_contexts()
+    public async Task Ready_checks_only_the_database()
     {
         var report = await ReportAsync("/health/ready");
 
         report.GetProperty("status").GetString().Should().Be("Healthy");
         report.GetProperty("checks").EnumerateObject().Select(c => (c.Name, c.Value.GetString()))
-            .Should().BeEquivalentTo([("sqlserver-catalog", "Healthy"), ("sqlserver-activity", "Healthy")]);
+            .Should().BeEquivalentTo([("sqlserver", "Healthy")]);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class HealthTests(MaterialsAppFixture fixture)
 
         report.GetProperty("status").GetString().Should().Be("Healthy");
         report.GetProperty("checks").EnumerateObject().Select(c => (c.Name, c.Value.GetString()))
-            .Should().BeEquivalentTo([("sqlserver-catalog", "Healthy"), ("sqlserver-activity", "Healthy"), ("meilisearch", "Healthy")]);
+            .Should().BeEquivalentTo([("sqlserver", "Healthy"), ("meilisearch", "Healthy")]);
     }
 
     [Fact]

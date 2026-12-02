@@ -1,9 +1,8 @@
 using System.Net.Mime;
 using Materials.Api.Auth;
 using Materials.Api.Http;
-using Materials.Application.ContextMap.Features.MyCourses;
-using Materials.Application.ContextMap.Features.MyLibrary;
-using Materials.Application.Library.Reading;
+using Materials.Application.Library.Features.MyCourses;
+using Materials.Application.Library.Features.MyLibrary;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

@@ -9,7 +9,7 @@ using MediatR;
 namespace Materials.Application.Features.Contents;
 
 internal sealed class CreateContentHandler(
-    IContentRepository contents, ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
+    IContentRepository contents, IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
     : IRequestHandler<CreateContent, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(CreateContent request, CancellationToken ct)

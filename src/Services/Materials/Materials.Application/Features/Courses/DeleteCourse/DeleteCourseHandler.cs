@@ -13,7 +13,7 @@ namespace Materials.Application.Features.Courses;
 /// (z <c>CourseWithdrawn</c> na każdy język); wersje niepublikowane zostają bez zmian. Nic nie blokuje usunięcia kursu.
 /// </summary>
 internal sealed class DeleteCourseHandler(
-    ICourseRepository courses, ICourseVersionRepository versions, ICatalogUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
+    ICourseRepository courses, ICourseVersionRepository versions, IUnitOfWork unitOfWork, IPersistenceErrors persistence, TimeProvider clock)
     : IRequestHandler<DeleteCourse, Result<Done>>
 {
     public async Task<Result<Done>> Handle(DeleteCourse request, CancellationToken ct)

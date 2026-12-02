@@ -1,8 +1,5 @@
 using System.Text.Json;
-using Materials.Infrastructure.Persistence.Library;
-using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
-using Materials.Infrastructure.Persistence.Catalog;
+using Materials.Infrastructure.Persistence.Write;
 using Materials.IntegrationTests.Catalog;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -83,7 +80,7 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         // Publikacja zatrzymana po wykonaniu zapisów, przed zatwierdzeniem — transakcja otwarta.
         var gate = new PauseBeforeCommit();
-        await using var publishHost = host is null ? fixture.WithCatalogInterceptor(gate) : host.WithCatalogInterceptor(gate);
+        await using var publishHost = host is null ? fixture.WithDbInterceptor(gate) : host.WithDbInterceptor(gate);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), publishHost);
         var publish = Task.Run(() => VersionWorkflow.TransitionAsync(editor, versionId, "published"), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
@@ -92,7 +89,7 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
         {
             // Synchronizacja w trakcie: publikacja zostaje zwolniona dopiero, gdy synchronizacja ustaliła swój zakres.
             var watermark = new SignalAfterCommand(sql => sql.Contains("MIN_ACTIVE_ROWVERSION", StringComparison.Ordinal));
-            await using var syncHost = host is null ? fixture.WithCatalogInterceptor(watermark) : host.WithCatalogInterceptor(watermark);
+            await using var syncHost = host is null ? fixture.WithDbInterceptor(watermark) : host.WithDbInterceptor(watermark);
             using var syncReader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), syncHost);
             var during = Task.Run(() => syncReader.ReadOkAsync($"{Routes.Catalog.Sync}?since={Since(before)}"), Ct);
             await watermark.Reached.Task.WaitAsync(GateTimeout, Ct);
@@ -150,8 +147,7 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
             {
                 await using (var scope = host.Services.CreateAsyncScope())
                 {
-                    await scope.ServiceProvider.GetRequiredService<CatalogDbContext>().Database.MigrateAsync(Ct);
-                    await scope.ServiceProvider.GetRequiredService<ActivityDbContext>().Database.MigrateAsync(Ct);
+                    await scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>().Database.MigrateAsync(Ct);
                 }
 
                 // Z połączenia do master: ROLLBACK IMMEDIATE zrywa sesje tej bazy pozostawione w puli po migracji.

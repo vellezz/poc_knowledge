@@ -2,7 +2,7 @@ using Materials.Application.Library.Features.Completion;
 using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Progress;
-using Materials.Infrastructure.Persistence.Library.ReadModel;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using static Materials.IntegrationTests.Library.ActivityApi;
@@ -40,9 +40,9 @@ public class CompletionPolicyParityTests(MaterialsAppFixture fixture)
         var required = Enumerable.Range(0, quizzes).Select(_ => Guid.CreateVersion7()).ToArray();
         var version = new VersionFacts(contentId, Guid.CreateVersion7(), "pl", percent, minSec, required, ["mental"]);
         var at = T0.AddMinutes(5);
-        await fixture.WithActivityAsync(async db =>
+        await fixture.WithReadModelAsync(async db =>
         {
-            db.UserContentStates.Add(new UserContentState
+            db.UserContentStates.Add(new UserContentStateRow
             {
                 Id = Guid.CreateVersion7(), UserId = userId, ContentId = contentId, LastVersionId = version.VersionId,
                 ProgressPercent = storedPercent, TimeSpentSec = storedSec,
@@ -50,7 +50,7 @@ public class CompletionPolicyParityTests(MaterialsAppFixture fixture)
                 CompletedAt = alreadyCompleted ? T0 : null, FirstOpenedAt = T0, LastActivityAt = T0, ClientUpdatedAt = T0,
             });
             db.UserQuizCompletions.AddRange(required.Take(passed).Append(Guid.CreateVersion7())
-                .Select(q => new UserQuizCompletion { Id = Guid.CreateVersion7(), UserId = userId, QuizId = q, CompletedAt = T0 }));
+                .Select(q => new UserQuizCompletionRow { Id = Guid.CreateVersion7(), UserId = userId, QuizId = q, CompletedAt = T0 }));
             await db.SaveChangesAsync(Ct);
         });
 

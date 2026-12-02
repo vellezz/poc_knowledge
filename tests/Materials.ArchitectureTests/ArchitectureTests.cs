@@ -9,8 +9,8 @@ namespace Materials.ArchitectureTests;
 
 /// <summary>
 /// Reguły zależności serwisu. Granice warstw (Domain, Contracts, Application, Infrastructure, Api, Worker) wyznaczają
-/// projekty: reguły sprawdzają referencje zestawów i typy każdego zestawu. Granice obszarów wewnątrz warstw (Katalog,
-/// Biblioteka, ContextMap, bloki wspólne) wyznaczają przestrzenie nazw (<see cref="AreaOf"/>).
+/// projekty: reguły sprawdzają referencje zestawów i typy każdego zestawu. Obszary wewnątrz warstw (Katalog, Biblioteka,
+/// trwałość, bloki wspólne) wyznaczają przestrzenie nazw (<see cref="AreaOf"/>).
 /// Zmienna środowiskowa <c>MATERIALS_ARCH_REPORT</c> z katalogiem zapisuje tam listę naruszeń każdej reguły (<c>&lt;reguła&gt;.txt</c>).
 /// </summary>
 public class ArchitectureTests
@@ -34,7 +34,7 @@ public class ArchitectureTests
         [DomainProject] = typeof(MaterialsDomain).Assembly,
         [ContractsProject] = typeof(ContentPublished).Assembly,
         [ApplicationProject] = typeof(MaterialsApplication).Assembly,
-        [InfrastructureProject] = typeof(InfrastructureServiceCollectionExtensions).Assembly,
+        [InfrastructureProject] = typeof(DependencyInjection).Assembly,
         [ApiProject] = typeof(Program).Assembly,
         // Program workera jest wewnętrzny (instrukcje najwyższego poziomu), więc zestaw po nazwie; referencja projektu kopiuje go obok testów.
         [WorkerProject] = Assembly.Load(new AssemblyName(WorkerProject)),
@@ -90,30 +90,30 @@ public class ArchitectureTests
             Service.TypeViolations(t => t.Assembly == DomainProject,
                 d => !(d.Namespace.Length == 0 || IsIn(d.Namespace, "System") || IsIn(d.Namespace, "Markdig") || IsIn(d.Namespace, DomainProject))));
 
+    /// <summary>
+    /// Domena i przypadki użycia zmieniające dane: Katalog i Biblioteka nie znają nawzajem swoich typów (agregaty odwołują
+    /// się do siebie tylko identyfikatorem, biblioteka pyta o fakty katalogu przez port <c>ICatalogFacts</c>). Odczyty
+    /// „moje” (<see cref="LibraryReadFeatures"/>) pokazują streszczenia materiałów obok stanu biblioteki, więc znają typy
+    /// odczytu czytelnika; składają je zapytania na jednym modelu odczytu w infrastrukturze.
+    /// </summary>
     [Fact]
-    public void Catalog_and_Library_do_not_reference_each_other()
-        => Check(nameof(Catalog_and_Library_do_not_reference_each_other),
-            [.. Service.TypeViolations(t => AreaOf(t.Namespace, t.FullName) == Area.Catalog, d => AreaOf(d.Namespace, d.FullName) == Area.Library),
-                .. Service.TypeViolations(t => AreaOf(t.Namespace, t.FullName) == Area.Library, d => AreaOf(d.Namespace, d.FullName) == Area.Catalog)]);
+    public void Catalog_and_Library_domain_and_application_do_not_reference_each_other()
+        => Check(nameof(Catalog_and_Library_domain_and_application_do_not_reference_each_other),
+            [.. Service.TypeViolations(t => IsAreaIsolated(t) && AreaOf(t.Namespace, t.FullName) == Area.Catalog, d => AreaOf(d.Namespace, d.FullName) == Area.Library),
+                .. Service.TypeViolations(t => IsAreaIsolated(t) && AreaOf(t.Namespace, t.FullName) == Area.Library, d => AreaOf(d.Namespace, d.FullName) == Area.Catalog)]);
+
+    private static readonly string[] LibraryReadFeatures =
+        ["Materials.Application.Library.Features.MyLibrary", "Materials.Application.Library.Features.MyCourses"];
+
+    private static bool IsAreaIsolated(TypeDependencies.TypeInfo type)
+        => type.Assembly == DomainProject
+           || (type.Assembly == ApplicationProject && !LibraryReadFeatures.Any(root => IsIn(type.Namespace, root)));
 
     [Fact]
     public void Markup_depends_on_no_framework_and_no_other_service_namespace()
         => Check(nameof(Markup_depends_on_no_framework_and_no_other_service_namespace),
             Service.Violations(ns => IsIn(ns, Markup),
                 ns => MarkupForbiddenFrameworks.Any(f => IsIn(ns, f)) || (IsIn(ns, "Materials") && !IsIn(ns, Markup))));
-
-    /// <summary>
-    /// <c>ContextMap</c> (porty i zapytania „moje” w aplikacji, ich implementacje w infrastrukturze, kontroler „moje”) składa
-    /// konteksty wyłącznie przez ich powierzchnię aplikacji (porty, zapytania, DTO): bez infrastruktury któregokolwiek kontekstu
-    /// i bez EF Core / klienta SQL. Razem z <see cref="Catalog_and_Library_do_not_reference_each_other"/> znaczy to, że Biblioteka
-    /// pyta Katalog tylko przez <c>ContextMap</c> i aplikację Katalogu.
-    /// </summary>
-    [Fact]
-    public void ContextMap_depends_on_no_context_infrastructure()
-        => Check(nameof(ContextMap_depends_on_no_context_infrastructure),
-            Service.TypeViolations(t => AreaOf(t.Namespace, t.FullName) == Area.ContextMap,
-                d => IsPersistenceFramework(d.Namespace)
-                     || (IsIn(d.Namespace, InfrastructureProject) && AreaOf(d.Namespace, d.FullName) is Area.Catalog or Area.Library)));
 
     /// <summary>
     /// Strona zapisu katalogu: handlery komend (<c>*Handler</c>), ich pomocnicy i tłumacze zdarzeń nie znają EF Core,
@@ -175,22 +175,24 @@ public class ArchitectureTests
     }
 
     /// <summary>
-    /// Porty domeny (interfejsy w <c>Materials.Domain</c>: repozytoria, katalog odwołań) implementuje wyłącznie infrastruktura
-    /// własnego obszaru; same porty i usługi domenowe, które z nich korzystają, podlegają regule czystości domeny.
+    /// Porty domeny (interfejsy w <c>Materials.Domain</c>: repozytoria, katalog odwołań) implementuje wyłącznie trwałość
+    /// serwisu (repozytoria modelu zapisu) albo domena własnego obszaru; same porty i usługi domenowe, które z nich
+    /// korzystają, podlegają regule czystości domeny.
     /// </summary>
     [Theory]
     [InlineData(Area.Catalog)]
     [InlineData(Area.Library)]
-    public void Domain_ports_are_implemented_only_by_the_infrastructure_of_their_area(Area area)
+    public void Domain_ports_are_implemented_only_by_the_persistence(Area area)
     {
         var types = ServiceTypes;
         var ports = types.Where(t => t.IsInterface && t.Assembly == Projects[DomainProject] && AreaOf(t) == area).ToHashSet();
 
         ports.Should().NotBeEmpty();
-        Check(nameof(Domain_ports_are_implemented_only_by_the_infrastructure_of_their_area) + "_" + area,
+        Check(nameof(Domain_ports_are_implemented_only_by_the_persistence) + "_" + area,
             [.. types
                 .Where(t => t is { IsClass: true, Namespace: not null })
-                .Where(t => !(AreaOf(t) == area && (t.Assembly == Projects[DomainProject] || t.Assembly == Projects[InfrastructureProject])))
+                .Where(t => !((AreaOf(t) == area && t.Assembly == Projects[DomainProject])
+                              || (AreaOf(t) == Area.Persistence && t.Assembly == Projects[InfrastructureProject])))
                 .Where(t => t.GetInterfaces().Any(i => ports.Contains(i.IsGenericType ? i.GetGenericTypeDefinition() : i)))
                 .Select(t => t.FullName!)]);
     }
@@ -203,7 +205,7 @@ public class ArchitectureTests
                 d => IsPersistenceFramework(d.Namespace) || IsIn(d.Namespace, "Microsoft.AspNetCore")));
 
     private static readonly string[] WriteSideHelpers =
-        ["DraftSave", "DraftFailures", "ReferenceChecks", "DictionaryChecks", "VersionCommandValidator", "CourseCommandValidator", "TransitionTarget", "ICatalogUnitOfWork"];
+        ["DraftSave", "DraftFailures", "ReferenceChecks", "DictionaryChecks", "VersionCommandValidator", "CourseCommandValidator", "TransitionTarget"];
 
     private static bool IsWriteSide(TypeDependencies.TypeInfo type)
     {
@@ -215,12 +217,12 @@ public class ArchitectureTests
     private static bool IsPersistenceFramework(string name)
         => IsIn(name, "Microsoft.EntityFrameworkCore") || IsIn(name, "Microsoft.Data.SqlClient");
 
-    /// <summary>Bloki wspólne serwisu nie znają żadnego obszaru; to, co należy do obszaru, żyje w nim albo w <c>ContextMap</c>.</summary>
+    /// <summary>Bloki wspólne serwisu nie znają żadnego obszaru; to, co należy do obszaru, żyje w nim.</summary>
     [Fact]
     public void Shared_depends_on_no_area()
         => Check(nameof(Shared_depends_on_no_area),
             Service.TypeViolations(t => AreaOf(t.Namespace, t.FullName) == Area.Shared,
-                d => AreaOf(d.Namespace, d.FullName) is Area.Catalog or Area.Library or Area.ContextMap));
+                d => AreaOf(d.Namespace, d.FullName) is Area.Catalog or Area.Library or Area.Persistence));
 
     /// <summary>
     /// MassTransit i klient RabbitMQ tylko w infrastrukturze komunikatów (<c>Materials.Infrastructure.Messaging</c>) i w klasach
@@ -266,21 +268,23 @@ public class ArchitectureTests
     [InlineData(Area.Library)]
     public void Api_of_an_area_depends_only_on_its_application(Area area)
         => Check(nameof(Api_of_an_area_depends_only_on_its_application) + "_" + area,
-            Service.TypeViolations(t => t.Assembly == ApiProject && AreaOf(t.Namespace, t.FullName) == area,
+            Service.TypeViolations(t => t.Assembly == ApiProject && t.FullName != MyLibraryController && AreaOf(t.Namespace, t.FullName) == area,
                 d => !(IsAllowedForApi(d.Namespace)
                        || (AreaOf(d.Namespace, d.FullName) == area && (IsIn(d.Namespace, ApiProject) || IsIn(d.Namespace, ApplicationProject))))));
 
     /// <summary>
-    /// Kontroler <c>ContextMap</c> (odczyty „moje”) składa oba obszary tylko przez ich aplikację i filtr kontekstu czytelnika
-    /// z API Katalogu — bez domeny i infrastruktury obszarów.
+    /// Kontroler odczytów „moje” pokazuje stan biblioteki obok streszczeń materiałów: zależy od aplikacji obu obszarów
+    /// i filtra kontekstu czytelnika z API katalogu — bez domeny, infrastruktury i trwałości.
     /// </summary>
     [Fact]
-    public void ContextMap_api_depends_only_on_application_and_http_helpers()
-        => Check(nameof(ContextMap_api_depends_only_on_application_and_http_helpers),
-            Service.TypeViolations(t => t.Assembly == ApiProject && AreaOf(t.Namespace, t.FullName) == Area.ContextMap,
+    public void My_library_controller_depends_only_on_application_and_http_helpers()
+        => Check(nameof(My_library_controller_depends_only_on_application_and_http_helpers),
+            Service.TypeViolations(t => t.FullName == MyLibraryController,
                 d => !(IsAllowedForApi(d.Namespace)
                        || (IsIn(d.Namespace, ApplicationProject) && AreaOf(d.Namespace, d.FullName) is not Area.Shared)
-                       || (IsIn(d.Namespace, ApiProject) && AreaOf(d.Namespace, d.FullName) is Area.Catalog or Area.ContextMap))));
+                       || (IsIn(d.Namespace, ApiProject) && AreaOf(d.Namespace, d.FullName) is Area.Catalog))));
+
+    private const string MyLibraryController = "Materials.Api.Controllers.MeLibraryController";
 
     /// <summary>Wspólne dla każdego kontrolera: BCL, ASP.NET Core, rozszerzenia hosta, MediatR i pomocnicy HTTP serwisu.</summary>
     private static bool IsAllowedForApi(string ns)
@@ -298,11 +302,11 @@ public class ArchitectureTests
         /// <summary>Punkty składania warstwy (rejestracje DI, znaczniki zestawów).</summary>
         Composition,
 
-        /// <summary>Bloki wspólne: <c>Domain.BuildingBlocks</c>, <c>Application.BuildingBlocks</c>, <c>Application.Paging</c>, trwałość, outbox i komunikaty bez obszaru, pomocnicy HTTP.</summary>
+        /// <summary>Bloki wspólne: <c>Domain.BuildingBlocks</c>, <c>Application.BuildingBlocks</c>, <c>Application.Paging</c>, outbox i komunikaty bez obszaru, pomocnicy HTTP.</summary>
         Shared,
 
-        /// <summary>Składanie obszarów: odczyty „moje” i fakty katalogu dla Biblioteki.</summary>
-        ContextMap,
+        /// <summary>Trwałość serwisu: jeden model zapisu (agregaty obu obszarów, repozytoria, migracje) i jeden model odczytu.</summary>
+        Persistence,
 
         /// <summary>Katalog (redakcja, odczyty czytelnika, wyszukiwanie) — wszystko, co nie należy do innego obszaru.</summary>
         Catalog,
@@ -314,7 +318,7 @@ public class ArchitectureTests
     private static readonly string[] CompositionTypes =
     [
         "Materials.Domain.MaterialsDomain", "Materials.Application.MaterialsApplication",
-        "Materials.Application.ApplicationServiceCollectionExtensions", "Materials.Infrastructure.InfrastructureServiceCollectionExtensions",
+        "Materials.Application.ApplicationServiceCollectionExtensions", "Materials.Infrastructure.DependencyInjection",
     ];
 
     private static readonly string[] SharedNamespaces =
@@ -323,20 +327,19 @@ public class ArchitectureTests
         "Materials.Infrastructure.Outbox", "Materials.Api.Http", "Materials.Api.Auth", "Materials.Api.Health",
     ];
 
-    /// <summary>Przestrzenie bez podprzestrzeni: ich podprzestrzenie <c>.Catalog</c> / <c>.Library</c> należą do obszarów.</summary>
-    private static readonly string[] SharedRootNamespaces = ["Materials.Infrastructure.Persistence", Messaging];
+    /// <summary>
+    /// Przestrzenie bez podprzestrzeni (techniczne klocki trwałości i komunikatów): podprzestrzenie trwałości to
+    /// <see cref="Area.Persistence"/>, a <c>.Library</c> komunikatów — Biblioteka.
+    /// </summary>
+    private static readonly string[] SharedRootNamespaces = [PersistenceNamespace, Messaging];
 
-    private static readonly string[] ContextMapNamespaces = ["Materials.Application.ContextMap", "Materials.Infrastructure.ContextMap"];
-
-    private const string ContextMapController = "Materials.Api.Controllers.MeLibraryController";
+    private const string PersistenceNamespace = "Materials.Infrastructure.Persistence";
 
     private static readonly string[] LibraryNamespaces =
     [
-        "Materials.Domain.Library", "Materials.Application.Library", "Materials.Infrastructure.Persistence.Library",
+        "Materials.Domain.Library", "Materials.Application.Library",
         "Materials.Infrastructure.Features.Library", "Materials.Infrastructure.Messaging.Library", "Materials.Api.Controllers.ClientEvents",
     ];
-
-    private const string LibraryModule = "Materials.Infrastructure.ActivityModule";
 
     private static Area AreaOf(Type type)
     {
@@ -349,9 +352,9 @@ public class ArchitectureTests
     {
         if (!IsIn(ns, "Materials") || IsIn(ns, ContractsProject)) return Area.Outside;
         if (CompositionTypes.Contains(fullName)) return Area.Composition;
-        if (fullName == ContextMapController || ContextMapNamespaces.Any(root => IsIn(ns, root))) return Area.ContextMap;
-        if (fullName == LibraryModule || LibraryNamespaces.Any(root => IsIn(ns, root))) return Area.Library;
         if (SharedRootNamespaces.Contains(ns) || SharedNamespaces.Any(root => IsIn(ns, root))) return Area.Shared;
+        if (IsIn(ns, PersistenceNamespace)) return Area.Persistence;
+        if (LibraryNamespaces.Any(root => IsIn(ns, root))) return Area.Library;
         return Area.Catalog;
     }
 

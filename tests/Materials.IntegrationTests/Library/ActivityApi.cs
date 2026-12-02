@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -71,9 +71,9 @@ internal static class ActivityApi
         MaterialsAppFixture fixture, string slug, string language = "pl", string experience = "mental",
         VersionState state = VersionState.Published, bool everPublished = true, bool deleted = false,
         string? body = null, params Guid[] requiredQuizzes)
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
-            var content = new Content
+            var content = new ContentRow
             {
                 Id = Guid.CreateVersion7(), Slug = slug, Type = ContentType.Article,
                 CreatedAt = T0, UpdatedAt = T0, IsDeleted = deleted,
@@ -88,7 +88,7 @@ internal static class ActivityApi
     /// <summary>Kolejna wersja istniejącego materiału (np. tłumaczenie <c>en</c>).</summary>
     public static Task<SeededContent> AddVersionAsync(
         MaterialsAppFixture fixture, Guid contentId, string language, string experience = "mental", int versionNo = 1)
-        => fixture.WithCatalogAsync(async db =>
+        => fixture.WithReadModelAsync(async db =>
         {
             var version = NewVersion(language, VersionState.Published, true, null, experience, []);
             version.ContentId = contentId;
@@ -99,19 +99,19 @@ internal static class ActivityApi
         });
 
     /// <summary>Wersja materiału do wstawienia wprost w bazie; domyślny warunek ukończenia: 90% i 60 s.</summary>
-    internal static ContentVersion NewVersion(
+    internal static ContentVersionRow NewVersion(
         string language, VersionState state, bool everPublished, string? body, string experience, Guid[] requiredQuizzes,
         int? completionPercent = 90, int? completionMinSec = 60)
     {
-        var version = new ContentVersion
+        var version = new ContentVersionRow
         {
             Id = Guid.CreateVersion7(), Language = language, VersionNo = 1, State = state, Title = "Materiał",
             PublishedAt = everPublished ? T0 : null, CompletionPercent = completionPercent, CompletionMinSec = completionMinSec,
             BodyMarkdown = string.Empty, BodyJson = body ?? ChecklistBody, BodyText = string.Empty,
             BodyFormatVersion = 1, BodySchemaVersion = 1,
         };
-        version.Experiences.Add(new ContentVersionExperience { Id = Guid.CreateVersion7(), ExperienceCode = experience });
-        version.References.AddRange(requiredQuizzes.Select(q => new ContentVersionReference
+        version.Experiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), ExperienceCode = experience });
+        version.References.AddRange(requiredQuizzes.Select(q => new ContentVersionReferenceRow
         {
             Id = Guid.CreateVersion7(), Kind = ReferenceKind.Quiz, ExternalId = q, Placement = ReferencePlacement.Body,
             Role = ReferenceRole.Checks, RequiredForCompletion = true,
@@ -119,17 +119,17 @@ internal static class ActivityApi
         return version;
     }
 
-    public static Task<Materials.Infrastructure.Persistence.Library.ReadModel.UserContentState> StateAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
-        => fixture.WithActivityAsync(db => db.UserContentStates.AsNoTracking().SingleAsync(s => s.UserId == userId && s.ContentId == contentId, Ct));
+    public static Task<UserContentStateRow> StateAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
+        => fixture.WithReadModelAsync(db => db.UserContentStates.AsNoTracking().SingleAsync(s => s.UserId == userId && s.ContentId == contentId, Ct));
 
-    /// <summary>Wiadomości outboxa Aktywności danego typu (payload jako JSON).</summary>
+    /// <summary>Wiadomości outboxa danego typu (payload jako JSON).</summary>
     public static Task<List<JsonElement>> OutboxAsync(MaterialsAppFixture fixture, string type)
-        => fixture.WithActivityAsync(async db => (await db.OutboxMessages.AsNoTracking()
+        => fixture.WithWriteModelAsync(async db => (await db.OutboxMessages.AsNoTracking()
                 .Where(m => m.Type == type).OrderBy(m => m.CreatedAt).ThenBy(m => m.Id).Select(m => m.Payload).ToListAsync(Ct))
             .Select(p => JsonDocument.Parse(p).RootElement).ToList());
 
     public static Task<int> OutboxCountAsync(MaterialsAppFixture fixture)
-        => fixture.WithActivityAsync(db => db.OutboxMessages.CountAsync(Ct));
+        => fixture.WithWriteModelAsync(db => db.OutboxMessages.CountAsync(Ct));
 }
 
 internal sealed record EventResult(Guid ClientEventId, string Status, string? Reason)

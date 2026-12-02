@@ -693,10 +693,10 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         }
     }
     private Task<int> UnsentAsync()
-        => fixture.WithCatalogAsync(db => db.OutboxMessages.CountAsync(m => m.SentAt == null, Ct));
+        => fixture.WithWriteModelAsync(db => db.OutboxMessages.CountAsync(m => m.SentAt == null, Ct));
 
     private Task<Guid> IdOfAsync(string slug)
-        => fixture.WithCatalogAsync(db => db.Contents.Where(c => c.Slug == slug).Select(c => c.Id).SingleAsync(Ct));
+        => fixture.WithReadModelAsync(db => db.Contents.Where(c => c.Slug == slug).Select(c => c.Id).SingleAsync(Ct));
 
     // ---- Przebudowa indeksu ----
 

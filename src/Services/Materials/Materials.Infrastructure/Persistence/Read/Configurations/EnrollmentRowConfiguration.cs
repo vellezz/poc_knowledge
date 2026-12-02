@@ -1,0 +1,22 @@
+using Materials.Infrastructure.Persistence.Read.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Materials.Infrastructure.Persistence.Read.Configurations;
+
+internal sealed class EnrollmentRowConfiguration : IEntityTypeConfiguration<EnrollmentRow>
+{
+    public void Configure(EntityTypeBuilder<EnrollmentRow> builder)
+    {
+        builder.ToTable("enrol_enrollment", "materials");
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.Id).HasColumnName("enrol_id");
+        builder.Property(x => x.UserId).HasColumnName("enrol_user_id").HasMaxLength(64);
+        builder.Property(x => x.CourseId).HasColumnName("enrol_course_id");
+        builder.Property(x => x.CourseVersionId).HasColumnName("enrol_course_version_id");
+        builder.Property(x => x.LastLessonId).HasColumnName("enrol_last_lesson_id");
+        builder.Property(x => x.EnrolledAt).HasColumnName("enrol_enrolled_at");
+        builder.Property(x => x.CompletedAt).HasColumnName("enrol_completed_at");
+    }
+}

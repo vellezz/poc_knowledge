@@ -2,8 +2,8 @@ using System.Globalization;
 using Materials.Application.Common;
 using Materials.Application.Features.Workflow;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Catalog;
-using Materials.Infrastructure.Persistence.Catalog.ReadModel;
+using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence.Read.Models;
 using Materials.Infrastructure.Features.Versions;
 using Materials.Domain.BuildingBlocks;
 using Materials.Application.Paging;
@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Materials.Infrastructure.Features.Workflow;
 
 /// <summary>Odczyty obiegu dla panelu: dziennik wersji, lista do przeglądu, porównanie wersji.</summary>
-public sealed class WorkflowQueries(CatalogDbContext db, ContentVersionQueries versions, TimeProvider clock)
+public sealed class WorkflowQueries(MaterialsReadDbContext db, ContentVersionQueries versions, TimeProvider clock)
 {
     public const int DefaultLimit = 20;
     public const int MaxLimit = 50;
