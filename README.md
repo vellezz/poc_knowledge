@@ -93,18 +93,20 @@ Do `dotnet test` nie przekazywać `--nologo` (platforma testowa xUnit v3 go odrz
 
 ## OpenAPI i klienci BFF-ów
 
-OpenAPI serwisu (`src/Services/Materials/Materials.Api/openapi/Materials.Api.json`) i BFF-ów (`src/Bff/{Projekt}/openapi/{Projekt}_public.json`)
-są zatwierdzone w repozytorium. Test `OpenApiDocumentTests` generuje dokument z hosta testowego i porównuje go z plikiem
+OpenAPI serwisu (`src/Services/Materials/Materials.Api/openapi/Materials.Api.json`) jest zatwierdzone w repozytorium; z niego
+Refitter generuje klientów BFF-ów. Test `OpenApiDocumentTests` generuje dokument z hosta testowego i porównuje go z plikiem
 (końce linii bez znaczenia); ze zmienną `UPDATE_OPENAPI=1` najpierw nadpisuje plik. Po zmianie API (PowerShell; w bashu
 `UPDATE_OPENAPI=1 dotnet test …`):
 
 ```
 $env:UPDATE_OPENAPI=1; dotnet test --project tests/Materials.IntegrationTests --filter-class Materials.IntegrationTests.Http.OpenApiDocumentTests
 dotnet refitter --settings-file src/Bff/Mental.Bff/Clients/Materials/materials.refitter     # to samo dla Fizjo.Bff i Admin.Bff
-$env:UPDATE_OPENAPI=1; dotnet test --project tests/Bff/Mental.Bff.Tests --filter-class Bff.Tests.OpenApiDocumentTests   # OpenAPI BFF-a; to samo dla Fizjo i Admin
 ```
 
-Test serwisu potrzebuje Dockera (host testów integracyjnych); testy BFF-ów nie.
+Test serwisu potrzebuje Dockera (host testów integracyjnych).
+
+Dokument OpenAPI (`/openapi/v1.json` w serwisie, `/openapi/public.json` w BFF-ach) i Scalar (`/scalar`) są wystawiane
+tylko przy `OpenApi:Enabled=true` w appsettings (domyślnie `false`), bez tokenu.
 
 Zatwierdzić zmienione pliki; różnica jest częścią przeglądu zmiany kontraktu.
 

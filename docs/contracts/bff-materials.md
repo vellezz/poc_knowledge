@@ -153,9 +153,8 @@ logiki, walidacji i własnego parsowania parametrów. BFF-y nie mają bazy i nie
   biorą ścieżki `/v1/catalog/` i `/v1/me/`, Admin — `/v1/editorial/`. Po zmianie API serwisu:
   `dotnet refitter --settings-file src/Bff/{Projekt}/Clients/Materials/materials.refitter` i zatwierdzić wynik; test
   `GeneratedClientTests` projektu testów BFF-a nie przechodzi, gdy zatwierdzony klient różni się od wygenerowanego.
-- **Dokument OpenAPI BFF-a:** publiczny dokument `src/Bff/{Projekt}/openapi/{Projekt}_public.json`, zatwierdzony; test
-  `OpenApiDocumentTests` projektu testów BFF-a generuje go z hosta testowego i porównuje z plikiem, a z `UPDATE_OPENAPI=1`
-  najpierw go nadpisuje (procedura w README, sekcja „OpenAPI i klienci BFF-ów”). Dokumentu wewnętrznego (`_internal`) nie ma — BFF-y nie mają API dla innych experience.
+- **Dokument OpenAPI BFF-a:** generowany w locie (`/openapi/public.json`) i przeglądany w Scalarze (`/scalar`), tylko przy
+  `OpenApi:Enabled=true`; nie jest zatwierdzany w repozytorium.
 - **Odpowiedzi:** sukces — status serwisu i typowana treść (204 bez treści; nieznane pola zostają). `null` jest pomijany
   tylko w odpowiedziach czytelnika (Mental, Fizjo — tak jak serwis w `/v1/catalog` i `/v1/me`); Admin.Bff oddaje `null`
   tak, jak zapisał go serwis. Problem serwisu (`ApiException` klienta) — status, `Content-Type` i treść **bez zmian**,

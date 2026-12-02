@@ -7,6 +7,7 @@ using Materials.Application.BuildingBlocks.Security;
 using Materials.Infrastructure;
 using Materials.Infrastructure.Messaging;
 using Microsoft.AspNetCore.Mvc;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,6 +39,12 @@ app.UseAuthorization();
 app.UseBodySizeLimits();
 
 app.MapMaterialsHealth();
+if (app.Configuration.GetValue<bool>("OpenApi:Enabled"))
+{
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
+}
+
 app.MapControllers();
 
 app.Run();

@@ -14,6 +14,7 @@ using Microsoft.OpenApi;
 using Polly;
 using Polly.Timeout;
 using Refit;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -136,6 +137,12 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
+if (app.Configuration.GetValue<bool>("OpenApi:Enabled"))
+{
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference(options => options.AddDocument("public")).AllowAnonymous();
+}
+
 app.MapControllers();
 
 app.Run();
