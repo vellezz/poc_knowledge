@@ -12,12 +12,14 @@ namespace Materials.Api.Controllers.Editorial;
 [ApiController]
 [Route("v1/editorial/review-due")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
-public sealed class EditorialReviewDueController(ISender sender) : ApiControllerBase(sender)
+public sealed class EditorialReviewDueController(ISender sender) : ApiControllerBase
 {
     [HttpGet]
     [ProducesResponseType<Page<ReviewDueItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> List(string? before, string? cursor, int? limit)
+    public async Task<IResult> List(string? before, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        return Send(new ListReviewDue(before, cursor, limit), TypedResults.Ok);
+        var result = await sender.Send(new ListReviewDue(before, cursor, limit), cancellationToken);
+        if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
+        return TypedResults.Ok(page);
     }
 }

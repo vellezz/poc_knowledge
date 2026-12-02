@@ -123,7 +123,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Another_unhandled_exception_stays_500_internal_error_without_details()
+    public async Task Another_unhandled_exception_stays_500_without_details()
     {
         var failing = new FailingCommands(() => new InvalidOperationException("tajny-szczegol-bazy"));
         await using var factory = fixture.WithDbInterceptor(failing);
@@ -131,7 +131,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
         failing.Arm();
 
         var response = await reader.GetAsync(Routes.Catalog.Contents, Ct);
-        var problem = await response.ShouldBeProblemAsync(HttpStatusCode.InternalServerError, "internal_error");
+        var problem = await response.ShouldBeProblemAsync(HttpStatusCode.InternalServerError);
         problem.ToString().Should().NotContain("tajny-szczegol-bazy").And.NotContain("InvalidOperationException");
         response.Headers.RetryAfter.Should().BeNull();
 
@@ -139,7 +139,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await using var factory2 = fixture.WithDbInterceptor(otherSql);
         using var reader2 = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), factory2);
         otherSql.Arm();
-        await (await reader2.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.InternalServerError, "internal_error");
+        await (await reader2.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.InternalServerError);
     }
 
     [Fact]

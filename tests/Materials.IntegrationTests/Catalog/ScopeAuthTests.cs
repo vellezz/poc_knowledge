@@ -29,7 +29,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var publisher = fixture.CreateClient(TestIdentity.Scoped("wydawca-1", MaterialsScopes.ContentRead, MaterialsScopes.ContentPublish));
         var command = Command("Treść.") with { Experiences = ["mental"], CompletionPercent = 100 };
 
-        await (await SaveAsync(publisher, versionId, rowVersion, command)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await SaveAsync(publisher, versionId, rowVersion, command)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
         await SaveOkAsync(_operator, versionId, rowVersion, command);
         await (await TransitionAsync(publisher, versionId, "in_review")).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
 
@@ -48,7 +48,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var reviewer = fixture.CreateClient(TestIdentity.Scoped("recenzent-2", MaterialsScopes.ContentRead, MaterialsScopes.ContentReview));
 
         await (await reviewer.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct))
-            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden);
         (await TransitionAsync(reviewer, versionId, "approved")).StatusCode.Should().Be(HttpStatusCode.OK);
         await (await TransitionAsync(reviewer, versionId, "published")).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
     }
@@ -60,7 +60,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var deleter = fixture.CreateClient(TestIdentity.Scoped("usuwajacy-1", MaterialsScopes.ContentRead, MaterialsScopes.ContentDelete));
 
         await (await deleter.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct))
-            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden);
         (await deleter.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
@@ -70,7 +70,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var deleter = fixture.CreateClient(TestIdentity.Scoped("usuwajacy-1", MaterialsScopes.ContentRead, MaterialsScopes.ContentDelete));
         using var reindexer = fixture.CreateClient(TestIdentity.Scoped("operacje-1", MaterialsScopes.ContentRead, MaterialsScopes.SearchReindex));
 
-        await (await deleter.PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await deleter.PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
         (await reindexer.PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
@@ -81,7 +81,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await lexicographer.PutAsJsonAsync($"{Routes.Editorial.Tags}/sen/pl", new { name = "Sen" }, Ct)).IsSuccessStatusCode.Should().BeTrue();
         await (await lexicographer.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct))
-            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden);
     }
 
     [Fact]
@@ -89,11 +89,11 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         using var writerOnly = fixture.CreateClient(TestIdentity.Scoped("autor-9", MaterialsScopes.ContentWrite, MaterialsScopes.ContentPublish, MaterialsScopes.DictionariesWrite));
 
-        await (await writerOnly.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await writerOnly.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
         await (await writerOnly.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct))
-            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden);
         await (await writerOnly.PutAsJsonAsync($"{Routes.Editorial.Tags}/sen/pl", new { name = "Sen" }, Ct))
-            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden);
     }
 
     [Theory]
@@ -104,7 +104,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         using var client = fixture.CreateClient(TestIdentity.Scoped("u-1", scope));
 
-        await (await client.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await client.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
     }
 
     [Fact]
@@ -113,8 +113,8 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var reader = fixture.CreateClient(TestIdentity.Scoped("czytelnik-1", MaterialsScopes.CatalogRead, MaterialsScopes.Activity));
         using var editor = fixture.CreateClient(TestIdentity.Scoped("panel-1", TestIdentity.RoleScopes("operator")));
 
-        await (await reader.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-        await (await editor.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-        await (await editor.GetAsync(Routes.Me.Favorites, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await reader.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
+        await (await editor.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
+        await (await editor.GetAsync(Routes.Me.Favorites, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
     }
 }

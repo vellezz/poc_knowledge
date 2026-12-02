@@ -39,7 +39,6 @@ public class OpenApiDocumentTests
         {
             var put = document["paths"]![path]!["put"]!;
             put["parameters"]!.AsArray().Should().ContainSingle(p => (string?)p!["name"] == "If-Match" && (string?)p!["in"] == "header" && (bool?)p!["required"] == true);
-            put["responses"]!["428"].Should().NotBeNull();
             put["responses"]!["200"]!["headers"]!["ETag"].Should().NotBeNull();
             document["paths"]![path]!["get"]!["responses"]!["200"]!["headers"]!["ETag"].Should().NotBeNull();
         }

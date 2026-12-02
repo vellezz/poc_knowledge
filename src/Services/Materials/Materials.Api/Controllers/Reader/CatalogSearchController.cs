@@ -12,19 +12,23 @@ namespace Materials.Api.Controllers.Reader;
 [ApiController]
 [Route("v1/catalog/search")]
 [Authorize(Policy = MaterialsScopes.CatalogRead)]
-public sealed class CatalogSearchController(ISender sender) : ApiControllerBase(sender)
+public sealed class CatalogSearchController(ISender sender) : ApiControllerBase
 {
     [HttpGet]
     [ProducesResponseType<SearchPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> Search([FromQuery] ReaderParameters reader, string? q, string? type, string? tag, string? level, string? ageBand, string? cursor, int? limit)
+    public async Task<IResult> Search([FromQuery] ReaderParameters reader, string? q, string? type, string? tag, string? level, string? ageBand, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        return Send(new SearchContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), q, type, tag, level, ageBand, cursor, limit), ReaderResponses.Ok);
+        var result = await sender.Send(new SearchContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), q, type, tag, level, ageBand, cursor, limit), cancellationToken);
+        if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
+        return ReaderResponses.Ok(value);
     }
 
     [HttpGet("suggest")]
     [ProducesResponseType<IReadOnlyList<Suggestion>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> Suggest([FromQuery] ReaderParameters reader, string? q)
+    public async Task<IResult> Suggest([FromQuery] ReaderParameters reader, string? q, CancellationToken cancellationToken)
     {
-        return Send(new SuggestContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), q), ReaderResponses.Ok);
+        var result = await sender.Send(new SuggestContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), q), cancellationToken);
+        if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
+        return ReaderResponses.Ok(value);
     }
 }

@@ -203,8 +203,8 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         foreach (var url in urls)
         {
-            await (await panel.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-            await (await fixture.CreateAnonymousClient().GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
+            await (await panel.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
+            await (await fixture.CreateAnonymousClient().GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized);
             await (await noSub.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
             await (await noLanguage.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
             await (await unknownLanguage.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");

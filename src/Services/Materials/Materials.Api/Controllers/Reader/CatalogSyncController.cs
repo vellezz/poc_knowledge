@@ -12,12 +12,14 @@ namespace Materials.Api.Controllers.Reader;
 [ApiController]
 [Route("v1/catalog/sync")]
 [Authorize(Policy = MaterialsScopes.CatalogRead)]
-public sealed class CatalogSyncController(ISender sender) : ApiControllerBase(sender)
+public sealed class CatalogSyncController(ISender sender) : ApiControllerBase
 {
     [HttpGet]
     [ProducesResponseType<SyncResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> Sync([FromQuery] ReaderParameters reader, string? since)
+    public async Task<IResult> Sync([FromQuery] ReaderParameters reader, string? since, CancellationToken cancellationToken)
     {
-        return Send(new SyncContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), since), ReaderResponses.Ok);
+        var result = await sender.Send(new SyncContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), since), cancellationToken);
+        if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
+        return ReaderResponses.Ok(value);
     }
 }

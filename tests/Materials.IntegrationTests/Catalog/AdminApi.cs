@@ -81,12 +81,25 @@ internal static class AdminApi
 
     public static async Task<JsonElement> ShouldBeProblemAsync(this HttpResponseMessage response, HttpStatusCode status, string code)
     {
+        var json = await response.ShouldBeProblemWithStatusAsync(status);
+        json.GetProperty("code").GetString().Should().Be(code);
+        return json;
+    }
+
+    public static async Task<JsonElement> ShouldBeProblemAsync(this HttpResponseMessage response, HttpStatusCode status)
+    {
+        var json = await response.ShouldBeProblemWithStatusAsync(status);
+        json.TryGetProperty("code", out _).Should().BeFalse($"problem frameworka nie ma członu code: {json}");
+        return json;
+    }
+
+    private static async Task<JsonElement> ShouldBeProblemWithStatusAsync(this HttpResponseMessage response, HttpStatusCode status)
+    {
         var text = await response.Content.ReadAsStringAsync(Ct);
         response.StatusCode.Should().Be(status, text);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
         var json = JsonDocument.Parse(text).RootElement;
         json.GetProperty("status").GetInt32().Should().Be((int)status);
-        json.GetProperty("code").GetString().Should().Be(code);
         return json;
     }
 
@@ -103,7 +116,7 @@ internal static class AdminApi
     {
         if (error.GetProperty("code").GetString() != code)
             return false;
-        if (line is not null && !(error.TryGetProperty("line", out var l) && l.GetInt32() == line))
+        if (line is not null && !(error.TryGetProperty("line", out var l) && l.ValueKind == JsonValueKind.Number && l.GetInt32() == line))
             return false;
         return field is null || (error.TryGetProperty("field", out var f) && f.GetString() == field);
     }

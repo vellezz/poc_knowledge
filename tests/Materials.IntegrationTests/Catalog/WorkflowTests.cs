@@ -834,7 +834,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var (contentId, _) = await DraftAsync();
 
-        await (await ClientFor(role).DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await ClientFor(role).DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
 
         (await LiveContentCountAsync(contentId)).Should().Be(1);
     }

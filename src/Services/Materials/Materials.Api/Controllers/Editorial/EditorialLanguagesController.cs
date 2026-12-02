@@ -15,31 +15,35 @@ namespace Materials.Api.Controllers.Editorial;
 [ApiController]
 [Route("v1/editorial/languages")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
-public sealed class EditorialLanguagesController(ISender sender) : ApiControllerBase(sender)
+public sealed class EditorialLanguagesController(ISender sender) : ApiControllerBase
 {
     [HttpGet]
     [ProducesResponseType<ItemList<LanguageDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> List()
+    public async Task<IResult> List(CancellationToken cancellationToken)
     {
-        return Send(new ListLanguages(), TypedResults.Ok);
+        var result = await sender.Send(new ListLanguages(), cancellationToken);
+        if (!result.TryGetValue(out var languages, out var failure)) return Problem(failure);
+        return TypedResults.Ok(languages);
     }
 
     [HttpPut("{code}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType<LanguageDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<LanguageDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Upsert(string code, LanguageInput input)
+    public async Task<IResult> Upsert(string code, LanguageInput input, CancellationToken cancellationToken)
     {
-        return Send(new UpsertLanguage(RequestCodes.Language(code), input), result => EditorialResults.Upserted(Request, result));
+        var result = await sender.Send(new UpsertLanguage(RequestCodes.Language(code), input), cancellationToken);
+        if (!result.TryGetValue(out var upserted, out var failure)) return Problem(failure);
+        return upserted.Created ? TypedResults.Created(Request.Path.Value, upserted.Value) : TypedResults.Ok(upserted.Value);
     }
 
     [HttpDelete("{code}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Delete(string code)
+    public async Task<IResult> Delete(string code, CancellationToken cancellationToken)
     {
-        return Send(new DeleteLanguage(RequestCodes.Language(code)), EditorialResults.NoContent);
+        var result = await sender.Send(new DeleteLanguage(RequestCodes.Language(code)), cancellationToken);
+        if (result.TryGetFailure(out var failure)) return Problem(failure);
+        return TypedResults.NoContent();
     }
 }

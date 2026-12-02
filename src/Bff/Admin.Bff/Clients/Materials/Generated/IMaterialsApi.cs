@@ -23,7 +23,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/editorial/contents")]
         Task<CreatedResponse> EditorialContentsCreateAsync([Body] CreateContentRequest body, CancellationToken cancellationToken = default);
 
@@ -35,7 +35,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/contents")]
         Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
@@ -43,7 +43,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/contents/{id}")]
         Task<ContentsContentDetail> EditorialContentsGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
@@ -51,7 +51,6 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json")]
         [Delete("/v1/editorial/contents/{id}")]
         Task EditorialContentsDeleteAsync(System.Guid id, CancellationToken cancellationToken = default);
 
@@ -59,7 +58,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/editorial/contents/{id}/versions")]
         Task<IApiResponse<VersionCreatedResponse>> EditorialContentsAddVersionAsync(System.Guid id, [Body] CreateVersionRequest body, CancellationToken cancellationToken = default);
 
@@ -67,7 +66,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/editorial/courses")]
         Task<CreatedResponse> EditorialCoursesCreateAsync([Body] CreateCourseRequest body, CancellationToken cancellationToken = default);
 
@@ -79,7 +78,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/courses")]
         Task<PageOfCourseListItem> EditorialCoursesListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
@@ -87,7 +86,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/courses/{id}")]
         Task<CoursesCourseDetail> EditorialCoursesGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
@@ -95,7 +94,6 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json")]
         [Delete("/v1/editorial/courses/{id}")]
         Task EditorialCoursesDeleteAsync(System.Guid id, CancellationToken cancellationToken = default);
 
@@ -103,14 +101,14 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/editorial/courses/{id}/versions")]
         Task<IApiResponse<VersionCreatedResponse>> EditorialCoursesAddVersionAsync(System.Guid id, [Body] CreateCourseVersionRequest body, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/course-versions/{id}")]
         Task<IApiResponse<CourseVersionDetail>> EditorialCourseVersionsGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
@@ -119,7 +117,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="if_Match">rowVersion wersji (base64, z cudzysłowami ETag albo bez) z ostatniego odczytu lub zapisu; brak — 428 if_match_required, nieczytelny — 400 invalid_if_match, nieaktualny — 409.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/course-versions/{id}")]
         Task<IApiResponse<SavedCourseVersionResponse>> EditorialCourseVersionsSaveAsync(System.Guid id, [Body] SaveCourseVersionCommand body, [Header("If-Match")] string if_Match, CancellationToken cancellationToken = default);
 
@@ -128,7 +126,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/editorial/course-versions/{id}/transitions")]
         Task<TransitionResult> EditorialCourseVersionsTransitionAsync(System.Guid id, [Body] TransitionRequest body, CancellationToken cancellationToken = default);
 
@@ -136,14 +134,14 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/course-versions/{id}/workflow-log")]
         Task<ItemListOfWorkflowLogItem> EditorialCourseVersionsWorkflowLogAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/experiences")]
         Task<ItemListOfExperienceDto> EditorialExperiencesListAsync(CancellationToken cancellationToken = default);
 
@@ -151,7 +149,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/experiences/{code}")]
         Task<IApiResponse<ExperienceDto>> EditorialExperiencesUpsertAsync(string code, [Body] ExperienceInput body, CancellationToken cancellationToken = default);
 
@@ -159,14 +157,13 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json")]
         [Delete("/v1/editorial/experiences/{code}")]
         Task EditorialExperiencesDeleteAsync(string code, CancellationToken cancellationToken = default);
 
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/languages")]
         Task<ItemListOfLanguageDto> EditorialLanguagesListAsync(CancellationToken cancellationToken = default);
 
@@ -174,7 +171,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/languages/{code}")]
         Task<IApiResponse<LanguageDto>> EditorialLanguagesUpsertAsync(string code, [Body] LanguageInput body, CancellationToken cancellationToken = default);
 
@@ -182,7 +179,6 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json")]
         [Delete("/v1/editorial/languages/{code}")]
         Task EditorialLanguagesDeleteAsync(string code, CancellationToken cancellationToken = default);
 
@@ -192,7 +188,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/persons")]
         Task<PageOfDictionariesPersonDto> EditorialPersonsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
@@ -201,7 +197,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/persons/{code}/{language}")]
         Task<DictionariesPersonDto> EditorialPersonsGetAsync(string code, string language, CancellationToken cancellationToken = default);
 
@@ -210,7 +206,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/persons/{code}/{language}")]
         Task<IApiResponse<DictionariesPersonDto>> EditorialPersonsUpsertAsync(string code, string language, [Body] PersonInput body, CancellationToken cancellationToken = default);
 
@@ -219,7 +215,6 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json")]
         [Delete("/v1/editorial/persons/{code}/{language}")]
         Task EditorialPersonsDeleteAsync(string code, string language, CancellationToken cancellationToken = default);
 
@@ -229,7 +224,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/review-due")]
         Task<PageOfReviewDueItem> EditorialReviewDueListAsync([Query] string? before = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
@@ -237,7 +232,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Post("/v1/editorial/search/reindex")]
         Task<ReindexResult> EditorialSearchIndexReindexAsync([Query] string? language = default, CancellationToken cancellationToken = default);
 
@@ -247,7 +242,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/tags")]
         Task<PageOfDictionariesTagDto> EditorialTagsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
@@ -256,7 +251,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/tags/{code}/{language}")]
         Task<DictionariesTagDto> EditorialTagsGetAsync(string code, string language, CancellationToken cancellationToken = default);
 
@@ -265,7 +260,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/tags/{code}/{language}")]
         Task<IApiResponse<DictionariesTagDto>> EditorialTagsUpsertAsync(string code, string language, [Body] TagInput body, CancellationToken cancellationToken = default);
 
@@ -274,7 +269,6 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json")]
         [Delete("/v1/editorial/tags/{code}/{language}")]
         Task EditorialTagsDeleteAsync(string code, string language, CancellationToken cancellationToken = default);
 
@@ -284,7 +278,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/terms")]
         Task<PageOfDictionariesTermDto> EditorialTermsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
@@ -293,7 +287,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/terms/{code}/{language}")]
         Task<DictionariesTermDto> EditorialTermsGetAsync(string code, string language, CancellationToken cancellationToken = default);
 
@@ -302,7 +296,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/terms/{code}/{language}")]
         Task<IApiResponse<DictionariesTermDto>> EditorialTermsUpsertAsync(string code, string language, [Body] TermInput body, CancellationToken cancellationToken = default);
 
@@ -311,14 +305,13 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json")]
         [Delete("/v1/editorial/terms/{code}/{language}")]
         Task EditorialTermsDeleteAsync(string code, string language, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/versions/{id}")]
         Task<IApiResponse<VersionDetail>> EditorialVersionsGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
@@ -327,7 +320,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="if_Match">rowVersion wersji (base64, z cudzysłowami ETag albo bez) z ostatniego odczytu lub zapisu; brak — 428 if_match_required, nieczytelny — 400 invalid_if_match, nieaktualny — 409.</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/versions/{id}")]
         Task<IApiResponse<SavedVersionResponse>> EditorialVersionsSaveAsync(System.Guid id, [Body] SaveVersionCommand body, [Header("If-Match")] string if_Match, CancellationToken cancellationToken = default);
 
@@ -336,7 +329,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/editorial/versions/{id}/submit")]
         Task<TransitionResult> EditorialVersionsSubmitAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
@@ -345,7 +338,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/editorial/versions/{id}/approve")]
         Task<TransitionResult> EditorialVersionsApproveAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
@@ -354,7 +347,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/editorial/versions/{id}/reject")]
         Task<TransitionResult> EditorialVersionsRejectAsync(System.Guid id, [Body] RejectVersionRequest body, CancellationToken cancellationToken = default);
 
@@ -363,7 +356,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/editorial/versions/{id}/send-back")]
         Task<TransitionResult> EditorialVersionsSendBackAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
@@ -372,7 +365,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/editorial/versions/{id}/publish")]
         Task<TransitionResult> EditorialVersionsPublishAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
@@ -381,7 +374,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/editorial/versions/{id}/withdraw")]
         Task<TransitionResult> EditorialVersionsWithdrawAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
 
@@ -389,7 +382,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/versions/{id}/workflow-log")]
         Task<ItemListOfWorkflowLogItem> EditorialVersionsWorkflowLogAsync(System.Guid id, CancellationToken cancellationToken = default);
 
@@ -398,7 +391,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/versions/compare")]
         Task<VersionComparison> EditorialVersionsCompareAsync([Query] System.Guid? left = default, [Query] System.Guid? right = default, CancellationToken cancellationToken = default);
 
@@ -407,7 +400,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/editorial/where-used")]
         Task<ItemListOfWhereUsedItem> EditorialWhereUsedFindAsync([Query] string? kind = default, [Query] string? code = default, CancellationToken cancellationToken = default);
 
@@ -443,35 +436,6 @@ namespace Admin.Bff.Clients.Materials
     using System = global::System;
 
     
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class ApiError
-    {
-
-        [JsonPropertyName("code")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Code { get; set; }
-
-        [JsonPropertyName("line")]
-        public int? Line { get; set; }
-
-        [JsonPropertyName("field")]
-        public string Field { get; set; }
-
-        [JsonPropertyName("message")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Message { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContentListItem
@@ -1556,46 +1520,6 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("role")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Role { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class ProblemResponse
-    {
-
-        [JsonPropertyName("type")]
-        public string Type { get; set; }
-
-        [JsonPropertyName("title")]
-        public string Title { get; set; }
-
-        [JsonPropertyName("status")]
-        public int Status { get; set; }
-
-        [JsonPropertyName("detail")]
-        public string Detail { get; set; }
-
-        [JsonPropertyName("instance")]
-        public string Instance { get; set; }
-
-        [JsonPropertyName("code")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Code { get; set; }
-
-        [JsonPropertyName("traceId")]
-        public string TraceId { get; set; }
-
-        [JsonPropertyName("errors")]
-        public ICollection<ApiError> Errors { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 

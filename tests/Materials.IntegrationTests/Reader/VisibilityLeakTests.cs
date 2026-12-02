@@ -186,15 +186,15 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var panel = fixture.CreateClient(new TestIdentity(TestIdentity.Admin("operator").Claims, "pl"));
 
         foreach (var url in new[] { Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/widoczny", $"{Routes.Catalog.Contents}/widoczny/offline", Routes.Catalog.Courses, $"{Routes.Catalog.Courses}/kurs", Routes.Catalog.Sync, $"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}" })
-            await (await panel.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+            await (await panel.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
         await (await panel.PostAsJsonAsync(Routes.Catalog.ContentsBatch, new { slugs = new[] { "widoczny" } }, Ct))
-            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden);
 
         using var anonymous = fixture.CreateAnonymousClient();
         (await anonymous.GetAsync(Routes.Catalog.Contents, Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         using var reader = fixture.Reader();
         await (await reader.GetAsync($"{Routes.Editorial.WhereUsed}?kind=quiz&code={SampleIds.SenQuiz1}", Ct))
-            .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+            .ShouldBeProblemAsync(HttpStatusCode.Forbidden);
     }
 }

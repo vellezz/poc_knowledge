@@ -18,47 +18,57 @@ namespace Materials.Api.Controllers.Editorial;
 [ApiController]
 [Route("v1/editorial/contents")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
-public sealed class EditorialContentsController(ISender sender) : ApiControllerBase(sender)
+public sealed class EditorialContentsController(ISender sender) : ApiControllerBase
 {
     [HttpPost]
     [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Create(CreateContentRequest body)
+    public async Task<IResult> Create(CreateContentRequest body, CancellationToken cancellationToken)
     {
-        return Send(new CreateContent(body.Slug, body.Type), EditorialResults.CreatedContent);
+        var result = await sender.Send(new CreateContent(body.Slug, body.Type), cancellationToken);
+        if (!result.TryGetValue(out var id, out var failure)) return Problem(failure);
+        return TypedResults.Created($"/v1/editorial/contents/{id}", new CreatedResponse(id));
     }
 
     [HttpGet]
     [ProducesResponseType<Page<ContentListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> List(string? state, string? language, string? q, string? cursor, int? limit)
+    public async Task<IResult> List(string? state, string? language, string? q, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        return Send(new ListContents(state, language, q, cursor, limit), TypedResults.Ok);
+        var result = await sender.Send(new ListContents(state, language, q, cursor, limit), cancellationToken);
+        if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
+        return TypedResults.Ok(page);
     }
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<ContentsContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> Get(Guid id)
+    public async Task<IResult> Get(Guid id, CancellationToken cancellationToken)
     {
-        return Send(new GetContent(id), TypedResults.Ok);
+        var result = await sender.Send(new GetContent(id), cancellationToken);
+        if (!result.TryGetValue(out var content, out var failure)) return Problem(failure);
+        return TypedResults.Ok(content);
     }
 
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = MaterialsScopes.ContentDelete)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Delete(Guid id)
+    public async Task<IResult> Delete(Guid id, CancellationToken cancellationToken)
     {
-        return Send(new DeleteContent(id), EditorialResults.NoContent);
+        var result = await sender.Send(new DeleteContent(id), cancellationToken);
+        if (result.TryGetFailure(out var failure)) return Problem(failure);
+        return TypedResults.NoContent();
     }
 
     [HttpPost("{id:guid}/versions")]
     [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<VersionCreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
     [RowVersionETag]
-    public Task<IResult> AddVersion(Guid id, CreateVersionRequest body)
+    public async Task<IResult> AddVersion(Guid id, CreateVersionRequest body, CancellationToken cancellationToken)
     {
-        return SendThenRead(new CreateVersion(id, RequestCodes.Language(body.Language), body.FromVersionId), versionId => new GetWrittenVersion(versionId), created => EditorialResults.CreatedVersion(Response, created));
+        var created = await sender.Send(new CreateVersion(id, RequestCodes.Language(body.Language), body.FromVersionId), cancellationToken);
+        if (!created.TryGetValue(out var versionId, out var failure)) return Problem(failure);
+        var written = await sender.Send(new GetWrittenVersion(versionId), cancellationToken);
+        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        Response.Headers.ETag = $"\"{version.RowVersion}\"";
+        return TypedResults.Created($"/v1/editorial/versions/{version.Id}", new VersionCreatedResponse(version.Id, version.VersionNo, version.RowVersion));
     }
 }

@@ -13,12 +13,14 @@ namespace Materials.Api.Controllers.Reader;
 [ApiController]
 [Route("v1/catalog/references")]
 [Authorize(Policy = MaterialsScopes.CatalogRead)]
-public sealed class CatalogReferencesController(ISender sender) : ApiControllerBase(sender)
+public sealed class CatalogReferencesController(ISender sender) : ApiControllerBase
 {
     [HttpGet]
     [ProducesResponseType<Page<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> Find([FromQuery] ReaderParameters reader, string? kind, string? code, string? role, string? cursor, int? limit)
+    public async Task<IResult> Find([FromQuery] ReaderParameters reader, string? kind, string? code, string? role, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        return Send(new FindReferencingContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), kind, code, role, cursor, limit), ReaderResponses.Ok);
+        var result = await sender.Send(new FindReferencingContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), kind, code, role, cursor, limit), cancellationToken);
+        if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
+        return ReaderResponses.Ok(value);
     }
 }

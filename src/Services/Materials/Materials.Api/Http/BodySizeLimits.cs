@@ -11,8 +11,8 @@ public static class BodySizeLimits
             {
                 if (context.Request.ContentLength > limit.MaxBytes)
                 {
-                    await ApiProblems.Problem(StatusCodes.Status413PayloadTooLarge, ApiProblems.PayloadTooLarge,
-                        $"Ciało żądania może mieć najwyżej {limit.MaxBytes} bajtów.").ExecuteAsync(context);
+                    await TypedResults.Problem($"Ciało żądania może mieć najwyżej {limit.MaxBytes} bajtów.",
+                        statusCode: StatusCodes.Status413PayloadTooLarge).ExecuteAsync(context);
                     return;
                 }
 

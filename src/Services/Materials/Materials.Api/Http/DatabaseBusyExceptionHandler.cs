@@ -6,8 +6,6 @@ namespace Materials.Api.Http;
 
 internal sealed class DatabaseBusyExceptionHandler(IProblemDetailsService problems) : IExceptionHandler
 {
-    public const string RetryLater = "retry_later";
-
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         if (!SqlErrors.IsDeadlockVictim(exception))
@@ -23,7 +21,7 @@ internal sealed class DatabaseBusyExceptionHandler(IProblemDetailsService proble
             Title = "Service Unavailable",
             Detail = "Baza danych przerwała operację z powodu konfliktu z innym żądaniem. Ponów żądanie.",
         };
-        problem.Extensions[ApiProblems.CodeKey] = RetryLater;
+        problem.Extensions["code"] = "retry_later";
         return await problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = httpContext, ProblemDetails = problem });
     }
 }

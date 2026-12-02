@@ -11,13 +11,15 @@ namespace Materials.Api.Controllers.Editorial;
 [ApiController]
 [Route("v1/editorial/search")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
-public sealed class EditorialSearchIndexController(ISender sender) : ApiControllerBase(sender)
+public sealed class EditorialSearchIndexController(ISender sender) : ApiControllerBase
 {
     [HttpPost("reindex")]
     [Authorize(Policy = MaterialsScopes.SearchReindex)]
     [ProducesResponseType<ReindexResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> Reindex(string? language)
+    public async Task<IResult> Reindex(string? language, CancellationToken cancellationToken)
     {
-        return Send(new ReindexSearch(RequestCodes.Language(language)), TypedResults.Ok);
+        var result = await sender.Send(new ReindexSearch(RequestCodes.Language(language)), cancellationToken);
+        if (!result.TryGetValue(out var reindexed, out var failure)) return Problem(failure);
+        return TypedResults.Ok(reindexed);
     }
 }

@@ -13,8 +13,8 @@ public static class IfMatch
         var raw = request.Headers[HeaderNames.IfMatch].ToString().Trim();
         if (raw.Length == 0)
         {
-            problem = ApiProblems.Problem(StatusCodes.Status428PreconditionRequired, ApiProblems.IfMatchRequired,
-                "Zapis wymaga nagłówka If-Match z rowVersion wersji.");
+            problem = TypedResults.Problem("Zapis wymaga nagłówka If-Match z rowVersion wersji.",
+                statusCode: StatusCodes.Status428PreconditionRequired, extensions: new Dictionary<string, object?> { ["code"] = "if_match_required" });
             return false;
         }
 
@@ -26,8 +26,8 @@ public static class IfMatch
         var buffer = new byte[raw.Length];
         if (raw.Length == 0 || !Convert.TryFromBase64String(raw, buffer, out var written))
         {
-            problem = ApiProblems.Problem(StatusCodes.Status400BadRequest, ApiProblems.InvalidIfMatch,
-                "Nagłówek If-Match musi zawierać rowVersion w base64.");
+            problem = TypedResults.Problem("Nagłówek If-Match musi zawierać rowVersion w base64.",
+                statusCode: StatusCodes.Status400BadRequest, extensions: new Dictionary<string, object?> { ["code"] = "invalid_if_match" });
             return false;
         }
 

@@ -541,7 +541,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var response = await SaveAsync(_author, versionId, rowVersion, Command(new string('a', 2 * 1024 * 1024 + 1)));
 
-        await response.ShouldBeProblemAsync(HttpStatusCode.RequestEntityTooLarge, "payload_too_large");
+        await response.ShouldBeProblemAsync(HttpStatusCode.RequestEntityTooLarge);
     }
 
     [Fact]
@@ -632,7 +632,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var response = await _author.SendAsync(request, Ct);
 
-        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
+        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -642,9 +642,9 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var reviewer = fixture.CreateClient(TestIdentity.Admin("reviewer"));
         using var reader = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"));
 
-        await (await SaveAsync(reviewer, versionId, rowVersion, Command("Akapit."))).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-        await (await SaveAsync(reader, versionId, rowVersion, Command("Akapit."))).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-        await (await reader.GetAsync($"{Routes.Editorial.Versions}/{versionId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await SaveAsync(reviewer, versionId, rowVersion, Command("Akapit."))).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
+        await (await SaveAsync(reader, versionId, rowVersion, Command("Akapit."))).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
+        await (await reader.GetAsync($"{Routes.Editorial.Versions}/{versionId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
     }
 
     private async Task<(Guid ContentId, Guid Pl1, Guid En1)> ArrangeTranslationAsync()

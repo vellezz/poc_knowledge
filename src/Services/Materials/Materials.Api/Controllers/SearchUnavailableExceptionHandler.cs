@@ -1,4 +1,3 @@
-using Materials.Api.Http;
 using Materials.Application.Search;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -13,8 +12,6 @@ namespace Materials.Api.Controllers;
 internal sealed class SearchUnavailableExceptionHandler(IProblemDetailsService problems, ILogger<SearchUnavailableExceptionHandler> logger)
     : IExceptionHandler
 {
-    public const string SearchUnavailable = "search_unavailable";
-
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         if (exception is not (SearchUnavailableException or SearchIndexingException))
@@ -31,7 +28,7 @@ internal sealed class SearchUnavailableExceptionHandler(IProblemDetailsService p
             Title = "Service Unavailable",
             Detail = "Wyszukiwanie jest chwilowo niedostępne. Ponów żądanie.",
         };
-        problem.Extensions[ApiProblems.CodeKey] = SearchUnavailable;
+        problem.Extensions["code"] = "search_unavailable";
         return await problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = httpContext, ProblemDetails = problem });
     }
 }

@@ -308,9 +308,9 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         using var client = fixture.CreateClient(TestIdentity.Admin(role));
 
-        await (await client.PutAsJsonAsync($"{Routes.Editorial.Tags}/sen/pl", new { name = "Sen" }, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-        await (await client.PutAsJsonAsync($"{Routes.Editorial.Experiences}/dieta", new { name = "Dieta" }, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
-        await (await client.DeleteAsync($"{Routes.Editorial.Languages}/en", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
+        await (await client.PutAsJsonAsync($"{Routes.Editorial.Tags}/sen/pl", new { name = "Sen" }, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
+        await (await client.PutAsJsonAsync($"{Routes.Editorial.Experiences}/dieta", new { name = "Dieta" }, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
+        await (await client.DeleteAsync($"{Routes.Editorial.Languages}/en", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
         (await client.GetAsync(Routes.Editorial.Tags, Ct)).StatusCode.Should().Be(HttpStatusCode.OK, "odczyt słowników jest dla każdej roli panelu");
     }
 

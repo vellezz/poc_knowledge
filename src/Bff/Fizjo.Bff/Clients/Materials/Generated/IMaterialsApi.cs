@@ -26,7 +26,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/me/favorites")]
         Task<MyContentPage> MeLibraryFavoritesAsync([Query] string experience, [Query] string language, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
@@ -38,7 +38,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/me/history")]
         Task<MyContentPage> MeLibraryHistoryAsync([Query] string experience, [Query] string language, [Query] string? status = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
@@ -48,7 +48,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/me/continue")]
         Task<MyContentList> MeLibraryContinueAsync([Query] string experience, [Query] string language, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
@@ -58,7 +58,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/me/contents/{contentId}/state")]
         Task<ContentStateDto> MeLibraryContentStateAsync(System.Guid contentId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
@@ -67,7 +67,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/me/courses")]
         Task<MyCourseList> MeLibraryCoursesAsync([Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
@@ -77,7 +77,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/me/courses/{courseId}")]
         Task<MyCourseDto> MeLibraryCourseAsync(System.Guid courseId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
@@ -93,7 +93,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/catalog/contents")]
         Task<PageOfContentSummary> CatalogContentsListAsync([Query] string experience, [Query] string language, [Query] string? type = default, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? sort = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
@@ -103,7 +103,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/catalog/contents/{slug}")]
         Task<ReadingContentDetail> CatalogContentsGetAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
@@ -113,7 +113,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/catalog/contents/batch")]
         Task<ICollection<ContentSummary>> CatalogContentsBatchAsync([Query] string experience, [Query] string language, [Body] ContentBatchRequest body, CancellationToken cancellationToken = default);
 
@@ -123,7 +123,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/catalog/contents/{slug}/offline")]
         Task<OfflinePackage> CatalogContentsOfflineAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
@@ -138,7 +138,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/catalog/courses")]
         Task<PageOfCourseSummary> CatalogCoursesListAsync([Query] string experience, [Query] string language, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? sort = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
@@ -148,7 +148,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/catalog/courses/{slug}")]
         Task<ReadingCourseDetail> CatalogCoursesGetAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
@@ -162,7 +162,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/catalog/references")]
         Task<PageOfContentSummary> CatalogReferencesFindAsync([Query] string experience, [Query] string language, [Query] string? kind = default, [Query] string? code = default, [Query] string? role = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
@@ -178,7 +178,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/catalog/search")]
         Task<SearchPage> CatalogSearchSearchAsync([Query] string experience, [Query] string language, [Query] string? q = default, [Query] string? type = default, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
@@ -188,7 +188,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/catalog/search/suggest")]
         Task<ICollection<Suggestion>> CatalogSearchSuggestAsync([Query] string experience, [Query] string language, [Query] string? q = default, CancellationToken cancellationToken = default);
 
@@ -198,7 +198,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json")]
+        [Headers("Accept: application/json")]
         [Get("/v1/catalog/sync")]
         Task<SyncResult> CatalogSyncSyncAsync([Query] string experience, [Query] string language, [Query] string? since = default, CancellationToken cancellationToken = default);
 
@@ -207,7 +207,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/problem+json, application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/me/events")]
         Task<EventsResponse> MeEventsIngestAsync([Query] string experience, [Body] EventsRequest? body = default, CancellationToken cancellationToken = default);
 
@@ -243,35 +243,6 @@ namespace Fizjo.Bff.Clients.Materials
     using System = global::System;
 
     
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class ApiError
-    {
-
-        [JsonPropertyName("code")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Code { get; set; }
-
-        [JsonPropertyName("line")]
-        public int? Line { get; set; }
-
-        [JsonPropertyName("field")]
-        public string Field { get; set; }
-
-        [JsonPropertyName("message")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Message { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ChecklistItemDone
@@ -935,46 +906,6 @@ namespace Fizjo.Bff.Clients.Materials
 
         [JsonPropertyName("nextCursor")]
         public string NextCursor { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class ProblemResponse
-    {
-
-        [JsonPropertyName("type")]
-        public string Type { get; set; }
-
-        [JsonPropertyName("title")]
-        public string Title { get; set; }
-
-        [JsonPropertyName("status")]
-        public int Status { get; set; }
-
-        [JsonPropertyName("detail")]
-        public string Detail { get; set; }
-
-        [JsonPropertyName("instance")]
-        public string Instance { get; set; }
-
-        [JsonPropertyName("code")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Code { get; set; }
-
-        [JsonPropertyName("traceId")]
-        public string TraceId { get; set; }
-
-        [JsonPropertyName("errors")]
-        public ICollection<ApiError> Errors { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 

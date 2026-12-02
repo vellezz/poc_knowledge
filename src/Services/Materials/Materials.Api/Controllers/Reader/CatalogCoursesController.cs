@@ -14,20 +14,23 @@ namespace Materials.Api.Controllers.Reader;
 [ApiController]
 [Route("v1/catalog/courses")]
 [Authorize(Policy = MaterialsScopes.CatalogRead)]
-public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase(sender)
+public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase
 {
     [HttpGet]
     [ProducesResponseType<Page<CourseSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> List([FromQuery] ReaderParameters reader, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit)
+    public async Task<IResult> List([FromQuery] ReaderParameters reader, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        return Send(new ListPublishedCourses(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), new CourseListQuery(tag, level, ageBand, sort, cursor, limit)),
-            ReaderResponses.Ok);
+        var result = await sender.Send(new ListPublishedCourses(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), new CourseListQuery(tag, level, ageBand, sort, cursor, limit)), cancellationToken);
+        if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
+        return ReaderResponses.Ok(value);
     }
 
     [HttpGet("{slug}")]
     [ProducesResponseType<ReadingCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> Get([FromQuery] ReaderParameters reader, string slug)
+    public async Task<IResult> Get([FromQuery] ReaderParameters reader, string slug, CancellationToken cancellationToken)
     {
-        return Send(new GetPublishedCourse(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), slug), ReaderResponses.Ok);
+        var result = await sender.Send(new GetPublishedCourse(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), slug), cancellationToken);
+        if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
+        return ReaderResponses.Ok(value);
     }
 }

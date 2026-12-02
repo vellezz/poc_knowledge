@@ -23,16 +23,19 @@ namespace Materials.Api.Controllers.Editorial;
 [ApiController]
 [Route("v1/editorial/versions")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
-public sealed class EditorialVersionsController(ISender sender) : ApiControllerBase(sender)
+public sealed class EditorialVersionsController(ISender sender) : ApiControllerBase
 {
     public const long SaveBodyLimit = 2 * 1024 * 1024;
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<VersionDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [RowVersionETag]
-    public Task<IResult> Get(Guid id)
+    public async Task<IResult> Get(Guid id, CancellationToken cancellationToken)
     {
-        return Send(new GetVersion(id), version => EditorialResults.Version(Response, version));
+        var result = await sender.Send(new GetVersion(id), cancellationToken);
+        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
+        Response.Headers.ETag = $"\"{version.RowVersion}\"";
+        return TypedResults.Ok(version);
     }
 
     [HttpPut("{id:guid}")]
@@ -40,74 +43,98 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [BodySizeLimit(SaveBodyLimit)]
     [RequiresIfMatch]
     [ProducesResponseType<SavedVersionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status413PayloadTooLarge)]
-    [ProducesProblem(StatusCodes.Status428PreconditionRequired)]
     [RowVersionETag]
-    public Task<IResult> Save(Guid id, SaveVersionCommand command)
+    public async Task<IResult> Save(Guid id, SaveVersionCommand command, CancellationToken cancellationToken)
     {
-        return SendThenRead(new SaveVersion(id, IfMatch.RowVersion(HttpContext), command), new GetWrittenVersion(id), saved => EditorialResults.SavedVersion(Response, saved));
+        var saved = await sender.Send(new SaveVersion(id, IfMatch.RowVersion(HttpContext), command), cancellationToken);
+        if (saved.TryGetFailure(out var failure)) return Problem(failure);
+        var written = await sender.Send(new GetWrittenVersion(id), cancellationToken);
+        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        Response.Headers.ETag = $"\"{version.RowVersion}\"";
+        return TypedResults.Ok(new SavedVersionResponse(version.RowVersion, version.BodyMarkdown, version.IsStale));
     }
 
     [HttpPost("{id:guid}/submit")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Submit(Guid id, WorkflowRequest body)
+    public async Task<IResult> Submit(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
     {
-        return SendThenRead(new SubmitVersionForReview(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
+        var submitted = await sender.Send(new SubmitVersionForReview(id, body.Comment), cancellationToken);
+        if (submitted.TryGetFailure(out var failure)) return Problem(failure);
+        var written = await sender.Send(new GetWrittenVersion(id), cancellationToken);
+        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
 
     [HttpPost("{id:guid}/approve")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Approve(Guid id, WorkflowRequest body)
+    public async Task<IResult> Approve(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
     {
-        return SendThenRead(new ApproveVersion(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
+        var approved = await sender.Send(new ApproveVersion(id, body.Comment), cancellationToken);
+        if (approved.TryGetFailure(out var failure)) return Problem(failure);
+        var written = await sender.Send(new GetWrittenVersion(id), cancellationToken);
+        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
 
     [HttpPost("{id:guid}/reject")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Reject(Guid id, RejectVersionRequest body)
+    public async Task<IResult> Reject(Guid id, RejectVersionRequest body, CancellationToken cancellationToken)
     {
-        return SendThenRead(new RejectVersion(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
+        var rejected = await sender.Send(new RejectVersion(id, body.Comment), cancellationToken);
+        if (rejected.TryGetFailure(out var failure)) return Problem(failure);
+        var written = await sender.Send(new GetWrittenVersion(id), cancellationToken);
+        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
 
     [HttpPost("{id:guid}/send-back")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> SendBack(Guid id, WorkflowRequest body)
+    public async Task<IResult> SendBack(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
     {
-        return SendThenRead(new SendVersionBackToDraft(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
+        var sentBack = await sender.Send(new SendVersionBackToDraft(id, body.Comment), cancellationToken);
+        if (sentBack.TryGetFailure(out var failure)) return Problem(failure);
+        var written = await sender.Send(new GetWrittenVersion(id), cancellationToken);
+        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
 
     [HttpPost("{id:guid}/publish")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Publish(Guid id, WorkflowRequest body)
+    public async Task<IResult> Publish(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
     {
-        return SendThenRead(new PublishVersion(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
+        var published = await sender.Send(new PublishVersion(id, body.Comment), cancellationToken);
+        if (published.TryGetFailure(out var failure)) return Problem(failure);
+        var written = await sender.Send(new GetWrittenVersion(id), cancellationToken);
+        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
 
     [HttpPost("{id:guid}/withdraw")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Withdraw(Guid id, WorkflowRequest body)
+    public async Task<IResult> Withdraw(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
     {
-        return SendThenRead(new WithdrawVersion(id, body.Comment), new GetWrittenVersion(id), EditorialResults.Transitioned);
+        var withdrawn = await sender.Send(new WithdrawVersion(id, body.Comment), cancellationToken);
+        if (withdrawn.TryGetFailure(out var failure)) return Problem(failure);
+        var written = await sender.Send(new GetWrittenVersion(id), cancellationToken);
+        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
 
     [HttpGet("{id:guid}/workflow-log")]
     [ProducesResponseType<ItemList<WorkflowLogItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> WorkflowLog(Guid id)
+    public async Task<IResult> WorkflowLog(Guid id, CancellationToken cancellationToken)
     {
-        return Send(new GetWorkflowLog(id), EditorialResults.Items);
+        var result = await sender.Send(new GetWorkflowLog(id), cancellationToken);
+        if (!result.TryGetValue(out var items, out var failure)) return Problem(failure);
+        return TypedResults.Ok(new ItemList<WorkflowLogItem>(items));
     }
 
     [HttpGet("compare")]
     [ProducesResponseType<VersionComparison>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> Compare(Guid? left, Guid? right)
+    public async Task<IResult> Compare(Guid? left, Guid? right, CancellationToken cancellationToken)
     {
-        return Send(new CompareVersions(left, right), TypedResults.Ok);
+        var result = await sender.Send(new CompareVersions(left, right), cancellationToken);
+        if (!result.TryGetValue(out var comparison, out var failure)) return Problem(failure);
+        return TypedResults.Ok(comparison);
     }
 }

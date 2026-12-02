@@ -15,31 +15,35 @@ namespace Materials.Api.Controllers.Editorial;
 [ApiController]
 [Route("v1/editorial/experiences")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
-public sealed class EditorialExperiencesController(ISender sender) : ApiControllerBase(sender)
+public sealed class EditorialExperiencesController(ISender sender) : ApiControllerBase
 {
     [HttpGet]
     [ProducesResponseType<ItemList<ExperienceDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> List()
+    public async Task<IResult> List(CancellationToken cancellationToken)
     {
-        return Send(new ListExperiences(), TypedResults.Ok);
+        var result = await sender.Send(new ListExperiences(), cancellationToken);
+        if (!result.TryGetValue(out var experiences, out var failure)) return Problem(failure);
+        return TypedResults.Ok(experiences);
     }
 
     [HttpPut("{code}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType<ExperienceDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ExperienceDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Upsert(string code, ExperienceInput input)
+    public async Task<IResult> Upsert(string code, ExperienceInput input, CancellationToken cancellationToken)
     {
-        return Send(new UpsertExperience(RequestCodes.Experience(code), input), result => EditorialResults.Upserted(Request, result));
+        var result = await sender.Send(new UpsertExperience(RequestCodes.Experience(code), input), cancellationToken);
+        if (!result.TryGetValue(out var upserted, out var failure)) return Problem(failure);
+        return upserted.Created ? TypedResults.Created(Request.Path.Value, upserted.Value) : TypedResults.Ok(upserted.Value);
     }
 
     [HttpDelete("{code}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Delete(string code)
+    public async Task<IResult> Delete(string code, CancellationToken cancellationToken)
     {
-        return Send(new DeleteExperience(RequestCodes.Experience(code)), EditorialResults.NoContent);
+        var result = await sender.Send(new DeleteExperience(RequestCodes.Experience(code)), cancellationToken);
+        if (result.TryGetFailure(out var failure)) return Problem(failure);
+        return TypedResults.NoContent();
     }
 }

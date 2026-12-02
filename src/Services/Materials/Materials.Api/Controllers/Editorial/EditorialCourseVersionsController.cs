@@ -17,16 +17,19 @@ namespace Materials.Api.Controllers.Editorial;
 [ApiController]
 [Route("v1/editorial/course-versions")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
-public sealed class EditorialCourseVersionsController(ISender sender) : ApiControllerBase(sender)
+public sealed class EditorialCourseVersionsController(ISender sender) : ApiControllerBase
 {
     public const long SaveBodyLimit = 256 * 1024;
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<CourseVersionDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [RowVersionETag]
-    public Task<IResult> Get(Guid id)
+    public async Task<IResult> Get(Guid id, CancellationToken cancellationToken)
     {
-        return Send(new GetCourseVersion(id), version => EditorialResults.CourseVersion(Response, version));
+        var result = await sender.Send(new GetCourseVersion(id), cancellationToken);
+        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
+        Response.Headers.ETag = $"\"{version.RowVersion}\"";
+        return TypedResults.Ok(version);
     }
 
     [HttpPut("{id:guid}")]
@@ -34,28 +37,34 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     [BodySizeLimit(SaveBodyLimit)]
     [RequiresIfMatch]
     [ProducesResponseType<SavedCourseVersionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    [ProducesProblem(StatusCodes.Status413PayloadTooLarge)]
-    [ProducesProblem(StatusCodes.Status428PreconditionRequired)]
     [RowVersionETag]
-    public Task<IResult> Save(Guid id, SaveCourseVersionCommand command)
+    public async Task<IResult> Save(Guid id, SaveCourseVersionCommand command, CancellationToken cancellationToken)
     {
-        return SendThenRead(new SaveCourseVersion(id, IfMatch.RowVersion(HttpContext), command), new GetWrittenCourseVersion(id),
-            saved => EditorialResults.SavedCourseVersion(Response, saved));
+        var saved = await sender.Send(new SaveCourseVersion(id, IfMatch.RowVersion(HttpContext), command), cancellationToken);
+        if (saved.TryGetFailure(out var failure)) return Problem(failure);
+        var written = await sender.Send(new GetWrittenCourseVersion(id), cancellationToken);
+        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        Response.Headers.ETag = $"\"{version.RowVersion}\"";
+        return TypedResults.Ok(new SavedCourseVersionResponse(version.RowVersion, version.IsStale));
     }
 
     [HttpPost("{id:guid}/transitions")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Transition(Guid id, TransitionRequest body)
+    public async Task<IResult> Transition(Guid id, TransitionRequest body, CancellationToken cancellationToken)
     {
-        return SendThenRead(new TransitionCourseVersion(id, body.To, body.Comment), new GetWrittenCourseVersion(id), EditorialResults.Transitioned);
+        var transitioned = await sender.Send(new TransitionCourseVersion(id, body.To, body.Comment), cancellationToken);
+        if (transitioned.TryGetFailure(out var failure)) return Problem(failure);
+        var written = await sender.Send(new GetWrittenCourseVersion(id), cancellationToken);
+        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
 
     [HttpGet("{id:guid}/workflow-log")]
     [ProducesResponseType<ItemList<WorkflowLogItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> WorkflowLog(Guid id)
+    public async Task<IResult> WorkflowLog(Guid id, CancellationToken cancellationToken)
     {
-        return Send(new GetCourseWorkflowLog(id), EditorialResults.Items);
+        var result = await sender.Send(new GetCourseWorkflowLog(id), cancellationToken);
+        if (!result.TryGetValue(out var items, out var failure)) return Problem(failure);
+        return TypedResults.Ok(new ItemList<WorkflowLogItem>(items));
     }
 }

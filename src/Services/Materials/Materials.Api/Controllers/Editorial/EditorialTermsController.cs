@@ -16,38 +16,44 @@ namespace Materials.Api.Controllers.Editorial;
 [ApiController]
 [Route("v1/editorial/terms")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
-public sealed class EditorialTermsController(ISender sender) : ApiControllerBase(sender)
+public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
 {
     [HttpGet]
     [ProducesResponseType<Page<DictionariesTermDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> List(string? language, string? cursor, int? limit)
+    public async Task<IResult> List(string? language, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        return Send(new ListTerms(language, cursor, limit), TypedResults.Ok);
+        var result = await sender.Send(new ListTerms(language, cursor, limit), cancellationToken);
+        if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
+        return TypedResults.Ok(page);
     }
 
     [HttpGet("{code}/{language}")]
     [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> Get(string code, string language)
+    public async Task<IResult> Get(string code, string language, CancellationToken cancellationToken)
     {
-        return Send(new GetTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language)), TypedResults.Ok);
+        var result = await sender.Send(new GetTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language)), cancellationToken);
+        if (!result.TryGetValue(out var term, out var failure)) return Problem(failure);
+        return TypedResults.Ok(term);
     }
 
     [HttpPut("{code}/{language}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Upsert(string code, string language, TermInput input)
+    public async Task<IResult> Upsert(string code, string language, TermInput input, CancellationToken cancellationToken)
     {
-        return Send(new UpsertTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), result => EditorialResults.Upserted(Request, result));
+        var result = await sender.Send(new UpsertTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), cancellationToken);
+        if (!result.TryGetValue(out var upserted, out var failure)) return Problem(failure);
+        return upserted.Created ? TypedResults.Created(Request.Path.Value, upserted.Value) : TypedResults.Ok(upserted.Value);
     }
 
     [HttpDelete("{code}/{language}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesProblem(StatusCodes.Status409Conflict)]
-    public Task<IResult> Delete(string code, string language)
+    public async Task<IResult> Delete(string code, string language, CancellationToken cancellationToken)
     {
-        return Send(new DeleteTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language)), EditorialResults.NoContent);
+        var result = await sender.Send(new DeleteTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language)), cancellationToken);
+        if (result.TryGetFailure(out var failure)) return Problem(failure);
+        return TypedResults.NoContent();
     }
 }

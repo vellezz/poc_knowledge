@@ -17,7 +17,7 @@ Klient BFF-a (Refit/Refitter) generuje się z tego pliku. Tu nie powielamy listy
 | Język | wymagany parametr `language` (kod ze słownika); serwis nie czyta `Accept-Language` | ustala język z `Accept-Language` / ustawień użytkownika i podaje go jako `language` |
 | ETag / 304, `Cache-Control`, `Vary` | brak dla odczytów czytelnika | liczy ETag z **własnej** odpowiedzi, odpowiada 304, ustawia `Cache-Control`/`Vary` |
 | `If-Match` przy zapisie redakcyjnym | zostaje: `rowVersion` wersji (ochrona przed równoczesną edycją to reguła domeny); brak → 428, zły → 400, nieaktualny → 409 | przekazuje `ETag`/`If-Match` panelu bez zmian |
-| Błędy | `application/problem+json` z `code` (422 także `errors[]`) | przekazuje status i treść problemu **bez zmian**; serwis niedostępny → 503, przekroczony czas → 504 |
+| Błędy | `application/problem+json`; błędy domeny i nagłówków z `code` (422 także `errors[]`), błędy frameworka bez `code` | przekazuje status i treść problemu **bez zmian**; serwis niedostępny → 503, przekroczony czas → 504 |
 | Kształty ekranów | nie (API domenowe) | składa odpowiedzi pod ekrany |
 
 ## Uwierzytelnienie
@@ -92,16 +92,18 @@ Zakresy są niezależne, więc da się nadać zestawy, których role nie wyraża
 
 ## Kody błędów i ich kolejność
 
-Każdy błąd to `application/problem+json` (RFC 7807) z członem `code`; 422 `validation_failed` ma też `errors[]`
-(`code`, `message`, opcjonalnie `line`, `field`); niektóre 409 niosą `errors[]` i pola dodatkowe. Pełna lista statusów
-operacji jest w OpenAPI.
+Każdy błąd to `application/problem+json` (RFC 7807, `ProblemDetails`). Błąd przypadku użycia i nagłówka `If-Match`
+ma człon `code`; 422 `validation_failed` ma też `errors[]` (`code`, `message`, `line`, `field` — dwa ostatnie mogą być
+`null`); niektóre 409 niosą `errors[]` i pola dodatkowe. Błędy zgłaszane przez sam framework (uwierzytelnienie, zakres,
+routing, wiązanie, typ i rozmiar ciała, nieobsłużony wyjątek) to zwykły `ProblemDetails` bez `code` — rozpoznaje się je
+po statusie.
 
 Gdy żądanie ma kilka błędów naraz, odpowiedź opisuje pierwszy z tej listy:
 
-1. uwierzytelnienie i zakres (middleware): 401 `unauthorized`, 403 `forbidden`;
-2. ciało żądania: typ treści inny niż JSON → 415 `unsupported_media_type`, za duże ciało → 413 `payload_too_large`;
+1. uwierzytelnienie i zakres (middleware): 401, 403;
+2. ciało żądania: typ treści inny niż JSON → 415, za duże ciało → 413;
 3. wiązanie MVC (`[ApiController]`): brak wymaganego ciała, nieczytelny JSON albo nieczytelna wartość parametru zapytania
-   lub trasy (np. `limit=abc`) → 400 `bad_request`; pusta wartość (`limit=`) to brak parametru, a z powtórzonego
+   lub trasy (np. `limit=abc`) → 400; pusta wartość (`limit=`) to brak parametru, a z powtórzonego
    parametru brana jest pierwsza wartość;
 4. `If-Match` przy zapisie wersji: brak → 428 `if_match_required`, nieczytelny → 400 `invalid_if_match`;
 5. `/v1/me/…` bez `sub` → 401 `unauthorized` (pierwszy strażnik przypadku użycia);
@@ -110,7 +112,7 @@ Gdy żądanie ma kilka błędów naraz, odpowiedź opisuje pierwszy z tej listy:
 8. reguły przypadku użycia: 400 (`invalid_parameter`, `invalid_cursor`, …), 404 `not_found`, 409 (`invalid_transition`,
    `concurrency_conflict`, …), 403 `forbidden` z obiegu, 422 `validation_failed`;
 9. 503 `retry_later` (ofiara zakleszczenia, `Retry-After: 1`), 503 `search_unavailable` (`Retry-After: 5`),
-   500 `internal_error`.
+   500 (bez `code`).
 
 Kolejność pilnuje test `tests/Materials.IntegrationTests/Http/ErrorPrecedenceTests.cs`.
 
@@ -162,7 +164,7 @@ logiki, walidacji i własnego parsowania parametrów. BFF-y nie mają bazy i nie
   czas → 504 `downstream.timeout` (filtr `DownstreamExceptionFilter`). `ETag` wersji redakcyjnej przechodzi bez zmian;
   `Location` utworzonego zasobu (201) wskazuje trasę BFF-a (np. `/v1/materials/editorial/versions/{id}`).
 - **Ciało żądania** (batch, zdarzenia, zapisy redakcji) BFF wiąże do typu z wygenerowanego klienta i wysyła serwisowi jako
-  JSON. Błędy, które BFF zgłasza sam, zanim zawoła serwis, mają kształt problemu serwisu `{ status, code }` (bez członu
+  JSON. Błędy, które BFF zgłasza sam, zanim zawoła serwis, mają kształt `{ status, code }` (`code` dokłada BFF; bez członu
   `errors`, który w kontrakcie jest listą błędów 422): nieczytelny JSON, brak ciała albo nieczytelna wartość zapytania → 400
   `bad_request`, inny typ treści → 415 `unsupported_media_type`, ciało ponad limit → 413 `payload_too_large`.
 - **Wymagane pola zdarzeń (Mental, Fizjo):** BFF nie sprawdza pól wymaganych. W `POST …/me/events` ciało bez `events`

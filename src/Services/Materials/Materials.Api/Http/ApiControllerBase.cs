@@ -1,40 +1,30 @@
 using Materials.Domain.BuildingBlocks;
-using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Http;
 
 [ApiController]
-[ProducesProblem(StatusCodes.Status400BadRequest)]
-[ProducesProblem(StatusCodes.Status401Unauthorized)]
-[ProducesProblem(StatusCodes.Status403Forbidden)]
-[ProducesProblem(StatusCodes.Status404NotFound)]
-[ProducesProblem(StatusCodes.Status422UnprocessableEntity)]
-[ProducesProblem(StatusCodes.Status500InternalServerError)]
-[ProducesProblem(StatusCodes.Status503ServiceUnavailable)]
-public abstract class ApiControllerBase(ISender sender) : ControllerBase
+public abstract class ApiControllerBase : ControllerBase
 {
-    protected async Task<IResult> Send<T>(IRequest<Result<T>> request, Func<T, IResult> onSuccess)
+    protected IResult Problem(Failure failure)
     {
-        return (await sender.Send(request, HttpContext.RequestAborted)).ToHttp(onSuccess);
-    }
+        var status = failure.Kind switch
+        {
+            FailureKind.Validation => StatusCodes.Status422UnprocessableEntity,
+            FailureKind.NotFound => StatusCodes.Status404NotFound,
+            FailureKind.Conflict => StatusCodes.Status409Conflict,
+            FailureKind.Forbidden => StatusCodes.Status403Forbidden,
+            FailureKind.Unauthorized => StatusCodes.Status401Unauthorized,
+            FailureKind.BadRequest => StatusCodes.Status400BadRequest,
+            FailureKind.Unavailable => StatusCodes.Status503ServiceUnavailable,
+            _ => throw new ArgumentOutOfRangeException(nameof(failure), failure.Kind, "Nieznany rodzaj porażki."),
+        };
+        if (failure.Kind == FailureKind.Unavailable) Response.Headers.RetryAfter = "1";
 
-    protected async Task<IResult> Send(IRequest<Result> command, Func<IResult> onSuccess)
-    {
-        return (await sender.Send(command, HttpContext.RequestAborted)).ToHttp(onSuccess);
-    }
-
-    protected async Task<IResult> SendThenRead<TRead>(IRequest<Result> command, IRequest<Result<TRead>> read, Func<TRead, IResult> onSuccess)
-    {
-        var done = await sender.Send(command, HttpContext.RequestAborted);
-        if (done.TryGetFailure(out var failure)) return ApiProblems.From(failure);
-        return await Send(read, onSuccess);
-    }
-
-    protected async Task<IResult> SendThenRead<TId, TRead>(IRequest<Result<TId>> command, Func<TId, IRequest<Result<TRead>>> read, Func<TRead, IResult> onSuccess)
-    {
-        var created = await sender.Send(command, HttpContext.RequestAborted);
-        if (!created.TryGetValue(out var id, out var failure)) return ApiProblems.From(failure);
-        return await Send(read(id), onSuccess);
+        var problem = new ProblemDetails { Status = status, Detail = failure.Message };
+        problem.Extensions["code"] = failure.Code;
+        if (failure.Kind == FailureKind.Validation || failure.Errors.Count > 0) problem.Extensions["errors"] = failure.Errors;
+        foreach (var (key, value) in failure.Details ?? new Dictionary<string, object>()) problem.Extensions[key] = value;
+        return TypedResults.Problem(problem);
     }
 }

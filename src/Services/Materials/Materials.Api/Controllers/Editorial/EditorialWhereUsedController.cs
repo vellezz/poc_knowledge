@@ -12,12 +12,14 @@ namespace Materials.Api.Controllers.Editorial;
 [ApiController]
 [Route("v1/editorial/where-used")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
-public sealed class EditorialWhereUsedController(ISender sender) : ApiControllerBase(sender)
+public sealed class EditorialWhereUsedController(ISender sender) : ApiControllerBase
 {
     [HttpGet]
     [ProducesResponseType<ItemList<WhereUsedItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<IResult> Find(string? kind, string? code)
+    public async Task<IResult> Find(string? kind, string? code, CancellationToken cancellationToken)
     {
-        return Send(new FindWhereUsed(kind, code), EditorialResults.Items);
+        var result = await sender.Send(new FindWhereUsed(kind, code), cancellationToken);
+        if (!result.TryGetValue(out var items, out var failure)) return Problem(failure);
+        return TypedResults.Ok(new ItemList<WhereUsedItem>(items));
     }
 }
