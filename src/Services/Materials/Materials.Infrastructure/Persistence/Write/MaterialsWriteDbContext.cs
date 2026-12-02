@@ -156,7 +156,8 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
     /// <summary>
     /// Udział w cudzej transakcji: zatwierdzenie i wycofanie należą do jej właściciela (potok konsumenta). Krok porzucony bez
     /// zatwierdzenia (wyjątek) przegrywa całą wiadomość: właściciel wycofa transakcję, także swój wpis inboxa, i ponowi ją na tym
-    /// samym kontekście — dlatego kontekst zapomina wszystko, co śledził, zamiast zostawić encje wycofanego zapisu.
+    /// samym kontekście — dlatego kontekst zapomina śledzone zmiany i agregaty wycofanego zapisu, a wiersze stanu inboxa
+    /// i outboxa MassTransit zostawia w ich stanie (<see cref="ForgetTrackedChanges"/>), bo zarządza nimi potok konsumenta.
     /// </summary>
     private sealed class JoinedTransaction(MaterialsWriteDbContext context) : IUnitOfWorkTransaction
     {
@@ -172,7 +173,7 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
         {
             if (!_committed)
             {
-                context.ChangeTracker.Clear();
+                context.ForgetTrackedChanges();
             }
 
             return ValueTask.CompletedTask;

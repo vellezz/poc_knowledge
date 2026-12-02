@@ -1,15 +1,7 @@
-using System.Text.Json.Serialization;
 using Materials.Domain.BuildingBlocks;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Http;
-
-/// <summary>Pozycja listy <c>errors</c> w problemie 422: kod, linia treści albo pole komendy, opis.</summary>
-public sealed record ApiError(
-    string Code,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Line,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Field,
-    string Message);
 
 /// <summary>
 /// Jedyny kontrakt błędu API: każda odpowiedź spoza 2xx to <c>application/problem+json</c> (RFC 7807) z członem

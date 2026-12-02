@@ -14,7 +14,7 @@ jeden projekt na BFF); zasady i decyzje: `docs/superpowers/plans/2026-12-02-temp
 ```
 src/
   Services/Materials/
-    Materials.Domain/          agregaty, obiekty wartości, zdarzenia domenowe, interfejsy repozytoriów (tylko BCL + Markdig)
+    Materials.Domain/          agregaty, obiekty wartości, zdarzenia domenowe, interfejsy repozytoriów (tylko BCL)
     Materials.Contracts/       zdarzenia integracyjne (rekordy, bez zależności)
     Materials.Application/     Features/{Agregat}/{PrzypadekUżycia}/, walidatory, translatory zdarzeń, potok
     Materials.Infrastructure/  Persistence (zapis i odczyt), Features (zapytania), Search, Messaging, Storage, Migrations
