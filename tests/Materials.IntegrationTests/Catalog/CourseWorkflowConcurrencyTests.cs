@@ -1,6 +1,7 @@
 using System.Net;
 using Materials.Contracts;
 using Materials.Domain.Common;
+using Materials.Domain.Courses;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;
@@ -33,11 +34,12 @@ public class CourseWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsyn
     }
 
     private Task<List<Guid>> PublishedAsync(Guid courseId)
-        => fixture.WithTestDbAsync(db => db.CourseVersions
-            .Where(v => v.CourseId == courseId && v.State == VersionState.Published).Select(v => v.Id).ToListAsync(Ct));
+        => fixture.WithTestDbAsync(async db => (await db.CourseVersions
+            .Where(v => v.CourseId == CourseId.From(courseId) && v.State == VersionState.Published).Select(v => v.Id).ToListAsync(Ct))
+            .Select(id => id.Value).ToList());
 
     private Task<bool> IsDeletedAsync(Guid courseId)
-        => fixture.WithTestDbAsync(db => db.Courses.IgnoreQueryFilters().Where(c => c.Id == courseId).Select(c => c.IsDeleted).SingleAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.Courses.Where(c => c.Id == CourseId.From(courseId)).Select(c => c.IsDeleted).SingleAsync(Ct));
 
     private Task<HttpResponseMessage> DeleteAsync(Guid courseId) => _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct);
 

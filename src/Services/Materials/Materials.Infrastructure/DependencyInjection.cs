@@ -26,10 +26,8 @@ using Materials.Infrastructure.Features.Reading;
 using Materials.Infrastructure.Markup;
 using Materials.Infrastructure.Messaging;
 using Materials.Infrastructure.Persistence;
-using Materials.Infrastructure.Persistence.Read;
-using Materials.Infrastructure.Persistence.Write;
-using Materials.Infrastructure.Persistence.Write.Configurations;
-using Materials.Infrastructure.Persistence.Write.Repositories;
+using Materials.Infrastructure.Persistence.Configurations;
+using Materials.Infrastructure.Persistence.Repositories;
 using Materials.Infrastructure.Search;
 using Materials.Infrastructure.Search.Indexing;
 using Materials.Infrastructure.Storage;
@@ -47,9 +45,8 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
 
-        services.AddDbContext<MaterialsWriteDbContext>((sp, options) => MaterialsWriteDbContext.Configure(options, ConnectionString(sp)));
-        services.AddDbContext<MaterialsReadDbContext>((sp, options) => MaterialsReadDbContext.Configure(options, ConnectionString(sp)));
-        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<MaterialsWriteDbContext>());
+        services.AddDbContext<MaterialsDbContext>((sp, options) => MaterialsDbContext.Configure(options, ConnectionString(sp)));
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<MaterialsDbContext>());
 
         services.AddScoped<IContentRepository, ContentRepository>();
         services.AddScoped<IContentVersionRepository, ContentVersionRepository>();
@@ -88,7 +85,7 @@ public static class DependencyInjection
         services.AddSearch(configuration);
         services.AddStorage(configuration);
         services.AddHealthChecks()
-            .AddDbContextCheck<MaterialsWriteDbContext>("sqlserver", tags: [HealthTags.Ready])
+            .AddDbContextCheck<MaterialsDbContext>("sqlserver", tags: [HealthTags.Ready])
             .AddCheck<MigrationsAppliedHealthCheck>(MigrationsAppliedHealthCheck.Name, tags: [HealthTags.Startup]);
         return services;
     }

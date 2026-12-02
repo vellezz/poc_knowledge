@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Materials.Infrastructure.Persistence.Write;
+using Materials.Infrastructure.Persistence;
 using Materials.IntegrationTests.Catalog;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -134,7 +134,7 @@ public class SyncIsolationTests(MaterialsAppFixture fixture) : IAsyncLifetime
             {
                 await using (var scope = host.Services.CreateAsyncScope())
                 {
-                    await scope.ServiceProvider.GetRequiredService<MaterialsWriteDbContext>().Database.MigrateAsync(Ct);
+                    await scope.ServiceProvider.GetRequiredService<MaterialsDbContext>().Database.MigrateAsync(Ct);
                 }
 
                 var enabled = await database.ExecuteOnMasterAsync(

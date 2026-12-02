@@ -4,8 +4,8 @@ using Materials.Application.Common;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.Workflow;
+using Materials.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
@@ -100,8 +100,9 @@ internal static partial class ReaderListing
             ? Cursor.Encode(NewestPrefix + publishedAt.ToString(TimeFormat, CultureInfo.InvariantCulture), versionId)
             : Cursor.Encode(TitlePrefix + title, versionId);
 
-    public static IQueryable<TVersion> Ordered<TVersion>(IQueryable<TVersion> versions, ReaderPage page, IQueryable<TitleKey>? titleKeys)
-        where TVersion : class, IWorkflowVersion
+    public static IQueryable<TVersion> Ordered<TVersion, TId>(IQueryable<TVersion> versions, ReaderPage page, IQueryable<TitleKey>? titleKeys)
+        where TVersion : EditorialVersion<TId>
+        where TId : struct, IEquatable<TId>, IStronglyTypedId
     {
         var after = page.After;
         if (page.Sort == ReaderSort.Newest)
@@ -110,25 +111,25 @@ internal static partial class ReaderListing
             {
                 var at = after.PublishedAt;
                 var id = after.VersionId;
-                versions = versions.Where(v => v.PublishedAt < at || (v.PublishedAt == at && v.Id.CompareTo(id) > 0));
+                versions = versions.Where(v => v.PublishedAt < at || (v.PublishedAt == at && ((Guid)(object)v.Id).CompareTo(id) > 0));
             }
 
             return versions.OrderByDescending(v => v.PublishedAt).ThenBy(v => v.Id);
         }
 
         var keyed = versions.Join(titleKeys ?? throw new ArgumentNullException(nameof(titleKeys)),
-            v => v.Id, k => k.VersionId, (v, k) => new { Version = v, k.SortTitle });
+            v => (Guid)(object)v.Id, k => k.VersionId, (v, k) => new { Version = v, k.SortTitle });
         if (after is not null)
         {
             var title = after.Title;
             var id = after.VersionId;
-            keyed = keyed.Where(x => string.Compare(x.SortTitle, title) > 0 || (x.SortTitle == title && x.Version.Id.CompareTo(id) > 0));
+            keyed = keyed.Where(x => string.Compare(x.SortTitle, title) > 0 || (x.SortTitle == title && ((Guid)(object)x.Version.Id).CompareTo(id) > 0));
         }
 
         return keyed.OrderBy(x => x.SortTitle).ThenBy(x => x.Version.Id).Select(x => x.Version);
     }
 
-    public static IQueryable<TitleKey> TitleKeys(MaterialsReadDbContext db, TitleSource source, string collation)
+    public static IQueryable<TitleKey> TitleKeys(MaterialsDbContext db, TitleSource source, string collation)
     {
         if (!CollationPattern().IsMatch(collation))
         {

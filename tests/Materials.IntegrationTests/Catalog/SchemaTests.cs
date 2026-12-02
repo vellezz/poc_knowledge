@@ -1,9 +1,14 @@
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.Experiences;
+using Materials.Domain.Languages;
+using Materials.Domain.Persons;
+using Materials.Domain.Tags;
+using Materials.Domain.Terms;
+using Materials.Infrastructure.Persistence;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Materials.IntegrationTests.Catalog;
 
@@ -46,49 +51,19 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public void Read_model_exposes_a_query_for_every_table_but_the_messaging_and_write_only_ones()
-    {
-        var rowTypes = typeof(MaterialsReadDbContext).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-            .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition() == typeof(IQueryable<>))
-            .Select(p => p.PropertyType.GetGenericArguments()[0])
-            .ToList();
-
-        rowTypes.Should().HaveCount(ExpectedTables.Length + LibraryTables.Length).And.OnlyHaveUniqueItems();
-    }
-
-    [Fact]
-    public async Task The_read_model_refuses_to_save()
-    {
-        await using var scope = fixture.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<MaterialsReadDbContext>();
-        db.Add(new TagRow { Code = "zapis", Language = Lang("pl"), Name = "zapis" });
-
-        var save = () => db.SaveChanges();
-        var saveAccepting = () => db.SaveChanges(acceptAllChangesOnSuccess: true);
-        var saveAsync = () => db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        var saveAcceptingAsync = () => db.SaveChangesAsync(acceptAllChangesOnSuccess: true, TestContext.Current.CancellationToken);
-
-        save.Should().Throw<InvalidOperationException>();
-        saveAccepting.Should().Throw<InvalidOperationException>();
-        await saveAsync.Should().ThrowAsync<InvalidOperationException>();
-        await saveAcceptingAsync.Should().ThrowAsync<InvalidOperationException>();
-        (await fixture.WithTestDbAsync(test => test.Tags.CountAsync(t => t.Code == "zapis", TestContext.Current.CancellationToken))).Should().Be(0);
-    }
-
-    [Fact]
     public async Task A_second_published_version_for_the_same_content_and_language_is_rejected()
     {
         var contentId = await SeedContentAsync("two-published");
 
         await fixture.WithTestDbAsync(async db =>
         {
-            db.ContentVersions.Add(NewVersion(contentId, "pl", 1, VersionState.Published));
+            NewVersion(db, contentId, "pl", 1, VersionState.Published);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
         var act = () => fixture.WithTestDbAsync(async db =>
         {
-            db.ContentVersions.Add(NewVersion(contentId, "pl", 2, VersionState.Published));
+            NewVersion(db, contentId, "pl", 2, VersionState.Published);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
@@ -102,10 +77,10 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         await fixture.WithTestDbAsync(async db =>
         {
-            db.ContentVersions.Add(NewVersion(contentId, "pl", 1, VersionState.Published));
-            db.ContentVersions.Add(NewVersion(contentId, "en", 1, VersionState.Published));
-            db.ContentVersions.Add(NewVersion(contentId, "pl", 2, VersionState.Draft));
-            db.ContentVersions.Add(NewVersion(contentId, "pl", 3, VersionState.Withdrawn));
+            NewVersion(db, contentId, "pl", 1, VersionState.Published);
+            NewVersion(db, contentId, "en", 1, VersionState.Published);
+            NewVersion(db, contentId, "pl", 2, VersionState.Draft);
+            NewVersion(db, contentId, "pl", 3, VersionState.Withdrawn);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
@@ -129,20 +104,20 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var contentId = await SeedContentAsync("version-no");
         await fixture.WithTestDbAsync(async db =>
         {
-            db.ContentVersions.Add(NewVersion(contentId, "pl", 1, VersionState.Draft));
+            NewVersion(db, contentId, "pl", 1, VersionState.Draft);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
         var act = () => fixture.WithTestDbAsync(async db =>
         {
-            db.ContentVersions.Add(NewVersion(contentId, "pl", 1, VersionState.Draft));
+            NewVersion(db, contentId, "pl", 1, VersionState.Draft);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
         await act.Should().ThrowAsync<DbUpdateException>();
 
         await fixture.WithTestDbAsync(async db =>
         {
-            db.ContentVersions.Add(NewVersion(contentId, "en", 1, VersionState.Draft));
+            NewVersion(db, contentId, "en", 1, VersionState.Draft);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
     }
@@ -152,31 +127,31 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await fixture.WithTestDbAsync(async db =>
         {
-            db.Tags.Add(new TagRow { Code = "sleep", Language = Lang("pl"), Name = "sen" });
-            db.People.Add(new PersonRow { Code = "kowalski", Language = Lang("pl"), Name = "Jan Kowalski" });
-            db.Terms.Add(new TermRow { Code = "rem", Language = Lang("pl"), Name = "REM", Definition = "faza snu" });
+            db.Seed<Tag>(new { Code = "sleep", Language = "pl", Name = "sen" });
+            db.Seed<Person>(new { Code = "kowalski", Language = "pl", Name = "Jan Kowalski" });
+            db.Seed<Term>(new { Code = "rem", Language = "pl", Name = "REM", Definition = "faza snu" });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
         await fixture.WithTestDbAsync(async db =>
         {
-            db.Tags.Add(new TagRow { Code = "sleep", Language = Lang("en"), Name = "sleep" });
-            db.People.Add(new PersonRow { Code = "kowalski", Language = Lang("en"), Name = "John Kowalski" });
-            db.Terms.Add(new TermRow { Code = "rem", Language = Lang("en"), Name = "REM", Definition = "sleep phase" });
+            db.Seed<Tag>(new { Code = "sleep", Language = "en", Name = "sleep" });
+            db.Seed<Person>(new { Code = "kowalski", Language = "en", Name = "John Kowalski" });
+            db.Seed<Term>(new { Code = "rem", Language = "en", Name = "REM", Definition = "sleep phase" });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
-        var duplicates = new Func<TestDbContext, object>[]
+        var duplicates = new Action<MaterialsDbContext>[]
         {
-            _ => new TagRow { Code = "sleep", Language = Lang("pl"), Name = "drugi" },
-            _ => new PersonRow { Code = "kowalski", Language = Lang("pl"), Name = "Drugi" },
-            _ => new TermRow { Code = "rem", Language = Lang("pl"), Name = "REM", Definition = "druga" },
+            db => db.Seed<Tag>(new { Code = "sleep", Language = "pl", Name = "drugi" }),
+            db => db.Seed<Person>(new { Code = "kowalski", Language = "pl", Name = "Drugi" }),
+            db => db.Seed<Term>(new { Code = "rem", Language = "pl", Name = "REM", Definition = "druga" }),
         };
-        foreach (var make in duplicates)
+        foreach (var add in duplicates)
         {
             var act = () => fixture.WithTestDbAsync(async db =>
             {
-                db.Add(make(db));
+                add(db);
                 await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             });
             await act.Should().ThrowAsync<DbUpdateException>();
@@ -189,8 +164,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var contentId = await SeedContentAsync("concurrency");
         var versionId = await fixture.WithTestDbAsync(async db =>
         {
-            var version = NewVersion(contentId, "pl", 1, VersionState.Draft);
-            db.ContentVersions.Add(version);
+            var version = NewVersion(db, contentId, "pl", 1, VersionState.Draft);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             return version.Id;
         });
@@ -200,9 +174,9 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var a = await firstDb.ContentVersions.SingleAsync(v => v.Id == versionId, TestContext.Current.CancellationToken);
         var b = await secondDb.ContentVersions.SingleAsync(v => v.Id == versionId, TestContext.Current.CancellationToken);
 
-        a.Title = "zmiana A";
+        firstDb.Entry(a).Property(v => v.Title).CurrentValue = "zmiana A";
         await firstDb.SaveChangesAsync(TestContext.Current.CancellationToken);
-        b.Title = "zmiana B";
+        secondDb.Entry(b).Property(v => v.Title).CurrentValue = "zmiana B";
 
         var act = () => secondDb.SaveChangesAsync(TestContext.Current.CancellationToken);
         await act.Should().ThrowAsync<DbUpdateConcurrencyException>();
@@ -214,7 +188,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var languages = await fixture.WithTestDbAsync(db => db.Languages.OrderBy(l => l.Code).ToListAsync(TestContext.Current.CancellationToken));
         var experiences = await fixture.WithTestDbAsync(db => db.Experiences.OrderBy(e => e.Code).ToListAsync(TestContext.Current.CancellationToken));
 
-        languages.Select(l => (l.Code.Value, l.Name, l.Collation)).Should().Equal(
+        languages.Select(l => (l.Code.Value, l.Name, l.Collation.Value)).Should().Equal(
             ("en", "English", "Latin1_General_100_CI_AI"),
             ("pl", "polski", "Polish_100_CI_AI"));
         experiences.Select(e => e.Code.Value).Should().Equal("fizjo", "mental");
@@ -225,11 +199,11 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await fixture.WithTestDbAsync(async db =>
         {
-            var pl = await db.Languages.AsTracking().SingleAsync(l => l.Code == Lang("pl"), TestContext.Current.CancellationToken);
-            pl.Name = "zmieniony";
-            pl.Collation = "Latin1_General_100_CI_AS";
+            var pl = await db.Languages.SingleAsync(l => l.Code == Lang("pl"), TestContext.Current.CancellationToken);
+            db.Entry(pl).Property(l => l.Name).CurrentValue = "zmieniony";
+            db.Entry(pl).Property(l => l.Collation).CurrentValue = Collation.FromTrusted("Latin1_General_100_CI_AS");
             db.Experiences.Remove(await db.Experiences.SingleAsync(e => e.Code == Exp("fizjo"), TestContext.Current.CancellationToken));
-            db.Experiences.Add(new ExperienceRow { Code = Exp("extra"), Name = "Extra" });
+            db.Seed<Experience>(new { Code = "extra", Name = "Extra" });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
@@ -237,7 +211,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var languages = await fixture.WithTestDbAsync(db => db.Languages.OrderBy(l => l.Code).ToListAsync(TestContext.Current.CancellationToken));
         var experiences = await fixture.WithTestDbAsync(db => db.Experiences.OrderBy(e => e.Code).ToListAsync(TestContext.Current.CancellationToken));
-        languages.Select(l => (l.Code.Value, l.Name, l.Collation)).Should().Equal(
+        languages.Select(l => (l.Code.Value, l.Name, l.Collation.Value)).Should().Equal(
             ("en", "English", "Latin1_General_100_CI_AI"),
             ("pl", "polski", "Polish_100_CI_AI"));
         experiences.Select(e => (e.Code.Value, e.Name)).Should().Equal(("fizjo", "Fizjo"), ("mental", "Mental"));
@@ -246,7 +220,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task No_foreign_key_leaves_the_materials_schema()
     {
-        var model = await fixture.WithWriteModelAsync(db => Task.FromResult(db.Model));
+        var model = await fixture.WithTestDbAsync(db => Task.FromResult(db.Model));
 
         var crossSchema = model.GetEntityTypes()
             .SelectMany(e => e.GetForeignKeys())
@@ -266,36 +240,17 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Soft_deleted_content_is_hidden_by_the_query_filter()
-    {
-        var id = await SeedContentAsync("soft-deleted");
-        await fixture.WithTestDbAsync(async db =>
-        {
-            var content = await db.Contents.AsTracking().SingleAsync(c => c.Id == id, TestContext.Current.CancellationToken);
-            content.IsDeleted = true;
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        });
-
-        var visible = await fixture.WithTestDbAsync(db => db.Contents.CountAsync(c => c.Id == id, TestContext.Current.CancellationToken));
-        var all = await fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().CountAsync(c => c.Id == id, TestContext.Current.CancellationToken));
-
-        visible.Should().Be(0);
-        all.Should().Be(1);
-    }
-
-    [Fact]
     public async Task A_reference_needs_exactly_one_of_external_id_and_code()
     {
         var contentId = await SeedContentAsync("references");
         var versionId = await fixture.WithTestDbAsync(async db =>
         {
-            var version = NewVersion(contentId, "pl", 1, VersionState.Draft);
-            db.ContentVersions.Add(version);
+            var version = NewVersion(db, contentId, "pl", 1, VersionState.Draft);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             return version.Id;
         });
 
-        ContentVersionReferenceRow Reference(Guid? externalId, string? code) => new()
+        object Reference(Guid? externalId, string? code) => new
         {
             VersionId = versionId,
             Kind = externalId is null ? ReferenceKind.Term : ReferenceKind.Quiz,
@@ -306,8 +261,8 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         await fixture.WithTestDbAsync(async db =>
         {
-            db.ContentVersionReferences.Add(Reference(Guid.NewGuid(), null));
-            db.ContentVersionReferences.Add(Reference(null, "rem"));
+            db.Seed<VersionReference>(Reference(Guid.NewGuid(), null));
+            db.Seed<VersionReference>(Reference(null, "rem"));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
@@ -315,7 +270,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         {
             var act = () => fixture.WithTestDbAsync(async db =>
             {
-                db.ContentVersionReferences.Add(invalid);
+                db.Seed<VersionReference>(invalid);
                 await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             });
             await act.Should().ThrowAsync<DbUpdateException>();
@@ -328,7 +283,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var contentId = await SeedContentAsync("enum-text");
         await fixture.WithTestDbAsync(async db =>
         {
-            db.ContentVersions.Add(NewVersion(contentId, "pl", 1, VersionState.InReview));
+            NewVersion(db, contentId, "pl", 1, VersionState.InReview);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
@@ -368,8 +323,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var written = new DateTimeOffset(2026, 11, 30, 15, 4, 5, TimeSpan.FromHours(2)).AddTicks(1234567);
         var id = await fixture.WithTestDbAsync(async db =>
         {
-            var content = new ContentRow { Slug = "utc-roundtrip", Type = ContentType.Article, CreatedAt = written, UpdatedAt = written };
-            db.Contents.Add(content);
+            var content = db.Seed<Content>(new { Slug = "utc-roundtrip", Type = ContentType.Article, CreatedAt = written, UpdatedAt = written });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             return content.Id;
         });
@@ -394,7 +348,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await fixture.WithTestDbAsync(async db =>
         {
             foreach (var (slug, minutes) in new[] { ("t-c", 30), ("t-a", 0), ("t-b", 15), ("t-d", 45) })
-                db.Contents.Add(new ContentRow { Slug = slug, Type = ContentType.Article, CreatedAt = baseTime.AddMinutes(minutes), UpdatedAt = baseTime.AddMinutes(minutes) });
+                db.Seed<Content>(new { Slug = slug, Type = ContentType.Article, CreatedAt = baseTime.AddMinutes(minutes), UpdatedAt = baseTime.AddMinutes(minutes) });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
@@ -403,35 +357,27 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .Where(c => c.CreatedAt >= threshold).OrderByDescending(c => c.CreatedAt).Select(c => c.Slug)
             .ToListAsync(TestContext.Current.CancellationToken));
 
-        slugs.Should().Equal("t-d", "t-c", "t-b");
+        slugs.Select(s => s.Value).Should().Equal("t-d", "t-c", "t-b");
     }
 
     private sealed record ColumnInfo(string TableName, string ColumnName, string DataType);
 
-    private async Task<Guid> SeedContentAsync(string slug)
+    private async Task<ContentId> SeedContentAsync(string slug)
         => await fixture.WithTestDbAsync(async db =>
         {
-            var content = new ContentRow
-            {
-                Slug = slug,
-                Type = ContentType.Article,
-                CreatedAt = DateTimeOffset.UtcNow,
-                UpdatedAt = DateTimeOffset.UtcNow,
-            };
-            db.Contents.Add(content);
+            var content = db.Seed<Content>(new { Slug = slug, Type = ContentType.Article, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             return content.Id;
         });
 
-    private static ContentVersionRow NewVersion(Guid contentId, string language, int versionNo, VersionState state) => new()
-    {
-        ContentId = contentId,
-        Language = Lang(language),
-        VersionNo = versionNo,
-        State = state,
-        Title = $"Tytuł {language} {versionNo}",
-        BodyMarkdown = "# Treść",
-        BodyJson = "{}",
-        BodyText = "Treść",
-    };
+    private static ContentVersion NewVersion(MaterialsDbContext db, ContentId contentId, string language, int versionNo, VersionState state)
+        => db.Seed<ContentVersion>(new
+        {
+            ContentId = contentId,
+            Language = language,
+            VersionNo = versionNo,
+            State = state,
+            Title = $"Tytuł {language} {versionNo}",
+            Body = new { Markdown = "# Treść", Json = "{}", Text = "Treść", FormatVersion = 0, SchemaVersion = 0 },
+        });
 }

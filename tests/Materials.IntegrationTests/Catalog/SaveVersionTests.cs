@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Domain.Common;
+using Materials.Domain.Contents;
 using Materials.Domain.Markup;
 using Materials.Domain.Tests.Markup;
 using Materials.Infrastructure.Markup;
@@ -364,7 +365,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await SaveOkAsync(_author, versionId, rowVersion, command);
 
         var version = await LoadVersionAsync(fixture, versionId);
-        version.People.OrderBy(p => p.Order).Select(p => (p.PersonCode, p.Role)).Should().Equal(
+        version.People.OrderBy(p => p.Order).Select(p => (p.Code, p.Role)).Should().Equal(
             ("jan", PersonRole.Author), ("anna", PersonRole.Author), ("anna", PersonRole.Reviewer));
         version.Sources.OrderBy(s => s.Order).Select(s => (s.Code, s.Url, s.Doi)).Should().Equal(
             ("b", "https://example.org/b", null), ("a", null, "10.1000/a"));
@@ -485,8 +486,8 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var returnedRowVersion = (await responses[winner].Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("rowVersion").GetString();
         var version = await LoadVersionAsync(fixture, versionId);
         version.BodyMarkdown.Should().Be($"Treść {winner}.");
-        version.Tags.Select(t => t.TagCode).Should().BeEquivalentTo(["wspolny", $"t{winner}"]);
-        version.People.Select(p => p.PersonCode).Should().BeEquivalentTo(["wspolna", $"p{winner}"]);
+        version.Tags.Select(t => t.Code).Should().BeEquivalentTo(["wspolny", $"t{winner}"]);
+        version.People.Select(p => p.Code).Should().BeEquivalentTo(["wspolna", $"p{winner}"]);
         version.Sources.Should().ContainSingle().Which.Text.Should().Be($"Źródło {winner}");
         version.Experiences.Should().ContainSingle();
         Convert.ToBase64String(version.RowVersion).Should().Be(returnedRowVersion, "klient dostaje końcowy rowVersion zapisu");
@@ -692,11 +693,11 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Saving_updates_the_content_timestamp()
     {
         var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author);
-        var before = await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == contentId).Select(c => c.UpdatedAt).SingleAsync(Ct));
+        var before = await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == ContentId.From(contentId)).Select(c => c.UpdatedAt).SingleAsync(Ct));
 
         await SaveOkAsync(_author, versionId, rowVersion, Command("Akapit."));
 
-        var after = await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == contentId).Select(c => c.UpdatedAt).SingleAsync(Ct));
+        var after = await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == ContentId.From(contentId)).Select(c => c.UpdatedAt).SingleAsync(Ct));
         after.Should().BeAfter(before);
     }
 }

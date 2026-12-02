@@ -1,3 +1,4 @@
+using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Progress;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -200,7 +201,7 @@ public class ClientEventTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await _user.PostAsync(Rate(_content, T0.AddMinutes(1), 2));
 
         var rating = await fixture.WithTestDbAsync(db => db.ContentRatings.AsNoTracking().SingleAsync(Ct));
-        (rating.UserId, rating.ContentId, rating.Rating, rating.At).Should().Be(("user-1", _content.ContentId, 2, T0.AddMinutes(1)));
+        (rating.UserId.Value, rating.ContentId, rating.Rating, rating.At).Should().Be(("user-1", _content.ContentId, 2, T0.AddMinutes(1)));
         var events = await OutboxAsync(fixture, "ContentRated");
         events.Select(e => e.GetProperty("rating").GetInt32()).Should().Equal(4, 2);
         events.Should().OnlyContain(e => e.GetProperty("userId").GetString() == "user-1" && e.GetProperty("contentId").GetGuid() == _content.ContentId);
@@ -225,7 +226,7 @@ public class ClientEventTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await _user.PostAsync(Favorite(_content, T0.AddMinutes(1)));
 
         var favorite = await fixture.WithTestDbAsync(db => db.Favorites.AsNoTracking().SingleAsync(Ct));
-        (favorite.UserId, favorite.ContentId, favorite.AddedAt).Should().Be(("user-1", _content.ContentId, T0));
+        (favorite.UserId.Value, favorite.ContentId, favorite.AddedAt).Should().Be(("user-1", _content.ContentId, T0));
         var added = (await OutboxAsync(fixture, "FavoriteAdded")).Single();
         added.GetProperty("contentId").GetGuid().Should().Be(_content.ContentId);
         added.GetProperty("userId").GetString().Should().Be("user-1");
@@ -238,12 +239,12 @@ public class ClientEventTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private Task<List<(string Language, int Position)>> Positions()
-        => fixture.WithTestDbAsync(async db => (await db.UserContentPositions.AsNoTracking()
-                .Where(p => p.UserId == "user-1" && p.ContentId == _content.ContentId).ToListAsync(Ct))
+        => fixture.WithTestDbAsync(async db => (await db.ReadingPositions.AsNoTracking()
+                .Where(p => p.UserId == UserId.From("user-1") && p.ContentId == _content.ContentId).ToListAsync(Ct))
             .Select(p => (p.Language.Value, p.Position)).ToList());
 
     private Task<List<(string BlockId, string ItemId, bool Done, DateTimeOffset At)>> BlockStates()
-        => fixture.WithTestDbAsync(async db => (await db.BlockStates.AsNoTracking()
-                .Where(b => b.UserId == "user-1" && b.ContentId == _content.ContentId).ToListAsync(Ct))
+        => fixture.WithTestDbAsync(async db => (await db.ChecklistStates.AsNoTracking()
+                .Where(b => b.UserId == UserId.From("user-1") && b.ContentId == _content.ContentId).ToListAsync(Ct))
             .Select(b => (b.BlockId, b.ItemId, b.Done, b.At)).ToList());
 }

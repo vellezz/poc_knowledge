@@ -1,19 +1,20 @@
 using Materials.Application.Features.Reading;
 using Materials.Application.Paging;
 using Materials.Domain.Codes;
-using Materials.Infrastructure.Persistence.Read;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions;
+using Materials.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-internal sealed class ContentSummaryReader(MaterialsReadDbContext db)
+internal sealed class ContentSummaryReader(MaterialsDbContext db)
 {
     public async Task<Page<ContentSummary>> PageAsync(
-        IQueryable<ContentVersionRow> versions, ReaderPage page, ReaderContext reader, CancellationToken ct)
+        IQueryable<ContentVersion> versions, ReaderPage page, ReaderContext reader, CancellationToken ct)
     {
         var titleKeys = page.Sort == ReaderSort.Title ? ReaderListing.TitleKeys(db, TitleSource.ContentVersions, reader.Collation) : null;
-        var rows = await ReaderListing.Ordered(versions, page, titleKeys).Take(page.Take + 1)
+        var rows = await ReaderListing.Ordered<ContentVersion, ContentVersionId>(versions, page, titleKeys).Take(page.Take + 1)
             .Join(db.Contents, v => v.ContentId, c => c.Id, SummaryProjection.Projection)
             .ToListAsync(ct);
         var shown = rows.Take(page.Take).ToList();
@@ -28,7 +29,7 @@ internal sealed class ContentSummaryReader(MaterialsReadDbContext db)
         IReadOnlyCollection<Guid> ids, ReaderContext reader, CancellationToken ct)
     {
         if (ids.Count == 0) return new Dictionary<Guid, ContentSummary>();
-        var wanted = ids.Distinct().ToList();
+        var wanted = ids.Distinct().Select(ContentId.From).ToList();
         var rows = await db.VisibleContentVersions(reader)
             .Where(v => wanted.Contains(v.ContentId))
             .Join(db.Contents, v => v.ContentId, c => c.Id, SummaryProjection.Projection)

@@ -3,9 +3,16 @@ using System.Text.Json;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Features.Library.Quizzes.RecordQuizCompletion;
 using Materials.Domain.BuildingBlocks;
-using Materials.Domain.Codes;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.Courses;
+using Materials.Domain.CourseVersions;
+using Materials.Domain.Library.Common;
+using Materials.Domain.Library.Enrollments;
+using Materials.Domain.Library.Progress;
+using Materials.Domain.Library.Quizzes;
+using Materials.Infrastructure.Persistence;
 using Materials.IntegrationTests.Infrastructure;
 using MediatR;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -24,15 +31,10 @@ internal static class LibraryApi
         string language = "pl", string experience = "mental")
         => fixture.WithTestDbAsync(async db =>
         {
-            var content = new ContentRow
-            {
-                Id = Guid.CreateVersion7(), Slug = slug, Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0,
-            };
-            db.Contents.Add(content);
-            var version = AddVersion(db, content.Id, language, VersionState.Published, true, null, experience, quizzes ?? [], percent, minSec);
-            version.Title = slug;
+            var content = db.Seed<Content>(new { Slug = slug, Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0 });
+            var version = AddVersion(db, content.Id.Value, language, VersionState.Published, true, null, experience, quizzes ?? [], percent, minSec, title: slug);
             await db.SaveChangesAsync(Ct);
-            return new SeededContent(content.Id, version.Id, language);
+            return new SeededContent(content.Id.Value, version.Id.Value, language);
         });
 
     public static Task<SeededContent> AddLanguageAsync(
@@ -40,10 +42,9 @@ internal static class LibraryApi
         int versionNo = 1)
         => fixture.WithTestDbAsync(async db =>
         {
-            var version = AddVersion(db, contentId, language, VersionState.Published, true, null, experience, [], percent, minSec);
-            version.VersionNo = versionNo;
+            var version = AddVersion(db, contentId, language, VersionState.Published, true, null, experience, [], percent, minSec, versionNo);
             await db.SaveChangesAsync(Ct);
-            return new SeededContent(contentId, version.Id, language);
+            return new SeededContent(contentId, version.Id.Value, language);
         });
 
     public static Task<SeededCourse> SeedCourseAsync(
@@ -51,11 +52,10 @@ internal static class LibraryApi
         VersionState state = VersionState.Published, bool everPublished = true)
         => fixture.WithTestDbAsync(async db =>
         {
-            var course = new CourseRow { Id = Guid.CreateVersion7(), Slug = slug, CreatedAt = T0, UpdatedAt = T0 };
-            db.Courses.Add(course);
-            var (version, lessons) = AddCourseVersion(db, course.Id, 1, language, experience, state, everPublished, lessonContentIds);
+            var course = db.Seed<Course>(new { Slug = slug, CreatedAt = T0, UpdatedAt = T0 });
+            var (version, lessons) = AddCourseVersion(db, course.Id.Value, 1, language, experience, state, everPublished, lessonContentIds);
             await db.SaveChangesAsync(Ct);
-            return new SeededCourse(course.Id, version.Id, lessons, language);
+            return new SeededCourse(course.Id.Value, version.Id.Value, lessons, language);
         });
 
     public static Task<SeededCourse> AddCourseVersionAsync(
@@ -65,39 +65,36 @@ internal static class LibraryApi
         {
             var (version, lessons) = AddCourseVersion(db, courseId, versionNo, language, experience, state, true, lessonContentIds);
             await db.SaveChangesAsync(Ct);
-            return new SeededCourse(courseId, version.Id, lessons, language);
+            return new SeededCourse(courseId, version.Id.Value, lessons, language);
         });
 
-    private static (CourseVersionRow Version, Guid[] Lessons) AddCourseVersion(
-        TestDbContext db, Guid courseId, int versionNo, string language, string experience, VersionState state, bool everPublished,
+    private static (CourseVersion Version, Guid[] Lessons) AddCourseVersion(
+        MaterialsDbContext db, Guid courseId, int versionNo, string language, string experience, VersionState state, bool everPublished,
         Guid[] lessonContentIds)
     {
-        var version = new CourseVersionRow
+        var version = db.Seed<CourseVersion>(new
         {
-            Id = Guid.CreateVersion7(), CourseId = courseId, Language = Lang(language), VersionNo = versionNo, State = state,
-            Title = $"Kurs {versionNo}", PublishedAt = everPublished ? T0 : null,
-        };
-        var module = new CourseModuleRow { Id = Guid.CreateVersion7(), CourseVersionId = version.Id, Order = 0, Title = "Moduł" };
+            CourseId = courseId, Language = language, VersionNo = versionNo, State = state,
+            Title = $"Kurs {versionNo}", PublishedAt = everPublished ? T0 : (DateTimeOffset?)null,
+        });
+        db.Seed<CourseExperience>(new { VersionId = version.Id, Code = experience });
+        var module = db.Seed<CourseModule>(new { VersionId = version.Id, Order = 0, Title = "Moduł" });
         var lessons = lessonContentIds
-            .Select((id, i) => new LessonRow { Id = Guid.CreateVersion7(), CourseModuleId = module.Id, Order = i, ContentId = id })
+            .Select((id, i) => db.Seed<Lesson>(new { CourseModuleId = module.Id, Order = i, ContentId = id }))
             .ToList();
-        db.CourseVersions.Add(version);
-        db.CourseVersionExperiences.Add(new CourseVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = Exp(experience) });
-        db.CourseModules.Add(module);
-        db.Lessons.AddRange(lessons);
-        return (version, [.. lessons.Select(l => l.Id)]);
+        return (version, [.. lessons.Select(l => l.Id.Value)]);
     }
 
     public static Task SetContentStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state)
-        => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
+        => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == ContentVersionId.From(versionId))
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state), Ct));
 
     public static Task SetDeletedAsync(MaterialsAppFixture fixture, Guid contentId, bool deleted = true)
-        => fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == contentId)
+        => fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == ContentId.From(contentId))
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, deleted), Ct));
 
     public static Task SetCourseVersionStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state)
-        => fixture.WithTestDbAsync(db => db.CourseVersions.Where(v => v.Id == versionId)
+        => fixture.WithTestDbAsync(db => db.CourseVersions.Where(v => v.Id == CourseVersionId.From(versionId))
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state), Ct));
 
     public static Ev Enroll(SeededCourse course, DateTimeOffset at, Guid? courseVersionId = null, Guid? id = null)
@@ -117,14 +114,14 @@ internal static class LibraryApi
         return result;
     }
 
-    public static Task<EnrollmentRow?> EnrollmentAsync(MaterialsAppFixture fixture, string userId, Guid courseId)
-        => fixture.WithTestDbAsync(db => db.Enrollments.AsNoTracking().SingleOrDefaultAsync(e => e.UserId == userId && e.CourseId == courseId, Ct));
+    public static Task<Enrollment?> EnrollmentAsync(MaterialsAppFixture fixture, string userId, Guid courseId)
+        => fixture.WithTestDbAsync(db => db.Enrollments.AsNoTracking().SingleOrDefaultAsync(e => e.UserId == UserId.From(userId) && e.CourseId == courseId, Ct));
 
-    public static Task<UserContentStateRow?> StateOrNullAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
-        => fixture.WithTestDbAsync(db => db.UserContentStates.AsNoTracking().SingleOrDefaultAsync(s => s.UserId == userId && s.ContentId == contentId, Ct));
+    public static Task<ContentProgress?> StateOrNullAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
+        => fixture.WithTestDbAsync(db => db.ContentProgresses.AsNoTracking().SingleOrDefaultAsync(s => s.UserId == UserId.From(userId) && s.ContentId == contentId, Ct));
 
-    public static Task<List<UserQuizCompletionRow>> QuizzesAsync(MaterialsAppFixture fixture, string userId)
-        => fixture.WithTestDbAsync(db => db.UserQuizCompletions.AsNoTracking().Where(q => q.UserId == userId).ToListAsync(Ct));
+    public static Task<List<QuizCompletion>> QuizzesAsync(MaterialsAppFixture fixture, string userId)
+        => fixture.WithTestDbAsync(db => db.QuizCompletions.AsNoTracking().Where(q => q.UserId == UserId.From(userId)).ToListAsync(Ct));
 
     public static HttpClient Me(this MaterialsAppFixture fixture, string userId = "user-1", string experience = "mental", string language = "pl")
         => fixture.CreateClient(TestIdentity.Reader(userId, experience, language));

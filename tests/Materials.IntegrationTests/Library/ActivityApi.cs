@@ -2,9 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Materials.Domain.Codes;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.Library.Common;
+using Materials.Domain.Library.Progress;
+using Materials.Infrastructure.Persistence;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -89,50 +92,47 @@ internal static class ActivityApi
         string? body = null, params Guid[] requiredQuizzes)
         => fixture.WithTestDbAsync(async db =>
         {
-            var content = new ContentRow
-            {
-                Id = Guid.CreateVersion7(), Slug = slug, Type = ContentType.Article,
-                CreatedAt = T0, UpdatedAt = T0, IsDeleted = deleted,
-            };
-            db.Contents.Add(content);
-            var version = AddVersion(db, content.Id, language, state, everPublished, body, experience, requiredQuizzes);
+            var content = db.Seed<Content>(new { Slug = slug, Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0, IsDeleted = deleted });
+            var version = AddVersion(db, content.Id.Value, language, state, everPublished, body, experience, requiredQuizzes);
             await db.SaveChangesAsync(Ct);
-            return new SeededContent(content.Id, version.Id, language);
+            return new SeededContent(content.Id.Value, version.Id.Value, language);
         });
 
     public static Task<SeededContent> AddVersionAsync(
         MaterialsAppFixture fixture, Guid contentId, string language, string experience = "mental", int versionNo = 1)
         => fixture.WithTestDbAsync(async db =>
         {
-            var version = AddVersion(db, contentId, language, VersionState.Published, true, null, experience, []);
-            version.VersionNo = versionNo;
+            var version = AddVersion(db, contentId, language, VersionState.Published, true, null, experience, [], versionNo: versionNo);
             await db.SaveChangesAsync(Ct);
-            return new SeededContent(contentId, version.Id, language);
+            return new SeededContent(contentId, version.Id.Value, language);
         });
 
-    internal static ContentVersionRow AddVersion(
-        TestDbContext db, Guid contentId, string language, VersionState state, bool everPublished, string? body, string experience,
-        Guid[] requiredQuizzes, int? completionPercent = 90, int? completionMinSec = 60)
+    internal static ContentVersion AddVersion(
+        MaterialsDbContext db, Guid contentId, string language, VersionState state, bool everPublished, string? body, string experience,
+        Guid[] requiredQuizzes, int? completionPercent = 90, int? completionMinSec = 60, int versionNo = 1, string title = "Materiał")
     {
-        var version = new ContentVersionRow
+        var version = db.Seed<ContentVersion>(new
         {
-            Id = Guid.CreateVersion7(), ContentId = contentId, Language = Lang(language), VersionNo = 1, State = state, Title = "Materiał",
-            PublishedAt = everPublished ? T0 : null, CompletionPercent = completionPercent, CompletionMinSec = completionMinSec,
-            BodyMarkdown = string.Empty, BodyJson = body ?? ChecklistBody, BodyText = string.Empty,
-            BodyFormatVersion = 1, BodySchemaVersion = 1,
-        };
-        db.ContentVersions.Add(version);
-        db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = Exp(experience) });
-        db.ContentVersionReferences.AddRange(requiredQuizzes.Select(q => new ContentVersionReferenceRow
+            ContentId = contentId, Language = language, VersionNo = versionNo, State = state, Title = title,
+            PublishedAt = everPublished ? T0 : (DateTimeOffset?)null,
+            Completion = new { Percent = completionPercent, MinSec = completionMinSec },
+            Body = new { Markdown = string.Empty, Json = body ?? ChecklistBody, Text = string.Empty, FormatVersion = 1, SchemaVersion = 1 },
+        });
+        db.Seed<VersionExperience>(new { VersionId = version.Id, Code = experience });
+        foreach (var quiz in requiredQuizzes)
         {
-            Id = Guid.CreateVersion7(), VersionId = version.Id, Kind = ReferenceKind.Quiz, ExternalId = q, Placement = ReferencePlacement.Body,
-            Role = ReferenceRole.Checks, RequiredForCompletion = true,
-        }));
+            db.Seed<VersionReference>(new
+            {
+                VersionId = version.Id, Kind = ReferenceKind.Quiz, ExternalId = (Guid?)quiz, Placement = ReferencePlacement.Body,
+                Role = (ReferenceRole?)ReferenceRole.Checks, RequiredForCompletion = true,
+            });
+        }
+
         return version;
     }
 
-    public static Task<UserContentStateRow> StateAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
-        => fixture.WithTestDbAsync(db => db.UserContentStates.AsNoTracking().SingleAsync(s => s.UserId == userId && s.ContentId == contentId, Ct));
+    public static Task<ContentProgress> StateAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
+        => fixture.WithTestDbAsync(db => db.ContentProgresses.AsNoTracking().SingleAsync(s => s.UserId == UserId.From(userId) && s.ContentId == contentId, Ct));
 
     public static Task<List<JsonElement>> OutboxAsync(MaterialsAppFixture fixture, string type) => fixture.OutboxAsync(type);
 

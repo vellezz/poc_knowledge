@@ -1,6 +1,8 @@
 using Materials.Application.Features.Reading;
 using Materials.Domain.Codes;
-using Materials.Infrastructure.Persistence.Read;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.CourseVersions;
+using Materials.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
@@ -8,25 +10,29 @@ namespace Materials.Infrastructure.Features.Reading;
 internal static class ReaderTags
 {
     public static async Task<Dictionary<Guid, IReadOnlyList<ReadingTagDto>>> ForContentVersionsAsync(
-        MaterialsReadDbContext db, IReadOnlyList<Guid> versionIds, LanguageCode language, CancellationToken ct)
+        MaterialsDbContext db, IReadOnlyList<Guid> versionIds, LanguageCode language, CancellationToken ct)
     {
+        var ids = versionIds.Select(ContentVersionId.From).ToList();
         var rows = await (
-                from t in db.ContentVersionTags.AsNoTracking()
-                where versionIds.Contains(t.VersionId)
-                join tag in db.Tags.AsNoTracking().Where(x => x.Language == language) on t.TagCode equals tag.Code
-                select new { t.VersionId, tag.Code, tag.Name })
+                from v in db.ContentVersions.AsNoTracking()
+                where ids.Contains(v.Id)
+                from t in v.Tags
+                join tag in db.Tags.Where(x => x.Language == language) on t.Code equals (string)(object)tag.Code
+                select new { VersionId = v.Id.Value, Code = tag.Code.Value, tag.Name })
             .ToListAsync(ct);
         return Group(rows.Select(r => (r.VersionId, new ReadingTagDto(r.Code, r.Name))));
     }
 
     public static async Task<Dictionary<Guid, IReadOnlyList<ReadingTagDto>>> ForCourseVersionsAsync(
-        MaterialsReadDbContext db, IReadOnlyList<Guid> versionIds, LanguageCode language, CancellationToken ct)
+        MaterialsDbContext db, IReadOnlyList<Guid> versionIds, LanguageCode language, CancellationToken ct)
     {
+        var ids = versionIds.Select(CourseVersionId.From).ToList();
         var rows = await (
-                from t in db.CourseVersionTags.AsNoTracking()
-                where versionIds.Contains(t.VersionId)
-                join tag in db.Tags.AsNoTracking().Where(x => x.Language == language) on t.TagCode equals tag.Code
-                select new { t.VersionId, tag.Code, tag.Name })
+                from v in db.CourseVersions.AsNoTracking()
+                where ids.Contains(v.Id)
+                from t in v.Tags
+                join tag in db.Tags.Where(x => x.Language == language) on t.Code equals (string)(object)tag.Code
+                select new { VersionId = v.Id.Value, Code = tag.Code.Value, tag.Name })
             .ToListAsync(ct);
         return Group(rows.Select(r => (r.VersionId, new ReadingTagDto(r.Code, r.Name))));
     }

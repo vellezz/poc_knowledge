@@ -3,13 +3,13 @@ using Materials.Application.Features.Tags.ListTags;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Infrastructure.Features.Common;
-using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Tags;
 
-internal sealed class ListTagsHandler(MaterialsReadDbContext db) : IRequestHandler<ListTags, Result<Page<DictionariesTagDto>>>
+internal sealed class ListTagsHandler(MaterialsDbContext db) : IRequestHandler<ListTags, Result<Page<DictionariesTagDto>>>
 {
     public async Task<Result<Page<DictionariesTagDto>>> Handle(ListTags query, CancellationToken cancellationToken)
     {
@@ -17,8 +17,13 @@ internal sealed class ListTagsHandler(MaterialsReadDbContext db) : IRequestHandl
         var (take, afterCode, afterId) = paging;
         var tags = db.Tags.AsNoTracking();
         if (query.Language is { } language) tags = tags.Where(t => t.Language == LanguageFilter.Parse(language));
-        if (afterCode is not null) tags = tags.Where(t => string.Compare(t.Code, afterCode) > 0 || (t.Code == afterCode && t.Id.CompareTo(afterId) > 0));
+        if (afterCode is not null)
+        {
+            tags = tags.Where(t => string.Compare((string)(object)t.Code, afterCode) > 0
+                || ((string)(object)t.Code == afterCode && ((Guid)(object)t.Id).CompareTo(afterId) > 0));
+        }
+
         var rows = await tags.OrderBy(t => t.Code).ThenBy(t => t.Id).Take(take + 1).ToListAsync(cancellationToken);
-        return DictionaryPaging.ToPage(rows, take, t => t.Code, t => t.Id, t => new DictionariesTagDto(t.Code, t.Language.Value, t.Name));
+        return DictionaryPaging.ToPage(rows, take, t => t.Code.Value, t => t.Id.Value, t => new DictionariesTagDto(t.Code.Value, t.Language.Value, t.Name));
     }
 }

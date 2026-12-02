@@ -1,7 +1,8 @@
 using System.Net;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -46,9 +47,9 @@ public class DictionaryForeignKeyTests(MaterialsAppFixture fixture) : IAsyncLife
     }
 
     [Fact]
-    public async Task No_code_property_of_the_write_model_is_left_without_a_foreign_key()
+    public async Task No_code_property_of_the_model_is_left_without_a_foreign_key()
     {
-        var model = await fixture.WithWriteModelAsync(db => Task.FromResult(db.Model));
+        var model = await fixture.WithTestDbAsync(db => Task.FromResult(db.Model));
 
         var unreferenced = model.GetEntityTypes()
             .SelectMany(e => e.GetProperties())
@@ -96,15 +97,13 @@ public class DictionaryForeignKeyTests(MaterialsAppFixture fixture) : IAsyncLife
         => fixture.WithTestDbAsync(async db =>
         {
             var now = DateTimeOffset.UtcNow;
-            var content = new ContentRow { Id = Guid.CreateVersion7(), Slug = "fk-test", Type = ContentType.Article, CreatedAt = now, UpdatedAt = now };
-            var version = new ContentVersionRow
+            var content = db.Seed<Content>(new { Slug = "fk-test", Type = ContentType.Article, CreatedAt = now, UpdatedAt = now });
+            var version = db.Seed<ContentVersion>(new
             {
-                Id = Guid.CreateVersion7(), ContentId = content.Id, Language = Lang(language), VersionNo = 1, State = VersionState.Draft,
-                Title = "FK", BodyMarkdown = string.Empty, BodyJson = "{}", BodyText = string.Empty, BodyFormatVersion = 1, BodySchemaVersion = 1,
-            };
-            db.Contents.Add(content);
-            db.ContentVersions.Add(version);
-            db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = Exp(experience) });
+                ContentId = content.Id, Language = language, VersionNo = 1, State = VersionState.Draft, Title = "FK",
+                Body = new { Markdown = string.Empty, Json = "{}", Text = string.Empty, FormatVersion = 1, SchemaVersion = 1 },
+            });
+            db.Seed<VersionExperience>(new { VersionId = version.Id, Code = experience });
             await db.SaveChangesAsync(Ct);
         });
 

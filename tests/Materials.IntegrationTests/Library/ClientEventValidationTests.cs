@@ -90,7 +90,7 @@ public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLif
 
         (await _user.PostAsync(ok, invalid)).Should().Equal(
             EventResult.Applied(ok.ClientEventId!.Value), EventResult.Ignored(invalid.ClientEventId!.Value, "invalid_value"));
-        (await fixture.WithTestDbAsync(db => db.BlockStates.SingleAsync(Ct))).BlockId.Should().Be(block);
+        (await fixture.WithTestDbAsync(db => db.ChecklistStates.SingleAsync(Ct))).BlockId.Should().Be(block);
     }
 
     [Fact]
@@ -206,7 +206,7 @@ public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLif
 
         await (await SendAsync(longSub, body)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
         await (await SendAsync(twoExperiences, body)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
-        (await fixture.WithTestDbAsync(db => db.UserContentStates.CountAsync(Ct))).Should().Be(0);
+        (await fixture.WithTestDbAsync(db => db.ContentProgresses.CountAsync(Ct))).Should().Be(0);
     }
 
     [Fact]
@@ -225,7 +225,7 @@ public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLif
         var events = Enumerable.Range(0, 201).Select(i => Progress(_content, T0, delta: 1)).ToArray();
 
         await (await SendAsync(_user, new { events })).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_batch");
-        (await fixture.WithTestDbAsync(db => db.UserContentStates.CountAsync(Ct))).Should().Be(0);
+        (await fixture.WithTestDbAsync(db => db.ContentProgresses.CountAsync(Ct))).Should().Be(0);
         (await _user.PostAsync(events[..200])).Should().HaveCount(200).And.OnlyContain(r => r.Status == "applied");
     }
 

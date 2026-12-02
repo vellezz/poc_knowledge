@@ -1,18 +1,14 @@
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.CourseVersions;
 
 namespace Materials.IntegrationTests.Catalog;
 
-internal sealed class StoredCourseVersion(
-    CourseVersionRow version,
-    List<CourseVersionExperienceRow> experiences,
-    List<CourseVersionTagRow> tags,
-    List<StoredCourseModule> modules)
+internal sealed class StoredCourseVersion(CourseVersion version)
 {
-    public Guid Id => version.Id;
-    public Guid CourseId => version.CourseId;
+    public Guid Id => version.Id.Value;
+    public Guid CourseId => version.CourseId.Value;
     public string Language => version.Language.Value;
-    public int VersionNo => version.VersionNo;
+    public int VersionNo => version.VersionNo.Value;
     public VersionState State => version.State;
     public string Title => version.Title;
     public string? Summary => version.Summary;
@@ -23,10 +19,10 @@ internal sealed class StoredCourseVersion(
     public DateTimeOffset? PublishedAt => version.PublishedAt;
     public DateOnly? ReviewDueAt => version.ReviewDueAt;
     public bool IsMajorChange => version.IsMajorChange;
-    public Guid? SourceVersionId => version.SourceVersionId;
+    public Guid? SourceVersionId => version.SourceVersionId?.Value;
     public byte[] RowVersion => version.RowVersion;
 
-    public List<CourseVersionExperienceRow> Experiences => experiences;
-    public List<CourseVersionTagRow> Tags => tags;
-    public List<StoredCourseModule> Modules => modules;
+    public IReadOnlyCollection<CourseExperience> Experiences => version.Experiences;
+    public IReadOnlyCollection<CourseTag> Tags => version.Tags;
+    public List<StoredCourseModule> Modules => [.. version.Modules.Select(m => new StoredCourseModule(m))];
 }

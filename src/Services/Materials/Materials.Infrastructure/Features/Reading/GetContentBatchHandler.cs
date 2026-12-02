@@ -2,13 +2,15 @@ using Materials.Application.Common;
 using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.GetContentBatch;
 using Materials.Domain.BuildingBlocks;
-using Materials.Infrastructure.Persistence.Read;
+using Materials.Domain.Common;
+using Materials.Domain.Contents;
+using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-internal sealed class GetContentBatchHandler(MaterialsReadDbContext db, ReaderDictionary dictionary, ContentSummaryReader summaries)
+internal sealed class GetContentBatchHandler(MaterialsDbContext db, ReaderDictionary dictionary, ContentSummaryReader summaries)
     : IRequestHandler<GetContentBatch, Result<IReadOnlyList<ContentSummary>>>
 {
     public const int MaxBatchSize = 100;
@@ -22,8 +24,8 @@ internal sealed class GetContentBatchHandler(MaterialsReadDbContext db, ReaderDi
             return Failure.BadRequest(CatalogErrors.InvalidParameter, $"Można pobrać najwyżej {MaxBatchSize} materiałów naraz (ids i slugs łącznie).");
         if (ids.Count + slugs.Count == 0) return Result<IReadOnlyList<ContentSummary>>.Success([]);
 
-        var wantedIds = ids.Distinct().ToList();
-        var wantedSlugs = slugs.Where(s => !string.IsNullOrEmpty(s)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var wantedIds = ids.Distinct().Select(ContentId.From).ToList();
+        var wantedSlugs = slugs.Where(s => !string.IsNullOrEmpty(s)).Distinct(StringComparer.OrdinalIgnoreCase).Select(Slug.FromTrusted).ToList();
         var rows = await db.VisibleContentVersions(reader)
             .Join(db.Contents.Where(c => wantedIds.Contains(c.Id) || wantedSlugs.Contains(c.Slug)), v => v.ContentId, c => c.Id, SummaryProjection.Projection)
             .ToListAsync(cancellationToken);

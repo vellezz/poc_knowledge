@@ -4,12 +4,12 @@ using Materials.Application.Features.Reading.FindReferencingContents;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence;
 using MediatR;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-internal sealed class FindReferencingContentsHandler(MaterialsReadDbContext db, ReaderDictionary dictionary, ContentSummaryReader summaries)
+internal sealed class FindReferencingContentsHandler(MaterialsDbContext db, ReaderDictionary dictionary, ContentSummaryReader summaries)
     : IRequestHandler<FindReferencingContents, Result<Page<ContentSummary>>>
 {
     public async Task<Result<Page<ContentSummary>>> Handle(FindReferencingContents query, CancellationToken cancellationToken)
@@ -25,9 +25,9 @@ internal sealed class FindReferencingContentsHandler(MaterialsReadDbContext db, 
         }
 
         if (!ReaderListing.Parse(null, query.Cursor, query.Limit).TryGetValue(out var page, out var invalidPage)) return invalidPage;
-        var references = db.ContentVersionReferences.Where(target.Matches());
-        if (role is { } r) references = references.Where(x => x.Role == r);
-        var versions = db.VisibleContentVersions(reader).Where(v => references.Any(x => x.VersionId == v.Id));
+        var matches = target.Matches();
+        var versions = db.VisibleContentVersions(reader)
+            .Where(v => v.References.AsQueryable().Where(matches).Any(x => role == null || x.Role == role));
         return await summaries.PageAsync(versions, page, reader, cancellationToken);
     }
 }

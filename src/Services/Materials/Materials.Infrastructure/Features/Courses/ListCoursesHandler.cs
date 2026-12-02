@@ -3,18 +3,19 @@ using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Features.Common;
-using Materials.Infrastructure.Persistence.Read;
+using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Courses;
 
-internal sealed class ListCoursesHandler(MaterialsReadDbContext db) : IRequestHandler<ListCourses, Result<Page<CourseListItem>>>
+internal sealed class ListCoursesHandler(MaterialsDbContext db) : IRequestHandler<ListCourses, Result<Page<CourseListItem>>>
 {
     public async Task<Result<Page<CourseListItem>>> Handle(ListCourses query, CancellationToken cancellationToken)
     {
         if (!AdminListing.Parse(query.State, query.Language, query.Q, query.Cursor, query.Limit).TryGetValue(out var filter, out var invalidFilter)) return invalidFilter;
-        var courses = db.Courses.AsNoTracking();
+
+        var courses = db.Courses.AsNoTracking().Where(c => !c.IsDeleted);
         if (filter.State is not null || filter.Language is not null)
         {
             courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id
@@ -23,10 +24,18 @@ internal sealed class ListCoursesHandler(MaterialsReadDbContext db) : IRequestHa
 
         if (!string.IsNullOrWhiteSpace(filter.Q))
         {
-            courses = courses.Where(c => c.Slug.Contains(filter.Q) || db.CourseVersions.Any(v => v.CourseId == c.Id && v.Title.Contains(filter.Q)));
+            courses = courses.Where(c => ((string)(object)c.Slug).Contains(filter.Q) || db.CourseVersions.Any(v => v.CourseId == c.Id && v.Title.Contains(filter.Q)));
         }
 
-        var (page, next) = await AdminListing.PageAsync(AdminListing.Ordered(courses, filter), filter.Take, cancellationToken);
+        if (filter.LastUpdatedAt is { } lastUpdatedAt)
+        {
+            courses = courses.Where(c => c.UpdatedAt < lastUpdatedAt || (c.UpdatedAt == lastUpdatedAt && ((Guid)(object)c.Id).CompareTo(filter.LastId) > 0));
+        }
+
+        var rows = await courses.OrderByDescending(c => c.UpdatedAt).ThenBy(c => c.Id).Take(filter.Take + 1)
+            .Select(c => new { c.Id, c.Slug, c.CreatedAt, c.UpdatedAt })
+            .ToListAsync(cancellationToken);
+        var page = rows.Take(filter.Take).ToList();
         var ids = page.Select(c => c.Id).ToList();
         var versions = (await db.CourseVersions.AsNoTracking()
                 .Where(v => ids.Contains(v.CourseId))
@@ -35,9 +44,9 @@ internal sealed class ListCoursesHandler(MaterialsReadDbContext db) : IRequestHa
             .ToLookup(v => v.CourseId);
         return new Page<CourseListItem>(
             [.. page.Select(c => new CourseListItem(
-                c.Id, c.Slug, c.CreatedAt, c.UpdatedAt,
-                [.. versions[c.Id].OrderBy(v => v.Language.Value, StringComparer.Ordinal).ThenByDescending(v => v.VersionNo)
-                    .Select(v => new CourseListVersion(v.Id, v.Language.Value, v.VersionNo, EnumText.ToText(v.State), v.Title))]))],
-            next);
+                c.Id.Value, c.Slug.Value, c.CreatedAt, c.UpdatedAt,
+                [.. versions[c.Id].OrderBy(v => v.Language.Value, StringComparer.Ordinal).ThenByDescending(v => v.VersionNo.Value)
+                    .Select(v => new CourseListVersion(v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title))]))],
+            rows.Count > filter.Take ? AdminListing.CursorAfter(page[^1].UpdatedAt, page[^1].Id.Value) : null);
     }
 }

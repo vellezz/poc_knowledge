@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
+using Materials.Domain.Courses;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Catalog.AdminApi;
@@ -34,8 +35,8 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var id = await CreateCourseAsync(_author, "sen-i-odpoczynek");
 
-        var course = await fixture.WithTestDbAsync(db => db.Courses.AsNoTracking().SingleAsync(c => c.Id == id, Ct));
-        course.Slug.Should().Be("sen-i-odpoczynek");
+        var course = await fixture.WithTestDbAsync(db => db.Courses.AsNoTracking().SingleAsync(c => c.Id == CourseId.From(id), Ct));
+        course.Slug.Value.Should().Be("sen-i-odpoczynek");
         course.IsDeleted.Should().BeFalse();
         course.CreatedAt.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
 
@@ -123,7 +124,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (copy.Title, copy.Summary, copy.DurationSec, copy.Level, copy.AgeBand, copy.ReviewDueAt)
             .Should().Be((source.Title, "Opis", 600, "basic", "18+", new DateOnly(2027, 1, 2)));
         copy.IsMajorChange.Should().BeFalse();
-        copy.Experiences.Select(e => e.ExperienceCode.Value).Order().Should().Equal("fizjo", "mental");
+        copy.Experiences.Select(e => e.Code.Value).Order().Should().Equal("fizjo", "mental");
         copy.Modules.OrderBy(m => m.Order).Select(m => m.Title).Should().Equal("Pierwszy", "Drugi");
         copy.Modules.OrderBy(m => m.Order).First().Lessons.OrderBy(l => l.Order).Select(l => l.ContentId).Should().Equal(a, b);
         var oldIds = source.Modules.SelectMany(m => m.Lessons).Select(l => l.Id).ToHashSet();
@@ -143,7 +144,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var translation = await LoadCourseVersionAsync(fixture, translationId);
         (translation.Language, translation.VersionNo, translation.SourceVersionId).Should().Be(("en", 1, v1));
-        translation.Tags.Select(t => t.TagCode).Should().Equal("relaks");
+        translation.Tags.Select(t => t.Code).Should().Equal("relaks");
         translation.Modules.Single().Lessons.Single().ContentId.Should().Be(a);
     }
 
@@ -218,13 +219,13 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var version = await LoadCourseVersionAsync(fixture, versionId);
         (version.Summary, version.DurationSec, version.Level, version.AgeBand, version.ReviewDueAt, version.IsMajorChange)
             .Should().Be(("Opis", 90, "basic", "18+", new DateOnly(2027, 3, 4), true));
-        version.Experiences.Select(e => e.ExperienceCode.Value).Order().Should().Equal("fizjo", "mental");
-        version.Tags.Select(t => t.TagCode).Should().Equal("relaks");
+        version.Experiences.Select(e => e.Code.Value).Order().Should().Equal("fizjo", "mental");
+        version.Tags.Select(t => t.Code).Should().Equal("relaks");
 
         var rowVersion2 = (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{versionId}")).GetProperty("rowVersion").GetString()!;
         await SaveCourseOkAsync(_author, versionId, rowVersion2, CourseCommand("Kurs") with { Experiences = ["mental"] });
         var again = await LoadCourseVersionAsync(fixture, versionId);
-        again.Experiences.Select(e => e.ExperienceCode.Value).Should().Equal("mental");
+        again.Experiences.Select(e => e.Code.Value).Should().Equal("mental");
         again.Tags.Should().BeEmpty();
     }
 
@@ -385,7 +386,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         rowVersion = await SaveCourseOkAsync(_author, versionId, rowVersion, CourseCommand("K", Module("M1")));
         (await LessonIdsAsync(versionId)).Should().BeEmpty();
-        (await fixture.WithTestDbAsync(db => db.CourseModules.CountAsync(m => m.CourseVersionId == versionId, Ct))).Should().Be(1);
+        (await LoadCourseVersionAsync(fixture, versionId)).Modules.Should().HaveCount(1);
 
         await SaveCourseOkAsync(_author, versionId, rowVersion, CourseCommand("K", Module("M1", a)));
         (await LessonIdsAsync(versionId))[a].Should().NotBe(first[a]);
@@ -397,11 +398,11 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private async Task<string> SnapshotCourseAsync(Guid versionId)
     {
         var v = await LoadCourseVersionAsync(fixture, versionId);
-        var course = await fixture.WithTestDbAsync(db => db.Courses.AsNoTracking().SingleAsync(c => c.Id == v.CourseId, Ct));
+        var course = await fixture.WithTestDbAsync(db => db.Courses.AsNoTracking().SingleAsync(c => c.Id == CourseId.From(v.CourseId), Ct));
         return JsonSerializer.Serialize(new
         {
             v.Title, RowVersion = Convert.ToBase64String(v.RowVersion), course.UpdatedAt,
-            Experiences = v.Experiences.Select(e => e.ExperienceCode).Order(),
+            Experiences = v.Experiences.Select(e => e.Code).Order(),
             Modules = v.Modules.OrderBy(m => m.Order).Select(m => new { m.Id, m.Title, Lessons = m.Lessons.OrderBy(l => l.Order).Select(l => $"{l.Id}/{l.ContentId}") }),
         });
     }

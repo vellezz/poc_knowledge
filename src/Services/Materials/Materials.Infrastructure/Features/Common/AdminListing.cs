@@ -3,8 +3,6 @@ using Materials.Application.Common;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read.Models;
-using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Common;
 
@@ -57,23 +55,6 @@ internal static class AdminListing
         return new ListFilter(take, stateFilter, language, q, lastUpdatedAt, lastId);
     }
 
-    public static IQueryable<T> Ordered<T>(IQueryable<T> query, ListFilter filter) where T : class, IListedParent
-    {
-        if (filter.LastUpdatedAt is { } lastUpdatedAt)
-        {
-            var lastId = filter.LastId;
-            query = query.Where(c => c.UpdatedAt < lastUpdatedAt || (c.UpdatedAt == lastUpdatedAt && c.Id.CompareTo(lastId) > 0));
-        }
-
-        return query.OrderByDescending(c => c.UpdatedAt).ThenBy(c => c.Id);
-    }
-
-    public static async Task<(List<T> Page, string? NextCursor)> PageAsync<T>(IQueryable<T> ordered, int take, CancellationToken ct)
-        where T : class, IListedParent
-    {
-        var rows = await ordered.Take(take + 1).ToListAsync(ct);
-        var page = rows.Take(take).ToList();
-        var next = rows.Count > take ? Cursor.Encode(page[^1].UpdatedAt.ToString(CursorKeyFormat, CultureInfo.InvariantCulture), page[^1].Id) : null;
-        return (page, next);
-    }
+    public static string CursorAfter(DateTimeOffset updatedAt, Guid id)
+        => Cursor.Encode(updatedAt.ToString(CursorKeyFormat, CultureInfo.InvariantCulture), id);
 }

@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using Materials.Application.Common;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence.Read.Models;
+using Materials.Domain.ContentVersions;
 
 namespace Materials.Infrastructure.Features.Reading;
 
@@ -34,7 +34,7 @@ internal sealed record ReferenceTarget(ReferenceKind? Kind, Guid? ExternalId, st
             : Failure.BadRequest(CatalogErrors.InvalidCode, $"Kod '{code}' nie jest identyfikatorem base62 ({Domain.Markup.ExternalId.Length} znaki).");
     }
 
-    public Expression<Func<ContentVersionReferenceRow, bool>> Matches()
+    public Expression<Func<VersionReference, bool>> Matches()
     {
         var kind = Kind!.Value;
         if (ExternalId is { } id) return r => r.Kind == kind && r.ExternalId == id;
