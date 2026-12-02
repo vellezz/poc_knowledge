@@ -22,14 +22,18 @@ public sealed class PersonsController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<PageOfDictionariesPersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfDictionariesPersonDto> List(
         [FromQuery] string? language, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
-        => materials.EditorialPersonsListAsync(language, cursor, limit, cancellationToken);
+    {
+        return materials.EditorialPersonsListAsync(language, cursor, limit, cancellationToken);
+    }
 
     /// <summary>Osoba w języku.</summary>
     [HttpGet("{code}/{language}")]
     [ProducesResponseType<DictionariesPersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public Task<DictionariesPersonDto> Get(string code, string language, CancellationToken cancellationToken)
-        => materials.EditorialPersonsGetAsync(code, language, cancellationToken);
+    {
+        return materials.EditorialPersonsGetAsync(code, language, cancellationToken);
+    }
 
     /// <summary>Tworzy (201) albo zmienia (200) osobę w języku.</summary>
     [HttpPut("{code}/{language}")]

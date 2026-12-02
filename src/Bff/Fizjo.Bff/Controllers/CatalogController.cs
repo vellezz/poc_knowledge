@@ -28,8 +28,10 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? type, [FromQuery] string? tag,
         [FromQuery] string? level, [FromQuery] string? ageBand, [FromQuery] string? sort, [FromQuery] string? cursor,
         [FromQuery] int? limit, CancellationToken cancellationToken)
-        => materials.CatalogContentsListAsync(FizjoExperience.Code,
+    {
+        return materials.CatalogContentsListAsync(FizjoExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), type, tag, level, ageBand, sort, cursor, limit, cancellationToken);
+    }
 
     /// <summary>Szczegóły materiału z ETagiem BFF-a (304 na pasujące <c>If-None-Match</c>).</summary>
     [HttpGet("contents/{slug}")]
@@ -54,8 +56,10 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
     public Task<ICollection<ContentSummary>> Batch(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromBody] ContentBatchRequest body,
         CancellationToken cancellationToken)
-        => materials.CatalogContentsBatchAsync(FizjoExperience.Code,
+    {
+        return materials.CatalogContentsBatchAsync(FizjoExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), body, cancellationToken);
+    }
 
     /// <summary>Paczka offline: szczegóły materiału i wszystkie pliki do pobrania.</summary>
     [HttpGet("contents/{slug}/offline")]
@@ -63,8 +67,10 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public Task<OfflinePackage> Offline(
         string slug, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
-        => materials.CatalogContentsOfflineAsync(slug, FizjoExperience.Code,
+    {
+        return materials.CatalogContentsOfflineAsync(slug, FizjoExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
+    }
 
     /// <summary>Lista opublikowanych kursów (stronicowanie kursorem).</summary>
     [HttpGet("courses")]
@@ -73,8 +79,10 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? tag, [FromQuery] string? level,
         [FromQuery] string? ageBand, [FromQuery] string? sort, [FromQuery] string? cursor, [FromQuery] int? limit,
         CancellationToken cancellationToken)
-        => materials.CatalogCoursesListAsync(FizjoExperience.Code,
+    {
+        return materials.CatalogCoursesListAsync(FizjoExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), tag, level, ageBand, sort, cursor, limit, cancellationToken);
+    }
 
     /// <summary>Szczegóły kursu z ETagiem BFF-a (304 na pasujące <c>If-None-Match</c>).</summary>
     [HttpGet("courses/{slug}")]
@@ -99,8 +107,10 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
     public Task<PageOfContentSummary> References(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? kind, [FromQuery] string? code,
         [FromQuery] string? role, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
-        => materials.CatalogReferencesFindAsync(FizjoExperience.Code,
+    {
+        return materials.CatalogReferencesFindAsync(FizjoExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), kind, code, role, cursor, limit, cancellationToken);
+    }
 
     /// <summary>Wyszukiwanie pełnotekstowe z filtrami (stronicowanie kursorem).</summary>
     [HttpGet("search")]
@@ -109,22 +119,28 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? q, [FromQuery] string? type,
         [FromQuery] string? tag, [FromQuery] string? level, [FromQuery] string? ageBand, [FromQuery] string? cursor,
         [FromQuery] int? limit, CancellationToken cancellationToken)
-        => materials.CatalogSearchSearchAsync(FizjoExperience.Code,
+    {
+        return materials.CatalogSearchSearchAsync(FizjoExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), q, type, tag, level, ageBand, cursor, limit, cancellationToken);
+    }
 
     /// <summary>Podpowiedzi tytułów dla wpisywanego tekstu.</summary>
     [HttpGet("search/suggest")]
     [ProducesResponseType<ICollection<Suggestion>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<ICollection<Suggestion>> Suggest(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? q, CancellationToken cancellationToken)
-        => materials.CatalogSearchSuggestAsync(FizjoExperience.Code,
+    {
+        return materials.CatalogSearchSuggestAsync(FizjoExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), q, cancellationToken);
+    }
 
     /// <summary>Synchronizacja katalogu od podanej chwili.</summary>
     [HttpGet("sync")]
     [ProducesResponseType<SyncResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<SyncResult> Sync(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? since, CancellationToken cancellationToken)
-        => materials.CatalogSyncSyncAsync(FizjoExperience.Code,
+    {
+        return materials.CatalogSyncSyncAsync(FizjoExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), since, cancellationToken);
+    }
 }

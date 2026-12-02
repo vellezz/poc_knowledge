@@ -33,14 +33,18 @@ public sealed class ContentsController(IMaterialsApi materials) : ControllerBase
     public Task<PageOfContentListItem> List(
         [FromQuery] string? state, [FromQuery] string? language, [FromQuery] string? q, [FromQuery] string? cursor,
         [FromQuery] int? limit, CancellationToken cancellationToken)
-        => materials.EditorialContentsListAsync(state, language, q, cursor, limit, cancellationToken);
+    {
+        return materials.EditorialContentsListAsync(state, language, q, cursor, limit, cancellationToken);
+    }
 
     /// <summary>Szczegóły materiału z wersjami.</summary>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<ContentsContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public Task<ContentsContentDetail> Get(Guid id, CancellationToken cancellationToken)
-        => materials.EditorialContentsGetAsync(id, cancellationToken);
+    {
+        return materials.EditorialContentsGetAsync(id, cancellationToken);
+    }
 
     /// <summary>Usuwa materiał.</summary>
     [HttpDelete("{id:guid}")]

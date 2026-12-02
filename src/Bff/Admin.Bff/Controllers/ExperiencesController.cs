@@ -21,7 +21,9 @@ public sealed class ExperiencesController(IMaterialsApi materials) : ControllerB
     [HttpGet]
     [ProducesResponseType<ItemListOfExperienceDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<ItemListOfExperienceDto> List(CancellationToken cancellationToken)
-        => materials.EditorialExperiencesListAsync(cancellationToken);
+    {
+        return materials.EditorialExperiencesListAsync(cancellationToken);
+    }
 
     /// <summary>Tworzy (201) albo zmienia (200) experience.</summary>
     [HttpPut("{code}")]

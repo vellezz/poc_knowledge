@@ -53,11 +53,15 @@ public sealed class CourseVersionsController(IMaterialsApi materials) : Controll
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     public Task<TransitionResult> Transition(Guid id, [FromBody] TransitionRequest body, CancellationToken cancellationToken)
-        => materials.EditorialCourseVersionsTransitionAsync(id, body, cancellationToken);
+    {
+        return materials.EditorialCourseVersionsTransitionAsync(id, body, cancellationToken);
+    }
 
     /// <summary>Dziennik obiegu wersji kursu.</summary>
     [HttpGet("{id:guid}/workflow-log")]
     [ProducesResponseType<ItemListOfWorkflowLogItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<ItemListOfWorkflowLogItem> WorkflowLog(Guid id, CancellationToken cancellationToken)
-        => materials.EditorialCourseVersionsWorkflowLogAsync(id, cancellationToken);
+    {
+        return materials.EditorialCourseVersionsWorkflowLogAsync(id, cancellationToken);
+    }
 }

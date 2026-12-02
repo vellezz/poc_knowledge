@@ -32,7 +32,9 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     [HttpGet("favorites")]
     [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Favorites([FromQuery] ReaderParameters reader, string? cursor, int? limit)
-        => Send(new GetMyFavorites(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), cursor, limit), ReaderResponses.Ok);
+    {
+        return Send(new GetMyFavorites(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), cursor, limit), ReaderResponses.Ok);
+    }
 
     /// <summary>Historia, od najnowszej aktywności (stronicowanie kursorem).</summary>
     /// <param name="status">Filtr: <c>started</c> albo <c>completed</c>; brak to oba.</param>
@@ -42,7 +44,9 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     [HttpGet("history")]
     [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> History([FromQuery] ReaderParameters reader, string? status, string? cursor, int? limit)
-        => Send(new GetMyHistory(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), status, cursor, limit), ReaderResponses.Ok);
+    {
+        return Send(new GetMyHistory(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), status, cursor, limit), ReaderResponses.Ok);
+    }
 
     /// <summary>„Kontynuuj”: rozpoczęte, nieukończone materiały, od najnowszej aktywności; bez kursora.</summary>
     /// <param name="limit">Liczba pozycji.</param>
@@ -50,7 +54,9 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     [HttpGet("continue")]
     [ProducesResponseType<MyContentList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Continue([FromQuery] ReaderParameters reader, int? limit)
-        => Send(new GetMyContinue(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), limit), ReaderResponses.Ok);
+    {
+        return Send(new GetMyContinue(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), limit), ReaderResponses.Ok);
+    }
 
     /// <summary>Stan materiału użytkownika.</summary>
     /// <param name="contentId">Identyfikator materiału.</param>
@@ -58,14 +64,18 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     [HttpGet("contents/{contentId:guid}/state")]
     [ProducesResponseType<ContentStateDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> ContentState([FromQuery] ReaderParameters reader, Guid contentId)
-        => Send(new GetMyContentState(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), contentId), ReaderResponses.Ok);
+    {
+        return Send(new GetMyContentState(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), contentId), ReaderResponses.Ok);
+    }
 
     /// <summary>Kursy użytkownika z postępem, od najnowszego zapisu.</summary>
     /// <param name="reader">Experience i język żądania (wymagane).</param>
     [HttpGet("courses")]
     [ProducesResponseType<MyCourseList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Courses([FromQuery] ReaderParameters reader)
-        => Send(new GetMyCourses(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language)), ReaderResponses.Ok);
+    {
+        return Send(new GetMyCourses(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language)), ReaderResponses.Ok);
+    }
 
     /// <summary>Kurs użytkownika z postępem; brak zapisu albo kurs niewidoczny to 404.</summary>
     /// <param name="courseId">Identyfikator kursu.</param>
@@ -73,5 +83,7 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase(send
     [HttpGet("courses/{courseId:guid}")]
     [ProducesResponseType<MyCourseDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Course([FromQuery] ReaderParameters reader, Guid courseId)
-        => Send(new GetMyCourse(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), courseId), ReaderResponses.Ok);
+    {
+        return Send(new GetMyCourse(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), courseId), ReaderResponses.Ok);
+    }
 }

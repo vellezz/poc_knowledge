@@ -15,10 +15,14 @@ namespace Materials.Api.Http;
 public abstract class ApiControllerBase(ISender sender) : ControllerBase
 {
     protected async Task<IResult> Send<T>(IRequest<Result<T>> request, Func<T, IResult> onSuccess)
-        => (await sender.Send(request, HttpContext.RequestAborted)).ToHttp(onSuccess);
+    {
+        return (await sender.Send(request, HttpContext.RequestAborted)).ToHttp(onSuccess);
+    }
 
     protected async Task<IResult> Send(IRequest<Result> command, Func<IResult> onSuccess)
-        => (await sender.Send(command, HttpContext.RequestAborted)).ToHttp(onSuccess);
+    {
+        return (await sender.Send(command, HttpContext.RequestAborted)).ToHttp(onSuccess);
+    }
 
     protected async Task<IResult> SendThenRead<TRead>(IRequest<Result> command, IRequest<Result<TRead>> read, Func<TRead, IResult> onSuccess)
     {

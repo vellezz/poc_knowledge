@@ -33,14 +33,18 @@ public sealed class CoursesController(IMaterialsApi materials) : ControllerBase
     public Task<PageOfCourseListItem> List(
         [FromQuery] string? state, [FromQuery] string? language, [FromQuery] string? q, [FromQuery] string? cursor,
         [FromQuery] int? limit, CancellationToken cancellationToken)
-        => materials.EditorialCoursesListAsync(state, language, q, cursor, limit, cancellationToken);
+    {
+        return materials.EditorialCoursesListAsync(state, language, q, cursor, limit, cancellationToken);
+    }
 
     /// <summary>Szczegóły kursu z wersjami.</summary>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<CoursesCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public Task<CoursesCourseDetail> Get(Guid id, CancellationToken cancellationToken)
-        => materials.EditorialCoursesGetAsync(id, cancellationToken);
+    {
+        return materials.EditorialCoursesGetAsync(id, cancellationToken);
+    }
 
     /// <summary>Usuwa kurs.</summary>
     [HttpDelete("{id:guid}")]

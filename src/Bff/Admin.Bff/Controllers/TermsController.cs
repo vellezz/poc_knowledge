@@ -22,14 +22,18 @@ public sealed class TermsController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<PageOfDictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfDictionariesTermDto> List(
         [FromQuery] string? language, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
-        => materials.EditorialTermsListAsync(language, cursor, limit, cancellationToken);
+    {
+        return materials.EditorialTermsListAsync(language, cursor, limit, cancellationToken);
+    }
 
     /// <summary>Pojęcie w języku.</summary>
     [HttpGet("{code}/{language}")]
     [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public Task<DictionariesTermDto> Get(string code, string language, CancellationToken cancellationToken)
-        => materials.EditorialTermsGetAsync(code, language, cancellationToken);
+    {
+        return materials.EditorialTermsGetAsync(code, language, cancellationToken);
+    }
 
     /// <summary>Tworzy (201) albo zmienia (200) pojęcie w języku.</summary>
     [HttpPut("{code}/{language}")]

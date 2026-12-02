@@ -22,7 +22,9 @@ public sealed class EditorialLanguagesController(ISender sender) : ApiController
     [HttpGet]
     [ProducesResponseType<ItemList<LanguageDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List()
-        => Send(new ListLanguages(), TypedResults.Ok);
+    {
+        return Send(new ListLanguages(), TypedResults.Ok);
+    }
 
     /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -33,7 +35,9 @@ public sealed class EditorialLanguagesController(ISender sender) : ApiController
     [ProducesResponseType<LanguageDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Upsert(string code, LanguageInput input)
-        => Send(new UpsertLanguage(RequestCodes.Language(code), input), result => EditorialResults.Upserted(Request, result));
+    {
+        return Send(new UpsertLanguage(RequestCodes.Language(code), input), result => EditorialResults.Upserted(Request, result));
+    }
 
     /// <summary>Usuwa wpis; 204.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -42,5 +46,7 @@ public sealed class EditorialLanguagesController(ISender sender) : ApiController
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(string code)
-        => Send(new DeleteLanguage(RequestCodes.Language(code)), EditorialResults.NoContent);
+    {
+        return Send(new DeleteLanguage(RequestCodes.Language(code)), EditorialResults.NoContent);
+    }
 }

@@ -26,7 +26,9 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
     [HttpGet]
     [ProducesResponseType<Page<DictionariesTermDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List(string? language, string? cursor, int? limit)
-        => Send(new ListTerms(language, cursor, limit), TypedResults.Ok);
+    {
+        return Send(new ListTerms(language, cursor, limit), TypedResults.Ok);
+    }
 
     /// <summary>Wpis słownika w języku.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -34,7 +36,9 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
     [HttpGet("{code}/{language}")]
     [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get(string code, string language)
-        => Send(new GetTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language)), TypedResults.Ok);
+    {
+        return Send(new GetTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language)), TypedResults.Ok);
+    }
 
     /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -46,7 +50,9 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
     [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Upsert(string code, string language, TermInput input)
-        => Send(new UpsertTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), result => EditorialResults.Upserted(Request, result));
+    {
+        return Send(new UpsertTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), result => EditorialResults.Upserted(Request, result));
+    }
 
     /// <summary>Usuwa wpis; 204.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -56,5 +62,7 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(string code, string language)
-        => Send(new DeleteTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language)), EditorialResults.NoContent);
+    {
+        return Send(new DeleteTerm(RequestCodes.Dictionary(code), RequestCodes.Language(language)), EditorialResults.NoContent);
+    }
 }

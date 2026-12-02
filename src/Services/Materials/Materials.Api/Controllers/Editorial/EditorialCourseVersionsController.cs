@@ -32,7 +32,9 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     [ProducesResponseType<CourseVersionDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [RowVersionETag]
     public Task<IResult> Get(Guid id)
-        => Send(new GetCourseVersion(id), version => EditorialResults.CourseVersion(Response, version));
+    {
+        return Send(new GetCourseVersion(id), version => EditorialResults.CourseVersion(Response, version));
+    }
 
     /// <summary>Zapis szkicu wersji kursu; wymaga <c>If-Match</c> z <c>rowVersion</c> (brak 428, konflikt 409).</summary>
     /// <param name="id">Identyfikator wersji kursu.</param>
@@ -47,8 +49,10 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     [ProducesProblem(StatusCodes.Status428PreconditionRequired)]
     [RowVersionETag]
     public Task<IResult> Save(Guid id, SaveCourseVersionCommand command)
-        => SendThenRead(new SaveCourseVersion(id, IfMatch.RowVersion(HttpContext), command), new GetWrittenCourseVersion(id),
+    {
+        return SendThenRead(new SaveCourseVersion(id, IfMatch.RowVersion(HttpContext), command), new GetWrittenCourseVersion(id),
             saved => EditorialResults.SavedCourseVersion(Response, saved));
+    }
 
     /// <summary>Przejście obiegu wersji kursu. Wymagane uprawnienie zależy od przejścia: do recenzji — <c>materials.content.write</c>; zatwierdzenie i odrzucenie — <c>materials.content.review</c>; publikacja, cofnięcie do szkicu i wycofanie — <c>materials.content.publish</c> (brak → 403).</summary>
     /// <param name="id">Identyfikator wersji kursu.</param>
@@ -57,12 +61,16 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Transition(Guid id, TransitionRequest body)
-        => SendThenRead(new TransitionCourseVersion(id, body.To, body.Comment), new GetWrittenCourseVersion(id), EditorialResults.Transitioned);
+    {
+        return SendThenRead(new TransitionCourseVersion(id, body.To, body.Comment), new GetWrittenCourseVersion(id), EditorialResults.Transitioned);
+    }
 
     /// <summary>Dziennik obiegu wersji kursu w kopercie <c>{ items }</c>.</summary>
     /// <param name="id">Identyfikator wersji kursu.</param>
     [HttpGet("{id:guid}/workflow-log")]
     [ProducesResponseType<ItemList<WorkflowLogItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> WorkflowLog(Guid id)
-        => Send(new GetCourseWorkflowLog(id), EditorialResults.Items);
+    {
+        return Send(new GetCourseWorkflowLog(id), EditorialResults.Items);
+    }
 }

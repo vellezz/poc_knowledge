@@ -30,7 +30,9 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Create(CreateContentRequest body)
-        => Send(new CreateContent(body.Slug, body.Type), EditorialResults.CreatedContent);
+    {
+        return Send(new CreateContent(body.Slug, body.Type), EditorialResults.CreatedContent);
+    }
 
     /// <summary>Lista materiałów panelu z filtrami (stronicowanie kursorem).</summary>
     /// <param name="state">Stan wersji.</param>
@@ -41,14 +43,18 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [HttpGet]
     [ProducesResponseType<Page<ContentListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List(string? state, string? language, string? q, string? cursor, int? limit)
-        => Send(new ListContents(state, language, q, cursor, limit), TypedResults.Ok);
+    {
+        return Send(new ListContents(state, language, q, cursor, limit), TypedResults.Ok);
+    }
 
     /// <summary>Materiał z wersjami we wszystkich językach.</summary>
     /// <param name="id">Identyfikator materiału.</param>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<ContentsContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get(Guid id)
-        => Send(new GetContent(id), TypedResults.Ok);
+    {
+        return Send(new GetContent(id), TypedResults.Ok);
+    }
 
     /// <summary>Miękkie usunięcie materiału (operator); 204.</summary>
     /// <param name="id">Identyfikator materiału.</param>
@@ -57,7 +63,9 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(Guid id)
-        => Send(new DeleteContent(id), EditorialResults.NoContent);
+    {
+        return Send(new DeleteContent(id), EditorialResults.NoContent);
+    }
 
     /// <summary>Nowa wersja materiału w języku (pusta albo kopia wskazanej wersji); 201 z <c>ETag</c> = <c>rowVersion</c>.</summary>
     /// <param name="id">Identyfikator materiału.</param>
@@ -68,5 +76,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesProblem(StatusCodes.Status409Conflict)]
     [RowVersionETag]
     public Task<IResult> AddVersion(Guid id, CreateVersionRequest body)
-        => SendThenRead(new CreateVersion(id, RequestCodes.Language(body.Language), body.FromVersionId), versionId => new GetWrittenVersion(versionId), created => EditorialResults.CreatedVersion(Response, created));
+    {
+        return SendThenRead(new CreateVersion(id, RequestCodes.Language(body.Language), body.FromVersionId), versionId => new GetWrittenVersion(versionId), created => EditorialResults.CreatedVersion(Response, created));
+    }
 }

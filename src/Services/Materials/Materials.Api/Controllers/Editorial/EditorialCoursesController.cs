@@ -28,7 +28,9 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Create(CreateCourseRequest body)
-        => Send(new CreateCourse(body.Slug), EditorialResults.CreatedCourse);
+    {
+        return Send(new CreateCourse(body.Slug), EditorialResults.CreatedCourse);
+    }
 
     /// <summary>Lista kursów panelu z filtrami (stronicowanie kursorem).</summary>
     /// <param name="state">Stan wersji.</param>
@@ -39,14 +41,18 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [HttpGet]
     [ProducesResponseType<Page<CourseListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List(string? state, string? language, string? q, string? cursor, int? limit)
-        => Send(new ListCourses(state, language, q, cursor, limit), TypedResults.Ok);
+    {
+        return Send(new ListCourses(state, language, q, cursor, limit), TypedResults.Ok);
+    }
 
     /// <summary>Kurs z wersjami we wszystkich językach.</summary>
     /// <param name="id">Identyfikator kursu.</param>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<CoursesCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get(Guid id)
-        => Send(new GetCourse(id), TypedResults.Ok);
+    {
+        return Send(new GetCourse(id), TypedResults.Ok);
+    }
 
     /// <summary>Miękkie usunięcie kursu (operator); 204.</summary>
     /// <param name="id">Identyfikator kursu.</param>
@@ -55,7 +61,9 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(Guid id)
-        => Send(new DeleteCourse(id), EditorialResults.NoContent);
+    {
+        return Send(new DeleteCourse(id), EditorialResults.NoContent);
+    }
 
     /// <summary>Nowa wersja kursu w języku (pusta albo kopia wskazanej wersji); 201 z <c>ETag</c> = <c>rowVersion</c>.</summary>
     /// <param name="id">Identyfikator kursu.</param>
@@ -66,6 +74,8 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [ProducesProblem(StatusCodes.Status409Conflict)]
     [RowVersionETag]
     public Task<IResult> AddVersion(Guid id, CreateCourseVersionRequest body)
-        => SendThenRead(new CreateCourseVersion(id, RequestCodes.Language(body.Language), body.FromVersionId), versionId => new GetWrittenCourseVersion(versionId),
+    {
+        return SendThenRead(new CreateCourseVersion(id, RequestCodes.Language(body.Language), body.FromVersionId), versionId => new GetWrittenCourseVersion(versionId),
             created => EditorialResults.CreatedCourseVersion(Response, created));
+    }
 }

@@ -34,8 +34,10 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [HttpGet]
     [ProducesResponseType<Page<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List([FromQuery] ReaderParameters reader, string? type, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit)
-        => Send(new ListPublishedContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), new ContentListQuery(type, tag, level, ageBand, sort, cursor, limit)),
+    {
+        return Send(new ListPublishedContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), new ContentListQuery(type, tag, level, ageBand, sort, cursor, limit)),
             ReaderResponses.Ok);
+    }
 
     /// <summary>Szczegóły materiału z blokami treści.</summary>
     /// <param name="slug">Slug materiału.</param>
@@ -43,7 +45,9 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [HttpGet("{slug}")]
     [ProducesResponseType<ReadingContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get([FromQuery] ReaderParameters reader, string slug)
-        => Send(new GetPublishedContent(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), slug), ReaderResponses.Ok);
+    {
+        return Send(new GetPublishedContent(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), slug), ReaderResponses.Ok);
+    }
 
     /// <summary>Wiele materiałów naraz, po identyfikatorach albo slugach; niewidoczne są pomijane.</summary>
     /// <param name="body">Identyfikatory albo slugi.</param>
@@ -51,7 +55,9 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [HttpPost("batch")]
     [ProducesResponseType<IReadOnlyList<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Batch([FromQuery] ReaderParameters reader, ContentBatchRequest body)
-        => Send(new GetContentBatch(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), body.Ids, body.Slugs), ReaderResponses.Ok);
+    {
+        return Send(new GetContentBatch(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), body.Ids, body.Slugs), ReaderResponses.Ok);
+    }
 
     /// <summary>Paczka offline: szczegóły materiału i wszystkie pliki do pobrania.</summary>
     /// <param name="slug">Slug materiału.</param>
@@ -60,5 +66,7 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [ProducesResponseType<OfflinePackage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Offline([FromQuery] ReaderParameters reader, string slug)
-        => Send(new GetOfflinePackage(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), slug), ReaderResponses.Ok);
+    {
+        return Send(new GetOfflinePackage(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), slug), ReaderResponses.Ok);
+    }
 }

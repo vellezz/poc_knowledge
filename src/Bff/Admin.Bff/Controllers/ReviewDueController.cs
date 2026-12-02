@@ -19,5 +19,7 @@ public sealed class ReviewDueController(IMaterialsApi materials) : ControllerBas
     [ProducesResponseType<PageOfReviewDueItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfReviewDueItem> List(
         [FromQuery] string? before, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
-        => materials.EditorialReviewDueListAsync(before, cursor, limit, cancellationToken);
+    {
+        return materials.EditorialReviewDueListAsync(before, cursor, limit, cancellationToken);
+    }
 }

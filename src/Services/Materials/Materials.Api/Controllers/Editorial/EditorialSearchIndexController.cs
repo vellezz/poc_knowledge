@@ -20,5 +20,7 @@ public sealed class EditorialSearchIndexController(ISender sender) : ApiControll
     [Authorize(Policy = MaterialsScopes.SearchReindex)]
     [ProducesResponseType<ReindexResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Reindex(string? language)
-        => Send(new ReindexSearch(RequestCodes.Language(language)), TypedResults.Ok);
+    {
+        return Send(new ReindexSearch(RequestCodes.Language(language)), TypedResults.Ok);
+    }
 }

@@ -54,7 +54,9 @@ public sealed class VersionsController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     public Task<TransitionResult> Submit(Guid id, [FromBody] WorkflowRequest body, CancellationToken cancellationToken)
-        => materials.EditorialVersionsSubmitAsync(id, body, cancellationToken);
+    {
+        return materials.EditorialVersionsSubmitAsync(id, body, cancellationToken);
+    }
 
     /// <summary>Zatwierdza wersję.</summary>
     [HttpPost("{id:guid}/approve")]
@@ -62,7 +64,9 @@ public sealed class VersionsController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     public Task<TransitionResult> Approve(Guid id, [FromBody] WorkflowRequest body, CancellationToken cancellationToken)
-        => materials.EditorialVersionsApproveAsync(id, body, cancellationToken);
+    {
+        return materials.EditorialVersionsApproveAsync(id, body, cancellationToken);
+    }
 
     /// <summary>Odrzuca wersję z uzasadnieniem.</summary>
     [HttpPost("{id:guid}/reject")]
@@ -70,7 +74,9 @@ public sealed class VersionsController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     public Task<TransitionResult> Reject(Guid id, [FromBody] RejectVersionRequest body, CancellationToken cancellationToken)
-        => materials.EditorialVersionsRejectAsync(id, body, cancellationToken);
+    {
+        return materials.EditorialVersionsRejectAsync(id, body, cancellationToken);
+    }
 
     /// <summary>Cofa zatwierdzoną wersję do szkicu.</summary>
     [HttpPost("{id:guid}/send-back")]
@@ -78,7 +84,9 @@ public sealed class VersionsController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     public Task<TransitionResult> SendBack(Guid id, [FromBody] WorkflowRequest body, CancellationToken cancellationToken)
-        => materials.EditorialVersionsSendBackAsync(id, body, cancellationToken);
+    {
+        return materials.EditorialVersionsSendBackAsync(id, body, cancellationToken);
+    }
 
     /// <summary>Publikuje wersję.</summary>
     [HttpPost("{id:guid}/publish")]
@@ -86,7 +94,9 @@ public sealed class VersionsController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     public Task<TransitionResult> Publish(Guid id, [FromBody] WorkflowRequest body, CancellationToken cancellationToken)
-        => materials.EditorialVersionsPublishAsync(id, body, cancellationToken);
+    {
+        return materials.EditorialVersionsPublishAsync(id, body, cancellationToken);
+    }
 
     /// <summary>Wycofuje opublikowaną wersję.</summary>
     [HttpPost("{id:guid}/withdraw")]
@@ -94,17 +104,23 @@ public sealed class VersionsController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     public Task<TransitionResult> Withdraw(Guid id, [FromBody] WorkflowRequest body, CancellationToken cancellationToken)
-        => materials.EditorialVersionsWithdrawAsync(id, body, cancellationToken);
+    {
+        return materials.EditorialVersionsWithdrawAsync(id, body, cancellationToken);
+    }
 
     /// <summary>Dziennik obiegu wersji.</summary>
     [HttpGet("{id:guid}/workflow-log")]
     [ProducesResponseType<ItemListOfWorkflowLogItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<ItemListOfWorkflowLogItem> WorkflowLog(Guid id, CancellationToken cancellationToken)
-        => materials.EditorialVersionsWorkflowLogAsync(id, cancellationToken);
+    {
+        return materials.EditorialVersionsWorkflowLogAsync(id, cancellationToken);
+    }
 
     /// <summary>Porównanie dwóch wersji.</summary>
     [HttpGet("compare")]
     [ProducesResponseType<VersionComparison>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<VersionComparison> Compare([FromQuery] Guid? left, [FromQuery] Guid? right, CancellationToken cancellationToken)
-        => materials.EditorialVersionsCompareAsync(left, right, cancellationToken);
+    {
+        return materials.EditorialVersionsCompareAsync(left, right, cancellationToken);
+    }
 }

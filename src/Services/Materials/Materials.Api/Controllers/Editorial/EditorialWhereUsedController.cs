@@ -21,5 +21,7 @@ public sealed class EditorialWhereUsedController(ISender sender) : ApiController
     [HttpGet]
     [ProducesResponseType<ItemList<WhereUsedItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Find(string? kind, string? code)
-        => Send(new FindWhereUsed(kind, code), EditorialResults.Items);
+    {
+        return Send(new FindWhereUsed(kind, code), EditorialResults.Items);
+    }
 }

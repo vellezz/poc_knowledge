@@ -29,5 +29,7 @@ public sealed class MeEventsController(ISender sender) : ApiControllerBase(sende
     [ProducesResponseType<EventsResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status413PayloadTooLarge)]
     public Task<IResult> Ingest([FromQuery] ExperienceParameter parameters, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] EventsRequest? body)
-        => Send(EventsRequest.ToCommand(body, parameters.Experience), results => ReaderResponses.Ok(new EventsResponse(results)));
+    {
+        return Send(EventsRequest.ToCommand(body, parameters.Experience), results => ReaderResponses.Ok(new EventsResponse(results)));
+    }
 }

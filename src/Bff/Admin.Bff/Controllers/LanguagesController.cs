@@ -21,7 +21,9 @@ public sealed class LanguagesController(IMaterialsApi materials) : ControllerBas
     [HttpGet]
     [ProducesResponseType<ItemListOfLanguageDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<ItemListOfLanguageDto> List(CancellationToken cancellationToken)
-        => materials.EditorialLanguagesListAsync(cancellationToken);
+    {
+        return materials.EditorialLanguagesListAsync(cancellationToken);
+    }
 
     /// <summary>Tworzy (201) albo zmienia (200) język.</summary>
     [HttpPut("{code}")]

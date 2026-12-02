@@ -22,7 +22,9 @@ public sealed class EditorialExperiencesController(ISender sender) : ApiControll
     [HttpGet]
     [ProducesResponseType<ItemList<ExperienceDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List()
-        => Send(new ListExperiences(), TypedResults.Ok);
+    {
+        return Send(new ListExperiences(), TypedResults.Ok);
+    }
 
     /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -33,7 +35,9 @@ public sealed class EditorialExperiencesController(ISender sender) : ApiControll
     [ProducesResponseType<ExperienceDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Upsert(string code, ExperienceInput input)
-        => Send(new UpsertExperience(RequestCodes.Experience(code), input), result => EditorialResults.Upserted(Request, result));
+    {
+        return Send(new UpsertExperience(RequestCodes.Experience(code), input), result => EditorialResults.Upserted(Request, result));
+    }
 
     /// <summary>Usuwa wpis; 204.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -42,5 +46,7 @@ public sealed class EditorialExperiencesController(ISender sender) : ApiControll
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(string code)
-        => Send(new DeleteExperience(RequestCodes.Experience(code)), EditorialResults.NoContent);
+    {
+        return Send(new DeleteExperience(RequestCodes.Experience(code)), EditorialResults.NoContent);
+    }
 }

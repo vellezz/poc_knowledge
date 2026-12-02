@@ -26,7 +26,9 @@ public sealed class EditorialTagsController(ISender sender) : ApiControllerBase(
     [HttpGet]
     [ProducesResponseType<Page<DictionariesTagDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List(string? language, string? cursor, int? limit)
-        => Send(new ListTags(language, cursor, limit), TypedResults.Ok);
+    {
+        return Send(new ListTags(language, cursor, limit), TypedResults.Ok);
+    }
 
     /// <summary>Wpis słownika w języku.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -34,7 +36,9 @@ public sealed class EditorialTagsController(ISender sender) : ApiControllerBase(
     [HttpGet("{code}/{language}")]
     [ProducesResponseType<DictionariesTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get(string code, string language)
-        => Send(new GetTag(RequestCodes.Dictionary(code), RequestCodes.Language(language)), TypedResults.Ok);
+    {
+        return Send(new GetTag(RequestCodes.Dictionary(code), RequestCodes.Language(language)), TypedResults.Ok);
+    }
 
     /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -46,7 +50,9 @@ public sealed class EditorialTagsController(ISender sender) : ApiControllerBase(
     [ProducesResponseType<DictionariesTagDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Upsert(string code, string language, TagInput input)
-        => Send(new UpsertTag(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), result => EditorialResults.Upserted(Request, result));
+    {
+        return Send(new UpsertTag(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), result => EditorialResults.Upserted(Request, result));
+    }
 
     /// <summary>Usuwa wpis; 204.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -56,5 +62,7 @@ public sealed class EditorialTagsController(ISender sender) : ApiControllerBase(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(string code, string language)
-        => Send(new DeleteTag(RequestCodes.Dictionary(code), RequestCodes.Language(language)), EditorialResults.NoContent);
+    {
+        return Send(new DeleteTag(RequestCodes.Dictionary(code), RequestCodes.Language(language)), EditorialResults.NoContent);
+    }
 }

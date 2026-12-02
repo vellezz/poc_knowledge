@@ -22,14 +22,18 @@ public sealed class TagsController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<PageOfDictionariesTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfDictionariesTagDto> List(
         [FromQuery] string? language, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
-        => materials.EditorialTagsListAsync(language, cursor, limit, cancellationToken);
+    {
+        return materials.EditorialTagsListAsync(language, cursor, limit, cancellationToken);
+    }
 
     /// <summary>Tag w języku.</summary>
     [HttpGet("{code}/{language}")]
     [ProducesResponseType<DictionariesTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public Task<DictionariesTagDto> Get(string code, string language, CancellationToken cancellationToken)
-        => materials.EditorialTagsGetAsync(code, language, cancellationToken);
+    {
+        return materials.EditorialTagsGetAsync(code, language, cancellationToken);
+    }
 
     /// <summary>Tworzy (201) albo zmienia (200) tag w języku.</summary>
     [HttpPut("{code}/{language}")]

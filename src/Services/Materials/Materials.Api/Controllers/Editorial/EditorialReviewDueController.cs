@@ -22,5 +22,7 @@ public sealed class EditorialReviewDueController(ISender sender) : ApiController
     [HttpGet]
     [ProducesResponseType<Page<ReviewDueItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List(string? before, string? cursor, int? limit)
-        => Send(new ListReviewDue(before, cursor, limit), TypedResults.Ok);
+    {
+        return Send(new ListReviewDue(before, cursor, limit), TypedResults.Ok);
+    }
 }

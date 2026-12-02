@@ -26,8 +26,10 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
     public Task<MyContentPage> Favorites(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? cursor, [FromQuery] int? limit,
         CancellationToken cancellationToken)
-        => materials.MeLibraryFavoritesAsync(MentalExperience.Code,
+    {
+        return materials.MeLibraryFavoritesAsync(MentalExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cursor, limit, cancellationToken);
+    }
 
     /// <summary>Historia, od najnowszej aktywności (stronicowanie kursorem).</summary>
     [HttpGet("history")]
@@ -35,16 +37,20 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
     public Task<MyContentPage> History(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? status, [FromQuery] string? cursor,
         [FromQuery] int? limit, CancellationToken cancellationToken)
-        => materials.MeLibraryHistoryAsync(MentalExperience.Code,
+    {
+        return materials.MeLibraryHistoryAsync(MentalExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), status, cursor, limit, cancellationToken);
+    }
 
     /// <summary>„Kontynuuj”: rozpoczęte, nieukończone materiały.</summary>
     [HttpGet("continue")]
     [ProducesResponseType<MyContentList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<MyContentList> Continue(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] int? limit, CancellationToken cancellationToken)
-        => materials.MeLibraryContinueAsync(MentalExperience.Code,
+    {
+        return materials.MeLibraryContinueAsync(MentalExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), limit, cancellationToken);
+    }
 
     /// <summary>Stan materiału użytkownika.</summary>
     [HttpGet("contents/{contentId:guid}/state")]
@@ -52,16 +58,20 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public Task<ContentStateDto> ContentState(
         Guid contentId, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
-        => materials.MeLibraryContentStateAsync(contentId, MentalExperience.Code,
+    {
+        return materials.MeLibraryContentStateAsync(contentId, MentalExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
+    }
 
     /// <summary>Kursy użytkownika z postępem.</summary>
     [HttpGet("courses")]
     [ProducesResponseType<MyCourseList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<MyCourseList> Courses(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
-        => materials.MeLibraryCoursesAsync(MentalExperience.Code,
+    {
+        return materials.MeLibraryCoursesAsync(MentalExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
+    }
 
     /// <summary>Kurs użytkownika z postępem.</summary>
     [HttpGet("courses/{courseId:guid}")]
@@ -69,8 +79,10 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public Task<MyCourseDto> Course(
         Guid courseId, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
-        => materials.MeLibraryCourseAsync(courseId, MentalExperience.Code,
+    {
+        return materials.MeLibraryCourseAsync(courseId, MentalExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
+    }
 
     /// <summary>Partia zdarzeń użytkownika (język nie dotyczy); POST nie jest ponawiany.</summary>
     [HttpPost("events")]
@@ -78,5 +90,7 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<EventsResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, MediaTypeNames.Application.ProblemJson)]
     public Task<EventsResponse> Events([FromBody] EventsRequest body, CancellationToken cancellationToken)
-        => materials.MeEventsIngestAsync(MentalExperience.Code, body, cancellationToken);
+    {
+        return materials.MeEventsIngestAsync(MentalExperience.Code, body, cancellationToken);
+    }
 }

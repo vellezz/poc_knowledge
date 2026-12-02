@@ -26,7 +26,9 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     [HttpGet]
     [ProducesResponseType<Page<DictionariesPersonDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> List(string? language, string? cursor, int? limit)
-        => Send(new ListPersons(language, cursor, limit), TypedResults.Ok);
+    {
+        return Send(new ListPersons(language, cursor, limit), TypedResults.Ok);
+    }
 
     /// <summary>Wpis słownika w języku.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -34,7 +36,9 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     [HttpGet("{code}/{language}")]
     [ProducesResponseType<DictionariesPersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Get(string code, string language)
-        => Send(new GetPerson(RequestCodes.Dictionary(code), RequestCodes.Language(language)), TypedResults.Ok);
+    {
+        return Send(new GetPerson(RequestCodes.Dictionary(code), RequestCodes.Language(language)), TypedResults.Ok);
+    }
 
     /// <summary>Tworzy albo nadpisuje wpis: 201 z adresem, gdy powstał, 200, gdy nadpisano istniejący.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -46,7 +50,9 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     [ProducesResponseType<DictionariesPersonDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Upsert(string code, string language, PersonInput input)
-        => Send(new UpsertPerson(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), result => EditorialResults.Upserted(Request, result));
+    {
+        return Send(new UpsertPerson(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), result => EditorialResults.Upserted(Request, result));
+    }
 
     /// <summary>Usuwa wpis; 204.</summary>
     /// <param name="code">Kod wpisu.</param>
@@ -56,5 +62,7 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
     public Task<IResult> Delete(string code, string language)
-        => Send(new DeletePerson(RequestCodes.Dictionary(code), RequestCodes.Language(language)), EditorialResults.NoContent);
+    {
+        return Send(new DeletePerson(RequestCodes.Dictionary(code), RequestCodes.Language(language)), EditorialResults.NoContent);
+    }
 }

@@ -18,5 +18,7 @@ public sealed class WhereUsedController(IMaterialsApi materials) : ControllerBas
     [HttpGet]
     [ProducesResponseType<ItemListOfWhereUsedItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<ItemListOfWhereUsedItem> Find([FromQuery] string? kind, [FromQuery] string? code, CancellationToken cancellationToken)
-        => materials.EditorialWhereUsedFindAsync(kind, code, cancellationToken);
+    {
+        return materials.EditorialWhereUsedFindAsync(kind, code, cancellationToken);
+    }
 }

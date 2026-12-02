@@ -21,5 +21,7 @@ public sealed class CatalogSyncController(ISender sender) : ApiControllerBase(se
     [HttpGet]
     [ProducesResponseType<SyncResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<IResult> Sync([FromQuery] ReaderParameters reader, string? since)
-        => Send(new SyncContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), since), ReaderResponses.Ok);
+    {
+        return Send(new SyncContents(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), since), ReaderResponses.Ok);
+    }
 }

@@ -18,5 +18,7 @@ public sealed class SearchIndexController(IMaterialsApi materials) : ControllerB
     [HttpPost("reindex")]
     [ProducesResponseType<ReindexResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<ReindexResult> Reindex([FromQuery] string? language, CancellationToken cancellationToken)
-        => materials.EditorialSearchIndexReindexAsync(language, cancellationToken);
+    {
+        return materials.EditorialSearchIndexReindexAsync(language, cancellationToken);
+    }
 }
