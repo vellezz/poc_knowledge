@@ -51,12 +51,15 @@ public sealed class ContentReadService(MaterialsReadDbContext db, ReaderDictiona
         var versions = db.VisibleContentVersions(reader);
         if (type is { } t)
         {
-            versions = versions.Where(v => v.Content.Type == t);
+            versions = from v in versions
+                       join c in db.Contents on v.ContentId equals c.Id
+                       where c.Type == t
+                       select v;
         }
 
         if (query.Tag is { } tag)
         {
-            versions = versions.Where(v => v.Tags.Any(x => x.TagCode == tag));
+            versions = versions.Where(v => db.ContentVersionTags.Any(x => x.VersionId == v.Id && x.TagCode == tag));
         }
 
         if (query.Level is { } level)
@@ -76,7 +79,9 @@ public sealed class ContentReadService(MaterialsReadDbContext db, ReaderDictiona
     internal async Task<Page<ContentSummary>> PageAsync(IQueryable<ContentVersionRow> versions, ReaderPage page, LanguageRow language, CancellationToken ct)
     {
         var titleKeys = page.Sort == ReaderSort.Title ? ReaderListing.TitleKeys(db, TitleSource.ContentVersions, language.Collation) : null;
-        var rows = await ReaderListing.Ordered(versions, page, titleKeys).Take(page.Take + 1).Select(SummaryRow.Projection).ToListAsync(ct);
+        var rows = await ReaderListing.Ordered(versions, page, titleKeys).Take(page.Take + 1)
+            .Join(db.Contents, v => v.ContentId, c => c.Id, SummaryRow.Projection)
+            .ToListAsync(ct);
         var shown = rows.Take(page.Take).ToList();
         var summaries = await SummariesAsync(shown, language.Code, ct);
         var next = rows.Count > page.Take
@@ -104,7 +109,7 @@ public sealed class ContentReadService(MaterialsReadDbContext db, ReaderDictiona
         var wanted = ids.Distinct().ToList();
         var rows = await db.VisibleContentVersions(new ReaderContext(experience, language, null))
             .Where(v => wanted.Contains(v.ContentId))
-            .Select(SummaryRow.Projection)
+            .Join(db.Contents, v => v.ContentId, c => c.Id, SummaryRow.Projection)
             .ToListAsync(ct);
         var summaries = await SummariesAsync(rows, language, ct);
         return summaries.ToDictionary(s => s.Id);
@@ -138,8 +143,7 @@ public sealed class ContentReadService(MaterialsReadDbContext db, ReaderDictiona
         var wantedIds = ids.Distinct().ToList();
         var wantedSlugs = slugs.Where(s => !string.IsNullOrEmpty(s)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var rows = await db.VisibleContentVersions(reader)
-            .Where(v => wantedIds.Contains(v.ContentId) || wantedSlugs.Contains(v.Content.Slug))
-            .Select(SummaryRow.Projection)
+            .Join(db.Contents.Where(c => wantedIds.Contains(c.Id) || wantedSlugs.Contains(c.Slug)), v => v.ContentId, c => c.Id, SummaryRow.Projection)
             .ToListAsync(ct);
         var summaries = await SummariesAsync(rows, reader.Language, ct);
 
@@ -206,10 +210,11 @@ public sealed class ContentReadService(MaterialsReadDbContext db, ReaderDictiona
         SummaryRow Summary, int BodySchemaVersion, string BodyJson, int? CompletionPercent, int? CompletionMinSec, long? OfflineSizeBytes);
 
     private Task<DetailRow?> FindAsync(ReaderContext reader, string slug, CancellationToken ct)
-        => db.VisibleContentVersions(reader)
-            .Where(v => v.Content.Slug == slug)
-            .Select(v => new DetailRow(
-                new SummaryRow(v.ContentId, v.Content.Slug, v.Content.Type, v.Id, v.Language, v.Title, v.Summary, v.DurationSec,
+        => (from v in db.VisibleContentVersions(reader)
+            join c in db.Contents on v.ContentId equals c.Id
+            where c.Slug == slug
+            select new DetailRow(
+                new SummaryRow(v.ContentId, c.Slug, c.Type, v.Id, v.Language, v.Title, v.Summary, v.DurationSec,
                     v.Level, v.AgeBand, v.PublishedAt!.Value, v.MinAppVersion, v.AllowOffline),
                 v.BodySchemaVersion, v.BodyJson, v.CompletionPercent, v.CompletionMinSec, v.OfflineSizeBytes))
             .SingleOrDefaultAsync(ct);
@@ -292,8 +297,9 @@ internal sealed record SummaryRow(
     Guid ContentId, string Slug, ContentType Type, Guid VersionId, string Language, string Title, string? Summary,
     int? DurationSec, string? Level, string? AgeBand, DateTimeOffset PublishedAt, string? MinAppVersion, bool AllowOffline)
 {
-    public static readonly Expression<Func<ContentVersionRow, SummaryRow>> Projection = v => new SummaryRow(
-        v.ContentId, v.Content.Slug, v.Content.Type, v.Id, v.Language, v.Title, v.Summary, v.DurationSec,
+    /// <summary>Wynik złączenia wersji z jej materiałem (<c>ContentId</c> = <c>Id</c>).</summary>
+    public static readonly Expression<Func<ContentVersionRow, ContentRow, SummaryRow>> Projection = (v, c) => new SummaryRow(
+        v.ContentId, c.Slug, c.Type, v.Id, v.Language, v.Title, v.Summary, v.DurationSec,
         v.Level, v.AgeBand, v.PublishedAt!.Value, v.MinAppVersion, v.AllowOffline);
 
     public ContentSummary ToSummary(IReadOnlyList<TagDto> tags) => new(

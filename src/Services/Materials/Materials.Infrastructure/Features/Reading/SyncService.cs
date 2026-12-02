@@ -23,7 +23,7 @@ namespace Materials.Infrastructure.Features.Reading;
 /// <c>changed</c>: materiały widoczne teraz, których obecnie opublikowana wersja (w języku żądania) ma
 /// <c>RowVersion</c> w oknie, rosnąco po (<c>RowVersion</c>, <c>Id</c> wersji), najwyżej <see cref="MaxChanged"/>.
 /// <c>removed</c>: materiały niewidoczne teraz, które mają w oknie wersję, przez którą mogły być widoczne
-/// (<see cref="Visibility.OnceVisible"/>: ten język, to experience, kiedyś opublikowana). Każda zmiana, po której
+/// (<see cref="Visibility.OnceVisibleContentVersions"/>: ten język, to experience, kiedyś opublikowana). Każda zmiana, po której
 /// materiał przestaje być widoczny, aktualizuje taki wiersz (wycofanie, wyparcie, usunięcie — opublikowane wersje
 /// usuwanego materiału przechodzą do <c>withdrawn</c>), więc trafia do okna. Ograniczenie do takich wersji (zamiast
 /// „dowolna wersja w języku”) nie gubi usunięć i nie zdradza materiałów innego experience przez zapis ich szkiców.
@@ -83,7 +83,7 @@ public sealed class SyncService(MaterialsReadDbContext db, ContentReadService co
         var shownIds = shown.Select(w => w.VersionId).ToList();
         var rows = shownIds.Count == 0
             ? []
-            : await visible.Where(v => shownIds.Contains(v.Id)).Select(SummaryRow.Projection).ToListAsync(ct);
+            : await visible.Where(v => shownIds.Contains(v.Id)).Join(db.Contents, v => v.ContentId, c => c.Id, SummaryRow.Projection).ToListAsync(ct);
         // Wersja wycofana między zapytaniami (już poza oknem) wypada tu i przyjdzie w removed następnej synchronizacji.
         var byVersion = rows.ToDictionary(r => r.VersionId);
         var summaries = await contents.SummariesAsync([.. shownIds.Where(byVersion.ContainsKey).Select(id => byVersion[id])], reader.Language, ct);
@@ -102,8 +102,7 @@ public sealed class SyncService(MaterialsReadDbContext db, ContentReadService co
     {
         var inWindow = Window(since, upper, null, Guid.Empty).Select(w => w.VersionId);
         var visibleNow = db.VisibleContentIds(reader);
-        var ids = await db.ContentVersions.AsNoTracking()
-            .Where(Visibility.OnceVisible(reader.Experience, reader.Language))
+        var ids = await db.OnceVisibleContentVersions(reader)
             .Where(v => inWindow.Contains(v.Id))
             .Select(v => v.ContentId)
             .Distinct()

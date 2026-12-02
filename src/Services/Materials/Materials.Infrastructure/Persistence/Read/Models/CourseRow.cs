@@ -7,6 +7,4 @@ internal sealed class CourseRow : IListedParent
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public bool IsDeleted { get; set; }
-
-    public List<CourseVersionRow> Versions { get; set; } = [];
 }

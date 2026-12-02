@@ -78,9 +78,8 @@ internal static class ActivityApi
                 Id = Guid.CreateVersion7(), Slug = slug, Type = ContentType.Article,
                 CreatedAt = T0, UpdatedAt = T0, IsDeleted = deleted,
             };
-            var version = NewVersion(language, state, everPublished, body, experience, requiredQuizzes);
-            content.Versions.Add(version);
             db.Contents.Add(content);
+            var version = AddVersion(db, content.Id, language, state, everPublished, body, experience, requiredQuizzes);
             await db.SaveChangesAsync(Ct);
             return new SeededContent(content.Id, version.Id, language);
         });
@@ -90,30 +89,32 @@ internal static class ActivityApi
         MaterialsAppFixture fixture, Guid contentId, string language, string experience = "mental", int versionNo = 1)
         => fixture.WithTestDbAsync(async db =>
         {
-            var version = NewVersion(language, VersionState.Published, true, null, experience, []);
-            version.ContentId = contentId;
+            var version = AddVersion(db, contentId, language, VersionState.Published, true, null, experience, []);
             version.VersionNo = versionNo;
-            db.ContentVersions.Add(version);
             await db.SaveChangesAsync(Ct);
             return new SeededContent(contentId, version.Id, language);
         });
 
-    /// <summary>Wersja materiału do wstawienia wprost w bazie; domyślny warunek ukończenia: 90% i 60 s.</summary>
-    internal static ContentVersionRow NewVersion(
-        string language, VersionState state, bool everPublished, string? body, string experience, Guid[] requiredQuizzes,
-        int? completionPercent = 90, int? completionMinSec = 60)
+    /// <summary>
+    /// Dodaje do kontekstu wersję materiału <paramref name="contentId"/> z jej experience i wymaganymi quizami (zapis
+    /// przy <c>SaveChanges</c> wywołującego); domyślny warunek ukończenia: 90% i 60 s.
+    /// </summary>
+    internal static ContentVersionRow AddVersion(
+        TestDbContext db, Guid contentId, string language, VersionState state, bool everPublished, string? body, string experience,
+        Guid[] requiredQuizzes, int? completionPercent = 90, int? completionMinSec = 60)
     {
         var version = new ContentVersionRow
         {
-            Id = Guid.CreateVersion7(), Language = language, VersionNo = 1, State = state, Title = "Materiał",
+            Id = Guid.CreateVersion7(), ContentId = contentId, Language = language, VersionNo = 1, State = state, Title = "Materiał",
             PublishedAt = everPublished ? T0 : null, CompletionPercent = completionPercent, CompletionMinSec = completionMinSec,
             BodyMarkdown = string.Empty, BodyJson = body ?? ChecklistBody, BodyText = string.Empty,
             BodyFormatVersion = 1, BodySchemaVersion = 1,
         };
-        version.Experiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), ExperienceCode = experience });
-        version.References.AddRange(requiredQuizzes.Select(q => new ContentVersionReferenceRow
+        db.ContentVersions.Add(version);
+        db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = experience });
+        db.ContentVersionReferences.AddRange(requiredQuizzes.Select(q => new ContentVersionReferenceRow
         {
-            Id = Guid.CreateVersion7(), Kind = ReferenceKind.Quiz, ExternalId = q, Placement = ReferencePlacement.Body,
+            Id = Guid.CreateVersion7(), VersionId = version.Id, Kind = ReferenceKind.Quiz, ExternalId = q, Placement = ReferencePlacement.Body,
             Role = ReferenceRole.Checks, RequiredForCompletion = true,
         }));
         return version;

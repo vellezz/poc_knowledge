@@ -14,7 +14,5 @@ internal sealed class ContentVersionExperienceRowConfiguration : IEntityTypeConf
         builder.Property(x => x.Id).HasColumnName("cvexp_id");
         builder.Property(x => x.VersionId).HasColumnName("covex_id");
         builder.Property(x => x.ExperienceCode).HasColumnName("cvexp_experience_code").HasMaxLength(64);
-
-        builder.HasOne(x => x.Version).WithMany(x => x.Experiences).HasForeignKey(x => x.VersionId);
     }
 }

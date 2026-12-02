@@ -111,12 +111,18 @@ internal static class CourseApi
 
     // --- odczyt bazy ---
 
-    public static Task<CourseVersionRow> LoadCourseVersionAsync(MaterialsAppFixture fixture, Guid versionId)
+    public static Task<StoredCourseVersion> LoadCourseVersionAsync(MaterialsAppFixture fixture, Guid versionId)
         => fixture.WithTestDbAsync(db => db.CourseVersions.AsNoTracking()
-            .Include(v => v.Experiences).Include(v => v.Tags)
-            .Include(v => v.Modules).ThenInclude(m => m.Lessons)
+            .Where(v => v.Id == versionId)
+            .Select(v => new StoredCourseVersion(
+                v,
+                db.CourseVersionExperiences.Where(x => x.VersionId == v.Id).ToList(),
+                db.CourseVersionTags.Where(x => x.VersionId == v.Id).ToList(),
+                db.CourseModules.Where(m => m.CourseVersionId == v.Id)
+                    .Select(m => new StoredCourseModule(m, db.Lessons.Where(l => l.CourseModuleId == m.Id).ToList()))
+                    .ToList()))
             .AsSplitQuery()
-            .SingleAsync(v => v.Id == versionId, Ct));
+            .SingleAsync(Ct));
 
     public static Task<VersionState> CourseStateAsync(MaterialsAppFixture fixture, Guid versionId)
         => fixture.WithTestDbAsync(db => db.CourseVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
@@ -142,11 +148,11 @@ internal static class CourseApi
                 Id = Guid.CreateVersion7(), CourseId = courseId, Language = language, VersionNo = versionNo, State = state,
                 Title = $"Wersja {versionNo}", PublishedAt = state == VersionState.Published ? DateTimeOffset.UtcNow : null,
             };
-            version.Experiences.Add(new CourseVersionExperienceRow { Id = Guid.CreateVersion7(), ExperienceCode = "mental" });
-            var module = new CourseModuleRow { Id = Guid.CreateVersion7(), Order = 0, Title = "Moduł" };
-            module.Lessons.AddRange(lessonContentIds.Select((id, i) => new LessonRow { Id = Guid.CreateVersion7(), Order = i, ContentId = id }));
-            version.Modules.Add(module);
+            var module = new CourseModuleRow { Id = Guid.CreateVersion7(), CourseVersionId = version.Id, Order = 0, Title = "Moduł" };
             db.CourseVersions.Add(version);
+            db.CourseVersionExperiences.Add(new CourseVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = "mental" });
+            db.CourseModules.Add(module);
+            db.Lessons.AddRange(lessonContentIds.Select((id, i) => new LessonRow { Id = Guid.CreateVersion7(), CourseModuleId = module.Id, Order = i, ContentId = id }));
             await db.SaveChangesAsync(Ct);
             return version.Id;
         });

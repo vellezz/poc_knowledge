@@ -62,7 +62,7 @@ internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogF
     {
         var experiences = await AvailableContentVersions()
             .Where(v => v.ContentId == contentId)
-            .Select(v => v.Experiences.Select(e => e.ExperienceCode).ToList())
+            .Select(v => db.ContentVersionExperiences.Where(e => e.VersionId == v.Id).Select(e => e.ExperienceCode).ToList())
             .ToListAsync(ct);
 
         return experiences.Count == 0 ? null : new ContentFacts(contentId, [.. experiences.SelectMany(codes => codes).Distinct(StringComparer.Ordinal)]);
@@ -83,10 +83,10 @@ internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogF
             .Select(v => new
             {
                 v.ContentId, v.Id, v.Language, v.CompletionPercent, v.CompletionMinSec,
-                Quizzes = v.References
-                    .Where(r => r.Kind == ReferenceKind.Quiz && r.RequiredForCompletion && r.ExternalId != null)
+                Quizzes = db.ContentVersionReferences
+                    .Where(r => r.VersionId == v.Id && r.Kind == ReferenceKind.Quiz && r.RequiredForCompletion && r.ExternalId != null)
                     .Select(r => r.ExternalId!.Value).ToList(),
-                Experiences = v.Experiences.Select(e => e.ExperienceCode).ToList(),
+                Experiences = db.ContentVersionExperiences.Where(e => e.VersionId == v.Id).Select(e => e.ExperienceCode).ToList(),
             })
             .AsSingleQuery()
             .ToListAsync(ct);
@@ -101,17 +101,21 @@ internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogF
             return [];
 
         var ids = courseVersionIds.Distinct().ToList();
-        var rows = await db.CourseVersions
-            .Where(v => ids.Contains(v.Id) && !v.Course.IsDeleted
-                        && (v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null)))
-            .Select(v => new
-            {
-                v.CourseId, v.Id, v.Language,
-                Lessons = v.Modules
-                    .SelectMany(m => m.Lessons.Select(l => new { l.Id, l.ContentId, ModuleOrder = m.Order, l.Order }))
-                    .ToList(),
-                Experiences = v.Experiences.Select(e => e.ExperienceCode).ToList(),
-            })
+        var rows = await (
+                from v in db.CourseVersions
+                join c in db.Courses on v.CourseId equals c.Id
+                where ids.Contains(v.Id)
+                      && (v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null))
+                select new
+                {
+                    v.CourseId, v.Id, v.Language,
+                    Lessons = (
+                        from m in db.CourseModules
+                        where m.CourseVersionId == v.Id
+                        join l in db.Lessons on m.Id equals l.CourseModuleId
+                        select new { l.Id, l.ContentId, ModuleOrder = m.Order, l.Order }).ToList(),
+                    Experiences = db.CourseVersionExperiences.Where(e => e.VersionId == v.Id).Select(e => e.ExperienceCode).ToList(),
+                })
             .AsSplitQuery()
             .ToListAsync(ct);
 
@@ -122,9 +126,10 @@ internal sealed class CatalogFactsQueries(MaterialsReadDbContext db) : ICatalogF
 
     /// <summary>Wersje nieusuniętych materiałów, które są albo były opublikowane.</summary>
     private IQueryable<ContentVersionRow> AvailableContentVersions()
-        => db.ContentVersions
-            .Where(v => !v.Content.IsDeleted
-                        && (v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null)));
+        => from v in db.ContentVersions
+           join c in db.Contents on v.ContentId equals c.Id
+           where v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null)
+           select v;
 
     /// <summary>
     /// Pozycje bloków <c>checklist</c> z <c>BodyJson</c> (także zagnieżdżonych). Model nie ma dla nich tabeli; JSON

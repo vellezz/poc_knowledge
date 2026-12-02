@@ -111,8 +111,8 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
                 BodyFormatVersion = 1, BodySchemaVersion = 1, CompletionPercent = 100, IsMajorChange = major,
                 ReviewDueAt = reviewDueAt, PublishedAt = state == VersionState.Published ? DateTimeOffset.UtcNow : null,
             };
-            version.Experiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), ExperienceCode = "mental" });
             db.ContentVersions.Add(version);
+            db.ContentVersionExperiences.Add(new ContentVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = "mental" });
             await db.SaveChangesAsync(Ct);
             return version.Id;
         });

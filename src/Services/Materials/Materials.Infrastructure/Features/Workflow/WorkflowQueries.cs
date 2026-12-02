@@ -22,11 +22,23 @@ public sealed class WorkflowQueries(MaterialsReadDbContext db, ContentVersionQue
     private const string DateFormat = "yyyy-MM-dd";
 
     public async Task<Result<IReadOnlyList<WorkflowLogItem>>> LogAsync(Guid versionId, CancellationToken ct)
-        => await ReadLogAsync(versionId, SubjectKind.Content, db.ContentVersions.AnyAsync(v => v.Id == versionId && !v.Content.IsDeleted, ct), ct);
+    {
+        var exists = (from v in db.ContentVersions
+                      join c in db.Contents on v.ContentId equals c.Id
+                      where v.Id == versionId
+                      select v.Id).AnyAsync(ct);
+        return await ReadLogAsync(versionId, SubjectKind.Content, exists, ct);
+    }
 
     /// <summary>Dziennik wersji kursu; wersje usuniętych kursów są niewidoczne.</summary>
     public async Task<Result<IReadOnlyList<WorkflowLogItem>>> CourseLogAsync(Guid versionId, CancellationToken ct)
-        => await ReadLogAsync(versionId, SubjectKind.Course, db.CourseVersions.AnyAsync(v => v.Id == versionId && !v.Course.IsDeleted, ct), ct);
+    {
+        var exists = (from v in db.CourseVersions
+                      join c in db.Courses on v.CourseId equals c.Id
+                      where v.Id == versionId
+                      select v.Id).AnyAsync(ct);
+        return await ReadLogAsync(versionId, SubjectKind.Course, exists, ct);
+    }
 
     /// <summary>Wiersze dziennika od najstarszego; remis czasu rozstrzyga <c>Id</c> (kolejność tworzenia).</summary>
     private async Task<Result<IReadOnlyList<WorkflowLogItem>>> ReadLogAsync(Guid versionId, SubjectKind kind, Task<bool> exists, CancellationToken ct)
@@ -57,8 +69,11 @@ public sealed class WorkflowQueries(MaterialsReadDbContext db, ContentVersionQue
             return Failure.BadRequest(CatalogErrors.InvalidParameter, "Parametr before to data w formacie RRRR-MM-DD.");
         }
 
-        var query = db.ContentVersions.AsNoTracking()
-            .Where(v => v.State == VersionState.Published && !v.Content.IsDeleted && v.ReviewDueAt != null && v.ReviewDueAt <= until);
+        var query =
+            from v in db.ContentVersions
+            join c in db.Contents on v.ContentId equals c.Id
+            where v.State == VersionState.Published && v.ReviewDueAt != null && v.ReviewDueAt <= until
+            select new { v.ContentId, c.Slug, v.Id, v.Language, v.Title, ReviewDueAt = v.ReviewDueAt!.Value };
         if (cursor is not null)
         {
             if (!Cursor.TryDecode(cursor, out var key, out var lastId) || !TryParseDate(key, out var lastDue))
@@ -66,12 +81,10 @@ public sealed class WorkflowQueries(MaterialsReadDbContext db, ContentVersionQue
                 return Failure.BadRequest(CatalogErrors.InvalidCursor, "Kursor jest nieczytelny.");
             }
 
-            query = query.Where(v => v.ReviewDueAt > lastDue || (v.ReviewDueAt == lastDue && v.Id.CompareTo(lastId) > 0));
+            query = query.Where(r => r.ReviewDueAt > lastDue || (r.ReviewDueAt == lastDue && r.Id.CompareTo(lastId) > 0));
         }
 
-        var rows = await query.OrderBy(v => v.ReviewDueAt).ThenBy(v => v.Id).Take(take + 1)
-            .Select(v => new { v.ContentId, v.Content.Slug, v.Id, v.Language, v.Title, ReviewDueAt = v.ReviewDueAt!.Value })
-            .ToListAsync(ct);
+        var rows = await query.OrderBy(r => r.ReviewDueAt).ThenBy(r => r.Id).Take(take + 1).ToListAsync(ct);
         var page = rows.Take(take).ToList();
         var next = rows.Count > take ? Cursor.Encode(page[^1].ReviewDueAt.ToString(DateFormat, CultureInfo.InvariantCulture), page[^1].Id) : null;
         return new Page<ReviewDueItem>(

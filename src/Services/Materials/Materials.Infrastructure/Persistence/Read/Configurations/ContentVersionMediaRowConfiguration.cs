@@ -14,7 +14,5 @@ internal sealed class ContentVersionMediaRowConfiguration : IEntityTypeConfigura
         builder.Property(x => x.Id).HasColumnName("cvmed_id");
         builder.Property(x => x.VersionId).HasColumnName("covex_id");
         builder.Property(x => x.MediaId).HasColumnName("cvmed_media_id");
-
-        builder.HasOne(x => x.Version).WithMany(x => x.Media).HasForeignKey(x => x.VersionId);
     }
 }

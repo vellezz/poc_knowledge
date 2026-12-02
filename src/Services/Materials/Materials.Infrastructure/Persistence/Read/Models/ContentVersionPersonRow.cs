@@ -9,6 +9,4 @@ internal sealed class ContentVersionPersonRow
     public string PersonCode { get; set; } = string.Empty;
     public PersonRole Role { get; set; }
     public int Order { get; set; }
-
-    public ContentVersionRow Version { get; set; } = null!;
 }

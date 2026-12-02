@@ -14,8 +14,8 @@ internal sealed record ListFilter(
 
 /// <summary>
 /// Wspólne części listy od ostatnio zmienionych (<c>UpdatedAt</c> malejąco, remis po <c>Id</c>), stronicowanej kursorem:
-/// walidacja parametrów, predykat keyset i złożenie strony z kursorem. Filtry po wersjach zależą od nawigacji rodzica
-/// i zostają w serwisach.
+/// walidacja parametrów, predykat keyset i złożenie strony z kursorem. Filtry po wersjach zależą od tabeli wersji
+/// (materiału albo kursu) i zostają w serwisach.
 /// </summary>
 internal static class AdminListing
 {

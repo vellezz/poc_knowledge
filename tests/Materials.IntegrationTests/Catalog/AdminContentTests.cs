@@ -164,7 +164,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return (contentId, versionId);
     }
 
-    private static void ShouldBeCopyOf(ContentVersionRow copy, ContentVersionRow source)
+    private static void ShouldBeCopyOf(StoredContentVersion copy, StoredContentVersion source)
     {
         copy.State.Should().Be(VersionState.Draft);
         copy.Title.Should().Be(source.Title);

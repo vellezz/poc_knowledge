@@ -12,6 +12,4 @@ internal sealed class ContentVersionFollowUpRow
     public string? Label { get; set; }
     public ReferenceRole Role { get; set; }
     public bool RequiredForCompletion { get; set; }
-
-    public ContentVersionRow Version { get; set; } = null!;
 }

@@ -30,10 +30,9 @@ internal static class LibraryApi
             {
                 Id = Guid.CreateVersion7(), Slug = slug, Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0,
             };
-            var version = NewVersion(language, VersionState.Published, true, null, experience, quizzes ?? [], percent, minSec);
-            version.Title = slug;
-            content.Versions.Add(version);
             db.Contents.Add(content);
+            var version = AddVersion(db, content.Id, language, VersionState.Published, true, null, experience, quizzes ?? [], percent, minSec);
+            version.Title = slug;
             await db.SaveChangesAsync(Ct);
             return new SeededContent(content.Id, version.Id, language);
         });
@@ -44,10 +43,8 @@ internal static class LibraryApi
         int versionNo = 1)
         => fixture.WithTestDbAsync(async db =>
         {
-            var version = NewVersion(language, VersionState.Published, true, null, experience, [], percent, minSec);
-            version.ContentId = contentId;
+            var version = AddVersion(db, contentId, language, VersionState.Published, true, null, experience, [], percent, minSec);
             version.VersionNo = versionNo;
-            db.ContentVersions.Add(version);
             await db.SaveChangesAsync(Ct);
             return new SeededContent(contentId, version.Id, language);
         });
@@ -60,8 +57,7 @@ internal static class LibraryApi
         {
             var course = new CourseRow { Id = Guid.CreateVersion7(), Slug = slug, CreatedAt = T0, UpdatedAt = T0 };
             db.Courses.Add(course);
-            var (version, lessons) = NewCourseVersion(course.Id, 1, language, experience, state, everPublished, lessonContentIds);
-            db.CourseVersions.Add(version);
+            var (version, lessons) = AddCourseVersion(db, course.Id, 1, language, experience, state, everPublished, lessonContentIds);
             await db.SaveChangesAsync(Ct);
             return new SeededCourse(course.Id, version.Id, lessons, language);
         });
@@ -72,25 +68,30 @@ internal static class LibraryApi
         string experience = "mental", VersionState state = VersionState.Published)
         => fixture.WithTestDbAsync(async db =>
         {
-            var (version, lessons) = NewCourseVersion(courseId, versionNo, language, experience, state, true, lessonContentIds);
-            db.CourseVersions.Add(version);
+            var (version, lessons) = AddCourseVersion(db, courseId, versionNo, language, experience, state, true, lessonContentIds);
             await db.SaveChangesAsync(Ct);
             return new SeededCourse(courseId, version.Id, lessons, language);
         });
 
-    private static (CourseVersionRow Version, Guid[] Lessons) NewCourseVersion(
-        Guid courseId, int versionNo, string language, string experience, VersionState state, bool everPublished, Guid[] lessonContentIds)
+    /// <summary>Dodaje do kontekstu wersję kursu z experience i jednym modułem z lekcjami; zwraca ją i identyfikatory lekcji.</summary>
+    private static (CourseVersionRow Version, Guid[] Lessons) AddCourseVersion(
+        TestDbContext db, Guid courseId, int versionNo, string language, string experience, VersionState state, bool everPublished,
+        Guid[] lessonContentIds)
     {
         var version = new CourseVersionRow
         {
             Id = Guid.CreateVersion7(), CourseId = courseId, Language = language, VersionNo = versionNo, State = state,
             Title = $"Kurs {versionNo}", PublishedAt = everPublished ? T0 : null,
         };
-        version.Experiences.Add(new CourseVersionExperienceRow { Id = Guid.CreateVersion7(), ExperienceCode = experience });
-        var module = new CourseModuleRow { Id = Guid.CreateVersion7(), Order = 0, Title = "Moduł" };
-        module.Lessons.AddRange(lessonContentIds.Select((id, i) => new LessonRow { Id = Guid.CreateVersion7(), Order = i, ContentId = id }));
-        version.Modules.Add(module);
-        return (version, [.. module.Lessons.Select(l => l.Id)]);
+        var module = new CourseModuleRow { Id = Guid.CreateVersion7(), CourseVersionId = version.Id, Order = 0, Title = "Moduł" };
+        var lessons = lessonContentIds
+            .Select((id, i) => new LessonRow { Id = Guid.CreateVersion7(), CourseModuleId = module.Id, Order = i, ContentId = id })
+            .ToList();
+        db.CourseVersions.Add(version);
+        db.CourseVersionExperiences.Add(new CourseVersionExperienceRow { Id = Guid.CreateVersion7(), VersionId = version.Id, ExperienceCode = experience });
+        db.CourseModules.Add(module);
+        db.Lessons.AddRange(lessons);
+        return (version, [.. lessons.Select(l => l.Id)]);
     }
 
     public static Task SetContentStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state)

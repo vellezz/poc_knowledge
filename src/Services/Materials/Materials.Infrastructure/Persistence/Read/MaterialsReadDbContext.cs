@@ -1,13 +1,14 @@
 using Materials.Infrastructure.Persistence.Read.Models;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Materials.Infrastructure.Persistence.Read;
 
 /// <summary>
 /// Model odczytu serwisu: płaskie wiersze (<c>…Row</c>) na tabelach, których właścicielem jest model zapisu
 /// (<see cref="Write.MaterialsWriteDbContext"/>). Tylko do odczytu: bez śledzenia zmian, bez migracji, zapis rzuca wyjątek;
-/// mapuje tylko tabele, kolumny, klucze i nawigacje potrzebne zapytaniom.
+/// mapuje tylko tabele, kolumny i klucze potrzebne zapytaniom. Wiersze nie mają nawigacji: zapytania łączą tabele jawnie
+/// (<c>join</c>) po kluczach obcych. Filtr miękkiego usunięcia materiału, kursu i pojęcia działa na ich zbiorach, więc
+/// złączenie z <see cref="Contents"/> (<see cref="Courses"/>) pomija wersje i lekcje usuniętego rodzica.
 /// </summary>
 public sealed class MaterialsReadDbContext(DbContextOptions<MaterialsReadDbContext> options) : DbContext(options)
 {
@@ -45,10 +46,7 @@ public sealed class MaterialsReadDbContext(DbContextOptions<MaterialsReadDbConte
     public static void Configure(DbContextOptionsBuilder options, string connectionString)
         => options
             .UseSqlServer(connectionString)
-            .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
-            // Filtr miękkiego usunięcia na materiale, kursie i pojęciu jest zamierzony: wersje i lekcje usuniętego materiału
-            // mają znikać razem z nim, więc ostrzeżenie o wymaganej nawigacji pod filtrem jest tu szumem.
-            .ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
+            .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
 
     /// <summary>Model odczytu niczego nie zapisuje: zmiany idą przez model zapisu.</summary>
     public override int SaveChanges() => throw ReadOnly();

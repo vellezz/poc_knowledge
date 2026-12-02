@@ -153,12 +153,20 @@ internal static class AdminApi
         => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state).SetProperty(v => v.IsMajorChange, isMajorChange), Ct));
 
-    public static Task<ContentVersionRow> LoadVersionAsync(MaterialsAppFixture fixture, Guid versionId)
+    public static Task<StoredContentVersion> LoadVersionAsync(MaterialsAppFixture fixture, Guid versionId)
         => fixture.WithTestDbAsync(db => db.ContentVersions.AsNoTracking()
-            .Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.People).Include(v => v.Sources)
-            .Include(v => v.FollowUps).Include(v => v.References).Include(v => v.Media)
+            .Where(v => v.Id == versionId)
+            .Select(v => new StoredContentVersion(
+                v,
+                db.ContentVersionExperiences.Where(x => x.VersionId == v.Id).ToList(),
+                db.ContentVersionTags.Where(x => x.VersionId == v.Id).ToList(),
+                db.ContentVersionPeople.Where(x => x.VersionId == v.Id).ToList(),
+                db.ContentVersionSources.Where(x => x.VersionId == v.Id).ToList(),
+                db.ContentVersionFollowUps.Where(x => x.VersionId == v.Id).ToList(),
+                db.ContentVersionReferences.Where(x => x.VersionId == v.Id).ToList(),
+                db.ContentVersionMedia.Where(x => x.VersionId == v.Id).ToList()))
             .AsSplitQuery()
-            .SingleAsync(v => v.Id == versionId, Ct));
+            .SingleAsync(Ct));
 
     /// <summary>Migawka wersji i jej kolekcji podrzędnych do porównania „przed i po” nieudanym zapisie.</summary>
     public static async Task<string> SnapshotAsync(MaterialsAppFixture fixture, Guid versionId)

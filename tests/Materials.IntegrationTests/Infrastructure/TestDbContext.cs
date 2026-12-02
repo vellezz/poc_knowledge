@@ -58,5 +58,24 @@ internal sealed class TestDbContext(DbContextOptions<TestDbContext> options) : D
         modelBuilder.HasDefaultSchema(MaterialsWriteDbContext.Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MaterialsReadDbContext).Assembly,
             type => type.Namespace == typeof(MaterialsReadDbContext).Namespace + ".Configurations");
+
+        // Wiersze modelu odczytu nie mają nawigacji; klucze obce (bez nawigacji) mówią EF, w jakiej kolejności wstawić
+        // rodzica i dzieci zasiane jednym SaveChanges.
+        modelBuilder.Entity<ContentVersionRow>().HasOne<ContentRow>().WithMany().HasForeignKey(x => x.ContentId);
+        modelBuilder.Entity<ContentVersionRow>().HasOne<ContentVersionRow>().WithMany().HasForeignKey(x => x.SourceVersionId);
+        modelBuilder.Entity<ContentVersionExperienceRow>().HasOne<ContentVersionRow>().WithMany().HasForeignKey(x => x.VersionId);
+        modelBuilder.Entity<ContentVersionTagRow>().HasOne<ContentVersionRow>().WithMany().HasForeignKey(x => x.VersionId);
+        modelBuilder.Entity<ContentVersionPersonRow>().HasOne<ContentVersionRow>().WithMany().HasForeignKey(x => x.VersionId);
+        modelBuilder.Entity<ContentVersionSourceRow>().HasOne<ContentVersionRow>().WithMany().HasForeignKey(x => x.VersionId);
+        modelBuilder.Entity<ContentVersionFollowUpRow>().HasOne<ContentVersionRow>().WithMany().HasForeignKey(x => x.VersionId);
+        modelBuilder.Entity<ContentVersionReferenceRow>().HasOne<ContentVersionRow>().WithMany().HasForeignKey(x => x.VersionId);
+        modelBuilder.Entity<ContentVersionMediaRow>().HasOne<ContentVersionRow>().WithMany().HasForeignKey(x => x.VersionId);
+        modelBuilder.Entity<CourseVersionRow>().HasOne<CourseRow>().WithMany().HasForeignKey(x => x.CourseId);
+        modelBuilder.Entity<CourseVersionRow>().HasOne<CourseVersionRow>().WithMany().HasForeignKey(x => x.SourceVersionId);
+        modelBuilder.Entity<CourseVersionExperienceRow>().HasOne<CourseVersionRow>().WithMany().HasForeignKey(x => x.VersionId);
+        modelBuilder.Entity<CourseVersionTagRow>().HasOne<CourseVersionRow>().WithMany().HasForeignKey(x => x.VersionId);
+        modelBuilder.Entity<CourseModuleRow>().HasOne<CourseVersionRow>().WithMany().HasForeignKey(x => x.CourseVersionId);
+        modelBuilder.Entity<LessonRow>().HasOne<CourseModuleRow>().WithMany().HasForeignKey(x => x.CourseModuleId);
+        modelBuilder.Entity<LessonRow>().HasOne<ContentRow>().WithMany().HasForeignKey(x => x.ContentId);
     }
 }

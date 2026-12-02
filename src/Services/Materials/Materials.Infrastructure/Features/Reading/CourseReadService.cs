@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Materials.Infrastructure.Features.Reading;
 
 /// <summary>
-/// Kursy dla czytelnika. Kurs jest widoczny wg <see cref="Visibility.Course"/>; jego lekcje — wg widoczności materiału
-/// (niewidoczna lekcja jest pomijana, kurs zostaje; moduł bez widocznych lekcji też jest pomijany).
+/// Kursy dla czytelnika. Kurs jest widoczny wg <see cref="Visibility.VisibleCourseVersions"/>; jego lekcje — wg widoczności
+/// materiału (niewidoczna lekcja jest pomijana, kurs zostaje; moduł bez widocznych lekcji też jest pomijany).
 /// </summary>
 public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadService contents, ReaderDictionary dictionary)
 {
@@ -34,7 +34,7 @@ public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadServ
         var versions = db.VisibleCourseVersions(reader);
         if (query.Tag is { } tag)
         {
-            versions = versions.Where(v => v.Tags.Any(x => x.TagCode == tag));
+            versions = versions.Where(v => db.CourseVersionTags.Any(x => x.VersionId == v.Id && x.TagCode == tag));
         }
 
         if (query.Level is { } level)
@@ -51,7 +51,9 @@ public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadServ
             ? ReaderListing.TitleKeys(db, TitleSource.CourseVersions, language.Value.Collation)
             : null;
         var take = page.Value.Take;
-        var rows = await ReaderListing.Ordered(versions, page.Value, titleKeys).Take(take + 1).Select(CourseRow.Projection).ToListAsync(ct);
+        var rows = await ReaderListing.Ordered(versions, page.Value, titleKeys).Take(take + 1)
+            .Join(db.Courses, v => v.CourseId, c => c.Id, CourseSummaryRow.Projection)
+            .ToListAsync(ct);
         var shown = rows.Take(take).ToList();
         var summaries = await SummariesAsync(reader, shown, ct);
         var next = rows.Count > take
@@ -68,16 +70,21 @@ public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadServ
             return language.Failure!;
         }
 
-        var row = await db.VisibleCourseVersions(reader).Where(v => v.Course.Slug == slug).Select(CourseRow.Projection).SingleOrDefaultAsync(ct);
+        var row = await db.VisibleCourseVersions(reader)
+            .Join(db.Courses.Where(c => c.Slug == slug), v => v.CourseId, c => c.Id, CourseSummaryRow.Projection)
+            .SingleOrDefaultAsync(ct);
         if (row is null)
         {
             return Failure.NotFound($"Kurs '{slug}' nie istnieje.");
         }
 
         var visibleContentIds = db.VisibleContentIds(reader);
-        var lessons = await db.Lessons.AsNoTracking()
-            .Where(l => l.CourseModule.CourseVersionId == row.VersionId && visibleContentIds.Contains(l.ContentId))
-            .Select(l => new { l.CourseModuleId, ModuleOrder = l.CourseModule.Order, ModuleTitle = l.CourseModule.Title, l.Id, l.Order, l.ContentId })
+        var lessons = await (
+                from m in db.CourseModules
+                where m.CourseVersionId == row.VersionId
+                join l in db.Lessons on m.Id equals l.CourseModuleId
+                where visibleContentIds.Contains(l.ContentId)
+                select new { l.CourseModuleId, ModuleOrder = m.Order, ModuleTitle = m.Title, l.Id, l.Order, l.ContentId })
             .ToListAsync(ct);
         var lessonContents = await contents.GetSummariesByIdsAsync([.. lessons.Select(l => l.ContentId)], reader.Experience, reader.Language, ct);
 
@@ -109,7 +116,10 @@ public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadServ
 
         var reader = new ReaderContext(experience, language, null);
         var wanted = courseIds.Distinct().ToList();
-        var rows = await db.VisibleCourseVersions(reader).Where(v => wanted.Contains(v.CourseId)).Select(CourseRow.Projection).ToListAsync(ct);
+        var rows = await db.VisibleCourseVersions(reader)
+            .Where(v => wanted.Contains(v.CourseId))
+            .Join(db.Courses, v => v.CourseId, c => c.Id, CourseSummaryRow.Projection)
+            .ToListAsync(ct);
         return (await SummariesAsync(reader, rows, ct)).ToDictionary(s => s.Id);
     }
 
@@ -126,9 +136,11 @@ public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadServ
         }
 
         var wanted = courseVersionIds.Distinct().ToList();
-        var lessons = await db.Lessons.AsNoTracking()
-            .Where(l => wanted.Contains(l.CourseModule.CourseVersionId))
-            .Select(l => new { l.CourseModule.CourseVersionId, ModuleOrder = l.CourseModule.Order, l.Order, l.Id, l.ContentId })
+        var lessons = await (
+                from m in db.CourseModules
+                where wanted.Contains(m.CourseVersionId)
+                join l in db.Lessons on m.Id equals l.CourseModuleId
+                select new { m.CourseVersionId, ModuleOrder = m.Order, l.Order, l.Id, l.ContentId })
             .ToListAsync(ct);
         return lessons
             .GroupBy(l => l.CourseVersionId)
@@ -136,7 +148,7 @@ public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadServ
     }
 
     /// <summary>Streszczenia kursów strony: tagi i liczba widocznych lekcji — po jednym zapytaniu dla całej strony.</summary>
-    private async Task<IReadOnlyList<CourseSummary>> SummariesAsync(ReaderContext reader, IReadOnlyList<CourseRow> rows, CancellationToken ct)
+    private async Task<IReadOnlyList<CourseSummary>> SummariesAsync(ReaderContext reader, IReadOnlyList<CourseSummaryRow> rows, CancellationToken ct)
     {
         if (rows.Count == 0)
         {
@@ -146,20 +158,24 @@ public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadServ
         var versionIds = rows.Select(r => r.VersionId).ToList();
         var tags = await ReaderTags.ForCourseVersionsAsync(db, versionIds, reader.Language, ct);
         var visibleContentIds = db.VisibleContentIds(reader);
-        var counts = await db.Lessons.AsNoTracking()
-            .Where(l => versionIds.Contains(l.CourseModule.CourseVersionId) && visibleContentIds.Contains(l.ContentId))
-            .GroupBy(l => l.CourseModule.CourseVersionId)
-            .Select(g => new { VersionId = g.Key, Count = g.Count() })
+        var counts = await (
+                from m in db.CourseModules
+                where versionIds.Contains(m.CourseVersionId)
+                join l in db.Lessons on m.Id equals l.CourseModuleId
+                where visibleContentIds.Contains(l.ContentId)
+                group l by m.CourseVersionId into g
+                select new { VersionId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.VersionId, x => x.Count, ct);
         return [.. rows.Select(r => r.ToSummary(tags.GetValueOrDefault(r.VersionId) ?? [], counts.GetValueOrDefault(r.VersionId)))];
     }
 
-    private sealed record CourseRow(
+    private sealed record CourseSummaryRow(
         Guid CourseId, string Slug, Guid VersionId, string Language, string Title, string? Summary, int? DurationSec,
         string? Level, string? AgeBand, DateTimeOffset PublishedAt)
     {
-        public static readonly Expression<Func<CourseVersionRow, CourseRow>> Projection = v => new CourseRow(
-            v.CourseId, v.Course.Slug, v.Id, v.Language, v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand, v.PublishedAt!.Value);
+        /// <summary>Wynik złączenia wersji z jej kursem (<c>CourseId</c> = <c>Id</c>).</summary>
+        public static readonly Expression<Func<CourseVersionRow, CourseRow, CourseSummaryRow>> Projection = (v, c) => new CourseSummaryRow(
+            v.CourseId, c.Slug, v.Id, v.Language, v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand, v.PublishedAt!.Value);
 
         public CourseSummary ToSummary(IReadOnlyList<TagDto> tags, int lessonCount) => new(
             CourseId, Slug, VersionId, Language, Title, Summary, DurationSec, Level, AgeBand, tags, PublishedAt, lessonCount);
