@@ -1,11 +1,13 @@
 using Materials.Infrastructure.Storage;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Materials.IntegrationTests.Storage;
 
 public sealed class S3StorageHealthCheckTests(SeaweedFsFixture fixture) : IClassFixture<SeaweedFsFixture>
 {
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
     [Fact]
     public async Task An_available_store_with_its_bucket_is_healthy()
         => (await CheckAsync(fixture.Options)).Status.Should().Be(HealthStatus.Healthy);
@@ -16,7 +18,9 @@ public sealed class S3StorageHealthCheckTests(SeaweedFsFixture fixture) : IClass
         var options = Copy(o => { o.Bucket = "materials-missing"; o.CreateBucketIfMissing = true; });
 
         (await CheckAsync(options)).Status.Should().Be(HealthStatus.Unhealthy);
-        (await CheckAsync(options)).Status.Should().Be(HealthStatus.Unhealthy);
+
+        using var storage = fixture.CreateStorage(options);
+        await storage.Invoking(s => s.ProbeAsync(Ct)).Should().ThrowAsync<Exception>();
     }
 
     [Fact]
@@ -28,15 +32,32 @@ public sealed class S3StorageHealthCheckTests(SeaweedFsFixture fixture) : IClass
     }
 
     [Fact]
-    public async Task The_probe_notices_an_outage_after_an_earlier_success()
+    public async Task The_probe_notices_a_vanished_bucket_after_an_earlier_success()
     {
-        using var storage = new S3MediaStorage(Options.Create(Copy(o => o.Bucket = "materials-temporary")));
-        await storage.CreateBucketIfConfiguredAsync(TestContext.Current.CancellationToken);
-        var check = new S3StorageHealthCheck(storage);
-        (await RunAsync(check)).Status.Should().Be(HealthStatus.Healthy);
+        using var storage = fixture.CreateStorage(Copy(o => o.Bucket = "materials-temporary"));
+        await storage.CreateBucketAsync(Ct);
+        (await RunAsync(new S3StorageHealthCheck(storage))).Status.Should().Be(HealthStatus.Healthy);
 
-        using var broken = new S3MediaStorage(Options.Create(Copy(o => o.Bucket = "materials-gone")));
-        (await RunAsync(new S3StorageHealthCheck(broken))).Status.Should().Be(HealthStatus.Unhealthy);
+        using var other = fixture.CreateStorage(Copy(o => o.Bucket = "materials-gone"));
+        (await RunAsync(new S3StorageHealthCheck(other))).Status.Should().Be(HealthStatus.Unhealthy);
+    }
+
+    [Fact]
+    public async Task With_the_option_on_the_bucket_is_created_at_startup_and_readiness_turns_healthy()
+    {
+        var options = Copy(o => { o.Bucket = "materials-provisioned"; o.CreateBucketIfMissing = true; });
+        using var storage = fixture.CreateStorage(options);
+        var check = new S3StorageHealthCheck(storage);
+        (await RunAsync(check)).Status.Should().Be(HealthStatus.Unhealthy);
+
+        using var provisioner = new S3BucketProvisioner(storage, NullLogger<S3BucketProvisioner>.Instance);
+        await provisioner.StartAsync(Ct);
+
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while ((await RunAsync(check)).Status != HealthStatus.Healthy && DateTime.UtcNow < deadline)
+            await Task.Delay(TimeSpan.FromMilliseconds(200), Ct);
+        (await RunAsync(check)).Status.Should().Be(HealthStatus.Healthy);
+        await provisioner.StopAsync(Ct);
     }
 
     private S3StorageOptions Copy(Action<S3StorageOptions> change)
@@ -51,14 +72,13 @@ public sealed class S3StorageHealthCheckTests(SeaweedFsFixture fixture) : IClass
         return copy;
     }
 
-    private static async Task<HealthCheckResult> CheckAsync(S3StorageOptions options)
+    private async Task<HealthCheckResult> CheckAsync(S3StorageOptions options)
     {
-        using var storage = new S3MediaStorage(Options.Create(options));
+        using var storage = fixture.CreateStorage(options);
         return await RunAsync(new S3StorageHealthCheck(storage));
     }
 
     private static Task<HealthCheckResult> RunAsync(S3StorageHealthCheck check)
         => check.CheckHealthAsync(
-            new HealthCheckContext { Registration = new HealthCheckRegistration(S3StorageHealthCheck.Name, check, null, null) },
-            TestContext.Current.CancellationToken);
+            new HealthCheckContext { Registration = new HealthCheckRegistration(S3StorageHealthCheck.Name, check, null, null) }, Ct);
 }

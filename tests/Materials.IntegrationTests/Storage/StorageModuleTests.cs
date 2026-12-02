@@ -1,4 +1,6 @@
+using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Storage;
+using Materials.Infrastructure.Time;
 using Materials.Infrastructure.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,6 +51,8 @@ public sealed class StorageModuleTests
 
     private static ServiceProvider Build(Dictionary<string, string?> settings)
         => new ServiceCollection()
+            .AddSingleton<IClock, SystemClock>()
+            .AddSingleton(TimeProvider.System)
             .AddStorage(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
             .BuildServiceProvider();
 }

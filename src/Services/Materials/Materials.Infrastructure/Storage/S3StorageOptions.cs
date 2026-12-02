@@ -18,8 +18,8 @@ public sealed class S3StorageOptions
     public string? PublicEndpoint { get; set; }
 
     /// <summary>
-    /// Tworzy kubełek przy pierwszym zapisie, gdy go brakuje. Domyślnie wyłączone: kubełek zakłada wdrożenie, a brak
-    /// kubełka ma wyłączać gotowość.
+    /// Zakłada kubełek przy starcie hosta (z ponawianiem), gdy go brakuje. Domyślnie wyłączone: kubełek zakłada wdrożenie,
+    /// a brak kubełka wyłącza gotowość.
     /// </summary>
     public bool CreateBucketIfMissing { get; set; }
 

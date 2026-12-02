@@ -2,6 +2,7 @@ using System.Text;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Materials.Infrastructure.Storage;
+using Materials.Infrastructure.Time;
 using Microsoft.Extensions.Options;
 
 namespace Materials.IntegrationTests.Storage;
@@ -21,7 +22,7 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
     private static readonly byte[] Identities = Encoding.UTF8.GetBytes(
         $$"""{"identities":[{"name":"materials","credentials":[{"accessKey":"{{AccessKey}}","secretKey":"{{SecretKey}}"}],"actions":["Admin","Read","Write","List","Tagging"]}]}""");
 
-    private readonly IContainer _container = new ContainerBuilder("chrislusf/seaweedfs:latest")
+    private readonly IContainer _container = new ContainerBuilder("chrislusf/seaweedfs:4.53")
         .WithCommand("server", "-s3", $"-s3.config={IdentitiesPath}", "-dir=/data")
         .WithResourceMapping(Identities, FilePath.Of(IdentitiesPath))
         .WithPortBinding(S3Port, true)
@@ -46,7 +47,8 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
         await WaitUntilS3IsReadyAsync();
     }
 
-    public S3MediaStorage CreateStorage() => new(Microsoft.Extensions.Options.Options.Create(Options));
+    public S3MediaStorage CreateStorage(S3StorageOptions? options = null)
+        => new(Microsoft.Extensions.Options.Options.Create(options ?? Options), new SystemClock(TimeProvider.System));
 
     public ValueTask DisposeAsync() => _container.DisposeAsync();
 
@@ -59,7 +61,7 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
         {
             try
             {
-                await storage.CreateBucketIfConfiguredAsync(CancellationToken.None);
+                await storage.CreateBucketAsync(CancellationToken.None);
                 await storage.ProbeAsync(CancellationToken.None);
                 return;
             }

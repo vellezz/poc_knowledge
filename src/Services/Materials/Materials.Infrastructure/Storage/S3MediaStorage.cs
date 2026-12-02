@@ -2,6 +2,7 @@ using System.Net;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
+using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Storage;
 using Microsoft.Extensions.Options;
 
@@ -22,16 +23,14 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
     private readonly Protocol _publicProtocol;
     private static readonly TimeSpan MaxValidity = TimeSpan.FromDays(7);
 
-    private readonly bool _createBucketIfMissing;
+    private readonly IClock _clock;
     private readonly string _bucket;
-    private readonly SemaphoreSlim _bucketGate = new(1, 1);
-    private bool _bucketReady;
 
-    public S3MediaStorage(IOptions<S3StorageOptions> options)
+    public S3MediaStorage(IOptions<S3StorageOptions> options, IClock clock)
     {
         var value = options.Value;
+        _clock = clock;
         _bucket = value.Bucket;
-        _createBucketIfMissing = value.CreateBucketIfMissing;
         _client = CreateClient(value, value.ServiceUrl);
         var publicEndpoint = string.IsNullOrWhiteSpace(value.PublicEndpoint) ? value.ServiceUrl : value.PublicEndpoint;
         _publicClient = CreateClient(value, publicEndpoint);
@@ -41,7 +40,6 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
 
     public async Task UploadAsync(string key, Stream content, string contentType, CancellationToken ct)
     {
-        await CreateBucketIfConfiguredAsync(ct);
         await _client.PutObjectAsync(
             new PutObjectRequest { BucketName = _bucket, Key = key, InputStream = content, ContentType = contentType }, ct);
     }
@@ -57,7 +55,7 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
             Key = key,
             Verb = HttpVerb.GET,
             Protocol = _publicProtocol,
-            Expires = DateTime.UtcNow.Add(validFor)
+            Expires = _clock.UtcNow.UtcDateTime.Add(validFor)
         };
         if (purpose == UrlPurpose.Download) request.ResponseHeaderOverrides.ContentDisposition = "attachment";
         return new Uri(await _publicClient.GetPreSignedURLAsync(request));
@@ -73,41 +71,23 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
     internal async Task ProbeAsync(CancellationToken ct)
         => await _client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = _bucket, MaxKeys = 1 }, ct);
 
-    /// <summary>Tworzy kubełek, o ile włączono <see cref="S3StorageOptions.CreateBucketIfMissing"/>; inaczej nic nie robi.</summary>
-    internal async Task CreateBucketIfConfiguredAsync(CancellationToken ct)
+    /// <summary>Tworzy kubełek; istniejący kubełek nie jest błędem. Woła go <see cref="S3BucketProvisioner"/> przy starcie.</summary>
+    internal async Task CreateBucketAsync(CancellationToken ct)
     {
-        if (!_createBucketIfMissing || _bucketReady) return;
-        await EnsureBucketAsync(ct);
+        try
+        {
+            await _client.PutBucketAsync(_bucket, ct);
+        }
+        catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.Conflict)
+        {
+            // Kubełek już istnieje (BucketAlreadyOwnedByYou).
+        }
     }
 
     public void Dispose()
     {
         _client.Dispose();
         _publicClient.Dispose();
-        _bucketGate.Dispose();
-    }
-
-    private async Task EnsureBucketAsync(CancellationToken ct)
-    {
-        if (_bucketReady) return;
-        await _bucketGate.WaitAsync(ct);
-        try
-        {
-            if (_bucketReady) return;
-            try
-            {
-                await _client.PutBucketAsync(_bucket, ct);
-            }
-            catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.Conflict)
-            {
-                // Kubełek już istnieje (BucketAlreadyOwnedByYou).
-            }
-            _bucketReady = true;
-        }
-        finally
-        {
-            _bucketGate.Release();
-        }
     }
 
     private static AmazonS3Client CreateClient(S3StorageOptions options, string serviceUrl)
