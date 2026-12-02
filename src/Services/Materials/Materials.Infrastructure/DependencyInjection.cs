@@ -22,12 +22,9 @@ using Materials.Domain.Library.Ratings;
 using Materials.Domain.Persons;
 using Materials.Domain.Tags;
 using Materials.Domain.Terms;
-using Materials.Infrastructure.Features.Contents;
-using Materials.Infrastructure.Features.Courses;
+using Materials.Infrastructure.Features.ContentVersions;
 using Materials.Infrastructure.Features.Library;
 using Materials.Infrastructure.Features.Reading;
-using Materials.Infrastructure.Features.Versions;
-using Materials.Infrastructure.Features.Workflow;
 using MassTransit;
 using Materials.Domain.Workflow.Events;
 using Materials.Infrastructure.Events;
@@ -96,19 +93,16 @@ public static class DependencyInjection
         services.AddScoped<IQuizCompletionRepository, QuizCompletionRepository>();
         services.AddScoped<ILearnerRepository, LearnerRepository>();
 
-        // Serwisy zapytań wołane z handlerów MediatR (handlery rejestruje host przez skan zestawu).
-        services.AddScoped<ContentQueries>();
-        services.AddScoped<ContentVersionQueries>();
-        services.AddScoped<WorkflowQueries>();
-        services.AddScoped<CourseQueries>();
-        services.AddScoped<CourseVersionQueries>();
+        // Projekcje wspólne kilku handlerów zapytań (handlery rejestruje skan zestawu poniżej).
+        services.AddScoped<ContentVersionReader>();
         services.AddScoped<ReaderDictionary>();
-        services.AddScoped<ContentReadService>();
-        services.AddScoped<CourseReadService>();
-        services.AddScoped<SyncService>();
-        services.AddScoped<ReferenceQueryService>();
-        services.AddScoped<SearchSourceService>();
+        services.AddScoped<ContentSummaryReader>();
+        services.AddScoped<ContentDetailReader>();
+        services.AddScoped<CourseSummaryReader>();
         services.AddScoped<ActivityReader>();
+        services.AddScoped<MyContentListing>();
+        services.AddScoped<MyCourseComposer>();
+        services.AddScoped<SearchSourceService>();
         services.AddScoped<ICatalogFacts, CatalogFactsQueries>();
 
         // Handlery zapytań (strona odczytu) i przebudowy indeksu leżą w tym zestawie.

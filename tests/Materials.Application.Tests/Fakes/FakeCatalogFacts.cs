@@ -31,6 +31,10 @@ internal sealed class FakeCatalogFacts : ICatalogFacts
         return course;
     }
 
+    public HashSet<string> Experiences { get; } = ["mental", "fizjo"];
+
+    public Task<bool> ExperienceExistsAsync(string? code, CancellationToken ct) => Task.FromResult(code is not null && Experiences.Contains(code));
+
     public Task<VersionFacts?> GetVersionAsync(Guid versionId, CancellationToken ct) => Task.FromResult(Versions.GetValueOrDefault(versionId));
 
     public Task<IReadOnlyDictionary<Guid, VersionFacts>> GetVersionsAsync(IReadOnlyCollection<Guid> versionIds, CancellationToken ct)

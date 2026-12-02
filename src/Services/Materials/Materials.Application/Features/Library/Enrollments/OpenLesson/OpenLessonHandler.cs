@@ -19,7 +19,7 @@ internal sealed class OpenLessonHandler(
 {
     public async Task<Result> Handle(OpenLesson command, CancellationToken cancellationToken)
     {
-        var userId = user.LibraryUserId();
+        if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (await processed.ExistsAsync(userId, command.ClientEventId, cancellationToken)) return ProcessedClientEventErrors.AlreadyApplied;
         var enrollment = await enrollments.FindAsync(userId, command.CourseId, cancellationToken);
         if (enrollment is null) return EnrollmentErrors.NotEnrolled;

@@ -12,6 +12,7 @@ public sealed record Failure(
     public const string ValidationFailedCode = "validation_failed";
     public const string NotFoundCode = "not_found";
     public const string ForbiddenCode = "forbidden";
+    public const string UnauthorizedCode = "unauthorized";
 
     public static Failure Validation(IReadOnlyList<ValidationError> errors)
         => new(FailureKind.Validation, ValidationFailedCode, "Dane nie przeszły walidacji.", errors);
@@ -29,6 +30,8 @@ public sealed record Failure(
         => new(FailureKind.Conflict, code, message, [], new Dictionary<string, object> { [detailKey] = detailValue });
 
     public static Failure Forbidden(string message) => new(FailureKind.Forbidden, ForbiddenCode, message, []);
+
+    public static Failure Unauthorized(string message) => new(FailureKind.Unauthorized, UnauthorizedCode, message, []);
 
     public static Failure BadRequest(string code, string message) => new(FailureKind.BadRequest, code, message, []);
 

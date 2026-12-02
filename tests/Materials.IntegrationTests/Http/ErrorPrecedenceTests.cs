@@ -12,11 +12,11 @@ namespace Materials.IntegrationTests.Http;
 /// <list type="number">
 /// <item>uwierzytelnienie i zakres (middleware): 401 <c>unauthorized</c>, 403 <c>forbidden</c>;</item>
 /// <item>ciało: zły typ treści, brak wymaganego ciała, nieczytelny JSON — 415 / 400 <c>bad_request</c> (413 za duże);</item>
-/// <item><c>/v1/me</c> bez <c>sub</c> — 401 <c>unauthorized</c>;</item>
-/// <item>experience: brak, zły format, kod spoza słownika — 400 <c>invalid_experience</c>;</item>
-/// <item>język (odczyty): brak, zły format, kod spoza słownika — 400 <c>invalid_language</c>;</item>
 /// <item>nieczytelna wartość innego parametru zapytania lub trasy — 400 <c>bad_request</c>;</item>
-/// <item><c>If-Match</c>, potem reguły przypadku użycia (np. <c>invalid_parameter</c>, <c>invalid_cursor</c>, 404, 409, 422).</item>
+/// <item><c>If-Match</c>;</item>
+/// <item>przypadek użycia, pierwsze strażniki handlera: <c>/v1/me</c> bez <c>sub</c> — 401 <c>unauthorized</c>, experience
+/// (brak, zły format, kod spoza słownika) — 400 <c>invalid_experience</c>, język (odczyty) — 400 <c>invalid_language</c>;</item>
+/// <item>reguły przypadku użycia (np. <c>invalid_parameter</c>, <c>invalid_cursor</c>, 404, 409, 422).</item>
 /// </list>
 /// </summary>
 [Collection("app")]
@@ -57,13 +57,18 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await activityOnly.GetAsync(Routes.Me.Favorites, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    [Theory]
-    [InlineData(Routes.Me.Favorites + "?limit=x")]
-    [InlineData(Routes.Me.Favorites)]
-    public async Task A_missing_sub_wins_over_missing_parameters_and_a_bad_query_value(string url)
+    [Fact]
+    public async Task A_missing_sub_wins_over_missing_parameters()
     {
         using var client = WithoutSub(null, null);
-        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
+        await (await client.GetAsync(Routes.Me.Favorites, Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
+    }
+
+    [Fact]
+    public async Task A_bad_query_value_wins_over_a_missing_sub()
+    {
+        using var client = WithoutSub(null, null);
+        await (await client.GetAsync(Routes.Me.Favorites + "?limit=x", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
     }
 
     [Fact]
@@ -91,33 +96,33 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
     }
 
-    // --- experience i język przed innymi parametrami ---
+    // --- nieczytelna wartość innego parametru przed experience i językiem (wiązanie żądania jest przed przypadkiem użycia) ---
 
     [Theory]
     [InlineData(Routes.Catalog.Contents + "?limit=abc")]
     [InlineData(Routes.Me.Favorites + "?limit=x")]
-    public async Task A_missing_experience_wins_over_a_bad_query_value(string url)
+    public async Task A_bad_query_value_wins_over_a_missing_experience(string url)
+    {
+        using var client = Reader(null, "pl");
+        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
+    }
+
+    [Theory]
+    [InlineData(Routes.Catalog.Contents + "?experience=mental&experience=fizjo")]
+    [InlineData(Routes.Me.Favorites + "?experience=mental&experience=fizjo")]
+    public async Task A_repeated_experience_is_one_unknown_code(string url)
     {
         using var client = Reader(null, "pl");
         await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
     }
 
     [Theory]
-    [InlineData(Routes.Catalog.Contents + "?limit=abc&experience=mental&experience=fizjo")]
-    [InlineData(Routes.Me.Favorites + "?limit=x&experience=mental&experience=fizjo")]
-    public async Task A_repeated_experience_is_one_unknown_code_and_wins_over_a_bad_query_value(string url)
-    {
-        using var client = Reader(null, "pl");
-        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
-    }
-
-    [Theory]
     [InlineData(Routes.Catalog.Contents + "?limit=abc")]
     [InlineData(Routes.Me.Favorites + "?limit=x")]
-    public async Task A_missing_language_wins_over_a_bad_query_value(string url)
+    public async Task A_bad_query_value_wins_over_a_missing_language(string url)
     {
         using var client = Reader("mental", null);
-        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
+        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
     }
 
     [Theory]

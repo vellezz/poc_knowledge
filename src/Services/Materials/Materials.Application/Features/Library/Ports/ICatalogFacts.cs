@@ -38,4 +38,7 @@ public interface ICatalogFacts
     /// np. dla wszystkich otwartych zapisów użytkownika po ukończeniu materiału.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, CourseFacts>> GetCourseVersionsAsync(IReadOnlyCollection<Guid> courseVersionIds, CancellationToken ct);
+
+    /// <summary>Czy kod (w formacie kodu słownika) jest w słowniku experience; brak albo zły format to <c>false</c>.</summary>
+    Task<bool> ExperienceExistsAsync(string? code, CancellationToken ct);
 }

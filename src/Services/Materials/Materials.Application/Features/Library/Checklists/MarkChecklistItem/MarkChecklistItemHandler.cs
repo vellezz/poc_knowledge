@@ -20,7 +20,7 @@ internal sealed class MarkChecklistItemHandler(
 {
     public async Task<Result> Handle(MarkChecklistItem command, CancellationToken cancellationToken)
     {
-        var userId = user.LibraryUserId();
+        if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (await processed.ExistsAsync(userId, command.ClientEventId, cancellationToken)) return ProcessedClientEventErrors.AlreadyApplied;
         var version = await catalog.GetVersionAsync(command.VersionId, cancellationToken);
         if (version is null) return LibraryErrors.UnknownContent;

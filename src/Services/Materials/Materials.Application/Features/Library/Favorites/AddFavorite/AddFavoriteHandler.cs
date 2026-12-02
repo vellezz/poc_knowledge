@@ -19,7 +19,7 @@ internal sealed class AddFavoriteHandler(
 {
     public async Task<Result> Handle(AddFavorite command, CancellationToken cancellationToken)
     {
-        var userId = user.LibraryUserId();
+        if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (await processed.ExistsAsync(userId, command.ClientEventId, cancellationToken)) return ProcessedClientEventErrors.AlreadyApplied;
         var content = await catalog.GetContentAsync(command.ContentId, cancellationToken);
         if (content is null) return LibraryErrors.UnknownContent;

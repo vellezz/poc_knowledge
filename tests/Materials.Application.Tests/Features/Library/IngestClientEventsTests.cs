@@ -1,5 +1,6 @@
 using Materials.Application.Features.Library.ClientEvents.IngestClientEvents;
 using Materials.Application.Tests.Fakes;
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Common;
 
@@ -70,6 +71,31 @@ public class IngestClientEventsTests
         results.Select(r => (r.Status, r.Reason)).Should().Equal(
             ("ignored", "unknown_type"), ("ignored", "invalid_value"), ("ignored", "invalid_value"), ("ignored", "invalid_value"),
             ("ignored", "unknown_content"));
+        _app.Processed.Items.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu")]
+    public async Task A_user_without_a_well_formed_sub_is_401_before_the_experience_and_the_batch(string? subject)
+    {
+        _app.User.Subject = subject;
+
+        var result = await _app.SendAsync(new IngestClientEvents("dieta", null));
+
+        (result.Failure!.Kind, result.Failure.Code).Should().Be((FailureKind.Unauthorized, "unauthorized"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("dieta")]
+    [InlineData("mental,fizjo")]
+    public async Task An_experience_outside_the_dictionary_is_400_invalid_experience_before_the_batch(string? experience)
+    {
+        var result = await _app.SendAsync(new IngestClientEvents(experience, null));
+
+        (result.Failure!.Kind, result.Failure.Code).Should().Be((FailureKind.BadRequest, "invalid_experience"));
         _app.Processed.Items.Should().BeEmpty();
     }
 

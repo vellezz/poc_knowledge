@@ -5,8 +5,8 @@ namespace Materials.Api.Http;
 
 /// <summary>
 /// Wymagane parametry odczytu czytelnika (<c>/v1/catalog/…</c>, odczyty <c>/v1/me/…</c>): experience i język. Podaje je
-/// BFF (experience to stała BFF-a, język ustala BFF); serwis sprawdza je ze słownikami, zanim zawoła handler
-/// (<see cref="ReaderParametersFilter"/>). <c>[Required]</c> opisuje kontrakt (OpenAPI) — MVC niczego tu nie waliduje.
+/// BFF (experience to stała BFF-a, język ustala BFF); akcja przekazuje je do zapytania tak, jak przyszły, a sprawdza je ze
+/// słownikami handler. <c>[Required]</c> opisuje kontrakt (OpenAPI) — MVC niczego tu nie waliduje.
 /// </summary>
 public sealed class ReaderParameters
 {
@@ -19,10 +19,4 @@ public sealed class ReaderParameters
     [FromQuery(Name = "language")]
     [Required]
     public string? Language { get; init; }
-
-    /// <summary>Experience po sprawdzeniu przez <see cref="ReaderParametersFilter"/> (akcja wołana tylko z poprawnym).</summary>
-    public string CheckedExperience() => Experience ?? throw new InvalidOperationException("Parametry czytelnika bez sprawdzenia.");
-
-    /// <summary>Język po sprawdzeniu przez <see cref="ReaderParametersFilter"/>.</summary>
-    public string CheckedLanguage() => Language ?? throw new InvalidOperationException("Parametry czytelnika bez sprawdzenia.");
 }

@@ -16,7 +16,7 @@ internal sealed class RemoveFavoriteHandler(IProcessedClientEventRepository proc
 {
     public async Task<Result> Handle(RemoveFavorite command, CancellationToken cancellationToken)
     {
-        var userId = user.LibraryUserId();
+        if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (await processed.ExistsAsync(userId, command.ClientEventId, cancellationToken)) return ProcessedClientEventErrors.AlreadyApplied;
         processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.UtcNow));
         var favorite = await favorites.FindAsync(userId, command.ContentId, cancellationToken);

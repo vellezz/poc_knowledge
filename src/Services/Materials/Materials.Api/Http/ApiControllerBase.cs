@@ -33,13 +33,15 @@ public abstract class ApiControllerBase(ISender sender) : ControllerBase
     protected async Task<IResult> SendThenRead<TRead>(IRequest<Result> command, IRequest<Result<TRead>> read, Func<TRead, IResult> onSuccess)
     {
         var done = await sender.Send(command, HttpContext.RequestAborted);
-        return done.IsSuccess ? await Send(read, onSuccess) : ApiProblems.From(done.Failure);
+        if (done.TryGetFailure(out var failure)) return ApiProblems.From(failure);
+        return await Send(read, onSuccess);
     }
 
     /// <inheritdoc cref="SendThenRead{TRead}(IRequest{Result}, IRequest{Result{TRead}}, Func{TRead, IResult})"/>
     protected async Task<IResult> SendThenRead<TId, TRead>(IRequest<Result<TId>> command, Func<TId, IRequest<Result<TRead>>> read, Func<TRead, IResult> onSuccess)
     {
         var created = await sender.Send(command, HttpContext.RequestAborted);
-        return created.IsSuccess ? await Send(read(created.Value), onSuccess) : ApiProblems.From(created.Failure);
+        if (!created.TryGetValue(out var id, out var failure)) return ApiProblems.From(failure);
+        return await Send(read(id), onSuccess);
     }
 }

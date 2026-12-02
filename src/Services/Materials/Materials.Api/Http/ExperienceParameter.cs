@@ -4,8 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Materials.Api.Http;
 
 /// <summary>
-/// Wymagany parametr zapisu aktywności (<c>POST /v1/me/events</c>): samo experience, bez języka. Sprawdzany ze słownikiem
-/// przed handlerem (<see cref="ReaderParametersFilter"/>).
+/// Wymagany parametr zapisu aktywności (<c>POST /v1/me/events</c>): samo experience, bez języka. Akcja przekazuje go do
+/// przypadku użycia tak, jak przyszedł; sprawdza go ze słownikiem handler.
 /// </summary>
 public sealed class ExperienceParameter
 {
@@ -13,7 +13,4 @@ public sealed class ExperienceParameter
     [FromQuery(Name = "experience")]
     [Required]
     public string? Experience { get; init; }
-
-    /// <summary>Experience po sprawdzeniu przez <see cref="ReaderParametersFilter"/>.</summary>
-    public string CheckedExperience() => Experience ?? throw new InvalidOperationException("Parametr experience bez sprawdzenia.");
 }

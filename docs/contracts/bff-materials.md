@@ -100,12 +100,12 @@ Gdy żądanie ma kilka błędów naraz, odpowiedź opisuje pierwszy z tej listy:
 1. uwierzytelnienie i zakres (middleware): 401 `unauthorized`, 403 `forbidden`;
 2. ciało żądania (przed filtrami akcji, jak dotąd): typ treści inny niż JSON → 415 `unsupported_media_type`, brak
    wymaganego ciała albo nieczytelny JSON → 400 `bad_request`, za duże ciało → 413 `payload_too_large`;
-3. `/v1/me/…` bez `sub` → 401 `unauthorized`;
-4. `experience` → 400 `invalid_experience`;
-5. `language` (odczyty) → 400 `invalid_language`;
-6. nieczytelna wartość innego parametru zapytania lub trasy (np. `limit=abc`, pusta liczba, powtórzona liczba) →
-   400 `bad_request`;
-7. `If-Match` przy zapisie wersji: brak → 428 `if_match_required`, nieczytelny → 400 `invalid_if_match`;
+3. nieczytelna wartość parametru zapytania lub trasy innego niż `experience` i `language` (np. `limit=abc`, pusta
+   liczba, powtórzona liczba) → 400 `bad_request`;
+4. `If-Match` przy zapisie wersji: brak → 428 `if_match_required`, nieczytelny → 400 `invalid_if_match`;
+5. `/v1/me/…` bez `sub` → 401 `unauthorized` (pierwszy strażnik przypadku użycia);
+6. `experience` → 400 `invalid_experience`;
+7. `language` (odczyty) → 400 `invalid_language`;
 8. reguły przypadku użycia: 400 (`invalid_parameter`, `invalid_cursor`, …), 404 `not_found`, 409 (`invalid_transition`,
    `concurrency_conflict`, …), 403 `forbidden` z obiegu, 422 `validation_failed`;
 9. 503 `retry_later` (ofiara zakleszczenia, `Retry-After: 1`), 503 `search_unavailable` (`Retry-After: 5`),

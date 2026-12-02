@@ -8,7 +8,7 @@ namespace Materials.Api.Controllers.ClientEvents;
 public sealed record EventsRequest([property: ContractRequired] IReadOnlyList<EventRequest?>? Events)
 {
     /// <summary>Partia użytkownika żądania; brak ciała albo źle zbudowana partia to partia bez zdarzeń (400).</summary>
-    public static IngestClientEvents ToCommand(EventsRequest? body, string experience)
+    public static IngestClientEvents ToCommand(EventsRequest? body, string? experience)
         => new(experience, body?.ToClientEvents());
 
     /// <summary>Zdarzenia partii albo <c>null</c>, gdy partia jest źle zbudowana (brak listy albo pól wymaganych).</summary>

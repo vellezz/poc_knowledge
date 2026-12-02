@@ -24,7 +24,7 @@ internal sealed class EnrollInCourseHandler(
 {
     public async Task<Result> Handle(EnrollInCourse command, CancellationToken cancellationToken)
     {
-        var userId = user.LibraryUserId();
+        if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (await processed.ExistsAsync(userId, command.ClientEventId, cancellationToken)) return ProcessedClientEventErrors.AlreadyApplied;
         var course = await catalog.GetCourseVersionAsync(command.CourseVersionId, cancellationToken);
         if (course is null || course.CourseId != command.CourseId) return EnrollmentErrors.UnknownCourse;

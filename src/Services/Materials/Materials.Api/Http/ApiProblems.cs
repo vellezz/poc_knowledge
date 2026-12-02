@@ -62,6 +62,7 @@ public static class ApiProblems
             failure.Errors.Count > 0 ? failure.Errors.Select(e => new ApiError(e.Code, e.Line, e.Field, e.Message)) : null,
             failure.Details),
         FailureKind.Forbidden => Problem(StatusCodes.Status403Forbidden, failure.Code, failure.Message),
+        FailureKind.Unauthorized => Problem(StatusCodes.Status401Unauthorized, failure.Code, failure.Message),
         FailureKind.BadRequest => Problem(StatusCodes.Status400BadRequest, failure.Code, failure.Message),
         FailureKind.Unavailable => new RetryAfter(Problem(StatusCodes.Status503ServiceUnavailable, failure.Code, failure.Message)),
         _ => throw new ArgumentOutOfRangeException(nameof(failure), failure.Kind, "Nieznany rodzaj porażki."),
@@ -69,11 +70,11 @@ public static class ApiProblems
 
     /// <summary>Wynik przypadku użycia jako odpowiedź HTTP: sukces przez <paramref name="onSuccess"/>, porażka jako problem.</summary>
     public static IResult ToHttp<T>(this Result<T> result, Func<T, IResult> onSuccess)
-        => result.IsSuccess ? onSuccess(result.Value) : From(result.Failure);
+        => result.TryGetValue(out var value, out var failure) ? onSuccess(value) : From(failure);
 
     /// <summary>Wynik komendy bez wartości jako odpowiedź HTTP.</summary>
     public static IResult ToHttp(this Result result, Func<IResult> onSuccess)
-        => result.IsSuccess ? onSuccess() : From(result.Failure);
+        => result.TryGetFailure(out var failure) ? From(failure) : onSuccess();
 
     /// <summary>Domyślny kod problemu dla statusu, gdy odpowiedź nie niesie własnego (np. 401/403 z middleware).</summary>
     public static string DefaultCode(int status) => status switch

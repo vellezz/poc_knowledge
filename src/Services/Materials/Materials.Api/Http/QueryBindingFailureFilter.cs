@@ -5,8 +5,7 @@ namespace Materials.Api.Http;
 
 /// <summary>
 /// Błąd wiązania parametru zapytania lub trasy kończy żądanie 400 (treść <c>bad_request</c> dopisuje middleware stron
-/// statusu) dopiero po filtrach tożsamości i kontekstu czytelnika — tak jak w minimal API, gdzie filtry endpointu
-/// działały mimo nieudanego parsowania parametru. Błąd ciała jest wcześniej (stan modelu, 400 przed filtrami).
+/// statusu) przed <c>If-Match</c> i przed przypadkiem użycia. Błąd ciała jest wcześniej (stan modelu, 400 przed filtrami).
 /// </summary>
 public sealed class QueryBindingFailureFilter : IActionFilter, IOrderedFilter
 {

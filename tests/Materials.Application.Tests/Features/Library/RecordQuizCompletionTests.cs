@@ -18,7 +18,8 @@ public class RecordQuizCompletionTests
 
     private readonly PipelineHarness _app = new();
 
-    public RecordQuizCompletionTests() => _app.User.Subject = null;
+    /// <summary>Jak konsument w Workerze: tożsamość systemowa bez <c>sub</c>, z zakresem przypadku użycia.</summary>
+    public RecordQuizCompletionTests() => _app.WithScopes(MaterialsScopes.Activity).User.Subject = null;
 
     [Fact]
     public async Task The_first_completion_is_recorded_and_a_later_delivery_keeps_the_earliest_time()

@@ -29,7 +29,7 @@ public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase
     [ProducesResponseType<Page<CourseSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> List([FromQuery] ReaderParameters reader, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit)
-        => Send(new ListPublishedCourses(reader.ToContext(User), new CourseListQuery(tag, level, ageBand, sort, cursor, limit)),
+        => Send(new ListPublishedCourses(reader.Experience, reader.Language, new CourseListQuery(tag, level, ageBand, sort, cursor, limit)),
             ReaderResponses.Ok);
 
     /// <summary>Szczegóły kursu: moduły i widoczne lekcje.</summary>
@@ -40,5 +40,5 @@ public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase
     [ProducesProblem(StatusCodes.Status400BadRequest)]
     [ProducesProblem(StatusCodes.Status404NotFound)]
     public Task<IResult> Get([FromQuery] ReaderParameters reader, string slug)
-        => Send(new GetPublishedCourse(reader.ToContext(User), slug), ReaderResponses.Ok);
+        => Send(new GetPublishedCourse(reader.Experience, reader.Language, slug), ReaderResponses.Ok);
 }

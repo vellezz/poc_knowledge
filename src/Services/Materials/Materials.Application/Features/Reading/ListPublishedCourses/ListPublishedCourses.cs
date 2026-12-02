@@ -1,8 +1,14 @@
-using Materials.Domain.BuildingBlocks;
+using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Paging;
+using Materials.Domain.BuildingBlocks;
 using MediatR;
 
 namespace Materials.Application.Features.Reading.ListPublishedCourses;
 
-/// <summary>Lista kursów czytelnika (<c>GET /v1/catalog/courses</c>).</summary>
-public sealed record ListPublishedCourses(ReaderContext Reader, CourseListQuery Query) : IRequest<Result<Page<CourseSummary>>>;
+/// <summary>
+/// Lista kursów czytelnika (<c>GET /v1/catalog/courses</c>). <paramref name="Experience"/> i <paramref name="Language"/>
+/// to parametry żądania, jakie przyszły; sprawdza je handler.
+/// </summary>
+[RequiresScope(MaterialsScopes.CatalogRead)]
+public sealed record ListPublishedCourses(string? Experience, string? Language, CourseListQuery Query)
+    : IRequest<Result<Page<CourseSummary>>>;

@@ -18,6 +18,9 @@ public enum FailureKind
     /// <summary>Rola nie pozwala na operację (403).</summary>
     Forbidden,
 
+    /// <summary>Operacja wymaga użytkownika, a token go nie wskazuje (401).</summary>
+    Unauthorized,
+
     /// <summary>Chwilowo nie da się wykonać operacji, klient ma ją ponowić (503 z <c>Retry-After</c>).</summary>
     Unavailable,
 }

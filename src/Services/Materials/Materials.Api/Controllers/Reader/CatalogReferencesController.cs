@@ -27,5 +27,5 @@ public sealed class CatalogReferencesController(ISender sender) : ApiControllerB
     [ProducesResponseType<Page<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status400BadRequest)]
     public Task<IResult> Find([FromQuery] ReaderParameters reader, string? kind, string? code, string? role, string? cursor, int? limit)
-        => Send(new FindReferencingContents(reader.ToContext(User), kind, code, role, cursor, limit), ReaderResponses.Ok);
+        => Send(new FindReferencingContents(reader.Experience, reader.Language, kind, code, role, cursor, limit), ReaderResponses.Ok);
 }
