@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers" />
+    <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="Testcontainers.RabbitMq" />
+    <PackageReference Include="Microsoft.IdentityModel.Tokens" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Services\Materials\Materials.Api\Materials.Api.csproj" />
+    <!-- Identyfikatory i próbki znaczników z testów domeny (bez kopiowania). -->
+    <ProjectReference Include="..\Materials.Domain.Tests\Materials.Domain.Tests.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- tests/Bff/Bff.Tests używa tej samej infrastruktury (fixture serwisu na Testcontainers, tożsamość, pomocnicy danych). -->
+    <InternalsVisibleTo Include="Bff.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,137 @@
+using Materials.Domain.Common;
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.ContentVersions.Events;
+using Materials.Domain.Markup;
+using Materials.Domain.Workflow;
+using Materials.Domain.Workflow.Events;
+using static Materials.Domain.Tests.CatalogSamples;
+using PersonRole = Materials.Domain.Common.PersonRole;
+using ReferenceKind = Materials.Domain.Common.ReferenceKind;
+using ReferencePlacement = Materials.Domain.Common.ReferencePlacement;
+using ReferenceRole = Materials.Domain.Common.ReferenceRole;
+using SubjectKind = Materials.Domain.Common.SubjectKind;
+using VersionState = Materials.Domain.Common.VersionState;
+
+namespace Materials.Domain.Tests.Contents;
+
+public class ContentVersionTests
+{
+    private static readonly string QuizCode = ExternalId.Format(Quiz);
+    private static readonly string MediaCode = ExternalId.Format(Media);
+
+    private static string Body => $$"""
+        Zobacz [pojęcie](term:melatonina) i [materiał](content:drzemki), źródło [1](cite:z1).
+
+        ![Sypialnia](media:{{MediaCode}})
+
+        :::embed{kind=quiz code={{QuizCode}}}
+        :::
+        """;
+
+    [Fact]
+    public void A_new_empty_draft_is_logged_as_created_and_has_the_processed_empty_body()
+    {
+        var content = NewContent();
+
+        var version = Draft(content);
+
+        version.State.Should().Be(VersionState.Draft);
+        (version.Language, version.VersionNo, version.SourceVersionId).Should().Be((Pl, VersionNo.First, (ContentVersionId?)null));
+        version.Body.Markdown.Should().BeEmpty();
+        version.Body.FormatVersion.Should().Be(MarkupProcessor.FormatVersion);
+        version.DomainEvents.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new VersionStateChanged(SubjectKind.Content, version.Id.Value, null, VersionState.Draft, "autor-1", null, T0));
+    }
+
+    [Fact]
+    public void Revise_replaces_the_fields_and_collections_and_recomputes_references_and_media()
+    {
+        var version = Draft(NewContent());
+        var revision = Publishable() with
+        {
+            Persons = [new PersonCredit("kowalski", PersonRole.Author), new PersonCredit("nowak", PersonRole.Reviewer)],
+            Sources = [new SourceEntry("z1", "Książka", null, null)],
+            FollowUps = [new FollowUpEntry(ReferenceKind.Quiz, OtherQuiz, "Sprawdź się", ReferenceRole.Checks, true)],
+            RequiredQuizIds = new HashSet<Guid> { Quiz, OtherQuiz },
+        };
+
+        version.Revise(revision, Processed(Body));
+
+        version.Title.Should().Be("Tytuł");
+        version.Experiences.Select(e => e.Code).Should().Equal("mental");
+        version.People.Select(p => (p.Code, p.Role, p.Order)).Should().Equal(("kowalski", PersonRole.Author, 0), ("nowak", PersonRole.Reviewer, 1));
+        version.Sources.Should().ContainSingle(s => s.Code == "z1" && s.Order == 0);
+        version.FollowUps.Should().ContainSingle(f => f.ExternalId == OtherQuiz && f.Order == 0);
+        version.References.Select(r => (r.Kind, r.ExternalId, r.Code, r.Placement, r.Role, r.RequiredForCompletion)).Should().BeEquivalentTo(
+        [
+            (ReferenceKind.Term, (Guid?)null, "melatonina", ReferencePlacement.Body, (ReferenceRole?)null, false),
+            (ReferenceKind.Content, (Guid?)null, "drzemki", ReferencePlacement.Body, (ReferenceRole?)null, false),
+            (ReferenceKind.Quiz, (Guid?)Quiz, (string?)null, ReferencePlacement.Body, (ReferenceRole?)ReferenceRole.Checks, true),
+            (ReferenceKind.Quiz, (Guid?)OtherQuiz, (string?)null, ReferencePlacement.FollowUp, (ReferenceRole?)ReferenceRole.Checks, true),
+        ]);
+        version.Media.Select(m => m.MediaId).Should().Equal(Media);
+        version.HasCompletionCondition.Should().BeTrue();
+        version.DomainEvents.Should().ContainSingle("zapis szkicu nie zmienia stanu");
+
+        version.Revise(ContentRevision.Empty with { Title = "Drugi" }, Processed("Sama treść."));
+
+        version.Title.Should().Be("Drugi");
+        (version.Experiences.Count, version.People.Count, version.Sources.Count, version.FollowUps.Count, version.References.Count, version.Media.Count)
+            .Should().Be((0, 0, 0, 0, 0, 0));
+        version.HasCompletionCondition.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Revise_accepts_only_a_valid_body_and_only_a_draft()
+    {
+        var content = NewContent();
+        var version = Draft(content);
+
+        var revise = () => version.Revise(Publishable(), MarkupProcessor.Process(":::nieznany\n:::"));
+        revise.Should().Throw<ArgumentException>();
+
+        version.Revise(Publishable(), Processed("Treść."));
+        version.MoveTo(content, VersionState.InReview);
+        version.EnsureEditable().Failure!.Code.Should().Be("version_not_editable");
+        var reviseSubmitted = () => version.Revise(Publishable(), Processed("Treść."));
+        reviseSubmitted.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void A_copy_in_the_same_language_stays_a_translation_of_the_same_source_and_does_not_copy_the_major_change_flag()
+    {
+        var content = NewContent();
+        var original = Draft(content);
+        original.Revise(Publishable() with { IsMajorChange = true }, Processed(Body));
+        var translation = Draft(content, En, original);
+
+        var copy = ContentVersion.StartDraft(content.Id, En, VersionNo.After(VersionNo.First), translation, "autor-2", T0);
+
+        translation.SourceVersionId.Should().Be(original.Id);
+        copy.SourceVersionId.Should().Be(original.Id);
+        copy.IsMajorChange.Should().BeFalse();
+        copy.Body.Markdown.Should().Be(original.Body.Markdown);
+        copy.References.Should().HaveCount(original.References.Count);
+        copy.Media.Select(m => m.MediaId).Should().Equal(Media);
+        copy.Completion.Should().Be(original.Completion);
+    }
+
+    [Fact]
+    public void A_copy_from_another_content_is_a_programmer_error()
+    {
+        var source = Draft(NewContent("a"));
+
+        var copy = () => Draft(NewContent("b"), Pl, source);
+
+        copy.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void The_line_allows_one_open_version()
+        => ContentVersion.OpenVersionExists(Pl).Should().BeEquivalentTo(new
+        {
+            Code = "open_version_exists",
+            Message = "Materiał ma już otwartą wersję w języku 'pl'.",
+        });
+}

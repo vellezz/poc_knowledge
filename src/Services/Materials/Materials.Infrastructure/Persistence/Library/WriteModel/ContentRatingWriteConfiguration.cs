@@ -1,0 +1,25 @@
+using Materials.Domain.Library.Ratings;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Materials.Infrastructure.Persistence.Library.WriteModel;
+
+internal sealed class ContentRatingWriteConfiguration : IEntityTypeConfiguration<ContentRating>
+{
+    public void Configure(EntityTypeBuilder<ContentRating> builder)
+    {
+        builder.ToTable("crate_content_rating", "activity");
+
+        builder.HasKey(x => x.Id).HasName("PK_crate_content_rating");
+
+        builder.Property(x => x.Id).HasColumnName("crate_id").HasConversion(IdConversions.ContentRatingId).ValueGeneratedNever();
+        builder.Property(x => x.UserId).HasColumnName("crate_user_id").HasMaxLength(64).HasConversion(IdConversions.UserId);
+        builder.Property(x => x.ContentId).HasColumnName("crate_content_id");
+        builder.Property(x => x.Rating).HasColumnName("crate_rating").HasConversion(IdConversions.Rating);
+        builder.Property(x => x.At).HasColumnName("crate_at");
+
+        builder.HasIndex(x => new { x.UserId, x.ContentId }).IsUnique().HasDatabaseName("UQ_crate_crate_user_id_crate_content_id");
+
+        builder.Ignore(x => x.DomainEvents);
+    }
+}

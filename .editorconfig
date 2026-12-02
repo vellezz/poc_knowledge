@@ -40,7 +40,7 @@ dotnet_diagnostic.CS1723.severity = none
 dotnet_diagnostic.CS1734.severity = none
 dotnet_diagnostic.CS1735.severity = none
 
-[src/Materials/{Catalog,Activity,ContextMap}/Api/**.cs]
+[src/Services/Materials/Materials.Api/Controllers/**.cs]
 dotnet_diagnostic.CS1591.severity = warning
 dotnet_diagnostic.CS1573.severity = warning
 dotnet_diagnostic.CS0419.severity = warning

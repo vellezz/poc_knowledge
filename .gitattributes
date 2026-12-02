@@ -1,2 +1,2 @@
 tests/**/Samples/* -text
-src/Materials/openapi/*.json text eol=lf
+src/Services/Materials/Materials.Api/openapi/*.json text eol=lf

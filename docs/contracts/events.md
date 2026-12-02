@@ -1,6 +1,6 @@
 # Zdarzenia serwisu materiałów na magistrali (RabbitMQ)
 
-Obowiązuje od zadania R5. Kontrakty to rekordy z projektu `src/Materials.Contracts` (pakiet `Materials.Contracts`, bez
+Obowiązuje od zadania R5. Kontrakty to rekordy z projektu `src/Services/Materials/Materials.Contracts` (pakiet `Materials.Contracts`, bez
 zależności). Transport: MassTransit 8.5 na RabbitMQ; serializacja MassTransit (koperta JSON, `application/vnd.masstransit+json`,
 pola camelCase).
 

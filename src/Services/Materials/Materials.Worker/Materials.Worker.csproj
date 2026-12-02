@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <!-- Host przetwarzania w tle. Na razie pusty: konsumenci i dostarczanie outboxa przechodzą tu w kolejnym zadaniu (T4). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Materials.Application\Materials.Application.csproj" />
+    <ProjectReference Include="..\Materials.Infrastructure\Materials.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+</Project>

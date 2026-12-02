@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Wspólny kod BFF-ów experience (Mental.Bff, Fizjo.Bff): klient serwisu materiałów generowany Refitterem
+    (Clients/Materials/materials.refitter -> Clients/Materials/Generated), przekazywanie tokenu, język z Accept-Language,
+    ETag, przekazywanie błędów serwisu, kontrolery /v1/materials/… (część aplikacji MVC) i składanie hosta.
+    Bez referencji do projektu serwisu, Materials.Contracts i EF Core (pilnują testy architektury w tests/Bff/Bff.Tests).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Bff.Experience.Shared</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Refit" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Ustawienia generatora są wersjonowane z kodem; wynik generowania (Generated/) też — test zgodności go pilnuje. -->
+    <None Include="Clients\Materials\materials.refitter" />
+  </ItemGroup>
+</Project>

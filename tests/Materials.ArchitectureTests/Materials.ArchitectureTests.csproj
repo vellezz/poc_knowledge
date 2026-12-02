@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Mono.Cecil" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Services\Materials\Materials.Api\Materials.Api.csproj" />
+    <!-- Worker ma własną klasę Program (jak Api) — alias rozróżnia punkty wejścia. -->
+    <ProjectReference Include="..\..\src\Services\Materials\Materials.Worker\Materials.Worker.csproj" Aliases="worker" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- tests/Bff/Bff.Tests używa tych samych czytników IL (TypeDependencies, CallSites). -->
+    <InternalsVisibleTo Include="Bff.Tests" />
+  </ItemGroup>
+</Project>

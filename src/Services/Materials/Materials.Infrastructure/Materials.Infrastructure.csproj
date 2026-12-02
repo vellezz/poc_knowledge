@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Trwałość (EF Core, SQL Server, migracje), handlery zapytań (Features/), wyszukiwanie (Meilisearch), outbox i transport
+    zdarzeń (MassTransit) oraz InfrastructureServiceCollectionExtensions — składanie warstwy dla hostów.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Materials.Application\Materials.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Hosting, konfiguracja, opcje, logowanie i health checks ze wspólnego frameworka hostów (te same wersje co w Api i Worker). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Kod powstał w projekcie Web SDK; te same niejawne przestrzenie nazw rozszerzeń hosta. -->
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MassTransit" />
+    <PackageReference Include="MassTransit.RabbitMQ" />
+    <PackageReference Include="MeiliSearch" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Morfologik.Stemming" />
+    <PackageReference Include="Morfologik.Polish" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Materials.IntegrationTests" />
+  </ItemGroup>
+</Project>

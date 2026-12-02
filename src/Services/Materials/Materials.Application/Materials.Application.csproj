@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Przypadki użycia (Features/), potok komend, porty i tłumacze zdarzeń integracyjnych. Bez EF Core, ASP.NET Core i MassTransit. -->
+  <PropertyGroup>
+    <!-- Komentarze XML typów zapytań i DTO trafiają do opisów schematów OpenAPI (Materials.Api). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Materials.Domain\Materials.Domain.csproj" />
+    <ProjectReference Include="..\Materials.Contracts\Materials.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MediatR" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Materials.IntegrationTests" />
+  </ItemGroup>
+</Project>

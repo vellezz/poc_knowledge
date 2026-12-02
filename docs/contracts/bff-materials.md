@@ -2,7 +2,7 @@
 
 Obowiązuje od zadania R4 (plan `docs/superpowers/plans/2026-12-01-ddd-restructure-and-bff.md`, sekcja „Granica BFF ↔ serwis”).
 Ten dokument opisuje zasady; **lista endpointów, parametrów, kształtów odpowiedzi i wymaganych zakresów jest wyłącznie
-w dokumencie OpenAPI** `src/Materials/openapi/Materials.json` (generowanym przy budowaniu i zatwierdzanym w repozytorium).
+w dokumencie OpenAPI** `src/Services/Materials/Materials.Api/openapi/Materials.Api.json` (generowanym przy budowaniu i zatwierdzanym w repozytorium).
 Klient BFF-a (Refit/Refitter) generuje się z tego pliku. Tu nie powielamy listy endpointów.
 
 ## Kto za co odpowiada
@@ -110,7 +110,7 @@ Gdy żądanie ma kilka błędów naraz, odpowiedź opisuje pierwszy z tej listy:
 9. 503 `retry_later` (ofiara zakleszczenia, `Retry-After: 1`), 503 `search_unavailable` (`Retry-After: 5`),
    500 `internal_error`.
 
-Kolejność pilnują testy `tests/Materials.Tests/Integration/Http/ErrorPrecedenceTests.cs` i `BindingParityTests.cs`.
+Kolejność pilnują testy `tests/Materials.IntegrationTests/Http/ErrorPrecedenceTests.cs` i `BindingParityTests.cs`.
 
 ## Co musi dodać BFF
 
@@ -125,14 +125,14 @@ Kolejność pilnują testy `tests/Materials.Tests/Integration/Http/ErrorPreceden
 
 ## BFF-y experience w tym repozytorium (R6a)
 
-Każde experience ma własny BFF: `src/Bff.Mental` (`experience=mental`, odbiorca tokenu `mental-bff`) i `src/Bff.Fizjo`
+Każde experience ma własny BFF: `src/Bff/Mental.Bff` (`experience=mental`, odbiorca tokenu `mental-bff`) i `src/Bff/Fizjo.Bff`
 (`experience=fizjo`, odbiorca `fizjo-bff`). Hosty to sam `Program.cs` (stały kod experience) i `appsettings.json`
 (`Auth:Authority`, `Auth:Audiences`, `Downstream:Materials:BaseAddress`, opcjonalnie `Downstream:Materials:Resilience`);
-cały kod jest we wspólnej bibliotece `src/Bff.Experience.Shared`.
+cały kod jest we wspólnej bibliotece `src/Bff/Bff.Experience.Shared`.
 
 - **Klient serwisu:** `Clients/Materials/materials.refitter` → `Clients/Materials/Generated/IMaterialsApi.cs`, generowany
   narzędziem Refitter (lokalne narzędzie z `dotnet-tools.json`) z tego dokumentu OpenAPI, tylko ścieżki `/v1/catalog/` i
-  `/v1/me/`. Po zmianie API serwisu: `dotnet refitter --settings-file src/Bff.Experience.Shared/Clients/Materials/materials.refitter`
+  `/v1/me/`. Po zmianie API serwisu: `dotnet refitter --settings-file src/Bff/Bff.Experience.Shared/Clients/Materials/materials.refitter`
   i zatwierdzić wynik; test `GeneratedClientTests` nie przechodzi, gdy zatwierdzony klient różni się od wygenerowanego.
 - **Ścieżki:** `/v1/materials/…` odwzorowuje `/v1/catalog/…` (np. `/v1/materials/contents/{slug}`), a `/v1/materials/me/…`
   odwzorowuje `/v1/me/…`. Treści nie są przekształcane: ciało odpowiedzi i problemu serwisu przechodzi bajt w bajt
@@ -190,20 +190,20 @@ klient nazwany w `IHttpClientFactory`, z tym samym przekazywaniem tokenu i odpor
 
 ## Dokument OpenAPI
 
-- Plik: `src/Materials/openapi/Materials.json` (OpenAPI 3.0, jeden dokument serwisu). Generuje go
+- Plik: `src/Services/Materials/Materials.Api/openapi/Materials.Api.json` (OpenAPI 3.0, jeden dokument serwisu). Generuje go
   `Microsoft.AspNetCore.OpenApi` z `Microsoft.Extensions.ApiDescription.Server` przy każdym `dotnet build` projektu
-  `src/Materials` (dokumentacja XML kontrolerów i typów wchodzi do opisów).
+  `src/Services/Materials/Materials.Api` (dokumentacja XML kontrolerów i typów wchodzi do opisów).
 - `operationId` = `{Kontroler}_{Akcja}` (bez sufiksu `Controller`), stabilne i unikalne — z nich powstają nazwy metod klienta.
 - Schemat bezpieczeństwa `Bearer` (JWT) na każdej operacji, wymagane zakresy w `x-required-scopes`; zapis wersji ma
   wymagany nagłówek `If-Match`, odczyt, utworzenie i zapis wersji zwracają nagłówek `ETag`.
 - `required` w schematach mówi prawdę: pole nullowalne nie jest wymagane (serwis pomija `null` w odpowiedziach
   czytelnika i w błędach), a pola żądań, których brak serwis odrzuca, są wymagane i nienullowalne.
 - Plik jest taki sam na każdym systemie (LF, opisy bez końców linii systemu).
-- Każdy build zapisuje dokument do `src/Materials/obj/openapi/Materials.json`; test `OpenApiDocumentTests` nie przechodzi,
+- Każdy build zapisuje dokument do `src/Services/Materials/Materials.Api/obj/openapi/Materials.Api.json`; test `OpenApiDocumentTests` nie przechodzi,
   gdy zatwierdzony plik różni się od niego bajt w bajt. Po zmianie API odświeżyć zatwierdzoną kopię:
 
   ```
-  dotnet build src/Materials --no-incremental -p:UpdateOpenApiDocument=true
+  dotnet build src/Services/Materials/Materials.Api --no-incremental -p:UpdateOpenApiDocument=true
   ```
 
-  i zatwierdzić zmieniony `src/Materials/openapi/Materials.json` (różnica pliku jest częścią przeglądu zmiany kontraktu).
+  i zatwierdzić zmieniony `src/Services/Materials/Materials.Api/openapi/Materials.Api.json` (różnica pliku jest częścią przeglądu zmiany kontraktu).
