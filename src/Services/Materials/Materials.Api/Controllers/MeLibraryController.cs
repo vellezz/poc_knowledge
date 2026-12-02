@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Features.Library.MyCourses;
 using Materials.Application.Features.Library.MyCourses.GetMyCourse;
 using Materials.Application.Features.Library.MyCourses.GetMyCourses;
@@ -22,7 +22,7 @@ namespace Materials.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("v1/me")]
-[Authorize(Policy = Scopes.Activity)]
+[Authorize(Policy = MaterialsScopes.Activity)]
 public sealed class MeLibraryController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Ulubione, od najnowszego dodania (stronicowanie kursorem).</summary>

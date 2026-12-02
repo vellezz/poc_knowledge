@@ -1,15 +1,14 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
+using MediatR;
 
 namespace Materials.Application.Features.Courses.DeleteCourse;
 
-internal sealed class DeleteCourseHandler(ICourseRepository courses, ICourseVersionRepository versions, ICurrentUser user, IClock clock)
-    : ICommandHandler<DeleteCourse>
+internal sealed class DeleteCourseHandler(ICourseRepository courses, ICourseVersionRepository versions, ICurrentUser user, TimeProvider clock)
+    : IRequestHandler<DeleteCourse, Result>
 {
     public async Task<Result> Handle(DeleteCourse command, CancellationToken cancellationToken)
     {
@@ -17,6 +16,6 @@ internal sealed class DeleteCourseHandler(ICourseRepository courses, ICourseVers
         var course = await courses.GetAsync(courseId, cancellationToken);
         if (course is null) return CourseErrors.NotFound(command.CourseId);
         var publishedVersions = await versions.ListPublishedAsync(courseId, cancellationToken);
-        return course.Delete(user.AsEditor(), publishedVersions, clock.UtcNow);
+        return course.Delete(user.AsEditor(), publishedVersions, clock.GetUtcNow());
     }
 }

@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks;
 using Materials.Application.Features.Library.Checklists.MarkChecklistItem;
 using Materials.Application.Features.Library.Enrollments.EnrollInCourse;
 using Materials.Application.Features.Library.Enrollments.OpenLesson;
@@ -27,7 +28,7 @@ public class ClientEventCommandTests
     private static readonly DateTimeOffset At = FakeClock.T0.AddMinutes(-5);
     private static readonly Guid ContentId = Guid.NewGuid();
 
-    private readonly PipelineHarness _app = new PipelineHarness().WithScopes(MaterialsScopes.Activity);
+    private readonly PipelineHarness _app = new();
 
     public ClientEventCommandTests() => _app.User.Subject = User.Value;
 
@@ -179,20 +180,10 @@ public class ClientEventCommandTests
     }
 
     [Fact]
-    public async Task A_command_without_the_activity_scope_is_refused_before_the_handler()
-    {
-        var app = new PipelineHarness();
-        app.User.Subject = User.Value;
-
-        (await app.SendAsync(new AddFavorite(Guid.NewGuid(), At, Exp("mental"), ContentId))).Failure!.Code.Should().Be("forbidden");
-        app.UnitOfWork.Log.Should().BeEmpty();
-    }
-
-    [Fact]
     public async Task A_lost_race_on_the_first_write_is_rerun_and_sees_the_winner()
     {
         _app.Catalog.Version(ContentId);
-        _app.UnitOfWork.SaveFailures.Enqueue(new DuplicateKeyException());
+        _app.UnitOfWork.SaveFailures.Enqueue(new ConcurrencyConflictException(new InvalidOperationException()));
 
         (await _app.SendAsync(new AddFavorite(Guid.NewGuid(), At, Exp("mental"), ContentId))).IsSuccess.Should().BeTrue();
 

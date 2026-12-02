@@ -1,12 +1,12 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Languages;
 using Materials.Domain.Tags;
+using MediatR;
 
 namespace Materials.Application.Features.Tags.UpsertTag;
 
-internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory directory) : ICommandHandler<UpsertTag, Result<Upserted<TagDto>>>
+internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory directory) : IRequestHandler<UpsertTag, Result<Upserted<TagDto>>>
 {
     public async Task<Result<Upserted<TagDto>>> Handle(UpsertTag command, CancellationToken cancellationToken)
     {

@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Features;
 using Materials.Application.Features.Reading.FindWhereUsed;
 using MediatR;
@@ -12,7 +12,7 @@ namespace Materials.Api.Controllers.Editorial;
 /// <summary>Redakcja (wycofywanie quizu, medium): wszystkie wersje używające kodu, w dowolnym stanie, języku i experience.</summary>
 [ApiController]
 [Route("v1/editorial/where-used")]
-[Authorize(Policy = Scopes.ContentRead)]
+[Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialWhereUsedController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Wersje używające kodu w kopercie <c>{ items }</c>.</summary>

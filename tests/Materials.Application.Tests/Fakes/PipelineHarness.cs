@@ -1,6 +1,5 @@
 using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Features.Library.Ports;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
@@ -90,9 +89,8 @@ internal sealed class PipelineHarness
         services.AddLogging();
         services.AddApplication();
         services.AddSingleton<IUnitOfWork>(UnitOfWork);
-        services.AddSingleton<IPersistenceErrors, FakePersistenceErrors>();
         services.AddSingleton<ICurrentUser>(User);
-        services.AddSingleton<IClock>(Clock);
+        services.AddSingleton<TimeProvider>(Clock);
         services.AddSingleton<IContentRepository>(Contents);
         services.AddSingleton<IContentVersionRepository>(Versions);
         services.AddSingleton<ICourseRepository>(Courses);

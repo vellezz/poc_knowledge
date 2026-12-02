@@ -28,7 +28,7 @@ public class DictionaryCommandTests
     private static readonly DictionaryCode Sen = DictionaryCode.FromTrusted("sen");
     private static readonly LanguageCode Pl = LanguageCode.FromTrusted("pl");
 
-    private readonly PipelineHarness _app = new PipelineHarness().WithScopes(MaterialsScopes.DictionariesWrite);
+    private readonly PipelineHarness _app = new();
 
     [Fact]
     public async Task A_tag_is_created_then_renamed_and_an_unknown_language_is_422()

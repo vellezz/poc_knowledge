@@ -1,15 +1,14 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
+using MediatR;
 
 namespace Materials.Application.Features.Contents.DeleteContent;
 
-internal sealed class DeleteContentHandler(IContentRepository contents, IContentVersionRepository versions, ICurrentUser user, IClock clock)
-    : ICommandHandler<DeleteContent>
+internal sealed class DeleteContentHandler(IContentRepository contents, IContentVersionRepository versions, ICurrentUser user, TimeProvider clock)
+    : IRequestHandler<DeleteContent, Result>
 {
     public async Task<Result> Handle(DeleteContent command, CancellationToken cancellationToken)
     {
@@ -18,6 +17,6 @@ internal sealed class DeleteContentHandler(IContentRepository contents, IContent
         if (content is null) return ContentErrors.NotFound(command.ContentId);
         var usage = await contents.FindUsageAsync(contentId, cancellationToken);
         var publishedVersions = await versions.ListPublishedAsync(contentId, cancellationToken);
-        return content.Delete(user.AsEditor(), usage, publishedVersions, clock.UtcNow);
+        return content.Delete(user.AsEditor(), usage, publishedVersions, clock.GetUtcNow());
     }
 }

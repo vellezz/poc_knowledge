@@ -1,10 +1,10 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Languages;
+using MediatR;
 
 namespace Materials.Application.Features.Languages.DeleteLanguage;
 
-internal sealed class DeleteLanguageHandler(ILanguageRepository languages) : ICommandHandler<DeleteLanguage>
+internal sealed class DeleteLanguageHandler(ILanguageRepository languages) : IRequestHandler<DeleteLanguage, Result>
 {
     public async Task<Result> Handle(DeleteLanguage command, CancellationToken cancellationToken)
     {

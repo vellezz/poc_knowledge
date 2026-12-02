@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
-using Materials.Api.Auth;
+using Materials.Application;
 using Materials.IntegrationTests.Infrastructure;
 using static Materials.IntegrationTests.Catalog.AdminApi;
 
@@ -25,15 +25,15 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [MemberData(nameof(ReaderReads))]
     public async Task A_missing_scope_wins_over_missing_parameters(string url)
     {
-        using var client = fixture.CreateClient(TestIdentity.Scoped("u-1", Scopes.ContentRead));
+        using var client = fixture.CreateClient(TestIdentity.Scoped("u-1", MaterialsScopes.ContentRead));
         await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
     }
 
     [Fact]
     public async Task Catalog_needs_its_scope_and_me_needs_its_scope()
     {
-        using var catalogOnly = fixture.CreateClient(TestIdentity.Scoped("u-1", Scopes.CatalogRead) with { Experience = "mental", Language = "pl" });
-        using var activityOnly = fixture.CreateClient(TestIdentity.Scoped("u-1", Scopes.Activity) with { Experience = "mental", Language = "pl" });
+        using var catalogOnly = fixture.CreateClient(TestIdentity.Scoped("u-1", MaterialsScopes.CatalogRead) with { Experience = "mental", Language = "pl" });
+        using var activityOnly = fixture.CreateClient(TestIdentity.Scoped("u-1", MaterialsScopes.Activity) with { Experience = "mental", Language = "pl" });
 
         (await catalogOnly.GetAsync(Routes.Catalog.Contents, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         await (await catalogOnly.GetAsync(Routes.Me.Favorites, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");

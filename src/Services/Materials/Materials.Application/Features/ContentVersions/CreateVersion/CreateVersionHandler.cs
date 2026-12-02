@@ -1,6 +1,4 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
@@ -8,13 +6,14 @@ using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.Markup;
+using MediatR;
 
 namespace Materials.Application.Features.ContentVersions.CreateVersion;
 
 internal sealed class CreateVersionHandler(
     IContentRepository contents, IContentVersionRepository versions, IReferenceDirectory directory, IMarkupProcessor markup,
-    ICurrentUser user, IClock clock)
-    : ICommandHandler<CreateVersion, Result<Guid>>
+    ICurrentUser user, TimeProvider clock)
+    : IRequestHandler<CreateVersion, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(CreateVersion command, CancellationToken cancellationToken)
     {
@@ -25,7 +24,7 @@ internal sealed class CreateVersionHandler(
         if (command.FromVersionId is { } requestedSource && source is null) return ContentVersionErrors.UnknownSourceVersion(requestedSource);
         var line = await versions.GetLineAsync(content.Id, languageCode, cancellationToken);
         var body = markup.Process(source?.Body.Markdown ?? string.Empty);
-        if (!content.StartVersion(languageCode, line, source, body, user.AsEditor(), clock.UtcNow).TryGetValue(out var version, out var failure)) return failure;
+        if (!content.StartVersion(languageCode, line, source, body, user.AsEditor(), clock.GetUtcNow()).TryGetValue(out var version, out var failure)) return failure;
         versions.Add(version);
         return version.Id.Value;
     }

@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Editorial;
 using Materials.Application.Features;
 using Materials.Application.Features.CourseVersions.GetCourseVersion;
@@ -20,7 +20,7 @@ namespace Materials.Api.Controllers.Editorial;
 /// </summary>
 [ApiController]
 [Route("v1/editorial/course-versions")]
-[Authorize(Policy = Scopes.ContentRead)]
+[Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialCourseVersionsController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Limit ciała zapisu wersji kursu: do 50 modułów i 200 identyfikatorów lekcji to kilkanaście KB.</summary>
@@ -39,7 +39,7 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     /// <param name="id">Identyfikator wersji kursu.</param>
     /// <param name="command">Pełna treść wersji kursu.</param>
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = Scopes.ContentWrite)]
+    [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [BodySizeLimit(SaveBodyLimit)]
     [RequiresIfMatch]
     [ProducesResponseType<SavedCourseVersionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]

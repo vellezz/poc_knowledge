@@ -1,6 +1,5 @@
 using System.Data;
 using MassTransit;
-using Materials.Application.BuildingBlocks;
 using Materials.Infrastructure.Persistence.Write;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +17,6 @@ public static class MessagingModule
         this IServiceCollection services, IConfiguration configuration, OutboxDelivery outboxDelivery,
         Action<IBusRegistrationConfigurator>? configureConsumers)
     {
-        services.AddScoped<IIntegrationEventPublisher, IntegrationEventPublisher>();
         if (BuildTimeDocumentGeneration.IsActive) return services;
 
         services.AddMassTransit(bus =>
@@ -56,7 +54,6 @@ public static class MessagingModule
                 var connectionString = configuration.GetConnectionString("RabbitMq");
                 if (string.IsNullOrWhiteSpace(connectionString)) throw new InvalidOperationException("Brak ConnectionStrings:RabbitMq.");
                 rabbitMq.Host(new Uri(connectionString));
-                rabbitMq.MessageTopology.SetEntityNameFormatter(new ContractEntityNameFormatter(rabbitMq.MessageTopology.EntityNameFormatter));
                 rabbitMq.ConfigureEndpoints(context);
             });
         });

@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.FindReferencingContents;
 using Materials.Application.Paging;
@@ -13,7 +13,7 @@ namespace Materials.Api.Controllers.Reader;
 /// <summary>Zapytanie w drugą stronę dla czytelnika (sekcja „Tu zdobędziesz tę wiedzę”): opublikowane materiały wskazujące kod.</summary>
 [ApiController]
 [Route("v1/catalog/references")]
-[Authorize(Policy = Scopes.CatalogRead)]
+[Authorize(Policy = MaterialsScopes.CatalogRead)]
 public sealed class CatalogReferencesController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Opublikowane, widoczne materiały, które odwołują się do kodu.</summary>

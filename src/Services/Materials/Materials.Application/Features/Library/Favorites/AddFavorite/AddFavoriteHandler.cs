@@ -1,17 +1,16 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Features.Library.Ports;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Favorites;
+using MediatR;
 
 namespace Materials.Application.Features.Library.Favorites.AddFavorite;
 
 internal sealed class AddFavoriteHandler(
-    IProcessedClientEventRepository processed, IFavoriteRepository favorites, ICatalogFacts catalog, ICurrentUser user, IClock clock)
-    : ICommandHandler<AddFavorite>
+    IProcessedClientEventRepository processed, IFavoriteRepository favorites, ICatalogFacts catalog, ICurrentUser user, TimeProvider clock)
+    : IRequestHandler<AddFavorite, Result>
 {
     public async Task<Result> Handle(AddFavorite command, CancellationToken cancellationToken)
     {
@@ -20,7 +19,7 @@ internal sealed class AddFavoriteHandler(
         var content = await catalog.GetContentAsync(command.ContentId, cancellationToken);
         if (content is null) return LibraryErrors.UnknownContent;
         if (!content.Serves(command.Experience)) return LibraryErrors.NotInExperience;
-        processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.UtcNow));
+        processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.GetUtcNow()));
         if (await favorites.FindAsync(userId, command.ContentId, cancellationToken) is not null) return Result.Success();
         favorites.Add(Favorite.Add(userId, command.ContentId, command.OccurredAt));
         return Result.Success();

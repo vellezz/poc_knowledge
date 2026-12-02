@@ -1,17 +1,16 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Features.Library.Ports;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Ratings;
+using MediatR;
 
 namespace Materials.Application.Features.Library.Ratings.RateContent;
 
 internal sealed class RateContentHandler(
-    IProcessedClientEventRepository processed, IContentRatingRepository ratings, ICatalogFacts catalog, ICurrentUser user, IClock clock)
-    : ICommandHandler<RateContent>
+    IProcessedClientEventRepository processed, IContentRatingRepository ratings, ICatalogFacts catalog, ICurrentUser user, TimeProvider clock)
+    : IRequestHandler<RateContent, Result>
 {
     public async Task<Result> Handle(RateContent command, CancellationToken cancellationToken)
     {
@@ -20,7 +19,7 @@ internal sealed class RateContentHandler(
         var content = await catalog.GetContentAsync(command.ContentId, cancellationToken);
         if (content is null) return LibraryErrors.UnknownContent;
         if (!content.Serves(command.Experience)) return LibraryErrors.NotInExperience;
-        processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.UtcNow));
+        processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.GetUtcNow()));
         var rating = await ratings.FindAsync(userId, command.ContentId, cancellationToken);
         if (rating is not null) return rating.Replace(command.Rating, command.OccurredAt);
         ratings.Add(ContentRating.Submit(userId, command.ContentId, command.Rating, command.OccurredAt));

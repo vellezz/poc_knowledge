@@ -1,13 +1,10 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Materials.Application.BuildingBlocks.Security;
 using Materials.Contracts;
 using Materials.Domain.Library.Progress;
-using Materials.Infrastructure.Messaging;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using static Materials.IntegrationTests.Library.ActivityApi;
 using static Materials.IntegrationTests.Library.LibraryApi;
 using static Materials.IntegrationTests.Reader.ReaderApi;
@@ -20,9 +17,10 @@ namespace Materials.IntegrationTests.Messaging;
 public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
 {
     private static readonly TimeSpan Patience = MessagingFixture.Patience;
-    private static readonly string QuizExchange = MessagingTopology.ExchangeFor(typeof(QuizCompleted));
-    private const string QuizErrorQueue = "materials-quiz-completed" + MessagingTopology.ErrorQueueSuffix;
+    private const string QuizExchange = "Materials.Contracts:QuizCompleted";
+    private const string QuizErrorQueue = "materials-quiz-completed_error";
     private const string PublishedQueue = "materials-content-published";
+    private const string PublishedErrorQueue = "materials-content-published_error";
     private const string WithdrawnQueue = "materials-content-withdrawn";
 
     private readonly HttpClient _operator = fixture.App.CreateClient(TestIdentity.Admin("operator", "operator-1"));
@@ -93,7 +91,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     public async Task With_meilisearch_down_the_consumer_retries_and_the_event_is_published_once()
     {
         await using var probe = await BrokerProbe.BindAsync(fixture.App.BrokerConnection(), "Materials.Contracts:ContentPublished");
-        var errorsBefore = await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), PublishedQueue + MessagingTopology.ErrorQueueSuffix);
+        var errorsBefore = await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), PublishedErrorQueue);
 
         await fixture.App.PauseSearchEngineAsync();
         Guid contentId;
@@ -112,14 +110,14 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         await fixture.Search.WaitForAsync(contentId, fixture.Search.Failures(contentId) + 1, Patience);
         await Task.Delay(TimeSpan.FromSeconds(2), Ct);
         await probe.Invoking(p => p.NextAsync(TimeSpan.FromSeconds(3))).Should().ThrowAsync<TimeoutException>("ponowienia konsumenta nie publikują zdarzenia drugi raz");
-        (await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), PublishedQueue + MessagingTopology.ErrorQueueSuffix)).Should().Be(errorsBefore);
+        (await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), PublishedErrorQueue)).Should().Be(errorsBefore);
         fixture.Search.Attempts(contentId).Should().Be(fixture.Search.Failures(contentId) + 1);
     }
 
     [Fact]
     public async Task With_meilisearch_down_the_api_write_succeeds_and_exhausted_retries_end_in_the_error_queue()
     {
-        var errorQueue = PublishedQueue + MessagingTopology.ErrorQueueSuffix;
+        var errorQueue = PublishedErrorQueue;
         var errorsBefore = await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), errorQueue);
 
         await fixture.App.PauseSearchEngineAsync();
@@ -220,17 +218,6 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         (await client.GetAsync("/health/ready", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await client.GetAsync("/health/startup", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
         await MaterialsAppFixture.WaitUntilHealthyAsync(fixture.Worker); // pełny raport: baza, migracje, Meilisearch, magistrala
-    }
-
-    [Fact]
-    public async Task Commands_sent_by_worker_consumers_run_as_the_system_identity()
-    {
-        await using var scope = fixture.Worker.Services.CreateAsyncScope();
-
-        var user = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
-
-        user.Should().BeOfType<SystemCurrentUser>();
-        (user.IsAuthenticated, user.Subject, user.HasScope("materials.search.reindex")).Should().Be((true, (string?)null, true));
     }
 
     private Task PublishQuizAsync(object message, Guid messageId)

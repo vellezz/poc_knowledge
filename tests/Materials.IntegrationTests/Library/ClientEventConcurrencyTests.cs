@@ -134,7 +134,6 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
         response.Headers.RetryAfter?.Delta.Should().Be(TimeSpan.FromSeconds(1));
         problem.ToString().Should().NotContain("user-1").And.NotContain("duplicate key");
         attempts.Count.Should().Be(LostRaceRerun.MaxAttempts, "ograniczona liczba prób");
-        logs.Entries.Should().Contain(e => e.Level == LogLevel.Warning && e.Message.Contains("concurrency_conflict"));
         logs.Entries.Where(e => e.Level >= LogLevel.Information)
             .Should().NotContain(e => e.Message.Contains("user-1") || e.Message.Contains("duplicate key"));
 

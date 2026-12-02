@@ -1,7 +1,6 @@
 using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.RequestCodes;
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Features.Library.Ports;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
@@ -12,7 +11,7 @@ using MediatR;
 namespace Materials.Application.Features.Library.ClientEvents.IngestClientEvents;
 
 internal sealed class IngestClientEventsHandler(
-    ISender sender, IProcessedClientEventRepository processed, ICatalogFacts catalog, ICurrentUser user, IClock clock)
+    ISender sender, IProcessedClientEventRepository processed, ICatalogFacts catalog, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<IngestClientEvents, Result<IReadOnlyList<ClientEventResult>>>
 {
     public async Task<Result<IReadOnlyList<ClientEventResult>>> Handle(IngestClientEvents request, CancellationToken cancellationToken)
@@ -23,7 +22,7 @@ internal sealed class IngestClientEventsHandler(
         if (events.Count > IngestClientEvents.MaxEvents) return ClientEventBatchErrors.TooLarge;
         var alreadyApplied = await processed.AlreadyProcessedAsync(userId, [.. events.Select(e => e.ClientEventId).Distinct()], cancellationToken);
         var results = new ClientEventResult[events.Count];
-        foreach (var (e, index, occurredAt) in InOccurrenceOrder(events, clock.UtcNow))
+        foreach (var (e, index, occurredAt) in InOccurrenceOrder(events, clock.GetUtcNow()))
         {
             var result = alreadyApplied.Contains(e.ClientEventId)
                 ? ClientEventResult.Duplicate(e.ClientEventId)

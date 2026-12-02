@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using Materials.Api.Auth;
+using Materials.Application;
 using Materials.IntegrationTests.Infrastructure;
 using static Materials.IntegrationTests.Catalog.AdminApi;
 
@@ -26,7 +26,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Publish_without_write_publishes_but_cannot_save_or_submit()
     {
         var (_, versionId, rowVersion) = await CreateDraftAsync(_operator);
-        using var publisher = fixture.CreateClient(TestIdentity.Scoped("wydawca-1", Scopes.ContentRead, Scopes.ContentPublish));
+        using var publisher = fixture.CreateClient(TestIdentity.Scoped("wydawca-1", MaterialsScopes.ContentRead, MaterialsScopes.ContentPublish));
         var command = Command("Treść.") with { Experiences = ["mental"], CompletionPercent = 100 };
 
         await (await SaveAsync(publisher, versionId, rowVersion, command)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
@@ -45,7 +45,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, versionId, rowVersion) = await CreateDraftAsync(_operator);
         await SaveOkAsync(_operator, versionId, rowVersion, Command("Treść.") with { Experiences = ["mental"], CompletionPercent = 100 });
         (await TransitionAsync(_operator, versionId, "in_review")).StatusCode.Should().Be(HttpStatusCode.OK);
-        using var reviewer = fixture.CreateClient(TestIdentity.Scoped("recenzent-2", Scopes.ContentRead, Scopes.ContentReview));
+        using var reviewer = fixture.CreateClient(TestIdentity.Scoped("recenzent-2", MaterialsScopes.ContentRead, MaterialsScopes.ContentReview));
 
         await (await reviewer.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
@@ -57,7 +57,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Delete_without_write_deletes_but_cannot_create()
     {
         var contentId = await CreateContentAsync(_operator, "do-usuniecia");
-        using var deleter = fixture.CreateClient(TestIdentity.Scoped("usuwajacy-1", Scopes.ContentRead, Scopes.ContentDelete));
+        using var deleter = fixture.CreateClient(TestIdentity.Scoped("usuwajacy-1", MaterialsScopes.ContentRead, MaterialsScopes.ContentDelete));
 
         await (await deleter.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
@@ -67,8 +67,8 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Reindex_needs_the_search_reindex_scope_and_delete_is_not_enough()
     {
-        using var deleter = fixture.CreateClient(TestIdentity.Scoped("usuwajacy-1", Scopes.ContentRead, Scopes.ContentDelete));
-        using var reindexer = fixture.CreateClient(TestIdentity.Scoped("operacje-1", Scopes.ContentRead, Scopes.SearchReindex));
+        using var deleter = fixture.CreateClient(TestIdentity.Scoped("usuwajacy-1", MaterialsScopes.ContentRead, MaterialsScopes.ContentDelete));
+        using var reindexer = fixture.CreateClient(TestIdentity.Scoped("operacje-1", MaterialsScopes.ContentRead, MaterialsScopes.SearchReindex));
 
         await (await deleter.PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
         (await reindexer.PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -77,7 +77,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Dictionaries_write_alone_changes_dictionaries_but_not_contents()
     {
-        using var lexicographer = fixture.CreateClient(TestIdentity.Scoped("slownik-1", Scopes.ContentRead, Scopes.DictionariesWrite));
+        using var lexicographer = fixture.CreateClient(TestIdentity.Scoped("slownik-1", MaterialsScopes.ContentRead, MaterialsScopes.DictionariesWrite));
 
         (await lexicographer.PutAsJsonAsync($"{Routes.Editorial.Tags}/sen/pl", new { name = "Sen" }, Ct)).IsSuccessStatusCode.Should().BeTrue();
         await (await lexicographer.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct))
@@ -87,7 +87,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Every_editorial_endpoint_also_requires_content_read()
     {
-        using var writerOnly = fixture.CreateClient(TestIdentity.Scoped("autor-9", Scopes.ContentWrite, Scopes.ContentPublish, Scopes.DictionariesWrite));
+        using var writerOnly = fixture.CreateClient(TestIdentity.Scoped("autor-9", MaterialsScopes.ContentWrite, MaterialsScopes.ContentPublish, MaterialsScopes.DictionariesWrite));
 
         await (await writerOnly.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
         await (await writerOnly.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct))
@@ -110,7 +110,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Reader_scopes_do_not_open_the_panel_and_editorial_scopes_do_not_open_the_reader_api()
     {
-        using var reader = fixture.CreateClient(TestIdentity.Scoped("czytelnik-1", Scopes.CatalogRead, Scopes.Activity));
+        using var reader = fixture.CreateClient(TestIdentity.Scoped("czytelnik-1", MaterialsScopes.CatalogRead, MaterialsScopes.Activity));
         using var editor = fixture.CreateClient(TestIdentity.Scoped("panel-1", TestIdentity.RoleScopes("operator")));
 
         await (await reader.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");

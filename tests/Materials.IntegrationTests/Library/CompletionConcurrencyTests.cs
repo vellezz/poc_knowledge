@@ -1,4 +1,3 @@
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Learners;
 using Materials.Domain.Library.Progress;
@@ -157,7 +156,7 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
     public async Task A_progress_event_touches_the_learner_row_before_it_reads_the_passed_quizzes()
     {
         var content = await SeedRuleAsync(fixture, "kolejnosc", percent: 80, minSec: null, quizzes: [Quiz]);
-        await using var stopped = fixture.WithServices(s => s.AddSingleton<IClock>(new StoppedClock(DateTimeOffset.UtcNow)));
+        await using var stopped = fixture.WithServices(s => s.AddSingleton<TimeProvider>(new StoppedClock(DateTimeOffset.UtcNow)));
         using var user = fixture.CreateClient(TestIdentity.Reader("user-1", "mental", "pl"), stopped);
         await user.PostAsync(Opened(content, T0));
         var gate = new PauseAfterCommand(sql => sql.Contains("FROM [materials].[uqcom_user_quiz_completion]", StringComparison.Ordinal));
@@ -197,9 +196,9 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
         await FluentActions.Awaiting(() => secondDb.SaveChangesAsync(Ct)).Should().ThrowAsync<DbUpdateConcurrencyException>();
     }
 
-    private sealed class StoppedClock(DateTimeOffset now) : IClock
+    private sealed class StoppedClock(DateTimeOffset now) : TimeProvider
     {
-        public DateTimeOffset UtcNow => now;
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private async Task ShouldBeCompletedOnceAtAsync(SeededContent content, DateTimeOffset completedAt)

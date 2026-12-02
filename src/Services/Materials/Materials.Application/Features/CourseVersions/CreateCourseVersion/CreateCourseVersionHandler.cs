@@ -1,18 +1,17 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
+using MediatR;
 
 namespace Materials.Application.Features.CourseVersions.CreateCourseVersion;
 
 internal sealed class CreateCourseVersionHandler(
-    ICourseRepository courses, ICourseVersionRepository versions, IReferenceDirectory directory, ICurrentUser user, IClock clock)
-    : ICommandHandler<CreateCourseVersion, Result<Guid>>
+    ICourseRepository courses, ICourseVersionRepository versions, IReferenceDirectory directory, ICurrentUser user, TimeProvider clock)
+    : IRequestHandler<CreateCourseVersion, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(CreateCourseVersion command, CancellationToken cancellationToken)
     {
@@ -22,7 +21,7 @@ internal sealed class CreateCourseVersionHandler(
         var source = command.FromVersionId is { } sourceId ? await versions.GetAsync(CourseVersionId.From(sourceId), cancellationToken) : null;
         if (command.FromVersionId is { } requestedSource && source is null) return CourseVersionErrors.UnknownSourceVersion(requestedSource);
         var line = await versions.GetLineAsync(course.Id, languageCode, cancellationToken);
-        if (!course.StartVersion(languageCode, line, source, user.AsEditor(), clock.UtcNow).TryGetValue(out var version, out var failure)) return failure;
+        if (!course.StartVersion(languageCode, line, source, user.AsEditor(), clock.GetUtcNow()).TryGetValue(out var version, out var failure)) return failure;
         versions.Add(version);
         return version.Id.Value;
     }

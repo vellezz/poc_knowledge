@@ -1,7 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Materials.Api.Auth;
+using Materials.Application;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Materials.IntegrationTests.Infrastructure;
@@ -12,7 +12,7 @@ public sealed record TestIdentity(IReadOnlyList<Claim> Claims, string? Language 
     public const string Audience = "materials-api";
     public const string SigningKey = "materials-tests-signing-key-long-enough-for-hs512-0123456789abcd";
 
-    public static readonly string[] ReaderScopes = [Scopes.CatalogRead, Scopes.Activity];
+    public static readonly string[] ReaderScopes = [MaterialsScopes.CatalogRead, MaterialsScopes.Activity];
 
     public static TestIdentity Reader(string userId, string experience, string language)
         => new([new("sub", userId), ScopeClaim(ReaderScopes)], language, experience);
@@ -28,14 +28,14 @@ public sealed record TestIdentity(IReadOnlyList<Claim> Claims, string? Language 
 
     public static string[] RoleScopes(string role)
     {
-        string[] author = [Scopes.ContentRead, Scopes.ContentWrite];
-        string[] editor = [.. author, Scopes.ContentPublish, Scopes.DictionariesWrite];
+        string[] author = [MaterialsScopes.ContentRead, MaterialsScopes.ContentWrite];
+        string[] editor = [.. author, MaterialsScopes.ContentPublish, MaterialsScopes.DictionariesWrite];
         return role switch
         {
             "author" => author,
-            "reviewer" => [Scopes.ContentRead, Scopes.ContentReview],
+            "reviewer" => [MaterialsScopes.ContentRead, MaterialsScopes.ContentReview],
             "editor" => editor,
-            "operator" => [.. editor, Scopes.ContentReview, Scopes.ContentDelete, Scopes.SearchReindex],
+            "operator" => [.. editor, MaterialsScopes.ContentReview, MaterialsScopes.ContentDelete, MaterialsScopes.SearchReindex],
             _ => [],
         };
     }

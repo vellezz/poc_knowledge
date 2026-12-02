@@ -1,18 +1,17 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Features.Library.Ports;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library;
 using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Library.Checklists;
 using Materials.Domain.Library.ClientEvents;
+using MediatR;
 
 namespace Materials.Application.Features.Library.Checklists.MarkChecklistItem;
 
 internal sealed class MarkChecklistItemHandler(
-    IProcessedClientEventRepository processed, IChecklistStateRepository checklists, ICatalogFacts catalog, ICurrentUser user, IClock clock)
-    : ICommandHandler<MarkChecklistItem>
+    IProcessedClientEventRepository processed, IChecklistStateRepository checklists, ICatalogFacts catalog, ICurrentUser user, TimeProvider clock)
+    : IRequestHandler<MarkChecklistItem, Result>
 {
     public async Task<Result> Handle(MarkChecklistItem command, CancellationToken cancellationToken)
     {
@@ -24,7 +23,7 @@ internal sealed class MarkChecklistItemHandler(
         if (!version.Serves(command.Experience)) return LibraryErrors.NotInExperience;
         var items = await catalog.GetChecklistItemsAsync(command.VersionId, cancellationToken);
         if (!items.Contains(new ChecklistItemRef(command.BlockId, command.ItemId))) return ChecklistStateErrors.UnknownItem;
-        processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.UtcNow));
+        processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.GetUtcNow()));
         var state = await checklists.FindAsync(userId, command.ContentId, command.BlockId, command.ItemId, cancellationToken);
         if (state is not null) return state.MarkAgain(command.Done, command.OccurredAt);
         checklists.Add(ChecklistState.Mark(userId, command.ContentId, command.BlockId, command.ItemId, command.Done, command.OccurredAt));

@@ -422,16 +422,6 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Refreshing_a_document_needs_the_reindex_scope_so_a_reader_cannot_send_it()
-    {
-        await using var scope = fixture.CreateScope();
-
-        var result = await scope.ServiceProvider.GetRequiredService<MediatR.ISender>().Send(new RefreshSearchDocument(Guid.NewGuid(), Lang("pl")), Ct);
-
-        result.Failure!.Code.Should().Be("forbidden");
-    }
-
-    [Fact]
     public async Task Filters_narrow_the_results()
     {
         await PutTagAsync(_operator, "sen", "pl", "Sen");

@@ -1,10 +1,10 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Experiences;
+using MediatR;
 
 namespace Materials.Application.Features.Experiences.DeleteExperience;
 
-internal sealed class DeleteExperienceHandler(IExperienceRepository experiences) : ICommandHandler<DeleteExperience>
+internal sealed class DeleteExperienceHandler(IExperienceRepository experiences) : IRequestHandler<DeleteExperience, Result>
 {
     public async Task<Result> Handle(DeleteExperience command, CancellationToken cancellationToken)
     {

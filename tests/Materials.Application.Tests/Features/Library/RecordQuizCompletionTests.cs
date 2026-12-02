@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks;
 using Materials.Application.Features.Library.Quizzes.RecordQuizCompletion;
 using Materials.Application.Tests.Fakes;
 using Materials.Domain.Library.Common;
@@ -14,7 +15,7 @@ public class RecordQuizCompletionTests
 
     private readonly PipelineHarness _app = new();
 
-    public RecordQuizCompletionTests() => _app.WithScopes(MaterialsScopes.Activity).User.Subject = null;
+    public RecordQuizCompletionTests() => _app.User.Subject = null;
 
     [Fact]
     public async Task The_first_completion_is_recorded_and_a_later_delivery_keeps_the_earliest_time()
@@ -72,11 +73,11 @@ public class RecordQuizCompletionTests
     public async Task In_the_consumer_transaction_a_lost_race_is_an_exception_for_the_message_retry()
     {
         _app.UnitOfWork.HasActiveTransaction = true;
-        _app.UnitOfWork.SaveFailures.Enqueue(new DuplicateKeyException());
+        _app.UnitOfWork.SaveFailures.Enqueue(new ConcurrencyConflictException(new InvalidOperationException()));
 
         var send = () => _app.SendAsync(new RecordQuizCompletion("user-1", Quiz, FakeClock.T0, Guid.NewGuid()));
 
-        await send.Should().ThrowAsync<DuplicateKeyException>();
+        await send.Should().ThrowAsync<ConcurrencyConflictException>();
         _app.UnitOfWork.Log.Should().Equal("begin", "save", "rollback");
     }
 }

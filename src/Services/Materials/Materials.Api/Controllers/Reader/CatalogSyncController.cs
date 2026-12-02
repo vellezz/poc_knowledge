@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.SyncContents;
 using MediatR;
@@ -12,7 +12,7 @@ namespace Materials.Api.Controllers.Reader;
 /// <summary>Synchronizacja różnicowa materiałów czytelnika (przez BFF).</summary>
 [ApiController]
 [Route("v1/catalog/sync")]
-[Authorize(Policy = Scopes.CatalogRead)]
+[Authorize(Policy = MaterialsScopes.CatalogRead)]
 public sealed class CatalogSyncController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Materiały zmienione od tokenu, identyfikatory tych, które przestały być widoczne, i token następnego wywołania.</summary>

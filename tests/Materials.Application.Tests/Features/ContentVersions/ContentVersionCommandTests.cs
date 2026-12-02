@@ -15,7 +15,7 @@ namespace Materials.Application.Tests.Features.ContentVersions;
 
 public class ContentVersionCommandTests
 {
-    private readonly PipelineHarness _app = new PipelineHarness().WithScopes(MaterialsScopes.ContentRead);
+    private readonly PipelineHarness _app = new();
 
     private static SaveVersionCommand Draft(string title = "Tytuł") => new(
         title, null, null, null, null, null, false, 90, null, null, false, null, "Treść.", ["mental"], [], [], [], [], []);

@@ -1,14 +1,13 @@
-using Materials.Application.BuildingBlocks.Pipeline;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Languages;
 using Materials.Domain.Terms;
+using MediatR;
 
 namespace Materials.Application.Features.Terms.UpsertTerm;
 
-internal sealed class UpsertTermHandler(ITermRepository terms, IReferenceDirectory directory, IClock clock)
-    : ICommandHandler<UpsertTerm, Result<Upserted<TermDto>>>
+internal sealed class UpsertTermHandler(ITermRepository terms, IReferenceDirectory directory, TimeProvider clock)
+    : IRequestHandler<UpsertTerm, Result<Upserted<TermDto>>>
 {
     public async Task<Result<Upserted<TermDto>>> Handle(UpsertTerm command, CancellationToken cancellationToken)
     {
@@ -19,11 +18,11 @@ internal sealed class UpsertTermHandler(ITermRepository terms, IReferenceDirecto
         if (term is not null)
         {
             var revived = term.IsDeleted;
-            term.Revise(input.Name!, input.Definition!, clock.UtcNow);
+            term.Revise(input.Name!, input.Definition!, clock.GetUtcNow());
             return new Upserted<TermDto>(ToDto(term), Created: revived);
         }
 
-        term = Term.Create(code, language, input.Name!, input.Definition!, clock.UtcNow);
+        term = Term.Create(code, language, input.Name!, input.Definition!, clock.GetUtcNow());
         terms.Add(term);
         return new Upserted<TermDto>(ToDto(term), Created: true);
     }

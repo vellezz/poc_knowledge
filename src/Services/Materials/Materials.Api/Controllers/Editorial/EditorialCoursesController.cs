@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Features.Courses;
 using Materials.Application.Features.Courses.CreateCourse;
 using Materials.Application.Features.Courses.DeleteCourse;
@@ -18,13 +18,13 @@ namespace Materials.Api.Controllers.Editorial;
 /// <summary>Redakcja: kursy (D5 — tworzy i dodaje wersje autor, usuwa operator, czyta każda rola panelu).</summary>
 [ApiController]
 [Route("v1/editorial/courses")]
-[Authorize(Policy = Scopes.ContentRead)]
+[Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialCoursesController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Tworzy kurs; 201 z adresem i identyfikatorem.</summary>
     /// <param name="body">Slug kursu.</param>
     [HttpPost]
-    [Authorize(Policy = Scopes.ContentWrite)]
+    [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status400BadRequest)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
@@ -56,7 +56,7 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     /// <summary>Miękkie usunięcie kursu (operator); 204.</summary>
     /// <param name="id">Identyfikator kursu.</param>
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = Scopes.ContentDelete)]
+    [Authorize(Policy = MaterialsScopes.ContentDelete)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
@@ -67,7 +67,7 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     /// <param name="id">Identyfikator kursu.</param>
     /// <param name="body">Język i opcjonalna wersja źródłowa.</param>
     [HttpPost("{id:guid}/versions")]
-    [Authorize(Policy = Scopes.ContentWrite)]
+    [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<VersionCreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status400BadRequest)]
     [ProducesProblem(StatusCodes.Status404NotFound)]

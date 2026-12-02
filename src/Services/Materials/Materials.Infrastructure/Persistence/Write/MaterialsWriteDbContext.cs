@@ -1,6 +1,7 @@
 using MassTransit;
 using MassTransit.EntityFrameworkCoreIntegration;
 using Materials.Application.BuildingBlocks;
+using Materials.Application.IntegrationEvents;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
@@ -20,15 +21,17 @@ using Materials.Domain.Persons;
 using Materials.Domain.Tags;
 using Materials.Domain.Terms;
 using Materials.Domain.Workflow;
+using Materials.Domain.Workflow.Events;
 using Materials.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Materials.Infrastructure.Persistence.Write;
 
-public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbContext> options, IDomainEventDispatcher dispatcher)
+public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbContext> options, IServiceProvider services)
     : DbContext(options), IUnitOfWork
 {
     public const string Schema = "materials";
@@ -74,13 +77,20 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
     {
         foreach (var domainEvent in TakeDomainEvents())
         {
-            await dispatcher.DispatchAsync(domainEvent, ct);
+            if (domainEvent is VersionStateChanged change) WorkflowLogs.Add(WorkflowLog.Of(change));
+            // Resolved per call: MassTransit's scoped publish endpoint itself depends on this context.
+            if (IntegrationEventMapper.From(domainEvent) is { } message)
+                await services.GetRequiredService<IPublishEndpoint>().Publish(message, ct);
         }
 
-        if (TakeDomainEvents() is [var nested, ..])
-            throw new InvalidOperationException($"Handler zdarzenia domenowego podniósł nowe zdarzenie ({nested.GetType().Name}); handlery nie zmieniają agregatów.");
-
-        await SaveChangesAsync(ct);
+        try
+        {
+            await SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException || SqlErrors.IsUniqueViolation(exception))
+        {
+            throw new ConcurrencyConflictException(exception);
+        }
     }
 
     void IUnitOfWork.DiscardChanges() => ForgetTrackedChanges();

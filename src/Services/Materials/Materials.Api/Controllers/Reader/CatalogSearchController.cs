@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Features.Search.SearchContents;
 using Materials.Application.Features.Search.SuggestContents;
 using MediatR;
@@ -12,7 +12,7 @@ namespace Materials.Api.Controllers.Reader;
 /// <summary>Wyszukiwanie materiałów dla czytelnika (przez BFF): experience i język z wymaganych parametrów żądania.</summary>
 [ApiController]
 [Route("v1/catalog/search")]
-[Authorize(Policy = Scopes.CatalogRead)]
+[Authorize(Policy = MaterialsScopes.CatalogRead)]
 public sealed class CatalogSearchController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Wyszukiwanie pełnotekstowe z filtrami (stronicowanie kursorem).</summary>

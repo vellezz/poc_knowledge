@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Features;
 using Materials.Application.Features.Experiences;
 using Materials.Application.Features.Experiences.DeleteExperience;
@@ -15,7 +15,7 @@ namespace Materials.Api.Controllers.Editorial;
 /// <summary>Redakcja: słownik experience. Zmienia redaktor i operator (D5), czyta każda rola panelu.</summary>
 [ApiController]
 [Route("v1/editorial/experiences")]
-[Authorize(Policy = Scopes.ContentRead)]
+[Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialExperiencesController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Wszystkie wpisy słownika w kopercie <c>{ items }</c>.</summary>
@@ -28,7 +28,7 @@ public sealed class EditorialExperiencesController(ISender sender) : ApiControll
     /// <param name="code">Kod wpisu.</param>
     /// <param name="input">Treść wpisu.</param>
     [HttpPut("{code}")]
-    [Authorize(Policy = Scopes.DictionariesWrite)]
+    [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType<ExperienceDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ExperienceDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status400BadRequest)]
@@ -41,7 +41,7 @@ public sealed class EditorialExperiencesController(ISender sender) : ApiControll
     /// <summary>Usuwa wpis; 204.</summary>
     /// <param name="code">Kod wpisu.</param>
     [HttpDelete("{code}")]
-    [Authorize(Policy = Scopes.DictionariesWrite)]
+    [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]

@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,7 +15,7 @@ namespace Materials.Api.Controllers.ClientEvents;
 /// </summary>
 [ApiController]
 [Route("v1/me/events")]
-[Authorize(Policy = Scopes.Activity)]
+[Authorize(Policy = MaterialsScopes.Activity)]
 public sealed class MeEventsController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Limit ciała żądania partii (200 zdarzeń mieści się z dużym zapasem).</summary>

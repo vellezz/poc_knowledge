@@ -1,19 +1,18 @@
 using System.Diagnostics;
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
+using MediatR;
 
 namespace Materials.Application.Features.CourseVersions.TransitionCourseVersion;
 
 internal sealed class TransitionCourseVersionHandler(
-    ICourseVersionRepository versions, ICourseRepository courses, IContentVersionRepository contentVersions, ICurrentUser user, IClock clock)
-    : ICommandHandler<TransitionCourseVersion>
+    ICourseVersionRepository versions, ICourseRepository courses, IContentVersionRepository contentVersions, ICurrentUser user, TimeProvider clock)
+    : IRequestHandler<TransitionCourseVersion, Result>
 {
     public async Task<Result> Handle(TransitionCourseVersion command, CancellationToken cancellationToken)
     {
@@ -21,7 +20,7 @@ internal sealed class TransitionCourseVersionHandler(
         var course = version is null ? null : await courses.GetAsync(version.CourseId, cancellationToken);
         if (version is null || course is null) return CourseVersionErrors.NotFound(command.VersionId);
         var editor = user.AsEditor();
-        var now = clock.UtcNow;
+        var now = clock.GetUtcNow();
         return EnumText.Parse<VersionState>(command.To ?? string.Empty) switch
         {
             VersionState.InReview => version.SubmitForReview(editor, command.Comment, now),

@@ -1,7 +1,6 @@
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Storage;
 using Microsoft.Extensions.Options;
 
@@ -20,10 +19,10 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
     private readonly Protocol _publicProtocol;
     private static readonly TimeSpan MaxValidity = TimeSpan.FromDays(7);
 
-    private readonly IClock _clock;
+    private readonly TimeProvider _clock;
     private readonly string _bucket;
 
-    public S3MediaStorage(IOptions<S3StorageOptions> options, IClock clock)
+    public S3MediaStorage(IOptions<S3StorageOptions> options, TimeProvider clock)
     {
         var value = options.Value;
         _clock = clock;
@@ -50,7 +49,7 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
             Key = key,
             Verb = HttpVerb.GET,
             Protocol = _publicProtocol,
-            Expires = _clock.UtcNow.UtcDateTime.Add(validFor)
+            Expires = _clock.GetUtcNow().UtcDateTime.Add(validFor)
         };
         if (purpose == UrlPurpose.Download) request.ResponseHeaderOverrides.ContentDisposition = "attachment";
         return new Uri(await _publicClient.GetPreSignedURLAsync(request));

@@ -1,19 +1,18 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.BuildingBlocks.Security;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.Markup;
+using MediatR;
 
 namespace Materials.Application.Features.ContentVersions.PublishVersion;
 
 internal sealed class PublishVersionHandler(
     IContentVersionRepository versions, IContentRepository contents, IReferenceDirectory directory, IMarkupProcessor markup,
-    ICurrentUser user, IClock clock)
-    : ICommandHandler<PublishVersion>
+    ICurrentUser user, TimeProvider clock)
+    : IRequestHandler<PublishVersion, Result>
 {
     public async Task<Result> Handle(PublishVersion command, CancellationToken cancellationToken)
     {
@@ -23,6 +22,6 @@ internal sealed class PublishVersionHandler(
         var currentPublication = await versions.FindPublishedAsync(version.ContentId, version.Language, cancellationToken);
         var brokenReferences = await BrokenReferences.FindAsync(version, directory, cancellationToken);
         return version.Publish(
-            content, currentPublication, user.AsEditor(), command.Comment, markup.Process(version.Body.Markdown), brokenReferences, clock.UtcNow);
+            content, currentPublication, user.AsEditor(), command.Comment, markup.Process(version.Body.Markdown), brokenReferences, clock.GetUtcNow());
     }
 }

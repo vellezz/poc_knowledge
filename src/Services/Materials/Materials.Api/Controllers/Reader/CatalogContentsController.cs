@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.GetContentBatch;
 using Materials.Application.Features.Reading.GetOfflinePackage;
@@ -19,7 +19,7 @@ namespace Materials.Api.Controllers.Reader;
 /// </summary>
 [ApiController]
 [Route("v1/catalog/contents")]
-[Authorize(Policy = Scopes.CatalogRead)]
+[Authorize(Policy = MaterialsScopes.CatalogRead)]
 public sealed class CatalogContentsController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Lista opublikowanych materiałów widocznych dla experience i języka żądania (stronicowanie kursorem).</summary>

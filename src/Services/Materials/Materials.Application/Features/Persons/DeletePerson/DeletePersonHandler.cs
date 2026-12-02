@@ -1,10 +1,10 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Persons;
+using MediatR;
 
 namespace Materials.Application.Features.Persons.DeletePerson;
 
-internal sealed class DeletePersonHandler(IPersonRepository persons) : ICommandHandler<DeletePerson>
+internal sealed class DeletePersonHandler(IPersonRepository persons) : IRequestHandler<DeletePerson, Result>
 {
     public async Task<Result> Handle(DeletePerson command, CancellationToken cancellationToken)
     {

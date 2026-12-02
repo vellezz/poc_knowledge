@@ -1,10 +1,10 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Tags;
+using MediatR;
 
 namespace Materials.Application.Features.Tags.DeleteTag;
 
-internal sealed class DeleteTagHandler(ITagRepository tags) : ICommandHandler<DeleteTag>
+internal sealed class DeleteTagHandler(ITagRepository tags) : IRequestHandler<DeleteTag, Result>
 {
     public async Task<Result> Handle(DeleteTag command, CancellationToken cancellationToken)
     {

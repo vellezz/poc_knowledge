@@ -1,6 +1,5 @@
 using MassTransit;
 using Materials.Contracts;
-using Materials.Infrastructure.Messaging;
 
 namespace Materials.ArchitectureTests;
 
@@ -33,18 +32,12 @@ public class ContractTopologyTests
     public void A_contract_goes_to_its_pinned_exchange_with_its_pinned_message_urn(string type, string exchange, string urn)
     {
         var contract = ContractTypes.Single(t => t.FullName == type);
-        var formatter = new ContractEntityNameFormatter(new NoFallback());
+        var formatter = RabbitMqBusFactory.CreateMessageTopology().EntityNameFormatter;
 
-        var formatted = (string)typeof(ContractEntityNameFormatter).GetMethod(nameof(ContractEntityNameFormatter.FormatEntityName))!
+        var formatted = (string)typeof(IEntityNameFormatter).GetMethod(nameof(IEntityNameFormatter.FormatEntityName))!
             .MakeGenericMethod(contract).Invoke(formatter, null)!;
 
         formatted.Should().Be(exchange);
-        MessagingTopology.ExchangeFor(contract).Should().Be(exchange);
         MessageUrn.ForTypeString(contract).Should().Be(urn);
-    }
-
-    private sealed class NoFallback : IEntityNameFormatter
-    {
-        public string FormatEntityName<T>() => throw new InvalidOperationException($"Kontrakt {typeof(T)} nie powinien trafić do formatera domyślnego.");
     }
 }

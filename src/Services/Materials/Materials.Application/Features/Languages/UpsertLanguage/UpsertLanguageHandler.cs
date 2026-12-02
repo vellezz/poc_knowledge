@@ -1,10 +1,10 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Languages;
+using MediatR;
 
 namespace Materials.Application.Features.Languages.UpsertLanguage;
 
-internal sealed class UpsertLanguageHandler(ILanguageRepository languages) : ICommandHandler<UpsertLanguage, Result<Upserted<LanguageDto>>>
+internal sealed class UpsertLanguageHandler(ILanguageRepository languages) : IRequestHandler<UpsertLanguage, Result<Upserted<LanguageDto>>>
 {
     public async Task<Result<Upserted<LanguageDto>>> Handle(UpsertLanguage command, CancellationToken cancellationToken)
     {

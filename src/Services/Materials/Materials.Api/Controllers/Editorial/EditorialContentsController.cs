@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Features.Contents;
 using Materials.Application.Features.Contents.CreateContent;
 using Materials.Application.Features.Contents.DeleteContent;
@@ -20,13 +20,13 @@ namespace Materials.Api.Controllers.Editorial;
 /// </summary>
 [ApiController]
 [Route("v1/editorial/contents")]
-[Authorize(Policy = Scopes.ContentRead)]
+[Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialContentsController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Tworzy materiał; 201 z adresem i identyfikatorem.</summary>
     /// <param name="body">Slug i typ materiału.</param>
     [HttpPost]
-    [Authorize(Policy = Scopes.ContentWrite)]
+    [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status400BadRequest)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
@@ -58,7 +58,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     /// <summary>Miękkie usunięcie materiału (operator); 204.</summary>
     /// <param name="id">Identyfikator materiału.</param>
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = Scopes.ContentDelete)]
+    [Authorize(Policy = MaterialsScopes.ContentDelete)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]
@@ -69,7 +69,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     /// <param name="id">Identyfikator materiału.</param>
     /// <param name="body">Język i opcjonalna wersja źródłowa.</param>
     [HttpPost("{id:guid}/versions")]
-    [Authorize(Policy = Scopes.ContentWrite)]
+    [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<VersionCreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status400BadRequest)]
     [ProducesProblem(StatusCodes.Status404NotFound)]

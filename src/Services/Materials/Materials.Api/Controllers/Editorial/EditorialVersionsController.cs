@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Editorial;
 using Materials.Application.Features;
 using Materials.Application.Features.ContentVersions.ApproveVersion;
@@ -26,7 +26,7 @@ namespace Materials.Api.Controllers.Editorial;
 /// </summary>
 [ApiController]
 [Route("v1/editorial/versions")]
-[Authorize(Policy = Scopes.ContentRead)]
+[Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialVersionsController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Limit ciała zapisu wersji: treść ma najwyżej 1 000 000 znaków, reszta komendy jest mała.</summary>
@@ -45,7 +45,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     /// <param name="id">Identyfikator wersji.</param>
     /// <param name="command">Pełna treść wersji.</param>
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = Scopes.ContentWrite)]
+    [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [BodySizeLimit(SaveBodyLimit)]
     [RequiresIfMatch]
     [ProducesResponseType<SavedVersionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]

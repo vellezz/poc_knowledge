@@ -1,4 +1,5 @@
 using System.Text;
+using Materials.Application;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
@@ -60,12 +61,12 @@ public static class AuthExtensions
         var authorization = services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
-        foreach (var scope in Scopes.All)
+        foreach (var scope in MaterialsScopes.All)
         {
             authorization.AddPolicy(scope, policy =>
             {
                 policy.RequireAuthenticatedUser().RequireAssertion(context => context.User.HasScope(scope));
-                if (Scopes.Editorial.Contains(scope))
+                if (MaterialsScopes.Editorial.Contains(scope))
                 {
                     policy.RequireClaim(JwtClaims.Subject);
                 }

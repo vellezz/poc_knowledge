@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.GetPublishedCourse;
 using Materials.Application.Features.Reading.ListPublishedCourses;
@@ -14,7 +14,7 @@ namespace Materials.Api.Controllers.Reader;
 /// <summary>Opublikowane kursy dla czytelnika (przez BFF): lista i szczegóły z modułami i widocznymi lekcjami.</summary>
 [ApiController]
 [Route("v1/catalog/courses")]
-[Authorize(Policy = Scopes.CatalogRead)]
+[Authorize(Policy = MaterialsScopes.CatalogRead)]
 public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Lista opublikowanych kursów widocznych dla experience i języka żądania (stronicowanie kursorem).</summary>

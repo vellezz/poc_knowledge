@@ -9,7 +9,7 @@ namespace Materials.Application.Tests.Features.Contents;
 
 public class ContentCommandTests
 {
-    private readonly PipelineHarness _app = new PipelineHarness().WithScopes(MaterialsScopes.ContentRead, MaterialsScopes.ContentWrite);
+    private readonly PipelineHarness _app = new PipelineHarness().WithScopes(MaterialsScopes.ContentWrite);
 
     [Fact]
     public async Task Creating_a_content_adds_it_at_the_clock_time()

@@ -1,14 +1,14 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Languages;
 using Materials.Domain.Markup;
 using Materials.Domain.Persons;
+using MediatR;
 
 namespace Materials.Application.Features.Persons.UpsertPerson;
 
 internal sealed class UpsertPersonHandler(IPersonRepository persons, IReferenceDirectory directory)
-    : ICommandHandler<UpsertPerson, Result<Upserted<PersonDto>>>
+    : IRequestHandler<UpsertPerson, Result<Upserted<PersonDto>>>
 {
     public async Task<Result<Upserted<PersonDto>>> Handle(UpsertPerson command, CancellationToken cancellationToken)
     {

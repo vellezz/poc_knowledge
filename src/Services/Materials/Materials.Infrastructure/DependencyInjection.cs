@@ -1,6 +1,5 @@
 using MassTransit;
 using Materials.Application.BuildingBlocks;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Application.Features.Library.Ports;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
@@ -21,8 +20,6 @@ using Materials.Domain.Markup;
 using Materials.Domain.Persons;
 using Materials.Domain.Tags;
 using Materials.Domain.Terms;
-using Materials.Domain.Workflow.Events;
-using Materials.Infrastructure.Events;
 using Materials.Infrastructure.Features.ContentVersions;
 using Materials.Infrastructure.Features.Library;
 using Materials.Infrastructure.Features.Reading;
@@ -36,7 +33,6 @@ using Materials.Infrastructure.Persistence.Write.Repositories;
 using Materials.Infrastructure.Search;
 using Materials.Infrastructure.Search.Indexing;
 using Materials.Infrastructure.Storage;
-using Materials.Infrastructure.Time;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -50,14 +46,10 @@ public static class DependencyInjection
         Action<IBusRegistrationConfigurator>? configureConsumers = null)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IClock, SystemClock>();
 
         services.AddDbContext<MaterialsWriteDbContext>((sp, options) => MaterialsWriteDbContext.Configure(options, ConnectionString(sp)));
         services.AddDbContext<MaterialsReadDbContext>((sp, options) => MaterialsReadDbContext.Configure(options, ConnectionString(sp)));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<MaterialsWriteDbContext>());
-        services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
-        services.AddScoped<IDomainEventHandler<VersionStateChanged>, WorkflowLogHandler>();
-        services.AddSingleton<IPersistenceErrors, SqlPersistenceErrors>();
 
         services.AddScoped<IContentRepository, ContentRepository>();
         services.AddScoped<IContentVersionRepository, ContentVersionRepository>();

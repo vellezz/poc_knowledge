@@ -10,13 +10,10 @@ namespace Materials.Application.Tests.Pipeline;
 
 public class TransactionBehaviorTests
 {
-    private sealed record Rerunnable : ICommand<Result<string>>, IRerunnableCommand;
-
-    private sealed record OneShot : ICommand<Result<string>>;
+    private sealed record Command : ICommand<Result<string>>;
 
     private static readonly ResiliencePipeline Rerun = new ServiceCollection()
         .AddLogging()
-        .AddSingleton<IPersistenceErrors, FakePersistenceErrors>()
         .AddApplication()
         .BuildServiceProvider()
         .GetRequiredKeyedService<ResiliencePipeline>(LostRaceRerun.PipelineKey);
@@ -24,9 +21,10 @@ public class TransactionBehaviorTests
     private readonly FakeUnitOfWork _unitOfWork = new();
     private int _handled;
 
-    private Task<Result<string>> RunAsync<TRequest>(TRequest request, Func<Result<string>>? handler = null)
-        where TRequest : ICommand<Result<string>>
-        => new TransactionBehavior<TRequest, Result<string>>(_unitOfWork, new FakePersistenceErrors(), Rerun).Handle(request, _ =>
+    private static ConcurrencyConflictException LostRace() => new(new InvalidOperationException("Wiersz zmienił się od odczytu."));
+
+    private Task<Result<string>> RunAsync(Func<Result<string>>? handler = null)
+        => new TransactionBehavior<Command, Result<string>>(_unitOfWork, Rerun).Handle(new Command(), _ =>
         {
             _handled++;
             _unitOfWork.Log.Add("handle");
@@ -36,7 +34,7 @@ public class TransactionBehaviorTests
     [Fact]
     public async Task A_successful_command_is_handled_saved_and_committed_inside_one_transaction()
     {
-        var result = await RunAsync(new OneShot());
+        var result = await RunAsync();
 
         result.Ok().Should().Be("ok");
         _unitOfWork.Log.Should().Equal("begin", "handle", "save", "commit");
@@ -45,20 +43,18 @@ public class TransactionBehaviorTests
     [Fact]
     public async Task A_refused_command_saves_nothing_and_rolls_back()
     {
-        var result = await RunAsync(new Rerunnable(), () => Failure.NotFound("Nie ma."));
+        var result = await RunAsync(() => Failure.NotFound("Nie ma."));
 
         result.Failure!.Kind.Should().Be(FailureKind.NotFound);
         _unitOfWork.Log.Should().Equal("begin", "handle", "discard", "rollback");
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task A_rerunnable_command_that_lost_a_race_is_handled_again_on_fresh_state(bool staleWrite)
+    [Fact]
+    public async Task A_command_that_lost_a_race_is_handled_again_on_fresh_state()
     {
-        _unitOfWork.SaveFailures.Enqueue(staleWrite ? new StaleWriteException() : new DuplicateKeyException());
+        _unitOfWork.SaveFailures.Enqueue(LostRace());
 
-        var result = await RunAsync(new Rerunnable());
+        var result = await RunAsync();
 
         result.Ok().Should().Be("ok");
         _unitOfWork.Log.Should().Equal("begin", "handle", "save", "rollback", "discard", "begin", "handle", "save", "commit");
@@ -67,9 +63,9 @@ public class TransactionBehaviorTests
     [Fact]
     public async Task The_second_run_may_be_refused_by_the_rules()
     {
-        _unitOfWork.SaveFailures.Enqueue(new StaleWriteException());
+        _unitOfWork.SaveFailures.Enqueue(LostRace());
 
-        var result = await RunAsync(new Rerunnable(), () => _handled == 1 ? "ok" : Failure.Conflict("invalid_transition", "Już nie."));
+        var result = await RunAsync(() => _handled == 1 ? "ok" : Failure.Conflict("invalid_transition", "Już nie."));
 
         result.Failure!.Code.Should().Be("invalid_transition");
         _unitOfWork.Log.Should().NotContain("commit");
@@ -80,26 +76,14 @@ public class TransactionBehaviorTests
     {
         for (var i = 0; i < 10; i++)
         {
-            _unitOfWork.SaveFailures.Enqueue(new StaleWriteException());
+            _unitOfWork.SaveFailures.Enqueue(LostRace());
         }
 
-        var result = await RunAsync(new Rerunnable());
-
-        result.Failure!.Code.Should().Be("concurrency_conflict");
-        _handled.Should().Be(LostRaceRerun.MaxAttempts);
-        _unitOfWork.Log.Should().NotContain("commit");
-    }
-
-    [Fact]
-    public async Task A_command_that_must_not_be_rerun_conflicts_on_the_first_loss()
-    {
-        _unitOfWork.SaveFailures.Enqueue(new StaleWriteException());
-
-        var result = await RunAsync(new OneShot());
+        var result = await RunAsync();
 
         result.Failure.Should().BeEquivalentTo(new { Kind = FailureKind.Conflict, Code = "concurrency_conflict" });
-        _handled.Should().Be(1);
-        _unitOfWork.Log.Should().Equal("begin", "handle", "save", "rollback", "discard");
+        _handled.Should().Be(LostRaceRerun.MaxAttempts);
+        _unitOfWork.Log.Should().NotContain("commit");
     }
 
     [Fact]
@@ -107,7 +91,7 @@ public class TransactionBehaviorTests
     {
         _unitOfWork.SaveFailures.Enqueue(new DeadlockException());
 
-        var run = () => RunAsync(new Rerunnable());
+        var run = () => RunAsync();
 
         await run.Should().ThrowAsync<DeadlockException>();
         _handled.Should().Be(1);
@@ -119,8 +103,8 @@ public class TransactionBehaviorTests
     {
         _unitOfWork.HasActiveTransaction = true;
 
-        (await RunAsync(new Rerunnable())).Ok().Should().Be("ok");
-        (await RunAsync(new Rerunnable(), () => Failure.NotFound("Nie ma."))).Failure!.Code.Should().Be("not_found");
+        (await RunAsync()).Ok().Should().Be("ok");
+        (await RunAsync(() => Failure.NotFound("Nie ma."))).Failure!.Code.Should().Be("not_found");
 
         _unitOfWork.Log.Should().Equal("begin", "handle", "save", "commit", "begin", "handle", "discard", "commit");
     }
@@ -129,11 +113,11 @@ public class TransactionBehaviorTests
     public async Task In_a_transaction_opened_by_the_consumer_a_lost_race_is_an_exception_so_the_whole_message_is_retried()
     {
         _unitOfWork.HasActiveTransaction = true;
-        _unitOfWork.SaveFailures.Enqueue(new StaleWriteException());
+        _unitOfWork.SaveFailures.Enqueue(LostRace());
 
-        var run = () => RunAsync(new Rerunnable());
+        var run = () => RunAsync();
 
-        await run.Should().ThrowAsync<StaleWriteException>();
+        await run.Should().ThrowAsync<ConcurrencyConflictException>();
         _handled.Should().Be(1);
         _unitOfWork.Log.Should().Equal("begin", "handle", "save", "rollback");
     }

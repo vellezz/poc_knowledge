@@ -11,7 +11,7 @@ namespace Materials.Application.Tests.Features.Courses;
 
 public class CourseCommandTests
 {
-    private readonly PipelineHarness _app = new PipelineHarness().WithScopes(MaterialsScopes.ContentRead, MaterialsScopes.ContentWrite);
+    private readonly PipelineHarness _app = new PipelineHarness().WithScopes(MaterialsScopes.ContentWrite);
 
     [Fact]
     public async Task Creating_a_course_adds_it_and_a_taken_slug_is_409()

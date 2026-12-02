@@ -4,8 +4,6 @@ namespace Materials.Application.Tests.Fakes;
 
 internal sealed class FakeCurrentUser : ICurrentUser
 {
-    public bool IsAuthenticated { get; set; } = true;
-
     public string? Subject { get; set; } = "redaktor-1";
 
     public HashSet<string> Scopes { get; } = [];

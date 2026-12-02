@@ -192,7 +192,7 @@ public class NamingConventionTests
     {
         var builder = new DbContextOptionsBuilder<MaterialsWriteDbContext>();
         MaterialsWriteDbContext.Configure(builder, FakeConnection);
-        using var db = new MaterialsWriteDbContext(builder.Options, new Materials.Infrastructure.Events.DomainEventDispatcher(new ServiceCollection().BuildServiceProvider()));
+        using var db = new MaterialsWriteDbContext(builder.Options, new ServiceCollection().BuildServiceProvider());
         return db.GetService<IDesignTimeModel>().Model;
     }
 

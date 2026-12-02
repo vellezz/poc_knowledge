@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks;
 using Materials.Application.Features.Library.ClientEvents.IngestClientEvents;
 using Materials.Application.Tests.Fakes;
 using Materials.Domain.BuildingBlocks;
@@ -11,7 +12,7 @@ public class IngestClientEventsTests
     private static readonly DateTimeOffset At = FakeClock.T0.AddMinutes(-30);
     private static readonly Guid ContentId = Guid.NewGuid();
 
-    private readonly PipelineHarness _app = new PipelineHarness().WithScopes(MaterialsScopes.Activity);
+    private readonly PipelineHarness _app = new();
 
     public IngestClientEventsTests() => _app.User.Subject = "user-1";
 
@@ -112,7 +113,7 @@ public class IngestClientEventsTests
         _app.UnitOfWork.Saving.Add(() =>
         {
             for (var attempt = 0; attempt < 10; attempt++)
-                _app.UnitOfWork.SaveFailures.Enqueue(new StaleWriteException());
+                _app.UnitOfWork.SaveFailures.Enqueue(new ConcurrencyConflictException(new InvalidOperationException()));
         });
 
         var result = await _app.SendAsync(new IngestClientEvents(ExpParam("mental"), [first, second]));

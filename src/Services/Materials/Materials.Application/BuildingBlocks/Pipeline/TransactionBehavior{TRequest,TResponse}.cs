@@ -6,7 +6,7 @@ using Polly;
 namespace Materials.Application.BuildingBlocks.Pipeline;
 
 internal sealed class TransactionBehavior<TRequest, TResponse>(
-    IUnitOfWork unitOfWork, IPersistenceErrors persistence, [FromKeyedServices(LostRaceRerun.PipelineKey)] ResiliencePipeline rerun)
+    IUnitOfWork unitOfWork, [FromKeyedServices(LostRaceRerun.PipelineKey)] ResiliencePipeline rerun)
     : IPipelineBehavior<TRequest, TResponse>
     where TRequest : ICommand<TResponse>
     where TResponse : Result, IResultFactory<TResponse>
@@ -14,16 +14,15 @@ internal sealed class TransactionBehavior<TRequest, TResponse>(
     public Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
         => unitOfWork.HasActiveTransaction
             ? HandleInJoinedTransactionAsync(next, cancellationToken)
-            : HandleInOwnTransactionAsync(request is IRerunnableCommand ? rerun : ResiliencePipeline.Empty, next, cancellationToken);
+            : HandleInOwnTransactionAsync(next, cancellationToken);
 
-    private async Task<TResponse> HandleInOwnTransactionAsync(
-        ResiliencePipeline pipeline, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
+    private async Task<TResponse> HandleInOwnTransactionAsync(RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
         try
         {
-            return await pipeline.ExecuteAsync(async token => await CommitOnceAsync(next, token), cancellationToken);
+            return await rerun.ExecuteAsync(async token => await CommitOnceAsync(next, token), cancellationToken);
         }
-        catch (Exception exception) when (LostRaceRerun.IsLostRace(persistence, exception))
+        catch (ConcurrencyConflictException)
         {
             return TResponse.FromFailure(PersistenceConflicts.ConcurrencyConflict);
         }
@@ -45,7 +44,7 @@ internal sealed class TransactionBehavior<TRequest, TResponse>(
             await transaction.CommitAsync(cancellationToken);
             return response;
         }
-        catch (Exception exception) when (LostRaceRerun.IsLostRace(persistence, exception))
+        catch (ConcurrencyConflictException)
         {
             unitOfWork.DiscardChanges();
             throw;

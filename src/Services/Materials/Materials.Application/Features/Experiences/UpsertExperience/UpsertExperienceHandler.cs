@@ -1,10 +1,10 @@
-using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Experiences;
+using MediatR;
 
 namespace Materials.Application.Features.Experiences.UpsertExperience;
 
-internal sealed class UpsertExperienceHandler(IExperienceRepository experiences) : ICommandHandler<UpsertExperience, Result<Upserted<ExperienceDto>>>
+internal sealed class UpsertExperienceHandler(IExperienceRepository experiences) : IRequestHandler<UpsertExperience, Result<Upserted<ExperienceDto>>>
 {
     public async Task<Result<Upserted<ExperienceDto>>> Handle(UpsertExperience command, CancellationToken cancellationToken)
     {

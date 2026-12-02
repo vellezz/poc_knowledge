@@ -19,4 +19,10 @@ public static class MaterialsScopes
     public const string DictionariesWrite = "materials.dictionaries.write";
 
     public const string SearchReindex = "materials.search.reindex";
+
+    public static IReadOnlyList<string> All { get; } =
+        [CatalogRead, Activity, ContentRead, ContentWrite, ContentReview, ContentPublish, ContentDelete, DictionariesWrite, SearchReindex];
+
+    public static IReadOnlyList<string> Editorial { get; } =
+        [ContentRead, ContentWrite, ContentReview, ContentPublish, ContentDelete, DictionariesWrite, SearchReindex];
 }

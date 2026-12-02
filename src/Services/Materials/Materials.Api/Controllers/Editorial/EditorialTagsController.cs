@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Features.Tags;
 using Materials.Application.Features.Tags.DeleteTag;
 using Materials.Application.Features.Tags.GetTag;
@@ -16,7 +16,7 @@ namespace Materials.Api.Controllers.Editorial;
 /// <summary>Redakcja: słownik tagów (kod + język). Zmienia redaktor i operator (D5), czyta każda rola panelu.</summary>
 [ApiController]
 [Route("v1/editorial/tags")]
-[Authorize(Policy = Scopes.ContentRead)]
+[Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialTagsController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Lista wpisów słownika (stronicowanie kursorem).</summary>
@@ -43,7 +43,7 @@ public sealed class EditorialTagsController(ISender sender) : ApiControllerBase(
     /// <param name="language">Kod języka.</param>
     /// <param name="input">Treść wpisu.</param>
     [HttpPut("{code}/{language}")]
-    [Authorize(Policy = Scopes.DictionariesWrite)]
+    [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType<TagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<TagDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status400BadRequest)]
@@ -57,7 +57,7 @@ public sealed class EditorialTagsController(ISender sender) : ApiControllerBase(
     /// <param name="code">Kod wpisu.</param>
     /// <param name="language">Kod języka.</param>
     [HttpDelete("{code}/{language}")]
-    [Authorize(Policy = Scopes.DictionariesWrite)]
+    [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]

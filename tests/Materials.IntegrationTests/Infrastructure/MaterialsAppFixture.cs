@@ -4,8 +4,6 @@ using System.Net.Sockets;
 using System.Text.Json;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
-using Materials.Api.Auth;
-using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Features.Search.RefreshSearchDocument;
 using Materials.Contracts;
 using Materials.Infrastructure.Persistence.Write;
@@ -84,13 +82,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
             builder.UseSetting("Auth:Authority", TestIdentity.Issuer);
             builder.UseSetting("Auth:Audiences:0", TestIdentity.Audience);
             builder.UseSetting("Auth:SigningKey", TestIdentity.SigningKey);
-            builder.ConfigureTestServices(services =>
-            {
-                services.AddScoped<TestWorkerIdentity>();
-                services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<TestWorkerIdentity>().IsSystem
-                    ? new SystemCurrentUser()
-                    : ActivatorUtilities.CreateInstance<HttpCurrentUser>(sp));
-            });
         });
 
         await using var scope = Factory.Services.CreateAsyncScope();
@@ -212,7 +203,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     public async Task<T> SendAsSystemAsync<T>(IRequest<T> request, WebApplicationFactory<Program>? host = null)
     {
         await using var scope = (host ?? Factory).Services.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<TestWorkerIdentity>().UseSystem();
         return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request, TestContext.Current.CancellationToken);
     }
 

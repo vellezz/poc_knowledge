@@ -4,7 +4,6 @@ using Amazon.S3;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Materials.Infrastructure.Storage;
-using Materials.Infrastructure.Time;
 using Microsoft.Extensions.Options;
 using Polly;
 using Polly.Retry;
@@ -46,7 +45,7 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
     }
 
     public S3MediaStorage CreateStorage(S3StorageOptions? options = null)
-        => new(Microsoft.Extensions.Options.Options.Create(options ?? Options), new SystemClock(TimeProvider.System));
+        => new(Microsoft.Extensions.Options.Options.Create(options ?? Options), TimeProvider.System);
 
     public async Task CreateBucketAsync(string bucket, CancellationToken ct)
     {

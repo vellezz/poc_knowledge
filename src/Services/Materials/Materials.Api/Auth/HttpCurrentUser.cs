@@ -7,7 +7,7 @@ internal sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentU
 {
     private ClaimsPrincipal? User => accessor.HttpContext?.User;
 
-    public bool IsAuthenticated => User?.Identity?.IsAuthenticated == true;
+    private bool IsAuthenticated => User?.Identity?.IsAuthenticated == true;
 
     public string? Subject => IsAuthenticated ? User!.UserIdOrNull() : null;
 

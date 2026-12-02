@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Features.Persons;
 using Materials.Application.Features.Persons.DeletePerson;
 using Materials.Application.Features.Persons.GetPerson;
@@ -16,7 +16,7 @@ namespace Materials.Api.Controllers.Editorial;
 /// <summary>Redakcja: słownik osób (kod + język). Zmienia redaktor i operator (D5), czyta każda rola panelu.</summary>
 [ApiController]
 [Route("v1/editorial/persons")]
-[Authorize(Policy = Scopes.ContentRead)]
+[Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialPersonsController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Lista wpisów słownika (stronicowanie kursorem).</summary>
@@ -43,7 +43,7 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     /// <param name="language">Kod języka.</param>
     /// <param name="input">Treść wpisu.</param>
     [HttpPut("{code}/{language}")]
-    [Authorize(Policy = Scopes.DictionariesWrite)]
+    [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType<PersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<PersonDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesProblem(StatusCodes.Status400BadRequest)]
@@ -57,7 +57,7 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     /// <param name="code">Kod wpisu.</param>
     /// <param name="language">Kod języka.</param>
     [HttpDelete("{code}/{language}")]
-    [Authorize(Policy = Scopes.DictionariesWrite)]
+    [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesProblem(StatusCodes.Status404NotFound)]
     [ProducesProblem(StatusCodes.Status409Conflict)]

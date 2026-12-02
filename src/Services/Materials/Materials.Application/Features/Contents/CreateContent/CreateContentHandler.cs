@@ -1,18 +1,17 @@
-using Materials.Application.BuildingBlocks.Pipeline;
-using Materials.Application.BuildingBlocks.Time;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
+using MediatR;
 
 namespace Materials.Application.Features.Contents.CreateContent;
 
-internal sealed class CreateContentHandler(IContentRepository contents, IClock clock) : ICommandHandler<CreateContent, Result<Guid>>
+internal sealed class CreateContentHandler(IContentRepository contents, TimeProvider clock) : IRequestHandler<CreateContent, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(CreateContent command, CancellationToken cancellationToken)
     {
         var slug = Slug.FromTrusted(command.Slug!);
         if (await contents.SlugExistsAsync(slug, cancellationToken)) return ContentErrors.SlugTaken(slug);
-        var content = Content.Create(slug, EnumText.Parse<ContentType>(command.Type!), clock.UtcNow);
+        var content = Content.Create(slug, EnumText.Parse<ContentType>(command.Type!), clock.GetUtcNow());
         contents.Add(content);
         return content.Id.Value;
     }

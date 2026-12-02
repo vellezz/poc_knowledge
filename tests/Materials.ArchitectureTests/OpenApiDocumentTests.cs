@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using Materials.Api.Auth;
+using Materials.Application;
 using Materials.Tests;
 
 namespace Materials.ArchitectureTests;
@@ -53,10 +53,10 @@ public class OpenApiDocumentTests
             operation["security"]!.AsArray().Should().ContainSingle($"{method} {path}");
             operation["security"]![0]!.AsObject().Select(r => r.Key).Should().Equal(["Bearer"], $"{method} {path}");
             var scopes = operation["x-required-scopes"]!.AsArray().Select(s => s!.GetValue<string>()).ToList();
-            scopes.Should().NotBeEmpty($"{method} {path}").And.BeSubsetOf(Scopes.All);
-            var expected = path.StartsWith("/v1/catalog", StringComparison.Ordinal) ? Scopes.CatalogRead
-                : path.StartsWith("/v1/me", StringComparison.Ordinal) ? Scopes.Activity
-                : Scopes.ContentRead;
+            scopes.Should().NotBeEmpty($"{method} {path}").And.BeSubsetOf(MaterialsScopes.All);
+            var expected = path.StartsWith("/v1/catalog", StringComparison.Ordinal) ? MaterialsScopes.CatalogRead
+                : path.StartsWith("/v1/me", StringComparison.Ordinal) ? MaterialsScopes.Activity
+                : MaterialsScopes.ContentRead;
             scopes.Should().Contain(expected, $"{method} {path}");
         }
     }
@@ -161,7 +161,7 @@ public class OpenApiDocumentTests
     [Fact]
     public void Reindex_needs_its_own_scope()
         => Document["paths"]!["/v1/editorial/search/reindex"]!["post"]!["x-required-scopes"]!.AsArray().Select(s => s!.GetValue<string>())
-            .Should().BeEquivalentTo([Scopes.ContentRead, Scopes.SearchReindex]);
+            .Should().BeEquivalentTo([MaterialsScopes.ContentRead, MaterialsScopes.SearchReindex]);
 
     private static List<(string Name, JsonNode Schema)> Schemas()
         => [.. Document["components"]!["schemas"]!.AsObject().Select(s => (s.Key, s.Value!))];

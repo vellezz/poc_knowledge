@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using Materials.Api.Auth;
 using Materials.Api.Http;
+using Materials.Application;
 using Materials.Application.Features.ContentVersions.ListReviewDue;
 using Materials.Application.Paging;
 using MediatR;
@@ -12,7 +12,7 @@ namespace Materials.Api.Controllers.Editorial;
 /// <summary>Redakcja: opublikowane wersje, którym mija termin przeglądu merytorycznego.</summary>
 [ApiController]
 [Route("v1/editorial/review-due")]
-[Authorize(Policy = Scopes.ContentRead)]
+[Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialReviewDueController(ISender sender) : ApiControllerBase(sender)
 {
     /// <summary>Wersje z terminem przeglądu przed datą (stronicowanie kursorem).</summary>
