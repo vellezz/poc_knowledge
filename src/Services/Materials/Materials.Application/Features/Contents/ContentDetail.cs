@@ -1,5 +1,5 @@
+using Materials.Application.BuildingBlocks;
 using Materials.Application.Features.Contents.GetContent;
-using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Application.Features.Contents;
 

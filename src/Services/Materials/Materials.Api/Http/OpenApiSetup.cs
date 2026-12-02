@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Materials.Application;
+using Materials.Application.BuildingBlocks;
 using Materials.Domain;
 using Materials.Domain.BuildingBlocks;
 using Materials.Infrastructure;

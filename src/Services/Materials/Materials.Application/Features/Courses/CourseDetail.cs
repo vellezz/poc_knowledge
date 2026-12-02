@@ -1,5 +1,5 @@
+using Materials.Application.BuildingBlocks;
 using Materials.Application.Features.Courses.GetCourse;
-using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Application.Features.Courses;
 

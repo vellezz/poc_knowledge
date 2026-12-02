@@ -10,7 +10,6 @@ using Materials.Application.Features.Search.RefreshSearchDocument;
 using Materials.Contracts;
 using Materials.Infrastructure.Persistence.Write;
 using MediatR;
-using Microsoft.Extensions.Configuration;
 using Meilisearch;
 using Meilisearch.QueryParameters;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -20,6 +19,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.MsSql;
 using Testcontainers.RabbitMq;
@@ -172,12 +172,6 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     }
 
     public HttpClient CreateAnonymousClient() => Factory.CreateClient();
-
-    /// <summary>
-    /// Obsługa HTTP prowadząca wprost do wspólnego hosta serwisu w pamięci, bez dodatków klienta testowego (token i parametry
-    /// podaje wywołujący). Dla BFF-ów w <c>tests/Bff/Bff.Tests</c>: ich klient serwisu dostaje ją jako główną obsługę.
-    /// </summary>
-    public HttpMessageHandler CreateServerHandler() => Factory.Server.CreateHandler();
 
     /// <summary>
     /// Osobny host aplikacji (ta sama baza) z podmienionymi usługami, np. interceptorem EF. Wywołujący go zwalnia;

@@ -6,7 +6,7 @@ namespace Materials.Domain.CourseVersions;
 
 /// <summary>
 /// Lekcja kursu: materiał na pozycji <see cref="Order"/> w module. Identyfikator jest stabilny, dopóki lekcja zostaje
-/// w tym samym module (Aktywność przechowuje ostatnio otwartą lekcję).
+/// w tym samym module (biblioteka przechowuje ostatnio otwartą lekcję).
 /// </summary>
 public sealed class Lesson
 {

@@ -1,4 +1,4 @@
-namespace Materials.Domain.BuildingBlocks;
+namespace Materials.Application.BuildingBlocks;
 
 /// <summary>
 /// Znacznik kontraktu: jawna nazwa schematu OpenAPI typu odpowiedzi, którego nazwa C# powtarza się w serwisie (np.

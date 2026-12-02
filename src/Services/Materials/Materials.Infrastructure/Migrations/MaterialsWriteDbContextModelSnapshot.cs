@@ -5,19 +5,16 @@ using Materials.Infrastructure.Persistence.Write;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace Materials.Infrastructure.Persistence.Migrations
+namespace Materials.Infrastructure.Migrations
 {
     [DbContext(typeof(MaterialsWriteDbContext))]
-    [Migration("20261202091643_Initial")]
-    partial class Initial
+    partial class MaterialsWriteDbContextModelSnapshot : ModelSnapshot
     {
-        /// <inheritdoc />
-        protected override void BuildTargetModel(ModelBuilder modelBuilder)
+        protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder

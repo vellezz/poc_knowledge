@@ -82,7 +82,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
         if (State != VersionState.Draft) return EditorialVersionErrors.NotEditable;
         if (!IsAt(expectedRowVersion)) return EditorialVersionErrors.StaleDraft;
-        if (unknownCodes.Count > 0) return Failure.Validation(unknownCodes);
+        if (unknownCodes.Count > 0) return CourseVersionErrors.InvalidDraft(unknownCodes);
         Describe(revision.Title, revision.Summary, revision.DurationSec, revision.Level, revision.AgeBand, revision.ReviewDueAt, revision.IsMajorChange);
         _experiences.Clear();
         _experiences.AddRange(revision.Experiences.Select(code => new CourseExperience(code)));

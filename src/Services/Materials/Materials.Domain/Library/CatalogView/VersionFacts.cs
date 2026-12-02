@@ -4,7 +4,7 @@ using Materials.Domain.Library.Progress;
 namespace Materials.Domain.Library.CatalogView;
 
 /// <summary>
-/// Wersja materiału z Katalogu, tak jak widzi ją Aktywność: dostępna (opublikowana teraz albo kiedyś, nieusuniętego
+/// Wersja materiału z katalogu, tak jak widzi ją biblioteka: dostępna (opublikowana teraz albo kiedyś, nieusuniętego
 /// materiału), z językiem, warunkiem ukończenia i experience.
 /// </summary>
 /// <param name="Experiences">Kody experience, do których przypisana jest wersja.</param>

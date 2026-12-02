@@ -20,8 +20,4 @@
     <!-- Identyfikatory i próbki znaczników z testów domeny (bez kopiowania). -->
     <ProjectReference Include="..\Materials.Domain.Tests\Materials.Domain.Tests.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <!-- tests/Bff/Bff.Tests używa tej samej infrastruktury (fixture serwisu na Testcontainers, tożsamość, pomocnicy danych). -->
-    <InternalsVisibleTo Include="Bff.Tests" />
-  </ItemGroup>
 </Project>

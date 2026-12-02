@@ -6,6 +6,9 @@ namespace Materials.Domain.CourseVersions;
 /// <summary>Porażki wersji kursu (pozostałe operacje obiegu: <see cref="Workflow.EditorialVersionErrors"/>).</summary>
 public static class CourseVersionErrors
 {
+    /// <summary>Zapis wskazuje kody albo lekcje, których nie ma: pozycje listy błędów 422.</summary>
+    public static Failure InvalidDraft(IReadOnlyList<ValidationError> unknownCodes) => Failure.Validation(unknownCodes);
+
     public static readonly Failure ExperienceRequired =
         Failure.Conflict(CatalogErrorCodes.ExperienceRequired, "Publikacja wymaga co najmniej jednego experience.");
 

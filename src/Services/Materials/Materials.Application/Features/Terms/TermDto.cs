@@ -1,4 +1,4 @@
-using Materials.Domain.BuildingBlocks;
+using Materials.Application.BuildingBlocks;
 
 namespace Materials.Application.Features.Terms;
 

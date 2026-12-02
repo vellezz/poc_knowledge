@@ -52,7 +52,7 @@ public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadServ
             : null;
         var take = page.Value.Take;
         var rows = await ReaderListing.Ordered(versions, page.Value, titleKeys).Take(take + 1)
-            .Join(db.Courses, v => v.CourseId, c => c.Id, CourseSummaryRow.Projection)
+            .Join(db.Courses, v => v.CourseId, c => c.Id, CourseSummaryProjection.Projection)
             .ToListAsync(ct);
         var shown = rows.Take(take).ToList();
         var summaries = await SummariesAsync(reader, shown, ct);
@@ -71,7 +71,7 @@ public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadServ
         }
 
         var row = await db.VisibleCourseVersions(reader)
-            .Join(db.Courses.Where(c => c.Slug == slug), v => v.CourseId, c => c.Id, CourseSummaryRow.Projection)
+            .Join(db.Courses.Where(c => c.Slug == slug), v => v.CourseId, c => c.Id, CourseSummaryProjection.Projection)
             .SingleOrDefaultAsync(ct);
         if (row is null)
         {
@@ -118,7 +118,7 @@ public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadServ
         var wanted = courseIds.Distinct().ToList();
         var rows = await db.VisibleCourseVersions(reader)
             .Where(v => wanted.Contains(v.CourseId))
-            .Join(db.Courses, v => v.CourseId, c => c.Id, CourseSummaryRow.Projection)
+            .Join(db.Courses, v => v.CourseId, c => c.Id, CourseSummaryProjection.Projection)
             .ToListAsync(ct);
         return (await SummariesAsync(reader, rows, ct)).ToDictionary(s => s.Id);
     }
@@ -148,7 +148,7 @@ public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadServ
     }
 
     /// <summary>Streszczenia kursów strony: tagi i liczba widocznych lekcji — po jednym zapytaniu dla całej strony.</summary>
-    private async Task<IReadOnlyList<CourseSummary>> SummariesAsync(ReaderContext reader, IReadOnlyList<CourseSummaryRow> rows, CancellationToken ct)
+    private async Task<IReadOnlyList<CourseSummary>> SummariesAsync(ReaderContext reader, IReadOnlyList<CourseSummaryProjection> rows, CancellationToken ct)
     {
         if (rows.Count == 0)
         {
@@ -169,12 +169,12 @@ public sealed class CourseReadService(MaterialsReadDbContext db, ContentReadServ
         return [.. rows.Select(r => r.ToSummary(tags.GetValueOrDefault(r.VersionId) ?? [], counts.GetValueOrDefault(r.VersionId)))];
     }
 
-    private sealed record CourseSummaryRow(
+    private sealed record CourseSummaryProjection(
         Guid CourseId, string Slug, Guid VersionId, string Language, string Title, string? Summary, int? DurationSec,
         string? Level, string? AgeBand, DateTimeOffset PublishedAt)
     {
         /// <summary>Wynik złączenia wersji z jej kursem (<c>CourseId</c> = <c>Id</c>).</summary>
-        public static readonly Expression<Func<CourseVersionRow, CourseRow, CourseSummaryRow>> Projection = (v, c) => new CourseSummaryRow(
+        public static readonly Expression<Func<CourseVersionRow, CourseRow, CourseSummaryProjection>> Projection = (v, c) => new CourseSummaryProjection(
             v.CourseId, c.Slug, v.Id, v.Language, v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand, v.PublishedAt!.Value);
 
         public CourseSummary ToSummary(IReadOnlyList<TagDto> tags, int lessonCount) => new(

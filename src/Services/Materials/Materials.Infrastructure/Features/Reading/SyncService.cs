@@ -48,7 +48,7 @@ public sealed class SyncService(MaterialsReadDbContext db, ContentReadService co
     private sealed record SyncToken(byte[]? Since, byte[]? Upper, byte[]? LastRowVersion, Guid LastVersionId);
 
     /// <summary>Wiersz okna: wersja i jej <c>rowversion</c> (wynik zapytania z parametrami binarnymi).</summary>
-    internal sealed class WindowRow
+    internal sealed class SyncWindow
     {
         public Guid VersionId { get; set; }
 
@@ -83,7 +83,7 @@ public sealed class SyncService(MaterialsReadDbContext db, ContentReadService co
         var shownIds = shown.Select(w => w.VersionId).ToList();
         var rows = shownIds.Count == 0
             ? []
-            : await visible.Where(v => shownIds.Contains(v.Id)).Join(db.Contents, v => v.ContentId, c => c.Id, SummaryRow.Projection).ToListAsync(ct);
+            : await visible.Where(v => shownIds.Contains(v.Id)).Join(db.Contents, v => v.ContentId, c => c.Id, SummaryProjection.Projection).ToListAsync(ct);
         // Wersja wycofana między zapytaniami (już poza oknem) wypada tu i przyjdzie w removed następnej synchronizacji.
         var byVersion = rows.ToDictionary(r => r.VersionId);
         var summaries = await contents.SummariesAsync([.. shownIds.Where(byVersion.ContainsKey).Select(id => byVersion[id])], reader.Language, ct);
@@ -116,8 +116,8 @@ public sealed class SyncService(MaterialsReadDbContext db, ContentReadService co
     /// po pozycji (<paramref name="lastRowVersion"/>, <paramref name="lastVersionId"/>). Porównanie wartości
     /// <c>rowversion</c> nie ma odpowiednika w LINQ, więc to stałe zapytanie z parametrami binarnymi.
     /// </summary>
-    private IQueryable<WindowRow> Window(byte[]? since, byte[] upper, byte[]? lastRowVersion, Guid lastVersionId)
-        => db.Database.SqlQueryRaw<WindowRow>(
+    private IQueryable<SyncWindow> Window(byte[]? since, byte[] upper, byte[]? lastRowVersion, Guid lastVersionId)
+        => db.Database.SqlQueryRaw<SyncWindow>(
             "SELECT [covex_id] AS [VersionId], [covex_row_version] AS [RowVersion] FROM [materials].[covex_content_version] "
             + "WHERE [covex_row_version] >= @since AND [covex_row_version] < @upper "
             + "AND ([covex_row_version] > @lastRowVersion OR ([covex_row_version] = @lastRowVersion AND [covex_id] > @lastVersionId))",

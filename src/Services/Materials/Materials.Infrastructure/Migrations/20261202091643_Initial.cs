@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
-namespace Materials.Infrastructure.Persistence.Migrations
+namespace Materials.Infrastructure.Migrations
 {
     /// <summary>
     /// Schemat <c>materials</c> serwisu od zera: materiały, kursy i ich wersje, słowniki (z językami i experience

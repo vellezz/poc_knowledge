@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Materials.Domain.BuildingBlocks;
+using Materials.Application.BuildingBlocks;
 
 namespace Materials.Application.Features.Reading;
 
