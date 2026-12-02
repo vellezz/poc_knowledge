@@ -600,6 +600,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var settings = new DbSubscriberSettings { Code = "x-fail", FailOn = call => call == 2 };
         var dispatcher = Host(new RecordingTransport(), configure: s =>
         {
+            s.AddScoped(_ => fixture.CreateTestDb());
             s.AddSingleton(settings);
             s.AddScoped<IEventSubscriber, DbSubscriber>();
         });
@@ -620,6 +621,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var settings = new DbSubscriberSettings { Code = "x-ok" };
         var dispatcher = Host(new RecordingTransport(), configure: s =>
         {
+            s.AddScoped(_ => fixture.CreateTestDb());
             s.AddSingleton(settings);
             s.AddScoped<IEventSubscriber, DbSubscriber>();
         });
@@ -632,7 +634,7 @@ public class OutboxDispatcherTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private Task<string[]> ExperienceCodesAsync()
-        => fixture.WithReadModelAsync(async db => await db.Experiences.Select(e => e.Code).ToArrayAsync(Ct));
+        => fixture.WithTestDbAsync(async db => await db.Experiences.Select(e => e.Code).ToArrayAsync(Ct));
 
     [Fact]
     public async Task Background_loop_delivers_without_explicit_calls_and_stops_promptly()

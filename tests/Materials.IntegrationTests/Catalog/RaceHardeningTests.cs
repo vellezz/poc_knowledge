@@ -86,7 +86,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var result = await create.WaitAsync(GateTimeout, Ct);
 
         result.Failure!.Code.Should().Be("not_found");
-        (await fixture.WithReadModelAsync(c => c.ContentVersions.CountAsync(v => v.ContentId == contentId, Ct))).Should().Be(0);
+        (await fixture.WithTestDbAsync(c => c.ContentVersions.CountAsync(v => v.ContentId == contentId, Ct))).Should().Be(0);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var contentIds = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).OrderBy(g => new SqlGuid(g)).ToArray();
         var courseIds = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).OrderBy(g => new SqlGuid(g)).ToArray();
         string[] comments = ["pierwszy", "drugi", "trzeci"];
-        await fixture.WithReadModelAsync(async db =>
+        await fixture.WithTestDbAsync(async db =>
         {
             // Wstawiane od końca, żeby kolejność wstawienia nie pokrywała się z kolejnością identyfikatorów.
             foreach (var i in new[] { 2, 0, 1 })
@@ -147,7 +147,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await delete.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         var version = await LoadVersionAsync(fixture, versionId);
         version.Title.Should().Be("Nowy");
-        (await fixture.WithReadModelAsync(c => c.Contents.IgnoreQueryFilters().Where(x => x.Id == contentId).Select(x => x.IsDeleted).SingleAsync(Ct))).Should().BeTrue();
+        (await fixture.WithTestDbAsync(c => c.Contents.IgnoreQueryFilters().Where(x => x.Id == contentId).Select(x => x.IsDeleted).SingleAsync(Ct))).Should().BeTrue();
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await save.WaitAsync(GateTimeout, Ct)).IsSuccess.Should().BeTrue();
         (await delete.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await LoadCourseVersionAsync(fixture, versionId)).Title.Should().Be("Nowy");
-        (await fixture.WithReadModelAsync(c => c.Courses.IgnoreQueryFilters().Where(x => x.Id == courseId).Select(x => x.IsDeleted).SingleAsync(Ct))).Should().BeTrue();
+        (await fixture.WithTestDbAsync(c => c.Courses.IgnoreQueryFilters().Where(x => x.Id == courseId).Select(x => x.IsDeleted).SingleAsync(Ct))).Should().BeTrue();
     }
 
     [Fact]

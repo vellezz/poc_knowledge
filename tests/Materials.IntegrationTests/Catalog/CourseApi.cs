@@ -113,22 +113,22 @@ internal static class CourseApi
     // --- odczyt bazy ---
 
     public static Task<CourseVersionRow> LoadCourseVersionAsync(MaterialsAppFixture fixture, Guid versionId)
-        => fixture.WithReadModelAsync(db => db.CourseVersions.AsNoTracking()
+        => fixture.WithTestDbAsync(db => db.CourseVersions.AsNoTracking()
             .Include(v => v.Experiences).Include(v => v.Tags)
             .Include(v => v.Modules).ThenInclude(m => m.Lessons)
             .AsSplitQuery()
             .SingleAsync(v => v.Id == versionId, Ct));
 
     public static Task<VersionState> CourseStateAsync(MaterialsAppFixture fixture, Guid versionId)
-        => fixture.WithReadModelAsync(db => db.CourseVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.CourseVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
 
     public static Task SetCourseStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state, bool isMajorChange = false)
-        => fixture.WithReadModelAsync(db => db.CourseVersions.Where(v => v.Id == versionId)
+        => fixture.WithTestDbAsync(db => db.CourseVersions.Where(v => v.Id == versionId)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state).SetProperty(v => v.IsMajorChange, isMajorChange), Ct));
 
     /// <summary>Wiersze dziennika kursu bez wpisu utworzenia, od najstarszego.</summary>
     public static Task<List<WorkflowLogRow>> CourseLogsAsync(MaterialsAppFixture fixture, Guid versionId)
-        => fixture.WithReadModelAsync(db => db.WorkflowLogs.AsNoTracking()
+        => fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking()
             .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ThenBy(l => l.Id).ToListAsync(Ct));
 
     public static async Task<List<T>> OutboxAsync<T>(MaterialsAppFixture fixture) where T : class
@@ -141,7 +141,7 @@ internal static class CourseApi
     /// <summary>Kurs z wersją wprost w bazie, w danym stanie (do układów, których API nie pozwala zbudować).</summary>
     public static Task<Guid> InsertCourseVersionAsync(
         MaterialsAppFixture fixture, Guid courseId, string language, int versionNo, VersionState state, params Guid[] lessonContentIds)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var version = new CourseVersionRow
             {

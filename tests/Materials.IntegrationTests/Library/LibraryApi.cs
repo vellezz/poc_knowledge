@@ -23,7 +23,7 @@ internal static class LibraryApi
     public static Task<SeededContent> SeedRuleAsync(
         MaterialsAppFixture fixture, string slug, int? percent, int? minSec, Guid[]? quizzes = null,
         string language = "pl", string experience = "mental")
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var content = new ContentRow
             {
@@ -41,7 +41,7 @@ internal static class LibraryApi
     public static Task<SeededContent> AddLanguageAsync(
         MaterialsAppFixture fixture, Guid contentId, string language, int? percent = 80, int? minSec = null, string experience = "mental",
         int versionNo = 1)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var version = NewVersion(language, VersionState.Published, true, null, experience, [], percent, minSec);
             version.ContentId = contentId;
@@ -55,7 +55,7 @@ internal static class LibraryApi
     public static Task<SeededCourse> SeedCourseAsync(
         MaterialsAppFixture fixture, string slug, Guid[] lessonContentIds, string experience = "mental", string language = "pl",
         VersionState state = VersionState.Published, bool everPublished = true)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var course = new CourseRow { Id = Guid.CreateVersion7(), Slug = slug, CreatedAt = T0, UpdatedAt = T0 };
             db.Courses.Add(course);
@@ -69,7 +69,7 @@ internal static class LibraryApi
     public static Task<SeededCourse> AddCourseVersionAsync(
         MaterialsAppFixture fixture, Guid courseId, int versionNo, Guid[] lessonContentIds, string language = "pl",
         string experience = "mental", VersionState state = VersionState.Published)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var (version, lessons) = NewCourseVersion(courseId, versionNo, language, experience, state, true, lessonContentIds);
             db.CourseVersions.Add(version);
@@ -93,15 +93,15 @@ internal static class LibraryApi
     }
 
     public static Task SetContentStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state)
-        => fixture.WithReadModelAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
+        => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state), Ct));
 
     public static Task SetDeletedAsync(MaterialsAppFixture fixture, Guid contentId, bool deleted = true)
-        => fixture.WithReadModelAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == contentId)
+        => fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == contentId)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, deleted), Ct));
 
     public static Task SetCourseVersionStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state)
-        => fixture.WithReadModelAsync(db => db.CourseVersions.Where(v => v.Id == versionId)
+        => fixture.WithTestDbAsync(db => db.CourseVersions.Where(v => v.Id == versionId)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state), Ct));
 
     // --- zdarzenia kursów ---
@@ -137,13 +137,13 @@ internal static class LibraryApi
     // --- odczyt bazy Aktywności ---
 
     public static Task<EnrollmentRow?> EnrollmentAsync(MaterialsAppFixture fixture, string userId, Guid courseId)
-        => fixture.WithReadModelAsync(db => db.Enrollments.AsNoTracking().SingleOrDefaultAsync(e => e.UserId == userId && e.CourseId == courseId, Ct));
+        => fixture.WithTestDbAsync(db => db.Enrollments.AsNoTracking().SingleOrDefaultAsync(e => e.UserId == userId && e.CourseId == courseId, Ct));
 
     public static Task<UserContentStateRow?> StateOrNullAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
-        => fixture.WithReadModelAsync(db => db.UserContentStates.AsNoTracking().SingleOrDefaultAsync(s => s.UserId == userId && s.ContentId == contentId, Ct));
+        => fixture.WithTestDbAsync(db => db.UserContentStates.AsNoTracking().SingleOrDefaultAsync(s => s.UserId == userId && s.ContentId == contentId, Ct));
 
     public static Task<List<UserQuizCompletionRow>> QuizzesAsync(MaterialsAppFixture fixture, string userId)
-        => fixture.WithReadModelAsync(db => db.UserQuizCompletions.AsNoTracking().Where(q => q.UserId == userId).ToListAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.UserQuizCompletions.AsNoTracking().Where(q => q.UserId == userId).ToListAsync(Ct));
 
     // --- API „moje” ---
 

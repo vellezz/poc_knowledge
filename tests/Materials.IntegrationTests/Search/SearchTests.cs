@@ -696,7 +696,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         => fixture.WithWriteModelAsync(db => db.OutboxMessages.CountAsync(m => m.SentAt == null, Ct));
 
     private Task<Guid> IdOfAsync(string slug)
-        => fixture.WithReadModelAsync(db => db.Contents.Where(c => c.Slug == slug).Select(c => c.Id).SingleAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Slug == slug).Select(c => c.Id).SingleAsync(Ct));
 
     // ---- Przebudowa indeksu ----
 

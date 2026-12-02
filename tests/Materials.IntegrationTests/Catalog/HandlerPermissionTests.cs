@@ -128,7 +128,7 @@ public class HandlerPermissionTests(MaterialsAppFixture fixture) : IAsyncLifetim
 
     /// <summary>Wiersz materiału i stany jego wersji (z usuniętymi włącznie).</summary>
     private Task<string> ContentRowAsync(Guid contentId)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var content = await db.Contents.IgnoreQueryFilters().AsNoTracking().SingleAsync(c => c.Id == contentId, Ct);
             var versions = await db.ContentVersions.AsNoTracking().Where(v => v.ContentId == contentId)
@@ -138,7 +138,7 @@ public class HandlerPermissionTests(MaterialsAppFixture fixture) : IAsyncLifetim
 
     /// <summary>Wiersz kursu i jego wersja (tytuł, stan, <c>rowVersion</c>, moduły).</summary>
     private Task<string> CourseSnapshotAsync(Guid courseId, Guid versionId)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var course = await db.Courses.IgnoreQueryFilters().AsNoTracking().SingleAsync(c => c.Id == courseId, Ct);
             var version = await LoadCourseVersionAsync(fixture, versionId);

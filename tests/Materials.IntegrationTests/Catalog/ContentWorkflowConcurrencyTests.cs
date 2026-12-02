@@ -57,7 +57,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
 
     /// <summary>Kolejna wersja linii wprost w bazie: API pozwala na jedną otwartą wersję, a wyścig publikacji potrzebuje kilku zatwierdzonych.</summary>
     private Task<Guid> InsertVersionAsync(Guid contentId, int versionNo, VersionState state, Guid? id = null)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var version = new ContentVersionRow
             {
@@ -73,15 +73,15 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         });
 
     private Task<VersionState> StateAsync(Guid versionId)
-        => fixture.WithReadModelAsync(db => db.ContentVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
 
     private Task<List<Guid>> PublishedAsync(Guid contentId)
-        => fixture.WithReadModelAsync(db => db.ContentVersions
+        => fixture.WithTestDbAsync(db => db.ContentVersions
             .Where(v => v.ContentId == contentId && v.State == VersionState.Published).Select(v => v.Id).ToListAsync(Ct));
 
     /// <summary>Wpisy dziennika wersji o przejściach (bez utworzenia szkicu), w kolejności zapisu.</summary>
     private Task<List<WorkflowLogRow>> LogsAsync(Guid versionId)
-        => fixture.WithReadModelAsync(db => db.WorkflowLogs.AsNoTracking()
+        => fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking()
             .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ThenBy(l => l.Id).ToListAsync(Ct));
 
     private async Task<List<T>> OutboxAsync<T>() where T : class
@@ -92,7 +92,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     }
 
     private Task<bool> IsDeletedAsync(Guid contentId)
-        => fixture.WithReadModelAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == contentId).Select(c => c.IsDeleted).SingleAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == contentId).Select(c => c.IsDeleted).SingleAsync(Ct));
 
     /// <summary>Równoległe wywołania startujące razem (osobne wątki, wspólny sygnał).</summary>
     private static async Task<HttpResponseMessage[]> TogetherAsync(params Func<Task<HttpResponseMessage>>[] calls)
@@ -400,7 +400,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         // Publikacja policzyła blokady i zdarzenie z odczytanej wersji; zanim zapisała, wersja się zmieniła.
         var publish = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Publish), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        await fixture.WithReadModelAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
+        await fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.IsMajorChange, true), Ct));
         gate.Release.SetResult();
 

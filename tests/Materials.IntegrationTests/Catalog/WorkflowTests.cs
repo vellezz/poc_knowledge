@@ -103,7 +103,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     /// <summary>Wersja wprost w bazie (do układów, których API nie pozwala zbudować, np. dwie zatwierdzone w jednym języku).</summary>
     private Task<Guid> InsertVersionAsync(
         Guid contentId, string language, int versionNo, VersionState state, bool major = false, DateOnly? reviewDueAt = null)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var version = new ContentVersionRow
             {
@@ -119,7 +119,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         });
 
     private Task<List<WorkflowLogRow>> TransitionLogsAsync(Guid versionId)
-        => fixture.WithReadModelAsync(db => db.WorkflowLogs.AsNoTracking()
+        => fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking()
             .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ToListAsync(Ct));
 
     private async Task<List<T>> OutboxAsync<T>() where T : class
@@ -132,7 +132,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private Task<int> OutboxCountAsync() => fixture.WithWriteModelAsync(db => db.Set<OutboxMessage>().CountAsync(Ct));
 
     private Task<VersionState> StateAsync(Guid versionId)
-        => fixture.WithReadModelAsync(db => db.ContentVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == versionId).Select(v => v.State).SingleAsync(Ct));
 
     // --- ścieżka i dziennik ---
 
@@ -395,7 +395,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         withdrawn.EventId.Should().NotBeEmpty();
         (await StateAsync(versionId)).Should().Be(VersionState.Withdrawn);
         (await TransitionLogsAsync(versionId)).Last().Comment.Should().Be("błąd merytoryczny");
-        (await fixture.WithReadModelAsync(db => db.ContentVersions.CountAsync(v => v.ContentId == contentId && v.State == VersionState.Published, Ct)))
+        (await fixture.WithTestDbAsync(db => db.ContentVersions.CountAsync(v => v.ContentId == contentId && v.State == VersionState.Published, Ct)))
             .Should().Be(0);
     }
 
@@ -435,7 +435,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await OutboxCountAsync()).Should().Be(outboxBefore + 1);
         (await OutboxAsync<ContentPublished>()).Select(e => e.VersionId).Should().Contain(pl2).And.HaveCount(3);
         (await OutboxAsync<ContentWithdrawn>()).Should().BeEmpty();
-        (await fixture.WithReadModelAsync(db => db.ContentVersions.CountAsync(v => v.ContentId == contentId && v.State == VersionState.Published, Ct)))
+        (await fixture.WithTestDbAsync(db => db.ContentVersions.CountAsync(v => v.ContentId == contentId && v.State == VersionState.Published, Ct)))
             .Should().Be(2, "po jednej opublikowanej wersji na język");
     }
 
@@ -513,7 +513,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await AddTermAsync(fixture, "melatonina");
         var (_, versionId) = await ApprovedAsync("sen", "pl", Publishable("Za sen odpowiada [melatonina](term:melatonina).\n"));
-        await fixture.WithReadModelAsync(db => db.Terms.Where(t => t.Code == "melatonina").ExecuteDeleteAsync(Ct));
+        await fixture.WithTestDbAsync(db => db.Terms.Where(t => t.Code == "melatonina").ExecuteDeleteAsync(Ct));
 
         var response = await TransitionAsync(_editor, versionId, "published");
 
@@ -529,8 +529,8 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var target = await AddContentAsync(fixture, "drzemki");
         var (_, versionId) = await ApprovedAsync("sen", "pl",
             Publishable("Zobacz [drzemki](content:drzemki).\n") with { Tags = ["t1"] });
-        await fixture.WithReadModelAsync(db => db.Contents.Where(c => c.Id == target).ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
-        await fixture.WithReadModelAsync(db => db.Tags.Where(t => t.Code == "t1").ExecuteDeleteAsync(Ct));
+        await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == target).ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
+        await fixture.WithTestDbAsync(db => db.Tags.Where(t => t.Code == "t1").ExecuteDeleteAsync(Ct));
 
         var response = await TransitionAsync(_editor, versionId, "published");
 
@@ -543,13 +543,13 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task A_removed_experience_is_409_broken_reference()
     {
-        await fixture.WithReadModelAsync(async db =>
+        await fixture.WithTestDbAsync(async db =>
         {
             db.Experiences.Add(new ExperienceRow { Code = "chwilowe", Name = "Chwilowe" });
             await db.SaveChangesAsync(Ct);
         });
         var (_, versionId) = await ApprovedAsync("sen", "pl", Publishable() with { Experiences = ["chwilowe"] });
-        await fixture.WithReadModelAsync(db => db.Experiences.Where(e => e.Code == "chwilowe").ExecuteDeleteAsync(Ct));
+        await fixture.WithTestDbAsync(db => db.Experiences.Where(e => e.Code == "chwilowe").ExecuteDeleteAsync(Ct));
 
         var response = await TransitionAsync(_editor, versionId, "published");
 
@@ -576,7 +576,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         responses.Select(r => r.StatusCode).Should().OnlyContain(s => s == HttpStatusCode.OK || s == HttpStatusCode.Conflict);
         responses.Should().Contain(r => r.StatusCode == HttpStatusCode.OK);
-        var published = await fixture.WithReadModelAsync(db => db.ContentVersions
+        var published = await fixture.WithTestDbAsync(db => db.ContentVersions
             .Where(v => v.ContentId == contentId && v.State == VersionState.Published).Select(v => v.Id).ToListAsync(Ct));
         published.Should().HaveCount(1);
         (await OutboxAsync<ContentPublished>()).Should().HaveCount(responses.Count(r => r.StatusCode == HttpStatusCode.OK));
@@ -774,7 +774,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var json = await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "quiz_reference_exists");
         json.GetProperty("codes").EnumerateArray().Select(c => c.GetString()).Should().Equal(SampleIds.SenQuiz1);
-        (await fixture.WithReadModelAsync(db => db.Contents.CountAsync(c => c.Id == contentId, Ct))).Should().Be(1);
+        (await fixture.WithTestDbAsync(db => db.Contents.CountAsync(c => c.Id == contentId, Ct))).Should().Be(1);
     }
 
     [Fact]
@@ -783,7 +783,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var withQuiz = Publishable() with { FollowUps = [new FollowUpItem("quiz", SampleIds.SenQuiz1, "Quiz", null, false)] };
         var (contentId, versionId) = await PublishedAsync("sen", "pl", withQuiz);
         var (_, suggestOnly) = await DraftAsync("inny", "pl", Publishable() with { FollowUps = [new FollowUpItem("quiz", SampleIds.SenQuiz1, "Quiz", "suggests", false)] });
-        var otherContent = await fixture.WithReadModelAsync(db => db.ContentVersions.Where(v => v.Id == suggestOnly).Select(v => v.ContentId).SingleAsync(Ct));
+        var otherContent = await fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == suggestOnly).Select(v => v.ContentId).SingleAsync(Ct));
 
         await (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "quiz_reference_exists");
         (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{otherContent}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -803,7 +803,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var response = await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var content = await fixture.WithReadModelAsync(db => db.Contents.IgnoreQueryFilters().SingleAsync(c => c.Id == contentId, Ct));
+        var content = await fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().SingleAsync(c => c.Id == contentId, Ct));
         content.IsDeleted.Should().BeTrue();
         (await StateAsync(pl)).Should().Be(VersionState.Withdrawn);
         (await StateAsync(en)).Should().Be(VersionState.Withdrawn);
@@ -861,7 +861,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         await (await ClientFor(role).DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
 
-        (await fixture.WithReadModelAsync(db => db.Contents.CountAsync(c => c.Id == contentId, Ct))).Should().Be(1);
+        (await fixture.WithTestDbAsync(db => db.Contents.CountAsync(c => c.Id == contentId, Ct))).Should().Be(1);
     }
 
     [Theory]
@@ -875,7 +875,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var (contentId, _) = await DraftAsync();
         var courseId = Guid.CreateVersion7();
-        await fixture.WithReadModelAsync(async db =>
+        await fixture.WithTestDbAsync(async db =>
         {
             var now = DateTimeOffset.UtcNow;
             var course = new CourseRow { Id = courseId, Slug = "kurs", CreatedAt = now, UpdatedAt = now, IsDeleted = courseDeleted };
@@ -891,7 +891,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         {
             var json = await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "used_in_course");
             json.GetProperty("courseIds").EnumerateArray().Select(c => c.GetGuid()).Should().Equal(courseId);
-            (await fixture.WithReadModelAsync(db => db.Contents.CountAsync(c => c.Id == contentId, Ct))).Should().Be(1);
+            (await fixture.WithTestDbAsync(db => db.Contents.CountAsync(c => c.Id == contentId, Ct))).Should().Be(1);
         }
         else
         {
@@ -910,6 +910,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await StateAsync(versionId)).Should().Be(VersionState.Published);
         (await OutboxCountAsync()).Should().Be(outbox);
-        (await fixture.WithReadModelAsync(db => db.Contents.CountAsync(c => c.Id == contentId, Ct))).Should().Be(1);
+        (await fixture.WithTestDbAsync(db => db.Contents.CountAsync(c => c.Id == contentId, Ct))).Should().Be(1);
     }
 }

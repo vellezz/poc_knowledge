@@ -1,6 +1,6 @@
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
-public class TermRow
+internal sealed class TermRow
 {
     public Guid Id { get; set; }
     public string Code { get; set; } = string.Empty;

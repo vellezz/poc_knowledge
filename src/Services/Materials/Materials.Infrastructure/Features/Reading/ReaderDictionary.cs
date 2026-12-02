@@ -52,7 +52,7 @@ public sealed class ReaderDictionary(MaterialsReadDbContext db)
     }
 
     /// <summary>Język ze słownika (daje kolację do sortowania); nieznany to <c>invalid_language</c>.</summary>
-    public async Task<Result<LanguageRow>> FindLanguageAsync(string code, CancellationToken ct)
+    internal async Task<Result<LanguageRow>> FindLanguageAsync(string code, CancellationToken ct)
     {
         if (!_languages.TryGetValue(code, out var language))
         {

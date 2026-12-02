@@ -142,7 +142,7 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
         var publish = Task.Run(() => service.TransitionCourseAsync(versionId, VersionState.Published, null, "redaktor-b", "editor", Ct), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
         // Wersja zmienia się bez zmiany stanu (np. ręczna poprawka w bazie): migawka zdarzenia jest już nieaktualna.
-        await fixture.WithReadModelAsync(c => c.CourseVersions.Where(v => v.Id == versionId).ExecuteUpdateAsync(s => s.SetProperty(v => v.Title, "Zmieniony"), Ct));
+        await fixture.WithTestDbAsync(c => c.CourseVersions.Where(v => v.Id == versionId).ExecuteUpdateAsync(s => s.SetProperty(v => v.Title, "Zmieniony"), Ct));
 
         gate.Release.SetResult();
         var result = await publish.WaitAsync(GateTimeout, Ct);
@@ -191,6 +191,6 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
         var result = await create.WaitAsync(GateTimeout, Ct);
 
         result.Failure!.Code.Should().Be("not_found");
-        (await fixture.WithReadModelAsync(c => c.CourseVersions.CountAsync(v => v.CourseId == courseId, Ct))).Should().Be(0);
+        (await fixture.WithTestDbAsync(c => c.CourseVersions.CountAsync(v => v.CourseId == courseId, Ct))).Should().Be(0);
     }
 }

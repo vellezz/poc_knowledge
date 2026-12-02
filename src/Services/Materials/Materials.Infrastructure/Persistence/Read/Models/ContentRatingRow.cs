@@ -1,7 +1,7 @@
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
 /// <summary>Ocena materiału 1–5 (wspólna dla języków).</summary>
-public class ContentRatingRow
+internal sealed class ContentRatingRow
 {
     public Guid Id { get; set; }
     public string UserId { get; set; } = string.Empty;

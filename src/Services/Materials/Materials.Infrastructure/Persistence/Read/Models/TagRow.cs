@@ -1,6 +1,6 @@
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
-public class TagRow
+internal sealed class TagRow
 {
     public Guid Id { get; set; }
     public string Code { get; set; } = string.Empty;

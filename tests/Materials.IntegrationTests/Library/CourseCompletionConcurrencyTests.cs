@@ -79,7 +79,7 @@ public class CourseCompletionConcurrencyTests(MaterialsAppFixture fixture) : IAs
                 Progress(x.Content, T0.AddMinutes(1), percent: 50, delta: 30), Finish(x.Content, T0.AddMinutes(2)))));
 
             results.SelectMany(r => r).Should().OnlyContain(r => r.Status == "applied");
-            var enrollments = await fixture.WithReadModelAsync(db => db.Enrollments.AsNoTracking().ToListAsync(Ct));
+            var enrollments = await fixture.WithTestDbAsync(db => db.Enrollments.AsNoTracking().ToListAsync(Ct));
             enrollments.Should().HaveCount(users.Length).And.OnlyContain(e => e.CompletedAt == T0.AddMinutes(2));
             (await OutboxAsync(fixture, "CourseCompleted")).Select(m => m.GetProperty("userId").GetString())
                 .Should().BeEquivalentTo(users, "każdy użytkownik dokładnie raz");
@@ -111,7 +111,7 @@ public class CourseCompletionConcurrencyTests(MaterialsAppFixture fixture) : IAs
             }));
 
             results.SelectMany(r => r).Should().OnlyContain(r => r.Status == "applied");
-            var enrollments = await fixture.WithReadModelAsync(db => db.Enrollments.AsNoTracking().ToListAsync(Ct));
+            var enrollments = await fixture.WithTestDbAsync(db => db.Enrollments.AsNoTracking().ToListAsync(Ct));
             enrollments.Should().HaveCount(users.Count).And.OnlyContain(e => e.CompletedAt != null, "żadne ukończenie nie zginęło");
             (await OutboxAsync(fixture, "CourseCompleted")).Select(m => m.GetProperty("userId").GetString())
                 .Should().BeEquivalentTo(users, "każdy użytkownik dokładnie raz");

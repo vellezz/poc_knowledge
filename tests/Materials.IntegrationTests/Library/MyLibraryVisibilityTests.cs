@@ -43,8 +43,8 @@ public class MyLibraryVisibilityTests(MaterialsAppFixture fixture) : IAsyncLifet
         (await me.GetOkAsync($"{Routes.Me.History}?status=started")).ContentIds().Should().NotContain(_hidden.ContentId);
         (await me.GetOkAsync(Routes.Me.Continue)).ContentIds().Should().NotContain(_hidden.ContentId);
         await (await me.GetAsync($"{Routes.Me.Contents}/{_hidden.ContentId}/state", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        (await fixture.WithReadModelAsync(db => db.Favorites.CountAsync(f => f.ContentId == _hidden.ContentId, Ct))).Should().Be(1, "wiersz zostaje");
-        (await fixture.WithReadModelAsync(db => db.UserContentStates.CountAsync(s => s.ContentId == _hidden.ContentId, Ct))).Should().Be(1, "wiersz zostaje");
+        (await fixture.WithTestDbAsync(db => db.Favorites.CountAsync(f => f.ContentId == _hidden.ContentId, Ct))).Should().Be(1, "wiersz zostaje");
+        (await fixture.WithTestDbAsync(db => db.UserContentStates.CountAsync(s => s.ContentId == _hidden.ContentId, Ct))).Should().Be(1, "wiersz zostaje");
     }
 
     private async Task ShouldBeListedAsync(HttpClient me)
@@ -113,7 +113,7 @@ public class MyLibraryVisibilityTests(MaterialsAppFixture fixture) : IAsyncLifet
     [Fact]
     public async Task A_draft_only_content_never_shows_up()
     {
-        var draft = await fixture.WithReadModelAsync(async db =>
+        var draft = await fixture.WithTestDbAsync(async db =>
         {
             var content = new ContentRow { Id = Guid.CreateVersion7(), Slug = "szkic", Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0 };
             content.Versions.Add(NewVersion("pl", VersionState.Draft, false, null, "mental", []));

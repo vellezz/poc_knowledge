@@ -40,7 +40,7 @@ public class CompletionPolicyParityTests(MaterialsAppFixture fixture)
         var required = Enumerable.Range(0, quizzes).Select(_ => Guid.CreateVersion7()).ToArray();
         var version = new VersionFacts(contentId, Guid.CreateVersion7(), "pl", percent, minSec, required, ["mental"]);
         var at = T0.AddMinutes(5);
-        await fixture.WithReadModelAsync(async db =>
+        await fixture.WithTestDbAsync(async db =>
         {
             db.UserContentStates.Add(new UserContentStateRow
             {

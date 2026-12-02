@@ -26,13 +26,13 @@ public class FavoriteRemovalTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var content = await SeedContentAsync(fixture, "sen");
         await _user.PostAsync(Favorite(content, T0));
-        await fixture.WithReadModelAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == content.ContentId)
+        await fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == content.ContentId)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
 
         var removal = Favorite(content, T0.AddMinutes(1), added: false);
 
         (await _user.PostAsync(removal)).Should().Equal(EventResult.Applied(removal.ClientEventId!.Value));
-        (await fixture.WithReadModelAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(0);
+        (await fixture.WithTestDbAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(0);
     }
 
     [Fact]
@@ -40,13 +40,13 @@ public class FavoriteRemovalTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var content = await SeedContentAsync(fixture, "sen");
         await _user.PostAsync(Favorite(content, T0));
-        await fixture.WithReadModelAsync(db => db.ContentVersionExperiences.Where(e => e.VersionId == content.VersionId)
+        await fixture.WithTestDbAsync(db => db.ContentVersionExperiences.Where(e => e.VersionId == content.VersionId)
             .ExecuteUpdateAsync(s => s.SetProperty(e => e.ExperienceCode, "fizjo"), Ct));
 
         var removal = Favorite(content, T0.AddMinutes(1), added: false);
 
         (await _user.PostAsync(removal)).Should().Equal(EventResult.Applied(removal.ClientEventId!.Value));
-        (await fixture.WithReadModelAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(0);
+        (await fixture.WithTestDbAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(0);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public class FavoriteRemovalTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await _user.PostAsync(removal)).Should().Equal(EventResult.Applied(removal.ClientEventId!.Value));
         (await _user.PostAsync(removal)).Should().Equal(EventResult.Duplicate(removal.ClientEventId!.Value));
-        (await fixture.WithReadModelAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(1);
+        (await fixture.WithTestDbAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(1);
         (await OutboxCountAsync(fixture)).Should().Be(0);
     }
 
@@ -78,6 +78,6 @@ public class FavoriteRemovalTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         await _user.PostAsync(Favorite(content, T0.AddMinutes(1), added: false));
 
-        (await fixture.WithReadModelAsync(db => db.Favorites.SingleAsync(Ct))).UserId.Should().Be("user-2");
+        (await fixture.WithTestDbAsync(db => db.Favorites.SingleAsync(Ct))).UserId.Should().Be("user-2");
     }
 }

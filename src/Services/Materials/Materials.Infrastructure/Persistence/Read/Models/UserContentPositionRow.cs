@@ -1,7 +1,7 @@
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
 /// <summary>Najdalsza pozycja czytania materiału w danym języku.</summary>
-public class UserContentPositionRow
+internal sealed class UserContentPositionRow
 {
     public Guid Id { get; set; }
     public string UserId { get; set; } = string.Empty;

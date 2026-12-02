@@ -3,7 +3,7 @@ using Materials.Domain.Common;
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
 /// <summary>Wpis dziennika obiegu: zmiana stanu wersji materiału albo kursu.</summary>
-public class WorkflowLogRow
+internal sealed class WorkflowLogRow
 {
     public Guid Id { get; set; }
     public Guid VersionId { get; set; }

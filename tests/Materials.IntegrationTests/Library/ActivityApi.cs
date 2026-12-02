@@ -71,7 +71,7 @@ internal static class ActivityApi
         MaterialsAppFixture fixture, string slug, string language = "pl", string experience = "mental",
         VersionState state = VersionState.Published, bool everPublished = true, bool deleted = false,
         string? body = null, params Guid[] requiredQuizzes)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var content = new ContentRow
             {
@@ -88,7 +88,7 @@ internal static class ActivityApi
     /// <summary>Kolejna wersja istniejącego materiału (np. tłumaczenie <c>en</c>).</summary>
     public static Task<SeededContent> AddVersionAsync(
         MaterialsAppFixture fixture, Guid contentId, string language, string experience = "mental", int versionNo = 1)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var version = NewVersion(language, VersionState.Published, true, null, experience, []);
             version.ContentId = contentId;
@@ -120,7 +120,7 @@ internal static class ActivityApi
     }
 
     public static Task<UserContentStateRow> StateAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
-        => fixture.WithReadModelAsync(db => db.UserContentStates.AsNoTracking().SingleAsync(s => s.UserId == userId && s.ContentId == contentId, Ct));
+        => fixture.WithTestDbAsync(db => db.UserContentStates.AsNoTracking().SingleAsync(s => s.UserId == userId && s.ContentId == contentId, Ct));
 
     /// <summary>Wiadomości outboxa danego typu (payload jako JSON).</summary>
     public static Task<List<JsonElement>> OutboxAsync(MaterialsAppFixture fixture, string type)

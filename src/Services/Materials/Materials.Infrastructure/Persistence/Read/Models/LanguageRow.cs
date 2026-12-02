@@ -1,6 +1,6 @@
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
-public class LanguageRow
+internal sealed class LanguageRow
 {
     public Guid Id { get; set; }
     public string Code { get; set; } = string.Empty;

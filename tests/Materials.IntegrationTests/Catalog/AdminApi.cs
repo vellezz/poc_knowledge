@@ -111,7 +111,7 @@ internal static class AdminApi
     // --- dane redakcyjne wprost w bazie ---
 
     public static Task AddTermAsync(MaterialsAppFixture fixture, string code, string language = "pl", bool deleted = false)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             db.Terms.Add(new TermRow
             {
@@ -122,14 +122,14 @@ internal static class AdminApi
         });
 
     public static Task AddTagAsync(MaterialsAppFixture fixture, string code, string language = "pl")
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             db.Tags.Add(new TagRow { Id = Guid.CreateVersion7(), Code = code, Language = language, Name = code });
             await db.SaveChangesAsync(Ct);
         });
 
     public static Task AddPersonAsync(MaterialsAppFixture fixture, string code, string language = "pl")
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             db.People.Add(new PersonRow { Id = Guid.CreateVersion7(), Code = code, Language = language, Name = code });
             await db.SaveChangesAsync(Ct);
@@ -137,7 +137,7 @@ internal static class AdminApi
 
     /// <summary>Materiał wprost w bazie (np. cel linku <c>content:</c>).</summary>
     public static Task<Guid> AddContentAsync(MaterialsAppFixture fixture, string slug, bool deleted = false)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var content = new ContentRow
             {
@@ -150,11 +150,11 @@ internal static class AdminApi
         });
 
     public static Task SetStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state, bool isMajorChange = false)
-        => fixture.WithReadModelAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
+        => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == versionId)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state).SetProperty(v => v.IsMajorChange, isMajorChange), Ct));
 
     public static Task<ContentVersionRow> LoadVersionAsync(MaterialsAppFixture fixture, Guid versionId)
-        => fixture.WithReadModelAsync(db => db.ContentVersions.AsNoTracking()
+        => fixture.WithTestDbAsync(db => db.ContentVersions.AsNoTracking()
             .Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.People).Include(v => v.Sources)
             .Include(v => v.FollowUps).Include(v => v.References).Include(v => v.Media)
             .AsSplitQuery()
@@ -164,7 +164,7 @@ internal static class AdminApi
     public static async Task<string> SnapshotAsync(MaterialsAppFixture fixture, Guid versionId)
     {
         var v = await LoadVersionAsync(fixture, versionId);
-        var content = await fixture.WithReadModelAsync(db => db.Contents.AsNoTracking().SingleAsync(c => c.Id == v.ContentId, Ct));
+        var content = await fixture.WithTestDbAsync(db => db.Contents.AsNoTracking().SingleAsync(c => c.Id == v.ContentId, Ct));
         return JsonSerializer.Serialize(new
         {
             v.Title, v.BodyMarkdown, v.BodyJson, v.BodyText, RowVersion = Convert.ToBase64String(v.RowVersion),

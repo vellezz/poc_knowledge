@@ -1,6 +1,6 @@
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
-public class ContentVersionTagRow
+internal sealed class ContentVersionTagRow
 {
     public Guid Id { get; set; }
     public Guid VersionId { get; set; }

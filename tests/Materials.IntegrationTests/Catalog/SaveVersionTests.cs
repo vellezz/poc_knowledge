@@ -694,11 +694,11 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Saving_updates_the_content_timestamp()
     {
         var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author);
-        var before = await fixture.WithReadModelAsync(db => db.Contents.Where(c => c.Id == contentId).Select(c => c.UpdatedAt).SingleAsync(Ct));
+        var before = await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == contentId).Select(c => c.UpdatedAt).SingleAsync(Ct));
 
         await SaveOkAsync(_author, versionId, rowVersion, Command("Akapit."));
 
-        var after = await fixture.WithReadModelAsync(db => db.Contents.Where(c => c.Id == contentId).Select(c => c.UpdatedAt).SingleAsync(Ct));
+        var after = await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == contentId).Select(c => c.UpdatedAt).SingleAsync(Ct));
         after.Should().BeAfter(before);
     }
 }

@@ -2,8 +2,8 @@ using System.Net.Http.Headers;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Materials.Infrastructure.Outbox;
-using Materials.Infrastructure.Persistence.Read;
 using Materials.Infrastructure.Persistence.Write;
+using Microsoft.Extensions.Configuration;
 using Meilisearch;
 using Meilisearch.QueryParameters;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -167,21 +167,24 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     public AsyncServiceScope CreateScope() => Factory.Services.CreateAsyncScope();
 
     /// <summary>
-    /// Wykonuje akcję na świeżym <see cref="MaterialsReadDbContext"/> z własnego zakresu DI (odczyt stanu i zasiewanie
-    /// wierszy w testach: zapytania nie śledzą zmian, dodane wiersze zapisuje <c>SaveChangesAsync</c>).
+    /// Wykonuje akcję na świeżym <see cref="TestDbContext"/> (zasiewanie i sprawdzanie wierszy wprost w bazie; model odczytu
+    /// serwisu niczego nie zapisuje).
     /// </summary>
-    public async Task WithReadModelAsync(Func<MaterialsReadDbContext, Task> action)
+    internal async Task WithTestDbAsync(Func<TestDbContext, Task> action)
     {
-        await using var scope = CreateScope();
-        await action(scope.ServiceProvider.GetRequiredService<MaterialsReadDbContext>());
+        await using var db = CreateTestDb();
+        await action(db);
     }
 
-    /// <summary>Jak <see cref="WithReadModelAsync(Func{MaterialsReadDbContext, Task})"/>, ale zwraca wynik.</summary>
-    public async Task<T> WithReadModelAsync<T>(Func<MaterialsReadDbContext, Task<T>> action)
+    /// <summary>Jak <see cref="WithTestDbAsync(Func{TestDbContext, Task})"/>, ale zwraca wynik.</summary>
+    internal async Task<T> WithTestDbAsync<T>(Func<TestDbContext, Task<T>> action)
     {
-        await using var scope = CreateScope();
-        return await action(scope.ServiceProvider.GetRequiredService<MaterialsReadDbContext>());
+        await using var db = CreateTestDb();
+        return await action(db);
     }
+
+    /// <summary>Nowy <see cref="TestDbContext"/> na bazie wspólnego hosta. Wywołujący go zwalnia.</summary>
+    internal TestDbContext CreateTestDb() => TestDbContext.Create(Service<IConfiguration>().GetConnectionString("Materials")!);
 
     /// <summary>Wykonuje akcję na świeżym <see cref="MaterialsWriteDbContext"/> z własnego zakresu DI (np. outbox).</summary>
     public async Task WithWriteModelAsync(Func<MaterialsWriteDbContext, Task> action)

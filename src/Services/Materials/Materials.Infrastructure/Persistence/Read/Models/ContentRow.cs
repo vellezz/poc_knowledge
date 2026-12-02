@@ -2,7 +2,7 @@ using Materials.Domain.Common;
 
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
-public class ContentRow : IListedParent
+internal sealed class ContentRow : IListedParent
 {
     public Guid Id { get; set; }
     public string Slug { get; set; } = string.Empty;

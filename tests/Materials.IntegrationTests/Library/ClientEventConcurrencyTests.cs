@@ -53,8 +53,8 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
         state.MaxPosition.Should().Be(100);
         state.FirstOpenedAt.Should().Be(T0);
         state.LastActivityAt.Should().Be(T0.AddMinutes(1));
-        (await fixture.WithReadModelAsync(db => db.UserContentPositions.SingleAsync(Ct))).Position.Should().Be(100);
-        (await fixture.WithReadModelAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(2);
+        (await fixture.WithTestDbAsync(db => db.UserContentPositions.SingleAsync(Ct))).Position.Should().Be(100);
+        (await fixture.WithTestDbAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(2);
     }
 
     [Fact]
@@ -103,8 +103,8 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
             state.ProgressPercent.Should().Be(progress.Max(e => e.ProgressPercent!.Value));
             state.MaxPosition.Should().Be(progress.Max(e => e.Position!.Value));
             state.FirstOpenedAt.Should().Be(T0);
-            (await fixture.WithReadModelAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(batches * perBatch);
-            (await fixture.WithReadModelAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(1);
+            (await fixture.WithTestDbAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(batches * perBatch);
+            (await fixture.WithTestDbAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(1);
             (await OutboxAsync(fixture, "FavoriteAdded")).Should().ContainSingle();
         }
         finally
@@ -141,7 +141,7 @@ public class ClientEventConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLi
             .Should().NotContain(e => e.Message.Contains("user-1") || e.Message.Contains("duplicate key"));
 
         // Ulubione zostało zatwierdzone przed postępem; ponowienie partii daje dla niego duplicate.
-        (await fixture.WithReadModelAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(1);
+        (await fixture.WithTestDbAsync(db => db.Favorites.CountAsync(Ct))).Should().Be(1);
         using var normal = fixture.User("user-1");
         (await normal.PostAsync(favorite, progress)).Should().Equal(
             EventResult.Duplicate(favorite.ClientEventId!.Value), EventResult.Applied(progress.ClientEventId!.Value));

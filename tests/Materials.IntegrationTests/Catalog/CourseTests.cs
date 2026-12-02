@@ -36,7 +36,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var id = await CreateCourseAsync(_author, "sen-i-odpoczynek");
 
-        var course = await fixture.WithReadModelAsync(db => db.Courses.AsNoTracking().SingleAsync(c => c.Id == id, Ct));
+        var course = await fixture.WithTestDbAsync(db => db.Courses.AsNoTracking().SingleAsync(c => c.Id == id, Ct));
         course.Slug.Should().Be("sen-i-odpoczynek");
         course.IsDeleted.Should().BeFalse();
         course.CreatedAt.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
@@ -72,7 +72,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         version.CourseId.Should().Be(courseId);
         (version.Language, version.VersionNo, version.State, version.Title).Should().Be(("pl", 1, VersionState.Draft, string.Empty));
         version.Modules.Should().BeEmpty();
-        var log = await fixture.WithReadModelAsync(db => db.WorkflowLogs.AsNoTracking().SingleAsync(l => l.VersionId == versionId, Ct));
+        var log = await fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking().SingleAsync(l => l.VersionId == versionId, Ct));
         (log.SubjectKind, log.FromState, log.ToState, log.UserId).Should().Be((SubjectKind.Course, null, VersionState.Draft, "autor-1"));
     }
 
@@ -397,7 +397,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         rowVersion = await SaveCourseOkAsync(_author, versionId, rowVersion, CourseCommand("K", Module("M1")));
         (await LessonIdsAsync(versionId)).Should().BeEmpty();
-        (await fixture.WithReadModelAsync(db => db.CourseModules.CountAsync(m => m.CourseVersionId == versionId, Ct))).Should().Be(1);
+        (await fixture.WithTestDbAsync(db => db.CourseModules.CountAsync(m => m.CourseVersionId == versionId, Ct))).Should().Be(1);
 
         await SaveCourseOkAsync(_author, versionId, rowVersion, CourseCommand("K", Module("M1", a)));
         (await LessonIdsAsync(versionId))[a].Should().NotBe(first[a]);
@@ -409,7 +409,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private async Task<string> SnapshotCourseAsync(Guid versionId)
     {
         var v = await LoadCourseVersionAsync(fixture, versionId);
-        var course = await fixture.WithReadModelAsync(db => db.Courses.AsNoTracking().SingleAsync(c => c.Id == v.CourseId, Ct));
+        var course = await fixture.WithTestDbAsync(db => db.Courses.AsNoTracking().SingleAsync(c => c.Id == v.CourseId, Ct));
         return JsonSerializer.Serialize(new
         {
             v.Title, RowVersion = Convert.ToBase64String(v.RowVersion), course.UpdatedAt,

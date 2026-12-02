@@ -152,7 +152,7 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
                 CompleteQuizAsync(fixture, u, Quiz, T0.AddMinutes(1)),
             }));
 
-            var states = await fixture.WithReadModelAsync(db => db.UserContentStates.AsNoTracking().ToListAsync(Ct));
+            var states = await fixture.WithTestDbAsync(db => db.UserContentStates.AsNoTracking().ToListAsync(Ct));
             states.Should().HaveCount(users.Count).And.OnlyContain(s => s.Status == UserContentStatus.Completed);
             var completed = await OutboxAsync(fixture, "ContentCompleted");
             completed.Select(m => m.GetProperty("userId").GetString()).Should().BeEquivalentTo(users, "każdy użytkownik dokładnie raz");

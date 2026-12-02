@@ -55,7 +55,7 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
         var contentId = Guid.CreateVersion7();
         if (storedPlPosition is { } storedPl)
         {
-            await fixture.WithReadModelAsync(async db =>
+            await fixture.WithTestDbAsync(async db =>
             {
                 db.UserContentPositions.Add(new UserContentPositionRow
                 {
@@ -94,7 +94,7 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
         }
 
         var state = await StateAsync(fixture, userId.Value, contentId);
-        var positions = await fixture.WithReadModelAsync(db => db.UserContentPositions.AsNoTracking()
+        var positions = await fixture.WithTestDbAsync(db => db.UserContentPositions.AsNoTracking()
             .Where(x => x.UserId == userId.Value && x.ContentId == contentId).ToDictionaryAsync(x => x.Language, x => x.Position, Ct));
 
         (state.LastVersionId, state.ProgressPercent, state.MaxPosition, state.TimeSpentSec, state.Status, state.CompletedAt)
@@ -113,7 +113,7 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
         var userId = UserId.From("rate-" + Guid.NewGuid().ToString("N")[..12]);
         var contentId = Guid.CreateVersion7();
         var storedAt = T0.AddMinutes(storedOffsetMinutes);
-        await fixture.WithReadModelAsync(async db =>
+        await fixture.WithTestDbAsync(async db =>
         {
             db.ContentRatings.Add(new ContentRatingRow
             {
@@ -132,7 +132,7 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
 
         var overrides = LatestWins.Overrides(storedAt, T0);
         changed.Should().Be(overrides);
-        var row = await fixture.WithReadModelAsync(db => db.ContentRatings.AsNoTracking().SingleAsync(r => r.UserId == userId.Value, Ct));
+        var row = await fixture.WithTestDbAsync(db => db.ContentRatings.AsNoTracking().SingleAsync(r => r.UserId == userId.Value, Ct));
         (row.Rating, row.At).Should().Be(overrides ? (5, T0) : (2, storedAt));
     }
 
@@ -145,7 +145,7 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
         var userId = UserId.From("quiz-" + Guid.NewGuid().ToString("N")[..12]);
         var quizId = Guid.CreateVersion7();
         var reported = T0.AddMinutes(reportedOffsetMinutes);
-        await fixture.WithReadModelAsync(async db =>
+        await fixture.WithTestDbAsync(async db =>
         {
             db.UserQuizCompletions.Add(new UserQuizCompletionRow { Id = Guid.CreateVersion7(), UserId = userId.Value, QuizId = quizId, CompletedAt = T0 });
             await db.SaveChangesAsync(Ct);
@@ -158,7 +158,7 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
             await unitOfWork.SaveChangesAsync(Ct);
         }
 
-        var row = await fixture.WithReadModelAsync(db => db.UserQuizCompletions.AsNoTracking().SingleAsync(q => q.UserId == userId.Value, Ct));
+        var row = await fixture.WithTestDbAsync(db => db.UserQuizCompletions.AsNoTracking().SingleAsync(q => q.UserId == userId.Value, Ct));
         row.CompletedAt.Should().Be(QuizCompletion.Earliest(T0, reported));
     }
 

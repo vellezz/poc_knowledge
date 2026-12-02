@@ -1,6 +1,6 @@
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
-public class LessonRow
+internal sealed class LessonRow
 {
     public Guid Id { get; set; }
     public Guid CourseModuleId { get; set; }

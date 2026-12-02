@@ -230,7 +230,7 @@ public class CompletionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await sender.Send(new RecordQuizCompletion("", Quiz1, T0, Guid.NewGuid()), Ct)).Failure!.Code.Should().Be("invalid_message");
         (await sender.Send(new RecordQuizCompletion(new string('u', 65), Quiz1, T0, Guid.NewGuid()), Ct)).Failure!.Code.Should().Be("invalid_message");
         (await sender.Send(new RecordQuizCompletion("user-1", Guid.Empty, T0, Guid.NewGuid()), Ct)).Failure!.Code.Should().Be("invalid_message");
-        (await fixture.WithReadModelAsync(db => db.UserQuizCompletions.CountAsync(Ct))).Should().Be(0);
+        (await fixture.WithTestDbAsync(db => db.UserQuizCompletions.CountAsync(Ct))).Should().Be(0);
     }
 
     [Fact]

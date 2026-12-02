@@ -133,7 +133,7 @@ internal static class ReaderApi
         MaterialsAppFixture fixture, string slug, string title, DateTimeOffset publishedAt,
         string language = "pl", string experience = "mental", ContentType type = ContentType.Article,
         string? level = null, string? ageBand = null, params string[] tags)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var content = InsertContent(db, slug, title, publishedAt, language, experience, type, level, ageBand, tags);
             await db.SaveChangesAsync(Ct);
@@ -146,7 +146,7 @@ internal static class ReaderApi
     /// </summary>
     public static Task<List<Guid>> InsertManyPublishedAsync(
         MaterialsAppFixture fixture, string prefix, int count, DateTimeOffset? newest = null, TimeSpan? step = null)
-        => fixture.WithReadModelAsync(async db =>
+        => fixture.WithTestDbAsync(async db =>
         {
             var start = newest ?? DateTimeOffset.UtcNow.AddMinutes(-1);
             var interval = step ?? TimeSpan.FromSeconds(1);
@@ -158,7 +158,7 @@ internal static class ReaderApi
         });
 
     private static ContentRow InsertContent(
-        MaterialsReadDbContext db, string slug, string title, DateTimeOffset publishedAt,
+        TestDbContext db, string slug, string title, DateTimeOffset publishedAt,
         string language, string experience, ContentType type, string? level, string? ageBand, string[] tags)
     {
         var content = new ContentRow

@@ -111,8 +111,8 @@ internal sealed class DbSubscriberSettings
     public int NextCall() => Interlocked.Increment(ref _calls);
 }
 
-/// <summary>Subskrybent zależny od zakresowego DbContextu: dodaje encję i zapisuje albo zawodzi bez zapisu.</summary>
-internal sealed class DbSubscriber(Materials.Infrastructure.Persistence.Read.MaterialsReadDbContext db, DbSubscriberSettings settings) : IEventSubscriber
+/// <summary>Subskrybent zależny od zakresowego DbContextu (testowego): dodaje encję i zapisuje albo zawodzi bez zapisu.</summary>
+internal sealed class DbSubscriber(Infrastructure.TestDbContext db, DbSubscriberSettings settings) : IEventSubscriber
 {
     public bool Handles(Type messageType) => true;
 

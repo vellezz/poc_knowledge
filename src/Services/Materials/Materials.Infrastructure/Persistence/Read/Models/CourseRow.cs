@@ -1,6 +1,6 @@
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
-public class CourseRow : IListedParent
+internal sealed class CourseRow : IListedParent
 {
     public Guid Id { get; set; }
     public string Slug { get; set; } = string.Empty;

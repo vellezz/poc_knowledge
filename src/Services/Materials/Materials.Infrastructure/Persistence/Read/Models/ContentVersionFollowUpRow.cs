@@ -2,7 +2,7 @@ using Materials.Domain.Common;
 
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
-public class ContentVersionFollowUpRow
+internal sealed class ContentVersionFollowUpRow
 {
     public Guid Id { get; set; }
     public Guid VersionId { get; set; }

@@ -56,7 +56,7 @@ public class CourseProgressTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await _user.PostAsync(Enroll(_course, T0.AddDays(1)))).Single().Status.Should().Be("applied");
 
         (await OutboxAsync(fixture, "CourseEnrolled")).Should().ContainSingle("powtórny zapis nie dubluje");
-        (await fixture.WithReadModelAsync(db => db.Enrollments.CountAsync(Ct))).Should().Be(1);
+        (await fixture.WithTestDbAsync(db => db.Enrollments.CountAsync(Ct))).Should().Be(1);
         (await EnrollmentAsync(fixture, "user-1", _course.CourseId))!.EnrolledAt.Should().Be(T0);
     }
 
@@ -83,7 +83,7 @@ public class CourseProgressTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var fizjo = await SeedCourseAsync(fixture, "fizjo", [_first.ContentId], experience: "fizjo");
         var draft = await SeedCourseAsync(fixture, "szkic", [_first.ContentId], state: VersionState.Draft, everPublished: false);
         var deleted = await SeedCourseAsync(fixture, "usuniety", [_first.ContentId]);
-        await fixture.WithReadModelAsync(db => db.Courses.IgnoreQueryFilters().Where(c => c.Id == deleted.CourseId)
+        await fixture.WithTestDbAsync(db => db.Courses.IgnoreQueryFilters().Where(c => c.Id == deleted.CourseId)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
         Ev[] events =
         [
@@ -101,8 +101,8 @@ public class CourseProgressTests(MaterialsAppFixture fixture) : IAsyncLifetime
         results.Select(r => r.Reason).Should().Equal(
             "unknown_course", "unknown_course", "unknown_course", "unknown_course", "not_in_experience", "invalid_value", "invalid_value");
         results.Should().OnlyContain(r => r.Status == "ignored");
-        (await fixture.WithReadModelAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(0);
-        (await fixture.WithReadModelAsync(db => db.Enrollments.CountAsync(Ct))).Should().Be(0);
+        (await fixture.WithTestDbAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(0);
+        (await fixture.WithTestDbAsync(db => db.Enrollments.CountAsync(Ct))).Should().Be(0);
         (await OutboxCountAsync(fixture)).Should().Be(0);
     }
 
@@ -131,7 +131,7 @@ public class CourseProgressTests(MaterialsAppFixture fixture) : IAsyncLifetime
             EventResult.Ignored(missing.ClientEventId!.Value, "invalid_value"),
             EventResult.Applied(second.ClientEventId!.Value));
         (await EnrollmentAsync(fixture, "user-1", _course.CourseId))!.LastLessonId.Should().Be(_course.LessonIds[1]);
-        (await fixture.WithReadModelAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(2, "zapis i otwarcie lekcji");
+        (await fixture.WithTestDbAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(2, "zapis i otwarcie lekcji");
 
         var first = LessonOpened(_course, _course.LessonIds[0], T0.AddMinutes(3));
         await _user.PostAsync(first);
@@ -179,7 +179,7 @@ public class CourseProgressTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Lessons_completed_before_enrolling_count()
     {
         await _user.PostAsync(Finish(_first, T0), Finish(_second, T0.AddMinutes(1)));
-        (await fixture.WithReadModelAsync(db => db.Enrollments.CountAsync(Ct))).Should().Be(0, "ukończenie bez zapisu nie tworzy zapisu");
+        (await fixture.WithTestDbAsync(db => db.Enrollments.CountAsync(Ct))).Should().Be(0, "ukończenie bez zapisu nie tworzy zapisu");
         (await OutboxAsync(fixture, "CourseCompleted")).Should().BeEmpty();
 
         await _user.PostAsync(Enroll(_course, T0.AddMinutes(2)));
@@ -208,7 +208,7 @@ public class CourseProgressTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await _user.PostAsync(Finish(_first, T0));
 
-        (await fixture.WithReadModelAsync(db => db.Enrollments.CountAsync(Ct))).Should().Be(0);
+        (await fixture.WithTestDbAsync(db => db.Enrollments.CountAsync(Ct))).Should().Be(0);
         (await OutboxAsync(fixture, "ContentCompleted")).Should().ContainSingle();
         (await OutboxAsync(fixture, "CourseCompleted")).Should().BeEmpty();
     }

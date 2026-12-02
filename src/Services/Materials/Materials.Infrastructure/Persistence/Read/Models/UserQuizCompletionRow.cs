@@ -1,7 +1,7 @@
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
 /// <summary>Zaliczony quiz użytkownika.</summary>
-public class UserQuizCompletionRow
+internal sealed class UserQuizCompletionRow
 {
     public Guid Id { get; set; }
     public string UserId { get; set; } = string.Empty;

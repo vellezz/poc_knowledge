@@ -1,7 +1,7 @@
 namespace Materials.Infrastructure.Persistence.Read.Models;
 
 /// <summary>Stan pozycji listy do odhaczania (blok <c>checklist</c>).</summary>
-public class BlockStateRow
+internal sealed class BlockStateRow
 {
     public Guid Id { get; set; }
     public string UserId { get; set; } = string.Empty;
