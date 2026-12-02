@@ -461,7 +461,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         var response = await VersionWorkflow.PostAsync(editor, versionId, Actions.Publish);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "concurrency_conflict");
-        stale.Attempts.Should().Be(TransactionBehavior<PublishVersion, Materials.Domain.BuildingBlocks.Result>.MaxAttempts);
+        stale.Attempts.Should().Be(LostRaceRerun.MaxAttempts);
         (await StateAsync(versionId)).Should().Be(VersionState.Approved);
         (await OutboxAsync<ContentPublished>()).Should().BeEmpty();
     }

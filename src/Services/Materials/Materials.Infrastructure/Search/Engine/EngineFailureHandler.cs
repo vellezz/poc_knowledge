@@ -1,30 +1,31 @@
 using Materials.Application.Search;
-using Microsoft.Extensions.Options;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 
 namespace Materials.Infrastructure.Search.Engine;
 
 /// <summary>
-/// Najbliższy sieci element łańcucha klienta HTTP silnika: odmowa połączenia, błąd sieci, przekroczenie
-/// <see cref="MeilisearchOptions.RequestTimeout"/> (łącznie z odczytem treści) i odpowiedź 5xx stają się
-/// <see cref="SearchUnavailableException"/>. Odpowiedzi 4xx przechodzą dalej (klient Meilisearch zamienia je na swój błąd).
+/// Sits above the resilience pipeline (<see cref="MeilisearchResilience"/>) so callers see one exception for an engine
+/// they cannot use: refused connection, network error, attempt or total timeout, open circuit and a 5xx left after the
+/// retries all become <see cref="SearchUnavailableException"/> (503 <c>search_unavailable</c> in the Api). 4xx answers pass
+/// through; the Meilisearch client turns them into its own error.
 /// </summary>
-public sealed class EngineFailureHandler(IOptions<MeilisearchOptions> options) : DelegatingHandler
+public sealed class EngineFailureHandler : DelegatingHandler
 {
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        var timeout = options.Value.RequestTimeout;
-        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutSource.CancelAfter(timeout);
-
         HttpResponseMessage response;
         try
         {
-            response = await base.SendAsync(request, timeoutSource.Token);
-            await response.Content.LoadIntoBufferAsync(timeoutSource.Token);
+            response = await base.SendAsync(request, cancellationToken);
         }
-        catch (OperationCanceledException e) when (!cancellationToken.IsCancellationRequested)
+        catch (TimeoutRejectedException e)
         {
-            throw new SearchUnavailableException($"Meilisearch nie odpowiedział w ciągu {timeout}.", e);
+            throw new SearchUnavailableException($"Meilisearch nie odpowiedział w ciągu {e.Timeout}.", e);
+        }
+        catch (BrokenCircuitException e)
+        {
+            throw new SearchUnavailableException("Meilisearch niedostępny (wyłącznik otwarty).", e);
         }
         catch (Exception e) when (e is HttpRequestException or IOException)
         {

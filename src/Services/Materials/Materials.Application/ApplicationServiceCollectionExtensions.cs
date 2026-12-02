@@ -7,6 +7,7 @@ using Materials.Domain.ContentVersions.Events;
 using Materials.Domain.CourseVersions.Events;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Polly;
 using Enrollments = Materials.Domain.Library.Enrollments.Events;
 using Favorites = Materials.Domain.Library.Favorites.Events;
 using Progress = Materials.Domain.Library.Progress.Events;
@@ -34,6 +35,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
+        services.AddResiliencePipeline(LostRaceRerun.PipelineKey, LostRaceRerun.Configure);
         services.AddValidatorsFromAssembly(
             typeof(MaterialsApplication).Assembly,
             filter: validator => typeof(IBaseRequest).IsAssignableFrom(validator.InterfaceType.GetGenericArguments()[0]),

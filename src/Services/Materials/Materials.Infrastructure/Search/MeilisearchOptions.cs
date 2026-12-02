@@ -20,7 +20,10 @@ public sealed class MeilisearchOptions
     [Range(typeof(TimeSpan), "00:00:01", "00:10:00")]
     public TimeSpan TaskTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
-    /// <summary>Limit czasu pojedynczego żądania HTTP do silnika.</summary>
+    /// <summary>
+    /// Timeout of one HTTP attempt to the engine, body included; a request with its read retries gets at most twice this
+    /// (<see cref="Engine.MeilisearchResilience"/>).
+    /// </summary>
     [Range(typeof(TimeSpan), "00:00:00.100", "00:05:00")]
     public TimeSpan RequestTimeout { get; set; } = TimeSpan.FromSeconds(5);
 }

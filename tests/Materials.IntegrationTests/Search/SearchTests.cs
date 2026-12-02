@@ -669,6 +669,29 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (DateTime.UtcNow - started).Should().BeLessThan(TimeSpan.FromSeconds(10));
     }
 
+    [Fact]
+    public async Task A_failing_engine_opens_the_circuit_and_searches_stay_503_without_reaching_it()
+    {
+        var calls = 0;
+        var failing = Host(fixture.WithServices(services => services.AddHttpClient(MeilisearchIndex.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new StubHandler((_, _) =>
+            {
+                Interlocked.Increment(ref calls);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway));
+            }))));
+        using var reader = fixture.CreateClient(TestIdentity.Reader("czytelnik-1", "mental", "pl"), failing);
+
+        // Each search retries its read, so a few searches exceed the breaker's minimum throughput.
+        for (var i = 0; i < 5; i++)
+            await (await reader.GetAsync($"{Routes.Catalog.Search}?q=sen", Ct)).ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "search_unavailable");
+        var callsWhenOpen = Volatile.Read(ref calls);
+
+        foreach (var url in new[] { $"{Routes.Catalog.Search}?q=sen", $"{Routes.Catalog.Suggest}?q=sen" })
+            await (await reader.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "search_unavailable");
+
+        Volatile.Read(ref calls).Should().Be(callsWhenOpen, "otwarty wyłącznik nie przepuszcza żądań do silnika");
+    }
+
     /// <summary>Powtórzony parametr tekstowy to wartości połączone przecinkiem (jak w minimal API), także w podpowiedziach.</summary>
     [Fact]
     public async Task Repeated_suggest_text_values_are_joined_with_a_comma()

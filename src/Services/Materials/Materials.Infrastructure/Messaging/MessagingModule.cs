@@ -1,6 +1,7 @@
 using System.Data;
 using MassTransit;
 using Materials.Application.BuildingBlocks;
+using Materials.Application.Search;
 using Materials.Infrastructure.Persistence.Write;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,20 +44,6 @@ public static class MessagingModule
     /// </summary>
     public const string SearchIndexQueue = QueuePrefix + "-search-index";
 
-    /// <summary>Ponowienia konsumentów (wzorzec): 100 ms, 500 ms, 1 s, 5 s, potem kolejka <c>_error</c>.</summary>
-    private static readonly TimeSpan[] RetryIntervals =
-        [TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5)];
-
-    /// <summary>
-    /// Ponowienia indeksowania: te same krótkie, potem 15 s, 30 s i co minutę do łącznie ~14 min. Awaria albo restart
-    /// Meilisearch (sekundy–minuty) leczy się sama: wiadomość czeka na czele kolejki (niepotwierdzona, każda próba w nowej
-    /// transakcji inboxa), a następne czekają za nią — kolejność zostaje, do <c>_error</c> nic nie trafia. Opóźnione
-    /// ponowne dostarczenie MassTransit wymagałoby wtyczki delayed-exchange RabbitMQ albo harmonogramu, których serwis nie ma;
-    /// kill switch zatrzymuje kolejkę dopiero po progu, a wiadomości sprzed progu i tak trafiają do <c>_error</c>. Limit jest
-    /// krótszy niż domyślny limit potwierdzenia RabbitMQ (30 min).
-    /// </summary>
-    private static readonly TimeSpan[] SearchIndexRetryIntervals =
-        [.. RetryIntervals, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30), .. Enumerable.Repeat(TimeSpan.FromMinutes(1), 12)];
 
     /// <param name="services">Kontener hosta.</param>
     /// <param name="configuration">Konfiguracja z łańcuchem połączenia <c>RabbitMq</c>.</param>
@@ -87,7 +74,8 @@ public static class MessagingModule
             bus.AddConfigureEndpointsCallback((context, queue, endpoint) =>
             {
                 var searchIndex = queue == SearchIndexQueue;
-                endpoint.UseMessageRetry(retry => retry.Intervals(searchIndex ? SearchIndexRetryIntervals : RetryIntervals));
+                if (searchIndex) ConfigureSearchIndexRecovery(endpoint);
+                else endpoint.UseMessageRetry(retry => retry.Intervals(100, 500, 1000, 5000)); // the template's retries
                 endpoint.UseEntityFrameworkOutbox<MaterialsWriteDbContext>(context);
                 if (searchIndex) endpoint.ConcurrentMessageLimit = 1;
                 if (endpoint is not IRabbitMqReceiveEndpointConfigurator rabbitMq) return;
@@ -113,5 +101,29 @@ public static class MessagingModule
             });
         });
         return services;
+    }
+
+    /// <summary>
+    /// Search index queue: a Meilisearch outage must heal without <c>_error</c>, in order and without republishing.
+    /// <list type="bullet">
+    /// <item>In-process exponential retry (100 ms growing to a 1 min cap, about 13 min in total): the message stays unacked
+    /// at the head of the queue, each attempt in a new inbox transaction, and the next ones wait behind it. The budget stays
+    /// below RabbitMQ's 30 min <c>consumer_timeout</c>.</item>
+    /// <item>Kill switch: if an outage outlasts the budget, the first fault stops the endpoint for a minute, so the rest of
+    /// the queue waits instead of burning its retries into <c>_error</c>.</item>
+    /// </list>
+    /// Delayed or scheduled redelivery is not used: on RabbitMQ both need the delayed-message-exchange plugin, which the
+    /// broker image (<c>rabbitmq:4</c>) does not ship, and a redelivered message would go to the back of the queue.
+    /// </summary>
+    private static void ConfigureSearchIndexRecovery(IReceiveEndpointConfigurator endpoint)
+    {
+        endpoint.UseKillSwitch(killSwitch => killSwitch
+            .SetActivationThreshold(1)
+            .SetTripThreshold(1)
+            .SetTrackingPeriod(TimeSpan.FromMinutes(1))
+            .SetRestartTimeout(TimeSpan.FromMinutes(1))
+            .SetExceptionFilter(filter => filter.Handle<SearchUnavailableException>()));
+        endpoint.UseMessageRetry(retry => retry.Exponential(
+            20, TimeSpan.FromMilliseconds(100), TimeSpan.FromMinutes(1), TimeSpan.FromMilliseconds(200)));
     }
 }

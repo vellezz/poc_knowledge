@@ -1,6 +1,10 @@
+using Materials.Application;
+using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.Tests.Fakes;
 using Materials.Domain.BuildingBlocks;
+using Microsoft.Extensions.DependencyInjection;
+using Polly;
 
 namespace Materials.Application.Tests.Pipeline;
 
@@ -10,12 +14,20 @@ public class TransactionBehaviorTests
 
     private sealed record OneShot : ICommand<Result<string>>;
 
+    /// <summary>The rerun pipeline exactly as the application registers it.</summary>
+    private static readonly ResiliencePipeline Rerun = new ServiceCollection()
+        .AddLogging()
+        .AddSingleton<IPersistenceErrors, FakePersistenceErrors>()
+        .AddApplication()
+        .BuildServiceProvider()
+        .GetRequiredKeyedService<ResiliencePipeline>(LostRaceRerun.PipelineKey);
+
     private readonly FakeUnitOfWork _unitOfWork = new();
     private int _handled;
 
     private Task<Result<string>> RunAsync<TRequest>(TRequest request, Func<Result<string>>? handler = null)
         where TRequest : ICommand<Result<string>>
-        => new TransactionBehavior<TRequest, Result<string>>(_unitOfWork, new FakePersistenceErrors()).Handle(request, _ =>
+        => new TransactionBehavior<TRequest, Result<string>>(_unitOfWork, new FakePersistenceErrors(), Rerun).Handle(request, _ =>
         {
             _handled++;
             _unitOfWork.Log.Add("handle");
@@ -75,7 +87,7 @@ public class TransactionBehaviorTests
         var result = await RunAsync(new Rerunnable());
 
         result.Failure!.Code.Should().Be("concurrency_conflict");
-        _handled.Should().Be(TransactionBehavior<Rerunnable, Result<string>>.MaxAttempts);
+        _handled.Should().Be(LostRaceRerun.MaxAttempts);
         _unitOfWork.Log.Should().NotContain("commit");
     }
 

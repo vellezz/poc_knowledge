@@ -80,18 +80,29 @@ zdarzenia służy tylko do wskazania materiału i języka — dokument zawsze po
   kolejka kworum) i przetwarza jedną wiadomość naraz. Uzgodnienia biegną więc po kolei, a każde czyta stan w chwili
   przetwarzania: ostatnie przetworzone widzi stan nie starszy niż ostatnia zmiana, więc powtórzona, spóźniona albo ponowiona
   wiadomość nie nadpisze nowszego dokumentu starszym. Kilka instancji Workera nie zmienia tego (pozostałe czekają w rezerwie).
-- **Niedostępny Meilisearch:** ponowienia po 100 ms, 500 ms, 1 s, 5 s, 15 s, 30 s, a potem co minutę — łącznie ok. 14 min.
-  Wiadomość czeka na czele kolejki (niepotwierdzona, każda próba w nowej transakcji), następne czekają za nią; awaria lub
-  restart silnika krótszy niż ok. 14 min leczy się sama i nic nie trafia do `materials-search-index_error`. Dopiero dłuższa
-  awaria kończy się w `_error` — naprawa: przeniesienie wiadomości z powrotem albo przebudowa indeksu
-  (`POST /v1/editorial/search/reindex`). Opóźnione ponowne dostarczenie (redelivery) nie jest używane: wymaga wtyczki
-  delayed-exchange RabbitMQ albo harmonogramu, których serwis nie ma.
-- **`consumer_timeout` RabbitMQ (domyślnie 30 min):** budżet ok. 14 min dotyczy wiadomości na czele kolejki, ale kolejne,
-  już pobrane (prefetch) i niepotwierdzone, starzeją się równolegle, a każda dostaje własny budżet ponowień. Przy awarii
-  dłuższej niż ok. 14 min trzecia pobrana wiadomość może przekroczyć 30 min bez potwierdzenia; wtedy broker zamyka kanał
-  i oddaje wiadomości do kolejki (konsument łączy się ponownie, nic nie ginie). Skutek: przy długiej awarii wiadomości mogą
-  przejść przez kolejkę ponowień od nowa zamiast trafić od razu do `_error`. Jeśli awarie Meilisearch bywają dłuższe,
-  podnieść `consumer_timeout` na brokerze albo odbudować indeks po awarii.
+- **Niedostępny Meilisearch** — wyłącznie mechanizmy bibliotek, bez własnych pętli:
+  - klient HTTP silnika (`IHttpClientFactory` + `AddResilienceHandler`, Polly v8): limit czasu próby
+    (`Meilisearch:RequestTimeout`) i całości (2 × próba), ponowienia tylko odczytów (`GET`, `POST /multi-search`) i
+    **wyłącznik** (≥ 50% błędów przejściowych przy ≥ 10 żądaniach w 30 s otwiera go na 15 s). Przy otwartym wyłączniku
+    próby konsumenta kończą się od razu zamiast czekać na limity czasu;
+  - konsument (`UseMessageRetry` → `Exponential`): ponowienia w procesie od 100 ms, rosnące wykładniczo (z rozrzutem) do
+    1 min, 20 ponowień — łącznie ok. 13 min. Wiadomość czeka na czele kolejki (niepotwierdzona, każda próba w nowej
+    transakcji inboxa), następne czekają za nią; awaria lub restart silnika krótsze niż ok. 13 min leczą się same i nic nie
+    trafia do `materials-search-index_error`;
+  - **kill switch** MassTransit (`UseKillSwitch`, tylko `SearchUnavailableException`): gdy awaria przekroczy budżet
+    ponowień, pierwsza porażka zatrzymuje kolejkę na 1 min (potem próbny restart). Do `_error` trafia wtedy ta jedna
+    wiadomość, a reszta kolejki czeka na brokerze zamiast przepalać własne ponowienia. Naprawa: przeniesienie wiadomości z
+    `_error` z powrotem albo przebudowa indeksu (`POST /v1/editorial/search/reindex`).
+
+  Opóźnione albo planowane ponowne dostarczenie (`UseDelayedRedelivery`, `UseScheduledRedelivery` z
+  `AddDelayedMessageScheduler`) nie jest używane: na RabbitMQ oba wymagają wtyczki `rabbitmq_delayed_message_exchange`,
+  której obraz brokera (`rabbitmq:4`, compose i testy) nie ma, a harmonogram w pamięci gubiłby wiadomości przy restarcie
+  poda. Ponowne dostarczenie odkłada też wiadomość na koniec kolejki — poprawności indeksu by to nie naruszyło (uzgodnienie
+  czyta bieżący stan), ale kolejność z kolejki przestałaby być widoczna w logach.
+- **`consumer_timeout` RabbitMQ (domyślnie 30 min):** budżet ok. 13 min dotyczy wiadomości na czele kolejki, ale kolejne,
+  już pobrane (prefetch) i niepotwierdzone, starzeją się równolegle. Kill switch zatrzymuje kolejkę po wyczerpaniu budżetu
+  pierwszej wiadomości i oddaje pobrane wiadomości brokerowi, więc przy długiej awarii nie czekają one bez potwierdzenia.
+  Gdyby broker mimo to zamknął kanał, oddaje wiadomości do kolejki (konsument łączy się ponownie, nic nie ginie).
 - Porażka komendy (np. brak zakresu przy źle skonfigurowanej tożsamości) jest logowana (EventId 301/302) i potwierdzana.
 
 ### `QuizCompleted` (serwis testów, D17): `materials-quiz-completed`
@@ -132,4 +143,5 @@ usługa startowa hosta (z ponawianiem).
 - Dostarczanie „co najmniej raz” i eliminacja duplikatów po `MessageId` po stronie odbiorcy.
 - Brak kolejności między transakcjami (patrz „Publikacja”).
 - Wiadomości w kolejkach `_error` wymagają działania operatora; wadliwe `QuizCompleted` są tylko w logu (EventId 300).
-- Awaria Meilisearch dłuższa niż ok. 14 min wstrzymuje indeksowanie i kończy się wiadomością w `_error` (patrz wyżej).
+- Awaria Meilisearch dłuższa niż ok. 13 min kończy się jedną wiadomością w `_error` na każde zadziałanie kill switcha;
+  reszta kolejki czeka (patrz wyżej).

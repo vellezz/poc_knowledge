@@ -17,6 +17,12 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
     // Podpis SigV4 wymaga nazwy regionu; SeaweedFS jej nie sprawdza.
     private const string SigningRegion = "us-east-1";
 
+    /// <summary>Retries after the first attempt (standard mode: three attempts in total).</summary>
+    private const int MaxErrorRetry = 2;
+
+    /// <summary>Per HTTP attempt; generous because a media upload streams the whole file in one request.</summary>
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(60);
+
     private readonly AmazonS3Client _client;
     private readonly AmazonS3Client _publicClient;
     private readonly Protocol _publicProtocol;
@@ -84,6 +90,10 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
             AuthenticationRegion = SigningRegion,
             // SeaweedFS nie obsługuje sum kontrolnych doklejanych domyślnie przez SDK 4.x.
             RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
-            ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED
+            ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
+            // The SDK's own retry (jittered backoff, retry quota) instead of Polly on top; stated, not left to SDK defaults.
+            RetryMode = RequestRetryMode.Standard,
+            MaxErrorRetry = MaxErrorRetry,
+            Timeout = RequestTimeout,
         });
 }

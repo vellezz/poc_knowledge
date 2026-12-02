@@ -10,21 +10,24 @@ namespace Materials.Infrastructure.Search;
 public static class SearchServiceCollectionExtensions
 {
     /// <summary>
-    /// Indeks Meilisearch i lematyzatory (singletony) oraz nazwany klient HTTP silnika: błędy API jako wyjątki klienta
-    /// Meilisearch, a niedostępność silnika (sieć, limit czasu, 5xx) jako <see cref="SearchUnavailableException"/>.
-    /// Opcje <see cref="MeilisearchOptions"/> konfiguruje host.
+    /// Indeks Meilisearch i lematyzatory (singletony) oraz nazwany klient HTTP silnika z <c>IHttpClientFactory</c>: błędy API
+    /// jako wyjątki klienta Meilisearch, potok odporności <see cref="MeilisearchResilience"/>, a niedostępność silnika (sieć,
+    /// limit czasu, otwarty wyłącznik, 5xx) jako <see cref="SearchUnavailableException"/>. Opcje
+    /// <see cref="MeilisearchOptions"/> konfiguruje host.
     /// </summary>
     public static IServiceCollection AddMeilisearchIndex(this IServiceCollection services)
     {
         services.AddSingleton<LemmatizerRegistry>();
         services.AddTransient<EngineFailureHandler>();
-        services.AddHttpClient(MeilisearchIndex.HttpClientName, (sp, client) =>
+        var engine = services.AddHttpClient(MeilisearchIndex.HttpClientName, (sp, client) =>
             {
                 client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<MeilisearchOptions>>().Value.Url);
-                client.Timeout = Timeout.InfiniteTimeSpan; // limit czasu pilnuje EngineFailureHandler
+                client.Timeout = Timeout.InfiniteTimeSpan; // the resilience pipeline owns the timeouts
             })
             .AddHttpMessageHandler(() => new MeilisearchMessageHandler())
             .AddHttpMessageHandler<EngineFailureHandler>();
+        engine.AddResilienceHandler(MeilisearchResilience.PipelineName, MeilisearchResilience.Configure);
+        engine.AddHttpMessageHandler(() => new ResponseBufferingHandler());
 
         services.AddSingleton<MeilisearchIndex>();
         services.AddSingleton<ISearchIndex>(sp => sp.GetRequiredService<MeilisearchIndex>());
