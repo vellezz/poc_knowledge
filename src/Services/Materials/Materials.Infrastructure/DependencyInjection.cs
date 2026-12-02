@@ -28,6 +28,8 @@ using Materials.Infrastructure.Features.Reading;
 using Materials.Infrastructure.Features.Versions;
 using Materials.Infrastructure.Features.Workflow;
 using MassTransit;
+using Materials.Domain.Workflow.Events;
+using Materials.Infrastructure.Events;
 using Materials.Infrastructure.Messaging;
 using Materials.Infrastructure.Persistence;
 using Materials.Infrastructure.Persistence.Read;
@@ -66,6 +68,9 @@ public static class DependencyInjection
         services.AddDbContext<MaterialsWriteDbContext>((sp, options) => MaterialsWriteDbContext.Configure(options, ConnectionString(sp)));
         services.AddDbContext<MaterialsReadDbContext>((sp, options) => MaterialsReadDbContext.Configure(options, ConnectionString(sp)));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<MaterialsWriteDbContext>());
+        // Zdarzenia domenowe jednostki pracy: tłumacze na kontrakty rejestruje AddApplication, dziennik obiegu — tutaj.
+        services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+        services.AddScoped<IDomainEventHandler<VersionStateChanged>, WorkflowLogHandler>();
         // Rozpoznawanie przegranych współbieżności (rowversion, indeks unikalny) dla potoku komend.
         services.AddSingleton<IPersistenceErrors, SqlPersistenceErrors>();
 

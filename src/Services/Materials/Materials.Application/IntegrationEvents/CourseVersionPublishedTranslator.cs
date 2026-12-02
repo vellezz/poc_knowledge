@@ -5,11 +5,11 @@ using Materials.Application.BuildingBlocks;
 namespace Materials.Application.IntegrationEvents;
 
 /// <summary><see cref="CourseVersionPublished"/> → <see cref="CoursePublished"/> (experience i tagi w porządku porządkowym).</summary>
-internal sealed class CourseVersionPublishedTranslator : IntegrationEventTranslator<CourseVersionPublished>
+internal sealed class CourseVersionPublishedTranslator(IIntegrationEventPublisher publisher) : IDomainEventHandler<CourseVersionPublished>
 {
-    protected override object Translate(CourseVersionPublished e) => new CoursePublished(
+    public Task HandleAsync(CourseVersionPublished e, CancellationToken ct) => publisher.PublishAsync(new CoursePublished(
         Guid.NewGuid(), e.OccurredAt, e.CourseId.Value, e.Slug, e.VersionId.Value, e.Language,
         [.. e.Experiences.Order(StringComparer.Ordinal)],
         [.. e.Tags.Order(StringComparer.Ordinal)],
-        e.IsMajorChange);
+        e.IsMajorChange), ct);
 }

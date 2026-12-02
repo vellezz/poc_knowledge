@@ -119,12 +119,26 @@ internal static class LibraryApi
 
     // --- quizy (komenda konsumenta QuizCompleted, wysłana jak z Workera) ---
 
+    /// <summary>
+    /// Jak konsument <c>QuizCompleted</c>: komenda w zakresie z tożsamością systemową, przegrana współbieżność (wyścig wstawień,
+    /// zakleszczenie) ponawiana w nowym zakresie jak ponowienie wiadomości.
+    /// </summary>
     public static async Task<Result<Done>> CompleteQuizAsync(
         MaterialsAppFixture fixture, string userId, Guid quizId, DateTimeOffset at, WebApplicationFactory<Program>? host = null)
     {
-        var result = await fixture.SendAsSystemAsync(new RecordQuizCompletion(userId, quizId, at, Guid.NewGuid()), host);
-        result.IsSuccess.Should().BeTrue();
-        return result;
+        var command = new RecordQuizCompletion(userId, quizId, at, Guid.NewGuid());
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                var result = await fixture.SendAsSystemAsync(command, host);
+                result.IsSuccess.Should().BeTrue();
+                return result;
+            }
+            catch (Exception e) when (attempt < 5 && Materials.Infrastructure.Persistence.SqlErrors.IsConcurrencyLoss(e))
+            {
+            }
+        }
     }
 
     // --- odczyt bazy Aktywności ---

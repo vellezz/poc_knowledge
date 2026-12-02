@@ -1,4 +1,5 @@
 using Materials.Application.IntegrationEvents;
+using Materials.Application.Tests.Fakes;
 using Materials.Contracts;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
@@ -10,17 +11,25 @@ using Materials.Domain.CourseVersions.Events;
 
 namespace Materials.Application.Tests.IntegrationEvents;
 
-/// <summary>Tłumacze zdarzeń katalogu na kontrakty: pola, posortowane kody i czas ze zdarzenia domenowego.</summary>
+/// <summary>
+/// Tłumacze zdarzeń katalogu (handlery zdarzeń domenowych) publikują jeden kontrakt: pola, posortowane kody i czas ze zdarzenia
+/// domenowego.
+/// </summary>
 public class TranslatorTests
 {
     private static readonly DateTimeOffset At = new(2026, 12, 2, 9, 0, 0, TimeSpan.Zero);
+    private readonly FakeIntegrationEventPublisher _publisher = new();
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public void A_content_publication_carries_the_snapshot_with_sorted_codes()
+    public async Task A_content_publication_carries_the_snapshot_with_sorted_codes()
     {
         var e = new ContentVersionPublished(ContentId.New(), "sen", ContentType.Audio, ContentVersionId.New(), "pl", ["mental", "fizjo"], ["noc", "jawa"], true, At);
 
-        new ContentVersionPublishedTranslator().Translate(e).Should().BeOfType<ContentPublished>().Which.Should().BeEquivalentTo(new
+        await new ContentVersionPublishedTranslator(_publisher).HandleAsync(e, Ct);
+
+        _publisher.Published.Should().ContainSingle().Which.Should().BeOfType<ContentPublished>().Which.Should().BeEquivalentTo(new
         {
             OccurredAt = At, ContentId = e.ContentId.Value, Slug = "sen", VersionId = e.VersionId.Value, Language = "pl", ContentType = "audio",
             Experiences = new[] { "fizjo", "mental" }, Tags = new[] { "jawa", "noc" }, IsMajorChange = true,
@@ -28,22 +37,26 @@ public class TranslatorTests
     }
 
     [Fact]
-    public void A_content_withdrawal_names_the_content_version_and_language()
+    public async Task A_content_withdrawal_names_the_content_version_and_language()
     {
         var e = new ContentVersionWithdrawn(ContentId.New(), "sen", ContentVersionId.New(), "pl", At);
 
-        new ContentVersionWithdrawnTranslator().Translate(e).Should().BeOfType<ContentWithdrawn>().Which.Should().BeEquivalentTo(new
+        await new ContentVersionWithdrawnTranslator(_publisher).HandleAsync(e, Ct);
+
+        _publisher.Published.Should().ContainSingle().Which.Should().BeOfType<ContentWithdrawn>().Which.Should().BeEquivalentTo(new
         {
             OccurredAt = At, ContentId = e.ContentId.Value, Slug = "sen", VersionId = e.VersionId.Value, Language = "pl",
         });
     }
 
     [Fact]
-    public void A_course_publication_carries_the_snapshot_with_sorted_codes()
+    public async Task A_course_publication_carries_the_snapshot_with_sorted_codes()
     {
         var e = new CourseVersionPublished(CourseId.New(), "kurs", CourseVersionId.New(), "pl", ["mental", "fizjo"], ["b", "a"], false, At);
 
-        new CourseVersionPublishedTranslator().Translate(e).Should().BeOfType<CoursePublished>().Which.Should().BeEquivalentTo(new
+        await new CourseVersionPublishedTranslator(_publisher).HandleAsync(e, Ct);
+
+        _publisher.Published.Should().ContainSingle().Which.Should().BeOfType<CoursePublished>().Which.Should().BeEquivalentTo(new
         {
             OccurredAt = At, CourseId = e.CourseId.Value, Slug = "kurs", CourseVersionId = e.VersionId.Value, Language = "pl",
             Experiences = new[] { "fizjo", "mental" }, Tags = new[] { "a", "b" }, IsMajorChange = false,
@@ -51,11 +64,13 @@ public class TranslatorTests
     }
 
     [Fact]
-    public void A_course_withdrawal_names_the_course_version_and_language()
+    public async Task A_course_withdrawal_names_the_course_version_and_language()
     {
         var e = new CourseVersionWithdrawn(CourseId.New(), "kurs", CourseVersionId.New(), "pl", At);
 
-        new CourseVersionWithdrawnTranslator().Translate(e).Should().BeOfType<CourseWithdrawn>().Which.Should().BeEquivalentTo(new
+        await new CourseVersionWithdrawnTranslator(_publisher).HandleAsync(e, Ct);
+
+        _publisher.Published.Should().ContainSingle().Which.Should().BeOfType<CourseWithdrawn>().Which.Should().BeEquivalentTo(new
         {
             OccurredAt = At, CourseId = e.CourseId.Value, Slug = "kurs", CourseVersionId = e.VersionId.Value, Language = "pl",
         });

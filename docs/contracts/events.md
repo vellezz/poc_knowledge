@@ -27,7 +27,9 @@ Start procesu nie czeka na brokera. Lokalnie: `docker compose up -d mssql rabbit
   MassTransit (tabele `materials.OutboxMessage`, `materials.OutboxState`) w tym samym zapisie i tej samej transakcji
   (READ COMMITTED) co zmiana danych. Wycofana transakcja nie zostawia wiadomości.
 - Worker (usługa dostarczania outboxa) wysyła zatwierdzone wiadomości na exchange kontraktu, z potwierdzeniem brokera, i usuwa
-  je z outboxa. Wiadomości jednej transakcji wychodzą w kolejności zapisu.
+  je z outboxa. Wiadomości jednej transakcji wychodzą w kolejności zapisu. **Zmiana względem R5: brak gwarancji kolejności
+  między transakcjami** (dawny dispatcher zachowywał kolejność w obrębie źródła); odbiorca, który jej potrzebuje, porządkuje po
+  `occurredAt` albo uzgadnia stan.
 - `MessageId` koperty nadaje MassTransit przy zapisie do outboxa (nie zmienia się przy ponownej próbie wysłania). Dostarczanie
   jest „co najmniej raz”: wiadomość może wyjść drugi raz, gdy broker przyjął ją, a Worker nie zdążył tego zapisać (np. awaria
   procesu albo bazy w tej chwili). **Odbiorca musi eliminować duplikaty po `MessageId`** (albo po `eventId` z treści).
@@ -61,19 +63,30 @@ Wspólne dla wszystkich kolejek Workera:
 - **inbox**: odebrana wiadomość jest zapisywana (`materials.InboxState`, klucz `MessageId` + konsument) w transakcji komendy
   konsumenta, więc ta sama wiadomość dostarczona ponownie jest przetwarzana raz; zdarzenia publikowane przez komendę
   konsumenta zapisują się w tej samej transakcji i wychodzą po jej zatwierdzeniu;
-- błąd techniczny (wyjątek: baza, silnik wyszukiwania, przegrana współbieżność): ponowienia po 100 ms, 500 ms, 1 s i 5 s,
-  potem kolejka `<kolejka>_error` (do monitorowania; naprawa: przeniesienie wiadomości z powrotem na kolejkę);
+- błąd techniczny (wyjątek: baza, przegrana współbieżność): ponowienia po 100 ms, 500 ms, 1 s i 5 s, potem kolejka
+  `<kolejka>_error` (do monitorowania; naprawa: przeniesienie wiadomości z powrotem na kolejkę); wyjątek: kolejka
+  indeksowania wyszukiwania (niżej);
 - porażka biznesowa komendy (np. wadliwa treść): ostrzeżenie w logu i potwierdzenie wiadomości (bez ponowień, bez `_error`);
 - treść, której nie da się odczytać: MassTransit przenosi ją do `<kolejka>_error`.
 
 ### Indeks wyszukiwania: `materials-search-index`
 
 Własne zdarzenia `ContentPublished` i `ContentWithdrawn` → komenda `RefreshSearchDocument(contentId, language)`, która
-uzgadnia dokument z obecnym stanem katalogu (wstawia, gdy materiał jest opublikowany w języku, inaczej usuwa). Powtórzenia
-i zła kolejność wiadomości są nieszkodliwe. Kolejka przetwarza jedną wiadomość naraz (w procesie Workera), bo dwa równoległe
-uzgodnienia jednego materiału mogłyby zapisać starszy odczyt po nowszym. Niedostępny Meilisearch: ponowienia jak wyżej, potem
-`materials-search-index_error`; po dłuższej awarii — przeniesienie wiadomości z `_error` albo przebudowa indeksu
-(`POST /v1/editorial/search/reindex`).
+uzgadnia dokument z obecnym stanem katalogu (wstawia, gdy materiał jest opublikowany w języku, inaczej usuwa). Treść
+zdarzenia służy tylko do wskazania materiału i języka — dokument zawsze powstaje z bieżącego, zatwierdzonego stanu.
+
+- **Kolejność i duplikaty:** kolejka ma jednego aktywnego konsumenta w całym klastrze (RabbitMQ single active consumer,
+  kolejka kworum) i przetwarza jedną wiadomość naraz. Uzgodnienia biegną więc po kolei, a każde czyta stan w chwili
+  przetwarzania: ostatnie przetworzone widzi stan nie starszy niż ostatnia zmiana, więc powtórzona, spóźniona albo ponowiona
+  wiadomość nie nadpisze nowszego dokumentu starszym. Kilka instancji Workera nie zmienia tego (pozostałe czekają w rezerwie).
+- **Niedostępny Meilisearch:** ponowienia po 100 ms, 500 ms, 1 s, 5 s, 15 s, 30 s, a potem co minutę — łącznie ok. 14 min.
+  Wiadomość czeka na czele kolejki (niepotwierdzona, każda próba w nowej transakcji), następne czekają za nią; awaria lub
+  restart silnika krótszy niż ok. 14 min leczy się sama i nic nie trafia do `materials-search-index_error`. Dopiero dłuższa
+  awaria kończy się w `_error` — naprawa: przeniesienie wiadomości z powrotem albo przebudowa indeksu
+  (`POST /v1/editorial/search/reindex`). Opóźnione ponowne dostarczenie (redelivery) nie jest używane: wymaga wtyczki
+  delayed-exchange RabbitMQ albo harmonogramu, których serwis nie ma. Limit jest krótszy niż domyślny limit potwierdzenia
+  RabbitMQ (`consumer_timeout`, 30 min).
+- Porażka komendy (np. brak zakresu przy źle skonfigurowanej tożsamości) jest logowana (EventId 301/302) i potwierdzana.
 
 ### `QuizCompleted` (serwis testów, D17): `materials-quiz-completed`
 
@@ -108,7 +121,6 @@ Broker i Meilisearch nie wpływają na gotowość: zapisy idą do outboxa, a bez
 ## Znane ograniczenia
 
 - Dostarczanie „co najmniej raz” i eliminacja duplikatów po `MessageId` po stronie odbiorcy.
-- Indeks wyszukiwania przetwarza jedną wiadomość naraz w obrębie procesu Workera. Przy kilku instancjach Workera dwa
-  uzgodnienia jednego materiału mogą się nałożyć (rzadkie: publikacja i wycofanie w tej samej chwili); naprawia to następne
-  zdarzenie materiału albo przebudowa indeksu.
-- Wiadomości w kolejkach `_error` wymagają działania operatora.
+- Brak kolejności między transakcjami (patrz „Publikacja”).
+- Wiadomości w kolejkach `_error` wymagają działania operatora; wadliwe `QuizCompleted` są tylko w logu (EventId 300).
+- Awaria Meilisearch dłuższa niż ok. 14 min wstrzymuje indeksowanie i kończy się wiadomością w `_error` (patrz wyżej).

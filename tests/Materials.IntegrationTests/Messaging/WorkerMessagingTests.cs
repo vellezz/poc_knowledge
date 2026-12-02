@@ -27,7 +27,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     private static readonly TimeSpan Patience = MessagingFixture.Patience;
     private static readonly string QuizExchange = MessagingTopology.ExchangeFor(typeof(QuizCompleted));
     private const string QuizErrorQueue = "materials-quiz-completed" + MessagingTopology.ErrorQueueSuffix;
-    private const string SearchErrorQueue = "materials-search-index" + MessagingTopology.ErrorQueueSuffix;
+    private const string SearchErrorQueue = MessagingModule.SearchIndexQueue + MessagingTopology.ErrorQueueSuffix;
 
     private readonly HttpClient _operator = fixture.App.CreateClient(TestIdentity.Admin("operator", "operator-1"));
     private readonly HttpClient _reader = fixture.App.Reader();
@@ -35,6 +35,11 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         fixture.Quizzes.Fail = null;
+        // Worker kończy pracę poprzedniego testu (outbox wysłany, kolejki puste), zanim dane znikną spod niego.
+        await Eventually.ThatAsync(async () => await fixture.App.OutboxCountAsync() == 0
+                                               && await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), MessagingModule.SearchIndexQueue) == 0
+                                               && await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), "materials-quiz-completed") == 0,
+            Patience, "Worker bezczynny");
         await fixture.App.ResetAsync();
     }
 
@@ -114,6 +119,48 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_meilisearch_outage_longer_than_the_immediate_retries_heals_by_itself_without_the_error_queue()
+    {
+        await using var probe = await BrokerProbe.BindAsync(fixture.App.BrokerConnection(), "Materials.Contracts:ContentPublished");
+        var errorsBefore = await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), SearchErrorQueue);
+
+        await fixture.App.PauseSearchEngineAsync();
+        Guid contentId;
+        try
+        {
+            (contentId, _) = await PublishAsync(_operator, "sen", Body("Melatonina", "Treść."));
+            (await probe.NextAsync(Patience)).Message.GetProperty("contentId").GetGuid().Should().Be(contentId);
+            // Dłużej niż ponowienia wzorca (100 ms, 500 ms, 1 s, 5 s): wiadomość nadal czeka na kolejce, nie w _error.
+            await Eventually.ThatAsync(() => Task.FromResult(fixture.Search.Failures(contentId) >= 5), Patience, "krótkie ponowienia wyczerpane");
+            await Task.Delay(TimeSpan.FromSeconds(10), Ct);
+            (await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), SearchErrorQueue)).Should().Be(errorsBefore);
+        }
+        finally
+        {
+            await fixture.App.UnpauseSearchEngineAsync();
+        }
+
+        await Eventually.ThatAsync(async () => await fixture.App.EngineDocumentAsync("pl", contentId) is not null, Patience,
+            "dokument zaindeksowany po powrocie silnika");
+        (await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), SearchErrorQueue)).Should().Be(errorsBefore);
+        await probe.Invoking(p => p.NextAsync(TimeSpan.FromSeconds(2))).Should().ThrowAsync<TimeoutException>("ponowienia nie publikują drugi raz");
+    }
+
+    [Fact]
+    public async Task The_search_index_queue_has_a_single_active_consumer_across_workers()
+    {
+        var output = await fixture.App.BrokerQueuesAsync();
+        var queues = output.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+        queues.Where(q => QueueName(q) == MessagingModule.SearchIndexQueue).Should().ContainSingle(output)
+            .Which.Should().Contain("quorum").And.Contain("x-single-active-consumer");
+        queues.Where(q => QueueName(q) == "materials-quiz-completed").Should().ContainSingle(output)
+            .Which.Should().NotContain("x-single-active-consumer");
+
+        static string QueueName(string line) => line.Split('\t', ' ')[0];
+    }
+
+    [Fact]
     public async Task A_duplicate_QuizCompleted_completes_the_content_once_and_announces_it_once()
     {
         var quiz = Guid.NewGuid();
@@ -133,7 +180,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         (await StateAsync(fixture.App, "user-1", content.ContentId)).Status.Should().Be(UserContentStatus.Completed);
         (await completed.NextAsync(Patience)).Message.GetProperty("userId").GetString().Should().Be("user-1");
         await completed.Invoking(p => p.NextAsync(TimeSpan.FromSeconds(3))).Should().ThrowAsync<TimeoutException>("ukończenie ogłaszane raz");
-        fixture.Quizzes.Finished(quiz).Should().Be(2, "duplikat z tym samym MessageId nie dochodzi do komendy");
+        (await fixture.App.WithWriteModelAsync(db => db.Set<InboxRow>().CountAsync(Ct))).Should().Be(2, "duplikat z tym samym MessageId to ten sam wpis inboxa");
         (await QuizzesAsync(fixture.App, "user-1")).Should().ContainSingle().Which.CompletedAt.Should().Be(T0.AddMinutes(1), "najwcześniejsze zaliczenie zostaje");
     }
 
@@ -149,11 +196,12 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         foreach (var minute in new[] { 1, 2, 3 })
             await PublishQuizAsync(new QuizCompleted(Guid.NewGuid(), T0.AddMinutes(minute), "user-4", quiz), Guid.NewGuid());
         await fixture.Quizzes.WaitForAsync(quiz, 3, Patience);
+        // Przegrany wyścig wstawień wycofuje wiadomość, a konsument ją ponawia: czekamy na zatwierdzenie wszystkich trzech.
+        await Eventually.ThatAsync(async () => await ConsumedAsync() == 3, Patience, "trzy wiadomości zatwierdzone");
 
         gate.Opened.Should().BeTrue("trzy komendy były w handlerze jednocześnie");
         (await StateAsync(fixture.App, "user-4", content.ContentId)).Status.Should().Be(UserContentStatus.Completed);
         (await QuizzesAsync(fixture.App, "user-4")).Should().ContainSingle().Which.CompletedAt.Should().Be(T0.AddMinutes(1));
-        await Eventually.ThatAsync(async () => await ConsumedAsync() == 3, Patience, "trzy wiadomości zatwierdzone");
     }
 
     [Fact]

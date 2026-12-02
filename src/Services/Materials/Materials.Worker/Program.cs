@@ -14,18 +14,10 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, OutboxDelivery.Enabled, bus =>
 {
     bus.AddConsumer<QuizCompletedConsumer>();
-    // Indeks wyszukiwania uzgadnia obecny stan materiału, więc dwie wiadomości o materiale nie mogą być przetwarzane naraz
-    // (starszy odczyt nadpisałby nowszy): oba typy na jednej kolejce, po jednej wiadomości.
-    bus.AddConsumer<ContentPublishedConsumer>().Endpoint(e =>
-    {
-        e.Name = Program.SearchIndexQueue;
-        e.ConcurrentMessageLimit = 1;
-    });
-    bus.AddConsumer<ContentWithdrawnConsumer>().Endpoint(e =>
-    {
-        e.Name = Program.SearchIndexQueue;
-        e.ConcurrentMessageLimit = 1;
-    });
+    // Oba typy zdarzeń materiału na jednej kolejce indeksowania (jeden aktywny konsument, po jednej wiadomości, długie
+    // ponowienia przy niedostępnym silniku — MessagingModule.SearchIndexQueue).
+    bus.AddConsumer<ContentPublishedConsumer>().Endpoint(e => e.Name = MessagingModule.SearchIndexQueue);
+    bus.AddConsumer<ContentWithdrawnConsumer>().Endpoint(e => e.Name = MessagingModule.SearchIndexQueue);
 });
 
 var app = builder.Build();
@@ -41,8 +33,4 @@ app.Run();
 /// konsumentów z <c>Consumers/</c> (z inboxem). Wystawia tylko <c>/health/live</c>, <c>/health/ready</c> (SQL Server) i
 /// <c>/health</c> (także RabbitMQ i Meilisearch). Klasa jawna, żeby testy mogły uruchomić proces.
 /// </summary>
-public partial class Program
-{
-    /// <summary>Kolejka indeksowania wyszukiwania (<c>ContentPublished</c>, <c>ContentWithdrawn</c>).</summary>
-    public const string SearchIndexQueue = "materials-search-index";
-}
+public partial class Program;

@@ -19,7 +19,8 @@ namespace Materials.Infrastructure.Messaging;
 /// <item><b>Inbox na każdym konsumencie:</b> odebrana wiadomość jest zapisywana (<c>InboxState</c>, klucz
 /// <c>MessageId</c> + konsument), więc ponowne dostarczenie tej samej wiadomości przetwarza się raz; komenda konsumenta i jej
 /// wychodzące zdarzenia dzielą jedną transakcję.</item>
-/// <item><b>Ponowienia:</b> po 100 ms, 500 ms, 1 s i 5 s, potem kolejka <c>{kolejka}_error</c>.</item>
+/// <item><b>Ponowienia:</b> po 100 ms, 500 ms, 1 s i 5 s, potem kolejka <c>{kolejka}_error</c>; kolejka indeksowania
+/// wyszukiwania (<see cref="SearchIndexQueue"/>) ponawia dłużej — patrz <see cref="SearchIndexQueue"/>.</item>
 /// <item><b>Kolejki kworum</b> i nazwy kebab-case z prefiksem <see cref="QueuePrefix"/> (np. <c>materials-quiz-completed</c>).</item>
 /// <item>Exchange typu kontraktu: <see cref="MessagingTopology.ExchangeFor"/> (stała nazwa, na której polegają inne serwisy).</item>
 /// <item>Transakcje outboxa i inboxa w READ COMMITTED (decyzja organizacji; domyślne MassTransit to REPEATABLE READ).</item>
@@ -34,6 +35,28 @@ public static class MessagingModule
 
     /// <summary>Nazwa sprawdzenia zdrowia połączenia magistrali (tylko raport <c>/health</c>).</summary>
     public const string HealthCheckName = "rabbitmq";
+
+    /// <summary>
+    /// Kolejka indeksowania wyszukiwania (konsumenci <c>ContentPublished</c> i <c>ContentWithdrawn</c> w Workerze). Indeks
+    /// uzgadnia obecny stan materiału, więc dwa uzgodnienia nie mogą biec naraz (starszy odczyt nadpisałby nowszy): jeden
+    /// aktywny konsument w całym klastrze (RabbitMQ single active consumer) i jedna wiadomość naraz.
+    /// </summary>
+    public const string SearchIndexQueue = QueuePrefix + "-search-index";
+
+    /// <summary>Ponowienia konsumentów (wzorzec): 100 ms, 500 ms, 1 s, 5 s, potem kolejka <c>_error</c>.</summary>
+    private static readonly TimeSpan[] RetryIntervals =
+        [TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5)];
+
+    /// <summary>
+    /// Ponowienia indeksowania: te same krótkie, potem 15 s, 30 s i co minutę do łącznie ~14 min. Awaria albo restart
+    /// Meilisearch (sekundy–minuty) leczy się sama: wiadomość czeka na czele kolejki (niepotwierdzona, każda próba w nowej
+    /// transakcji inboxa), a następne czekają za nią — kolejność zostaje, do <c>_error</c> nic nie trafia. Opóźnione
+    /// ponowne dostarczenie MassTransit wymagałoby wtyczki delayed-exchange RabbitMQ albo harmonogramu, których serwis nie ma;
+    /// kill switch zatrzymuje kolejkę dopiero po progu, a wiadomości sprzed progu i tak trafiają do <c>_error</c>. Limit jest
+    /// krótszy niż domyślny limit potwierdzenia RabbitMQ (30 min).
+    /// </summary>
+    private static readonly TimeSpan[] SearchIndexRetryIntervals =
+        [.. RetryIntervals, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30), .. Enumerable.Repeat(TimeSpan.FromMinutes(1), 12)];
 
     /// <param name="services">Kontener hosta.</param>
     /// <param name="configuration">Konfiguracja z łańcuchem połączenia <c>RabbitMq</c>.</param>
@@ -61,11 +84,15 @@ public static class MessagingModule
                 });
             });
 
-            bus.AddConfigureEndpointsCallback((context, _, endpoint) =>
+            bus.AddConfigureEndpointsCallback((context, queue, endpoint) =>
             {
-                endpoint.UseMessageRetry(retry => retry.Intervals(100, 500, 1000, 5000));
+                var searchIndex = queue == SearchIndexQueue;
+                endpoint.UseMessageRetry(retry => retry.Intervals(searchIndex ? SearchIndexRetryIntervals : RetryIntervals));
                 endpoint.UseEntityFrameworkOutbox<MaterialsWriteDbContext>(context);
-                if (endpoint is IRabbitMqReceiveEndpointConfigurator rabbitMq) rabbitMq.SetQuorumQueue();
+                if (searchIndex) endpoint.ConcurrentMessageLimit = 1;
+                if (endpoint is not IRabbitMqReceiveEndpointConfigurator rabbitMq) return;
+                rabbitMq.SetQuorumQueue();
+                if (searchIndex) rabbitMq.SingleActiveConsumer = true;
             });
 
             bus.ConfigureHealthCheckOptions(health =>

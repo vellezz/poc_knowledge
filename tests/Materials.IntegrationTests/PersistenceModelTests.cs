@@ -22,7 +22,7 @@ public class PersistenceModelTests
         const string records = "Materials.Infrastructure.Persistence.Write.Records.";
         var write = new DbContextOptionsBuilder<MaterialsWriteDbContext>();
         MaterialsWriteDbContext.Configure(write, FakeConnection);
-        using (var db = new MaterialsWriteDbContext(write.Options, new ServiceCollection().BuildServiceProvider()))
+        using (var db = new MaterialsWriteDbContext(write.Options, new Materials.Infrastructure.Events.DomainEventDispatcher(new ServiceCollection().BuildServiceProvider())))
         {
             EntityNames(db.GetService<IDesignTimeModel>().Model).Should().BeEquivalentTo(
             [

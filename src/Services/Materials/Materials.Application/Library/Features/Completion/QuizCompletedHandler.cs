@@ -4,7 +4,6 @@ using Materials.Application.Library.Ports;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Progress;
 using Materials.Domain.Library.Quizzes;
-using Microsoft.Extensions.Logging;
 
 namespace Materials.Application.Library.Features.Completion;
 
@@ -13,19 +12,16 @@ namespace Materials.Application.Library.Features.Completion;
 /// użytkownika, których wersja najpóźniejszego zdarzenia wymaga tego quizu.
 /// </summary>
 /// <remarks>
-/// Zaliczenie jest zatwierdzane osobną, krótką transakcją przed sprawdzeniami, a każdy materiał jest sprawdzany we
-/// własnej transakcji (zapisy na kursy, potem stan — ta sama kolejność blokad co zdarzenia klienta). Wyścig z postępem,
-/// który spełnia próg: albo postęp widzi zatwierdzony quiz i kończy materiał, albo sprawdzenie po quizie czeka na
-/// wiersz stanu zablokowany przez postęp i widzi jego zatwierdzony procent — w obu przypadkach warunkowa aktualizacja
-/// stanu kończy materiał dokładnie raz. Przerwanie między transakcjami naprawia ponowne dostarczenie wiadomości.
+/// Kroki (zaliczenie, potem każdy materiał: zapisy na kursy, potem stan — ta sama kolejność blokad co zdarzenia klienta)
+/// działają w transakcji jednostki pracy. W Workerze to jedna transakcja: wszystkie kroki dołączają do transakcji inboxa
+/// konsumenta i zatwierdzają się razem z nim. Przegrana współbieżność (wyścig wstawień, zakleszczenie z postępem) wycofuje
+/// całość, a konsument ponawia wiadomość — tu nie ma własnych ponowień. Warunkowa aktualizacja stanu kończy materiał dokładnie
+/// raz niezależnie od tego, kto wygra wyścig z postępem.
 /// </remarks>
-internal sealed partial class QuizCompletedHandler(
+internal sealed class QuizCompletedHandler(
     IUnitOfWork unitOfWork, IQuizCompletionRepository quizzes, IContentProgressRepository progressStore, ICatalogFacts catalog,
-    ContentCompletion completion, EnrollmentService enrollments, IPersistenceErrors errors, TimeProvider time,
-    ILogger<QuizCompletedHandler> logger)
+    ContentCompletion completion, EnrollmentService enrollments, TimeProvider time)
 {
-    private const int MaxAttempts = 5;
-
     public async Task HandleAsync(UserId userId, Guid quizId, DateTimeOffset completedAt, CancellationToken ct)
     {
         var at = ClientTime.Clamp(completedAt, time.GetUtcNow());
@@ -54,34 +50,12 @@ internal sealed partial class QuizCompletedHandler(
         }
     }
 
-    /// <summary>Transakcja z zapisem jednostki pracy; przegrana współbieżność (wyścig wstawień, zakleszczenie) — ponowienie.</summary>
+    /// <summary>Krok w transakcji jednostki pracy (własnej albo dołączonej do transakcji konsumenta) z zapisem.</summary>
     private async Task InTransactionAsync(Func<Task> work, CancellationToken ct)
     {
-        for (var attempt = 1; ; attempt++)
-        {
-            await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
-            try
-            {
-                await work();
-                await unitOfWork.SaveChangesAsync(ct);
-                await transaction.CommitAsync(ct);
-                return;
-            }
-            catch (Exception exception) when (errors.IsConcurrencyLoss(exception))
-            {
-                if (attempt >= MaxAttempts)
-                {
-                    LogRetriesExhausted(logger, MaxAttempts);
-                    throw new ActivityRetriesExhaustedException();
-                }
-            }
-            finally
-            {
-                unitOfWork.DiscardChanges();
-            }
-        }
+        await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
+        await work();
+        await unitOfWork.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Zaliczenie quizu przegrało współbieżność {Attempts} razy; do ponowienia.")]
-    private static partial void LogRetriesExhausted(ILogger logger, int attempts);
 }

@@ -5,8 +5,8 @@ using Materials.Application.BuildingBlocks;
 namespace Materials.Application.IntegrationEvents;
 
 /// <summary><see cref="CourseVersionWithdrawn"/> → <see cref="CourseWithdrawn"/>.</summary>
-internal sealed class CourseVersionWithdrawnTranslator : IntegrationEventTranslator<CourseVersionWithdrawn>
+internal sealed class CourseVersionWithdrawnTranslator(IIntegrationEventPublisher publisher) : IDomainEventHandler<CourseVersionWithdrawn>
 {
-    protected override object Translate(CourseVersionWithdrawn e)
-        => new CourseWithdrawn(Guid.NewGuid(), e.OccurredAt, e.CourseId.Value, e.Slug, e.VersionId.Value, e.Language);
+    public Task HandleAsync(CourseVersionWithdrawn e, CancellationToken ct)
+        => publisher.PublishAsync(new CourseWithdrawn(Guid.NewGuid(), e.OccurredAt, e.CourseId.Value, e.Slug, e.VersionId.Value, e.Language), ct);
 }

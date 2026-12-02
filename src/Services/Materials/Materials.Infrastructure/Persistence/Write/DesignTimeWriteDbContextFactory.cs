@@ -1,3 +1,4 @@
+using Materials.Infrastructure.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,6 +12,7 @@ public sealed class DesignTimeWriteDbContextFactory : IDesignTimeDbContextFactor
     {
         var options = new DbContextOptionsBuilder<MaterialsWriteDbContext>();
         MaterialsWriteDbContext.Configure(options, "Server=localhost;Database=materials-design-time;Trusted_Connection=True;TrustServerCertificate=True");
-        return new MaterialsWriteDbContext(options.Options, new ServiceCollection().BuildServiceProvider());
+        // Narzędzia EF nie zapisują przez jednostkę pracy: dyspozytor bez handlerów.
+        return new MaterialsWriteDbContext(options.Options, new DomainEventDispatcher(new ServiceCollection().BuildServiceProvider()));
     }
 }

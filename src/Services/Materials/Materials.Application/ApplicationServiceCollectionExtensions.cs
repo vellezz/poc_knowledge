@@ -7,7 +7,13 @@ using Materials.Application.Library.Features.Completion;
 using Materials.Application.Library.Features.Ingest;
 using Materials.Application.Library.Features.Ingest.Appliers;
 using Materials.Application.Library.IntegrationEvents;
+using Materials.Domain.ContentVersions.Events;
+using Materials.Domain.CourseVersions.Events;
 using MediatR;
+using Enrollments = Materials.Domain.Library.Enrollments.Events;
+using Favorites = Materials.Domain.Library.Favorites.Events;
+using Progress = Materials.Domain.Library.Progress.Events;
+using Ratings = Materials.Domain.Library.Ratings.Events;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Materials.Application;
@@ -37,19 +43,19 @@ public static class ApplicationServiceCollectionExtensions
             filter: validator => typeof(IBaseRequest).IsAssignableFrom(validator.InterfaceType.GetGenericArguments()[0]),
             includeInternalTypes: true);
 
-        // Tłumacze zdarzeń domenowych na kontrakty: katalog.
-        services.AddSingleton<IIntegrationEventTranslator, ContentVersionPublishedTranslator>();
-        services.AddSingleton<IIntegrationEventTranslator, ContentVersionWithdrawnTranslator>();
-        services.AddSingleton<IIntegrationEventTranslator, CourseVersionPublishedTranslator>();
-        services.AddSingleton<IIntegrationEventTranslator, CourseVersionWithdrawnTranslator>();
+        // Tłumacze zdarzeń domenowych na kontrakty (handlery zdarzeń domenowych publikujące do outboxa): katalog.
+        services.AddScoped<IDomainEventHandler<ContentVersionPublished>, ContentVersionPublishedTranslator>();
+        services.AddScoped<IDomainEventHandler<ContentVersionWithdrawn>, ContentVersionWithdrawnTranslator>();
+        services.AddScoped<IDomainEventHandler<CourseVersionPublished>, CourseVersionPublishedTranslator>();
+        services.AddScoped<IDomainEventHandler<CourseVersionWithdrawn>, CourseVersionWithdrawnTranslator>();
 
         // Biblioteka: tłumacze zdarzeń i serwisy przypadków użycia wołane z handlerów MediatR.
-        services.AddSingleton<IIntegrationEventTranslator, ContentOpenedTranslator>();
-        services.AddSingleton<IIntegrationEventTranslator, ContentCompletedTranslator>();
-        services.AddSingleton<IIntegrationEventTranslator, FavoriteAddedTranslator>();
-        services.AddSingleton<IIntegrationEventTranslator, ContentRatedTranslator>();
-        services.AddSingleton<IIntegrationEventTranslator, CourseEnrolledTranslator>();
-        services.AddSingleton<IIntegrationEventTranslator, CourseCompletedTranslator>();
+        services.AddScoped<IDomainEventHandler<Progress.ContentOpened>, ContentOpenedTranslator>();
+        services.AddScoped<IDomainEventHandler<Progress.ContentCompleted>, ContentCompletedTranslator>();
+        services.AddScoped<IDomainEventHandler<Favorites.FavoriteAdded>, FavoriteAddedTranslator>();
+        services.AddScoped<IDomainEventHandler<Ratings.ContentRated>, ContentRatedTranslator>();
+        services.AddScoped<IDomainEventHandler<Enrollments.CourseEnrolled>, CourseEnrolledTranslator>();
+        services.AddScoped<IDomainEventHandler<Enrollments.CourseCompleted>, CourseCompletedTranslator>();
 
         services.AddScoped<ClientEventProcessor>();
         services.AddScoped<EventChecks>();

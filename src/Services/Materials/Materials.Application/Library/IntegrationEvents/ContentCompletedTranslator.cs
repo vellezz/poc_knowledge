@@ -5,8 +5,8 @@ using Contract = Materials.Contracts;
 namespace Materials.Application.Library.IntegrationEvents;
 
 /// <summary><see cref="ContentCompleted"/> → <see cref="Contract.ContentCompleted"/>.</summary>
-internal sealed class ContentCompletedTranslator : IntegrationEventTranslator<ContentCompleted>
+internal sealed class ContentCompletedTranslator(IIntegrationEventPublisher publisher) : IDomainEventHandler<ContentCompleted>
 {
-    protected override object Translate(ContentCompleted e)
-        => new Contract.ContentCompleted(Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.ContentId, e.VersionId, e.Language);
+    public Task HandleAsync(ContentCompleted e, CancellationToken ct)
+        => publisher.PublishAsync(new Contract.ContentCompleted(Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.ContentId, e.VersionId, e.Language), ct);
 }

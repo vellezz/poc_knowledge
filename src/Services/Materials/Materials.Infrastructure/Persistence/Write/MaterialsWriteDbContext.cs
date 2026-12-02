@@ -17,12 +17,10 @@ using Materials.Domain.Library.Ratings;
 using Materials.Domain.Persons;
 using Materials.Domain.Tags;
 using Materials.Domain.Terms;
-using Materials.Domain.Workflow.Events;
 using Materials.Infrastructure.Persistence.Write.Records;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Materials.Infrastructure.Persistence.Write;
@@ -33,16 +31,12 @@ namespace Materials.Infrastructure.Persistence.Write;
 /// biblioteki) w schemacie <see cref="Schema"/>. Jedyny właściciel schematu i migracji.
 /// <para>
 /// Jednostka pracy (<see cref="IUnitOfWork"/>): przed zapisem zbiera zdarzenia domenowe agregatów wydanych przez repozytoria
-/// i nowych, w kolejności ich podniesienia dopisuje wiersz dziennika obiegu dla każdej zmiany stanu wersji i publikuje
-/// (<see cref="IIntegrationEventPublisher"/>) kontrakt każdego zdarzenia z tłumaczem — publikacja trafia do outboxa tego
-/// kontekstu, więc zapisuje się w tym samym zapisie (i transakcji) co zmiana stanu.
+/// i nowych i w kolejności ich podniesienia przekazuje je handlerom (<see cref="IDomainEventDispatcher"/>): tłumacze publikują
+/// kontrakty do outboxa tego kontekstu, dziennik obiegu dopisuje wiersz — wszystko w tym samym zapisie (i transakcji) co
+/// zmiana stanu.
 /// </para>
 /// </summary>
-/// <param name="services">
-/// Zakres DI kontekstu: tłumacze zdarzeń i wydawca zdarzeń integracyjnych są brani dopiero przy zapisie, bo wydawca pisze do
-/// outboxa tego właśnie kontekstu (zależy od niego).
-/// </param>
-public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbContext> options, IServiceProvider services)
+public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbContext> options, IDomainEventDispatcher dispatcher)
     : DbContext(options), IUnitOfWork
 {
     public const string Schema = "materials";
@@ -85,27 +79,14 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
     /// udział w niej: zatwierdza ją jej właściciel razem ze stanem inboxa i wiadomościami outboxa konsumenta.
     /// </summary>
     async Task<IUnitOfWorkTransaction> IUnitOfWork.BeginTransactionAsync(CancellationToken ct)
-        => Database.CurrentTransaction is null ? new Transaction(await Database.BeginTransactionAsync(ct)) : JoinedTransaction.Instance;
+        => Database.CurrentTransaction is null ? new Transaction(await Database.BeginTransactionAsync(ct)) : new JoinedTransaction(this);
 
     async Task IUnitOfWork.SaveChangesAsync(CancellationToken ct)
     {
         var sources = EventSources();
-        var translators = services.GetServices<IIntegrationEventTranslator>().ToDictionary(t => t.EventType);
-        foreach (var domainEvent in sources.SelectMany(s => s.DomainEvents))
+        foreach (var domainEvent in sources.SelectMany(s => s.DomainEvents).ToList())
         {
-            if (domainEvent is VersionStateChanged change)
-            {
-                WorkflowLogs.Add(new WorkflowLog
-                {
-                    Id = Guid.CreateVersion7(), VersionId = change.VersionId, SubjectKind = change.Subject,
-                    FromState = change.From, ToState = change.To, UserId = change.UserId, At = change.OccurredAt, Comment = change.Comment,
-                });
-            }
-
-            if (translators.TryGetValue(domainEvent.GetType(), out var translator))
-            {
-                await services.GetRequiredService<IIntegrationEventPublisher>().PublishAsync(translator.Translate(domainEvent), ct);
-            }
+            await dispatcher.DispatchAsync(domainEvent, ct);
         }
 
         await SaveChangesAsync(ct);
@@ -170,13 +151,30 @@ public sealed class MaterialsWriteDbContext(DbContextOptions<MaterialsWriteDbCon
         public ValueTask DisposeAsync() => transaction.DisposeAsync();
     }
 
-    /// <summary>Udział w cudzej transakcji: zatwierdzenie i zwolnienie należą do jej właściciela.</summary>
-    private sealed class JoinedTransaction : IUnitOfWorkTransaction
+    /// <summary>
+    /// Udział w cudzej transakcji: zatwierdzenie i wycofanie należą do jej właściciela (potok konsumenta). Krok porzucony bez
+    /// zatwierdzenia (wyjątek) przegrywa całą wiadomość: właściciel wycofa transakcję, także swój wpis inboxa, i ponowi ją na tym
+    /// samym kontekście — dlatego kontekst zapomina wszystko, co śledził, zamiast zostawić encje wycofanego zapisu.
+    /// </summary>
+    private sealed class JoinedTransaction(MaterialsWriteDbContext context) : IUnitOfWorkTransaction
     {
-        public static readonly JoinedTransaction Instance = new();
+        private bool _committed;
 
-        public Task CommitAsync(CancellationToken ct) => Task.CompletedTask;
+        public Task CommitAsync(CancellationToken ct)
+        {
+            _committed = true;
+            return Task.CompletedTask;
+        }
 
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        public ValueTask DisposeAsync()
+        {
+            if (!_committed)
+            {
+                context.ChangeTracker.Clear();
+                context._enlisted.Clear();
+            }
+
+            return ValueTask.CompletedTask;
+        }
     }
 }

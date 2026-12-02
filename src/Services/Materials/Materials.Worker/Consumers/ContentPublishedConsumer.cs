@@ -7,11 +7,17 @@ namespace Materials.Worker.Consumers;
 
 /// <summary>
 /// Własne zdarzenie <see cref="ContentPublished"/> → <see cref="RefreshSearchDocument"/> materiału w języku. Niedostępny
-/// silnik to wyjątek: ponowienia, potem <c>materials-search-index_error</c> (naprawa: przeniesienie wiadomości albo przebudowa
-/// indeksu). Ponowienie nie publikuje zdarzenia drugi raz — wiadomość jest już na brokerze.
+/// silnik to wyjątek: kolejka indeksowania ponawia go długo (awaria leczy się sama). Ponowienie nie publikuje zdarzenia drugi
+/// raz — wiadomość jest już na brokerze. Porażka komendy jest logowana i potwierdzana.
 /// </summary>
-public sealed class ContentPublishedConsumer(ISender sender) : IConsumer<ContentPublished>
+public sealed partial class ContentPublishedConsumer(ISender sender, ILogger<ContentPublishedConsumer> logger) : IConsumer<ContentPublished>
 {
-    public Task Consume(ConsumeContext<ContentPublished> context)
-        => sender.Send(new RefreshSearchDocument(context.Message.ContentId, context.Message.Language), context.CancellationToken);
+    public async Task Consume(ConsumeContext<ContentPublished> context)
+    {
+        var result = await sender.Send(new RefreshSearchDocument(context.Message.ContentId, context.Message.Language), context.CancellationToken);
+        if (result.Failure is { } failure) LogRejected(logger, context.Message.ContentId, failure.Code);
+    }
+
+    [LoggerMessage(301, LogLevel.Warning, "Indexing published content {ContentId} rejected: {ErrorCode}")]
+    private static partial void LogRejected(ILogger logger, Guid contentId, string errorCode);
 }

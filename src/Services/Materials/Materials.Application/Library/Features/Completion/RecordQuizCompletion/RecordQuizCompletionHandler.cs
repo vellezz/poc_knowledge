@@ -5,8 +5,8 @@ using MediatR;
 namespace Materials.Application.Library.Features.Completion;
 
 /// <summary>
-/// Wadliwa wiadomość to porażka <c>invalid_message</c>. Wyczerpane ponowienia współbieżności
-/// (<see cref="ActivityRetriesExhaustedException"/>) to błąd techniczny: wyjątek wraca do konsumenta, który ponawia wiadomość.
+/// Wadliwa wiadomość to porażka <c>invalid_message</c>. Przegrana współbieżność (wyjątek SQL) to błąd techniczny: wraca do
+/// konsumenta, który ponawia wiadomość.
 /// </summary>
 internal sealed class RecordQuizCompletionHandler(QuizCompletedHandler handler) : IRequestHandler<RecordQuizCompletion, Result<Done>>
 {
