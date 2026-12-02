@@ -110,8 +110,10 @@ Zatwierdzić zmienione pliki; różnica jest częścią przeglądu zmiany kontra
 - **Zmienione klucze konfiguracji.** Zniknęły `Events:Transport` i `RabbitMq:*`; w Api i Workerze wymagane jest
   `ConnectionStrings__RabbitMq`. Manifesty wdrożeniowe trzeba zaktualizować.
 - **Procesy.** Api tylko zapisuje zdarzenia do outboxa (w transakcji zmiany); na brokera wysyła je i konsumuje `Materials.Worker`.
-  Bez Workera wiadomości czekają w bazie. Szczegóły, topologia kolejek, ponowienia wyszukiwarki (ok. 13 min, potem kill
-  switch) i `consumer_timeout` RabbitMQ: `docs/contracts/events.md`.
+  Bez Workera wiadomości czekają w bazie. Szczegóły i topologia kolejek: `docs/contracts/events.md`.
+- **Awaria Meilisearch.** Wyszukiwanie zwraca 503 `search_unavailable`, a zapisy w Api działają. Po powrocie silnika:
+  wywołać `POST /v1/editorial/search/reindex` (zakres `materials.search.reindex`) i opróżnić
+  `materials-content-published_error` oraz `materials-content-withdrawn_error`.
 - **Zdrowie.** Sondy opisuje sekcja „Sondy Kubernetes” niżej. Klucz sprawdzenia bazy to `sqlserver` (dawniej
   `sqlserver-catalog` i `sqlserver-activity`), doszło `migrations` — zaktualizować monitoring.
 - **Migracja `Initial` została wygenerowana na nowo** (jeden kontekst, jeden schemat `materials`). Wolno ją stosować tylko na
@@ -122,7 +124,7 @@ Zatwierdzić zmienione pliki; różnica jest częścią przeglądu zmiany kontra
   SeaweedFS jest przypięty (`chrislusf/seaweedfs:4.53`); compose nie włącza uwierzytelniania S3, więc nadaje się tylko lokalnie.
 - **Odporność.** Wyłącznie mechanizmy bibliotek: komenda przegrywająca wyścig współbieżności — potok Polly v8
   (`AddResiliencePipeline`, 3 próby); Meilisearch — `AddResilienceHandler` (limity czasu, ponowienia odczytów, wyłącznik);
-  konsumenci — `UseMessageRetry` i kill switch MassTransit; S3 — ponowienia SDK AWS (tryb `Standard`); BFF-y —
+  konsumenci — `UseMessageRetry` MassTransit; S3 — ponowienia SDK AWS (tryb `Standard`); BFF-y —
   `AddStandardResilienceHandler`, ponowienia tylko bezpiecznych odczytów (GET, HEAD, OPTIONS), wyłącznik nie liczy
   odpowiedzi 503 serwisu.
 
