@@ -22,8 +22,8 @@ internal static class VersionDetails
             v.MinAppVersion, v.AllowOffline, v.OfflineSizeBytes,
             RowVersionText.Format(v.RowVersion),
             [.. v.Experiences.Select(e => e.Code.Value).Order(StringComparer.Ordinal)],
-            [.. v.Tags.Select(t => t.Code).Order(StringComparer.Ordinal)],
-            [.. v.People.OrderBy(p => p.Order).Select(p => new VersionPersonDto(p.Code, EnumText.ToText(p.Role), p.Order))],
+            [.. v.Tags.Select(t => t.Code.Value).Order(StringComparer.Ordinal)],
+            [.. v.People.OrderBy(p => p.Order).Select(p => new VersionPersonDto(p.Code.Value, EnumText.ToText(p.Role), p.Order))],
             [.. v.Sources.OrderBy(s => s.Order).Select(s => new SourceItem(s.Code, s.Text, s.Url, s.Doi))],
             [.. v.FollowUps.OrderBy(f => f.Order).Select(f => new VersionsFollowUpDto(
                 EnumText.ToText(f.Kind), ExternalId.Format(f.ExternalId), f.Label, EnumText.ToText(f.Role), f.RequiredForCompletion, f.Order))],
@@ -41,7 +41,7 @@ internal static class VersionDetails
             v.ReviewComment, v.PublishedAt, v.ReviewDueAt, v.IsMajorChange,
             v.SourceVersionId?.Value, isStale, RowVersionText.Format(v.RowVersion),
             [.. v.Experiences.Select(e => e.Code.Value).Order(StringComparer.Ordinal)],
-            [.. v.Tags.Select(t => t.Code).Order(StringComparer.Ordinal)],
+            [.. v.Tags.Select(t => t.Code.Value).Order(StringComparer.Ordinal)],
             [.. v.Modules.OrderBy(m => m.Order).Select(m => new CoursesCourseModuleDto(
                 m.Id.Value, m.Title, m.Order,
                 [.. m.Lessons.OrderBy(l => l.Order).Select(l => new LessonDto(l.Id.Value, l.ContentId.Value, l.Order))]))]);

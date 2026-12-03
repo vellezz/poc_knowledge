@@ -35,14 +35,10 @@ internal sealed class ContentVersionRepository(MaterialsDbContext db) : IContent
         return new VersionLine(line.Count == 0 ? null : VersionNo.FromTrusted(line.Max(v => v.VersionNo.Value)), line.Any(v => v.IsOpen));
     }
 
-    public async Task<IReadOnlySet<Guid>> PublishedInAsync(IReadOnlyCollection<Guid> contentIds, LanguageCode language, CancellationToken ct)
-    {
-        var ids = contentIds.Select(ContentId.From).ToList();
-        var published = await db.ContentVersions.AsNoTracking()
-            .Where(v => ids.Contains(v.ContentId) && v.Language == language && v.State == VersionState.Published)
-            .Select(v => v.ContentId).Distinct().ToListAsync(ct);
-        return published.Select(id => id.Value).ToHashSet();
-    }
+    public async Task<IReadOnlySet<ContentId>> PublishedInAsync(IReadOnlyCollection<ContentId> contentIds, LanguageCode language, CancellationToken ct)
+        => (await db.ContentVersions.AsNoTracking()
+            .Where(v => contentIds.Contains(v.ContentId) && v.Language == language && v.State == VersionState.Published)
+            .Select(v => v.ContentId).Distinct().ToListAsync(ct)).ToHashSet();
 
     public Task<bool> IsStaleAsync(ContentVersion version, CancellationToken ct)
         => StaleCheck.IsStaleAsync(db, version.ContentId, version.SourceVersionId?.Value, ct);

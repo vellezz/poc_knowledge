@@ -22,7 +22,7 @@ internal static class DictionaryChecks
             }
         }
 
-        var existingTags = await directory.ExistingTagsAsync(language, Codes(tags), ct);
+        var existingTags = await directory.ExistingTagsAsync(language, [.. WellFormedCodes(tags).Distinct()], ct);
         ReportMissing(errors, language, tags, existingTags, i => $"tags[{i}]", CatalogErrors.UnknownTag, "Tag");
     }
 
@@ -30,19 +30,19 @@ internal static class DictionaryChecks
         => [.. (experiences ?? []).Select(c => ExperienceCode.Create(c).TryGetValue(out var code, out _) ? code : (ExperienceCode?)null).OfType<ExperienceCode>()];
 
     public static void ReportMissing(
-        List<ValidationError> errors, LanguageCode language, IReadOnlyList<string?>? codes, IReadOnlySet<string> existing,
+        List<ValidationError> errors, LanguageCode language, IReadOnlyList<string?>? codes, IReadOnlySet<DictionaryCode> existing,
         Func<int, string> field, string error, string what)
     {
         codes ??= [];
         for (var i = 0; i < codes.Count; i++)
         {
-            if (!string.IsNullOrWhiteSpace(codes[i]) && !existing.Contains(codes[i]!))
+            if (!string.IsNullOrWhiteSpace(codes[i]) && !(DictionaryCode.Create(codes[i]).TryGetValue(out var code, out _) && existing.Contains(code)))
             {
                 errors.Add(ValidationError.ForField(field(i), error, $"{what} '{codes[i]}' nie istnieje w języku '{language}'."));
             }
         }
     }
 
-    public static List<string> Codes(IReadOnlyList<string?>? codes)
-        => [.. (codes ?? []).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!).Distinct(StringComparer.OrdinalIgnoreCase)];
+    public static IReadOnlyList<DictionaryCode> WellFormedCodes(IReadOnlyList<string?>? codes)
+        => [.. (codes ?? []).Select(c => DictionaryCode.Create(c).TryGetValue(out var code, out _) ? code : (DictionaryCode?)null).OfType<DictionaryCode>()];
 }

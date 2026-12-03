@@ -47,7 +47,7 @@ internal sealed class ReferenceChecks(IReferenceDirectory directory)
         await DictionaryChecks.ExperiencesAndTagsAsync(directory, language, cmd.Experiences, cmd.Tags, errors, ct);
 
         var personCodes = (cmd.Persons ?? []).Select(p => p?.PersonCode).ToList();
-        var existingPersons = await directory.ExistingPersonsAsync(language, DictionaryChecks.Codes(personCodes), ct);
+        var existingPersons = await directory.ExistingPersonsAsync(language, [.. DictionaryChecks.WellFormedCodes(personCodes).Distinct()], ct);
         DictionaryChecks.ReportMissing(errors, language, personCodes, existingPersons, i => $"persons[{i}].personCode", CatalogErrors.UnknownPerson, "Osoba");
     }
 

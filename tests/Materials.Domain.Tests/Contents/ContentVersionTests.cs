@@ -57,7 +57,7 @@ public class ContentVersionTests
         var version = Draft(content);
         var revision = Publishable() with
         {
-            Persons = [new PersonCredit("kowalski", PersonRole.Author), new PersonCredit("nowak", PersonRole.Reviewer)],
+            Persons = [new PersonCredit(Dict("kowalski"), PersonRole.Author), new PersonCredit(Dict("nowak"), PersonRole.Reviewer)],
             Sources = [new SourceEntry("z1", "Książka", null, null)],
             FollowUps = [new FollowUpEntry(ReferenceKind.Quiz, OtherQuiz, "Sprawdź się", ReferenceRole.Checks, true)],
             RequiredQuizIds = new HashSet<Guid> { Quiz, OtherQuiz },
@@ -67,7 +67,7 @@ public class ContentVersionTests
 
         version.Title.Should().Be("Tytuł");
         version.Experiences.Select(e => e.Code).Should().Equal(Exp("mental"));
-        version.People.Select(p => (p.Code, p.Role, p.Order)).Should().Equal(("kowalski", PersonRole.Author, 0), ("nowak", PersonRole.Reviewer, 1));
+        version.People.Select(p => (p.Code, p.Role, p.Order)).Should().Equal((Dict("kowalski"), PersonRole.Author, 0), (Dict("nowak"), PersonRole.Reviewer, 1));
         version.Sources.Should().ContainSingle(s => s.Code == "z1" && s.Order == 0);
         version.FollowUps.Should().ContainSingle(f => f.ExternalId == OtherQuiz && f.Order == 0);
         version.References.Select(r => (r.Kind, r.ExternalId, r.Code, r.Placement, r.Role, r.RequiredForCompletion)).Should().BeEquivalentTo(

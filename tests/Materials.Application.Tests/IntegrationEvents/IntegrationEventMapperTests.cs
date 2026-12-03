@@ -24,7 +24,7 @@ public class IntegrationEventMapperTests
     [Fact]
     public void A_content_publication_carries_the_snapshot_with_sorted_codes()
     {
-        var e = new ContentVersionPublished(ContentId.New(), Slug.Create("sen").Ok(), ContentType.Audio, ContentVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], ["noc", "jawa"], true, At);
+        var e = new ContentVersionPublished(ContentId.New(), Slug.Create("sen").Ok(), ContentType.Audio, ContentVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], [Dict("noc"), Dict("jawa")], true, At);
 
         IntegrationEventMapper.From(e).Should().BeOfType<Contract.ContentPublished>().Which.Should().BeEquivalentTo(new
         {
@@ -47,7 +47,7 @@ public class IntegrationEventMapperTests
     [Fact]
     public void A_course_publication_carries_the_snapshot_with_sorted_codes()
     {
-        var e = new CourseVersionPublished(CourseId.New(), Slug.Create("kurs").Ok(), CourseVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], ["b", "a"], false, At);
+        var e = new CourseVersionPublished(CourseId.New(), Slug.Create("kurs").Ok(), CourseVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], [Dict("b"), Dict("a")], false, At);
 
         IntegrationEventMapper.From(e).Should().BeOfType<Contract.CoursePublished>().Which.Should().BeEquivalentTo(new
         {

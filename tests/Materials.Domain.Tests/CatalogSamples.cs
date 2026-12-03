@@ -39,7 +39,7 @@ internal static class CatalogSamples
     {
         Title = title,
         Experiences = [Exp("mental")],
-        Tags = ["sen"],
+        Tags = [Dict("sen")],
         Completion = Succeeded(CompletionRule.Create(90, 60)),
     };
 

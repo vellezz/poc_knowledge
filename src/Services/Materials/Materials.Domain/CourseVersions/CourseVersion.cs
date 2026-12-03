@@ -1,6 +1,7 @@
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
+using Materials.Domain.Contents;
 using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions.Events;
 using Materials.Domain.Workflow;
@@ -36,7 +37,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
 
     public IReadOnlyCollection<CourseModule> Modules => _modules;
 
-    public IReadOnlyList<Guid> LessonContentIds => [.. _modules.SelectMany(m => m.Lessons).Select(l => l.ContentId.Value).Distinct()];
+    public IReadOnlyList<ContentId> LessonContentIds => [.. _modules.SelectMany(m => m.Lessons).Select(l => l.ContentId).Distinct()];
 
     protected override SubjectKind Subject => SubjectKind.Course;
 
@@ -73,7 +74,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
     }
 
     public Result Publish(
-        Course course, CourseVersion? currentPublication, EditorialActor actor, string? comment, IReadOnlySet<Guid> publishedLessons,
+        Course course, CourseVersion? currentPublication, EditorialActor actor, string? comment, IReadOnlySet<ContentId> publishedLessons,
         DateTimeOffset now)
     {
         if (State != VersionState.Approved) return EditorialVersionErrors.InvalidTransition(State, VersionState.Published);
@@ -113,7 +114,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Published, VersionState.Withdrawn, publisher.UserId, WorkflowComments.Superseded, now));
     }
 
-    private List<Guid> UnpublishedLessons(IReadOnlySet<Guid> publishedLessons)
+    private List<ContentId> UnpublishedLessons(IReadOnlySet<ContentId> publishedLessons)
         => [.. LessonContentIds.Where(id => !publishedLessons.Contains(id))];
 
     private void ReviseModules(IReadOnlyList<ModulePlan> plans)

@@ -42,7 +42,7 @@ public sealed class SearchSourceService(MaterialsDbContext db)
         return [.. rows.OrderBy(r => r.ContentId.Value).Select(r => new IndexableContent(
             r.ContentId.Value, r.Id.Value, r.Language, r.Slug.Value, EnumText.ToText(r.Type), r.Title, r.Summary,
             [.. (tags.GetValueOrDefault(r.Id.Value) ?? []).Select(t => t.Name)],
-            [.. r.TagCodes.Order(StringComparer.Ordinal)],
+            [.. r.TagCodes.Select(t => t.Value).Order(StringComparer.Ordinal)],
             r.Text,
             [.. r.Experiences.OrderBy(e => e.Value, StringComparer.Ordinal)],
             r.Level, r.AgeBand, r.PublishedAt))];

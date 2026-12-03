@@ -140,7 +140,7 @@ public class ContentVersionWorkflowTests
             SubjectKind.Content, current.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Superseded, T0.AddHours(1)));
         next.DomainEvents.OfType<ContentVersionPublished>().Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            ContentId = content.Id, Slug = SlugOf("sen"), VersionId = next.Id, Language = Lang("pl"), Experiences = new[] { Exp("mental") }, Tags = new[] { "sen" }, IsMajorChange = true,
+            ContentId = content.Id, Slug = SlugOf("sen"), VersionId = next.Id, Language = Lang("pl"), Experiences = new[] { Exp("mental") }, Tags = new[] { Dict("sen") }, IsMajorChange = true,
             OccurredAt = T0.AddHours(1),
         });
         current.DomainEvents.OfType<ContentVersionWithdrawn>().Should().BeEmpty("materiał jest nadal dostępny w nowej wersji");

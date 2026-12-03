@@ -1,14 +1,14 @@
-using Materials.Domain.Courses;
+using Materials.Domain.Codes;
+
 namespace Materials.Domain.CourseVersions;
 
 public sealed class CourseTag
 {
     private CourseTag()
     {
-        Code = string.Empty;
     }
 
-    internal CourseTag(string code) => Code = code;
+    internal CourseTag(DictionaryCode code) => Code = code;
 
-    public string Code { get; private set; }
+    public DictionaryCode Code { get; private set; }
 }

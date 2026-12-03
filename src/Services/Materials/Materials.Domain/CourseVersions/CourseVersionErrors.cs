@@ -1,6 +1,7 @@
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
+using Materials.Domain.Contents;
 
 namespace Materials.Domain.CourseVersions;
 
@@ -18,9 +19,9 @@ public static class CourseVersionErrors
 
     public static Failure OpenVersionExists(LanguageCode language) => Workflow.EditorialVersionErrors.OpenVersionExists("Kurs", language);
 
-    public static Failure LessonsNotPublished(LanguageCode language, IReadOnlyList<Guid> contentIds)
+    public static Failure LessonsNotPublished(LanguageCode language, IReadOnlyList<ContentId> contentIds)
         => Failure.Conflict(CatalogErrorCodes.LessonNotPublished,
-            $"Lekcje nie mają opublikowanej wersji w języku '{language}' albo są usunięte.", "contentIds", contentIds.Order().ToList());
+            $"Lekcje nie mają opublikowanej wersji w języku '{language}' albo są usunięte.", "contentIds", contentIds.Select(id => id.Value).Order().ToList());
 
     public static Failure UnknownLanguage(LanguageCode? language) => Languages.LanguageErrors.Unknown(language);
 

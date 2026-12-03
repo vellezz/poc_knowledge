@@ -20,7 +20,7 @@ public class CourseVersionTests
     private static readonly ContentId D = ContentId.New();
 
     private static CourseRevision Plan(params ModulePlan[] modules)
-        => new("Kurs", null, null, null, null, null, false, [Exp("mental")], ["sen"], modules);
+        => new("Kurs", null, null, null, null, null, false, [Exp("mental")], [Dict("sen")], modules);
 
     private static Dictionary<ContentId, (int Module, LessonId Id, int Order)> Lessons(CourseVersion version)
         => version.Modules.SelectMany(m => m.Lessons.Select(l => (l.ContentId, Value: (m.Order, l.Id, l.Order)))).ToDictionary(x => x.ContentId, x => x.Value);
@@ -74,22 +74,22 @@ public class CourseVersionTests
         var course = NewCourse();
         var version = Draft(course).MoveTo(course, VersionState.Approved);
         Result Publish(params ContentId[] published)
-            => version.Publish(course, null, Operator, null, published.Select(id => id.Value).ToHashSet(), T0);
+            => version.Publish(course, null, Operator, null, published.ToHashSet(), T0);
 
         Publish().Failure!.Code.Should().Be("experience_required");
 
         var other = NewCourse("trzeci");
         Draft(other).Revised(other, Plan()).MoveTo(other, VersionState.Approved)
-            .Publish(other, null, Operator, null, new HashSet<Guid>(), T0).Failure!.Code.Should().Be("lessons_required");
+            .Publish(other, null, Operator, null, new HashSet<ContentId>(), T0).Failure!.Code.Should().Be("lessons_required");
 
         var lessons = NewCourse("czwarty");
         var withLessons = Draft(lessons).Revised(lessons, Plan(new ModulePlan("M1", [A, B]), new ModulePlan("M2", [C]))).MoveTo(lessons, VersionState.Approved);
-        withLessons.LessonContentIds.Should().BeEquivalentTo([A.Value, B.Value, C.Value]);
-        var missing = withLessons.Publish(lessons, null, Operator, null, new HashSet<Guid> { B.Value }, T0);
+        withLessons.LessonContentIds.Should().BeEquivalentTo([A, B, C]);
+        var missing = withLessons.Publish(lessons, null, Operator, null, new HashSet<ContentId> { B }, T0);
         missing.Failure!.Code.Should().Be("lesson_not_published");
         missing.Failure.Message.Should().Be("Lekcje nie mają opublikowanej wersji w języku 'pl' albo są usunięte.");
         missing.Failure.Details!["contentIds"].Should().BeEquivalentTo(new[] { A.Value, C.Value }.Order(), o => o.WithStrictOrdering());
-        withLessons.Publish(lessons, null, Operator, null, new HashSet<Guid> { A.Value, B.Value, C.Value }, T0).IsSuccess.Should().BeTrue();
+        withLessons.Publish(lessons, null, Operator, null, new HashSet<ContentId> { A, B, C }, T0).IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -97,9 +97,9 @@ public class CourseVersionTests
     {
         var course = NewCourse();
         var previous = Draft(course).Revised(course, Plan(new ModulePlan("M1", [A]))).MoveTo(course, VersionState.Published);
-        var version = Draft(course).Revised(course, Plan(new ModulePlan("M1", [A])) with { Tags = ["sen", "noc"] }).MoveTo(course, VersionState.Approved);
+        var version = Draft(course).Revised(course, Plan(new ModulePlan("M1", [A])) with { Tags = [Dict("sen"), Dict("noc")] }).MoveTo(course, VersionState.Approved);
 
-        version.Publish(course, previous, Operator, null, new HashSet<Guid> { A.Value }, T0).IsSuccess.Should().BeTrue();
+        version.Publish(course, previous, Operator, null, new HashSet<ContentId> { A }, T0).IsSuccess.Should().BeTrue();
 
         previous.State.Should().Be(VersionState.Withdrawn);
         previous.DomainEvents.Should().BeEquivalentTo(new object[]
@@ -109,7 +109,7 @@ public class CourseVersionTests
         version.DomainEvents.Should().BeEquivalentTo(new object[]
         {
             new VersionStateChanged(SubjectKind.Course, version.Id.Value, VersionState.Approved, VersionState.Published, Operator.UserId, null, T0),
-            new CourseVersionPublished(course.Id, SlugOf("kurs"), version.Id, Lang("pl"), [Exp("mental")], ["sen", "noc"], false, T0),
+            new CourseVersionPublished(course.Id, SlugOf("kurs"), version.Id, Lang("pl"), [Exp("mental")], [Dict("sen"), Dict("noc")], false, T0),
         }, o => o.WithStrictOrdering().PreferringRuntimeMemberTypes());
         course.LastPublishedAt.Should().Be(T0);
 

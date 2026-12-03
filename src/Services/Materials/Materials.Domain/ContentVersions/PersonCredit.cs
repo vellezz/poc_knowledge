@@ -1,6 +1,6 @@
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
-using Materials.Domain.Contents;
 
 namespace Materials.Domain.ContentVersions;
 
-public sealed record PersonCredit(string Code, PersonRole Role);
+public sealed record PersonCredit(DictionaryCode Code, PersonRole Role);

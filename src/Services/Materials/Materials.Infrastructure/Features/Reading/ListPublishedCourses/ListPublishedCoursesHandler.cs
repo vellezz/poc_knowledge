@@ -2,6 +2,7 @@ using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.ListPublishedCourses;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.CourseVersions;
 using Materials.Infrastructure.Persistence;
 using MediatR;
@@ -19,7 +20,12 @@ internal sealed class ListPublishedCoursesHandler(MaterialsDbContext db, ReaderD
         if (!ReaderListing.Parse(filter.Sort, filter.Cursor, filter.Limit).TryGetValue(out var page, out var invalidPage)) return invalidPage;
 
         var versions = db.VisibleCourseVersions(reader);
-        if (filter.Tag is { } tag) versions = versions.Where(v => v.Tags.Any(x => x.Code == tag));
+        if (filter.Tag is not null)
+        {
+            if (!DictionaryCode.Create(filter.Tag).TryGetValue(out var tag, out _)) return new Page<CourseSummary>([], null);
+            versions = versions.Where(v => v.Tags.Any(x => x.Code == tag));
+        }
+
         if (filter.Level is { } level) versions = versions.Where(v => v.Level == level);
         if (filter.AgeBand is { } ageBand) versions = versions.Where(v => v.AgeBand == ageBand);
 

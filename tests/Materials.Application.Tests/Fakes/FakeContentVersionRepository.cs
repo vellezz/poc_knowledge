@@ -27,9 +27,9 @@ internal sealed class FakeContentVersionRepository : IContentVersionRepository
             line.Any(v => v.State is VersionState.Draft or VersionState.InReview or VersionState.Approved)));
     }
 
-    public Task<IReadOnlySet<Guid>> PublishedInAsync(IReadOnlyCollection<Guid> contentIds, LanguageCode language, CancellationToken ct)
-        => Task.FromResult<IReadOnlySet<Guid>>(Items.Where(v => v.State == VersionState.Published && v.Language == language)
-            .Select(v => v.ContentId.Value).Where(contentIds.Contains).ToHashSet());
+    public Task<IReadOnlySet<ContentId>> PublishedInAsync(IReadOnlyCollection<ContentId> contentIds, LanguageCode language, CancellationToken ct)
+        => Task.FromResult<IReadOnlySet<ContentId>>(Items.Where(v => v.State == VersionState.Published && v.Language == language)
+            .Select(v => v.ContentId).Where(contentIds.Contains).ToHashSet());
 
     public Task<bool> IsStaleAsync(ContentVersion version, CancellationToken ct)
         => Task.FromResult(TranslationStaleness.IsStale(version.SourceVersionId?.Value, [.. Items.Where(v => v.ContentId == version.ContentId)

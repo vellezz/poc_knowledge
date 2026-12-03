@@ -1,14 +1,14 @@
-using Materials.Domain.Contents;
+using Materials.Domain.Codes;
+
 namespace Materials.Domain.ContentVersions;
 
 public sealed class VersionTag
 {
     private VersionTag()
     {
-        Code = string.Empty;
     }
 
-    internal VersionTag(string code) => Code = code;
+    internal VersionTag(DictionaryCode code) => Code = code;
 
-    public string Code { get; private set; }
+    public DictionaryCode Code { get; private set; }
 }

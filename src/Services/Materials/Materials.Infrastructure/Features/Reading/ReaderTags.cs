@@ -17,7 +17,7 @@ internal static class ReaderTags
                 from v in db.ContentVersions.AsNoTracking()
                 where ids.Contains(v.Id)
                 from t in v.Tags
-                join tag in db.Tags.Where(x => x.Language == language) on t.Code equals (string)tag.Code
+                join tag in db.Tags.Where(x => x.Language == language) on t.Code equals tag.Code
                 select new { VersionId = v.Id.Value, Code = tag.Code.Value, tag.Name })
             .ToListAsync(ct);
         return Group(rows.Select(r => (r.VersionId, new ReadingTagDto(r.Code, r.Name))));
@@ -31,7 +31,7 @@ internal static class ReaderTags
                 from v in db.CourseVersions.AsNoTracking()
                 where ids.Contains(v.Id)
                 from t in v.Tags
-                join tag in db.Tags.Where(x => x.Language == language) on t.Code equals (string)tag.Code
+                join tag in db.Tags.Where(x => x.Language == language) on t.Code equals tag.Code
                 select new { VersionId = v.Id.Value, Code = tag.Code.Value, tag.Name })
             .ToListAsync(ct);
         return Group(rows.Select(r => (r.VersionId, new ReadingTagDto(r.Code, r.Name))));

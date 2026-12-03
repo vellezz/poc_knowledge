@@ -1,4 +1,5 @@
 using Materials.Domain.Codes;
+using Materials.Domain.Contents;
 
 namespace Materials.Domain.Common;
 
@@ -8,13 +9,13 @@ public interface IReferenceDirectory
 
     Task<IReadOnlySet<ExperienceCode>> ExistingExperiencesAsync(IReadOnlyCollection<ExperienceCode> codes, CancellationToken ct);
 
-    Task<IReadOnlySet<string>> ExistingTagsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct);
+    Task<IReadOnlySet<DictionaryCode>> ExistingTagsAsync(LanguageCode language, IReadOnlyCollection<DictionaryCode> codes, CancellationToken ct);
 
-    Task<IReadOnlySet<string>> ExistingPersonsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct);
+    Task<IReadOnlySet<DictionaryCode>> ExistingPersonsAsync(LanguageCode language, IReadOnlyCollection<DictionaryCode> codes, CancellationToken ct);
 
     Task<IReadOnlySet<string>> ExistingTermsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct);
 
     Task<IReadOnlySet<string>> ExistingContentSlugsAsync(IReadOnlyCollection<string> slugs, CancellationToken ct);
 
-    Task<IReadOnlySet<Guid>> ExistingContentsAsync(IReadOnlyCollection<Guid> contentIds, CancellationToken ct);
+    Task<IReadOnlySet<ContentId>> ExistingContentsAsync(IReadOnlyCollection<ContentId> contentIds, CancellationToken ct);
 }

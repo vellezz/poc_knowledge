@@ -9,7 +9,7 @@ public sealed record ContentRevision(
     DateOnly? ReviewDueAt, bool IsMajorChange,
     CompletionRule Completion,
     string? MinAppVersion, bool AllowOffline, long? OfflineSizeBytes,
-    IReadOnlyList<ExperienceCode> Experiences, IReadOnlyList<string> Tags,
+    IReadOnlyList<ExperienceCode> Experiences, IReadOnlyList<DictionaryCode> Tags,
     IReadOnlyList<PersonCredit> Persons,
     IReadOnlyList<SourceEntry> Sources,
     IReadOnlyList<FollowUpEntry> FollowUps,

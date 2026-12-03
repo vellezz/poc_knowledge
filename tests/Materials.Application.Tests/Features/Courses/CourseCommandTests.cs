@@ -62,7 +62,7 @@ public class CourseCommandTests
             new SaveCourseVersionInput("Nowy", null, null, null, null, null, false, [], [], [new CourseModuleItem("M", [lesson])])));
 
         result.IsSuccess.Should().BeTrue();
-        (version.Title, version.LessonContentIds.Single()).Should().Be(("Nowy", lesson));
+        (version.Title, version.LessonContentIds.Single().Value).Should().Be(("Nowy", lesson));
         (await _app.SendAsync(new SaveCourseVersionCommand(version.Id.Value, version.RowVersion + 1, new SaveCourseVersionInput("Stary", null, null, null, null, null, false, [], [], []))))
             .Failure!.Code.Should().Be("concurrency_conflict");
         version.Title.Should().Be("Nowy");

@@ -144,7 +144,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var translation = await LoadCourseVersionAsync(fixture, translationId);
         (translation.Language, translation.VersionNo, translation.SourceVersionId).Should().Be(("en", 1, v1));
-        translation.Tags.Select(t => t.Code).Should().Equal("relaks");
+        translation.Tags.Select(t => t.Code.Value).Should().Equal("relaks");
         translation.Modules.Single().Lessons.Single().ContentId.Should().Be(a);
     }
 
@@ -220,7 +220,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (version.Summary, version.DurationSec, version.Level, version.AgeBand, version.ReviewDueAt, version.IsMajorChange)
             .Should().Be(("Opis", 90, "basic", "18+", new DateOnly(2027, 3, 4), true));
         version.Experiences.Select(e => e.Code.Value).Order().Should().Equal("fizjo", "mental");
-        version.Tags.Select(t => t.Code).Should().Equal("relaks");
+        version.Tags.Select(t => t.Code.Value).Should().Equal("relaks");
 
         var rowVersion2 = (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{versionId}")).GetProperty("rowVersion").GetString()!;
         await SaveCourseOkAsync(_author, versionId, rowVersion2, CourseCommand("Kurs") with { Experiences = ["mental"] });

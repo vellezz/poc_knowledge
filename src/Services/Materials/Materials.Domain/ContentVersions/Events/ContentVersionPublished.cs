@@ -7,4 +7,4 @@ namespace Materials.Domain.ContentVersions.Events;
 
 public sealed record ContentVersionPublished(
     ContentId ContentId, Slug Slug, ContentType Type, ContentVersionId VersionId, LanguageCode Language,
-    IReadOnlyList<ExperienceCode> Experiences, IReadOnlyList<string> Tags, bool IsMajorChange, DateTimeOffset OccurredAt) : IDomainEvent;
+    IReadOnlyList<ExperienceCode> Experiences, IReadOnlyList<DictionaryCode> Tags, bool IsMajorChange, DateTimeOffset OccurredAt) : IDomainEvent;

@@ -31,7 +31,7 @@ internal sealed class ContentDetailReader(MaterialsDbContext db, ContentSummaryR
         var summary = (await summaries.SummariesAsync([row.Summary], language, ct)).Single();
         var persons = await (
                 from p in version.SelectMany(v => v.People)
-                join person in db.People.Where(x => x.Language == language) on p.Code equals (string)person.Code
+                join person in db.People.Where(x => x.Language == language) on p.Code equals person.Code
                 orderby p.Order
                 select new { Code = person.Code.Value, person.Name, person.Title, person.Bio, person.PhotoMediaId, p.Role })
             .ToListAsync(ct);

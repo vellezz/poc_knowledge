@@ -13,41 +13,21 @@ internal sealed class ReferenceDirectory(MaterialsDbContext db) : IReferenceDire
     public async Task<IReadOnlySet<ExperienceCode>> ExistingExperiencesAsync(IReadOnlyCollection<ExperienceCode> codes, CancellationToken ct)
         => (await db.Experiences.Where(e => codes.Contains(e.Code)).Select(e => e.Code).ToListAsync(ct)).ToHashSet();
 
-    public Task<IReadOnlySet<string>> ExistingTagsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct)
-    {
-        var keys = Keys(codes);
-        return Existing(db.Tags.Where(t => t.Language == language && keys.Contains(t.Code)).Select(t => t.Code), ct);
-    }
+    public async Task<IReadOnlySet<DictionaryCode>> ExistingTagsAsync(LanguageCode language, IReadOnlyCollection<DictionaryCode> codes, CancellationToken ct)
+        => (await db.Tags.Where(t => t.Language == language && codes.Contains(t.Code)).Select(t => t.Code).ToListAsync(ct)).ToHashSet();
 
-    public Task<IReadOnlySet<string>> ExistingPersonsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct)
-    {
-        var keys = Keys(codes);
-        return Existing(db.People.Where(p => p.Language == language && keys.Contains(p.Code)).Select(p => p.Code), ct);
-    }
+    public async Task<IReadOnlySet<DictionaryCode>> ExistingPersonsAsync(LanguageCode language, IReadOnlyCollection<DictionaryCode> codes, CancellationToken ct)
+        => (await db.People.Where(p => p.Language == language && codes.Contains(p.Code)).Select(p => p.Code).ToListAsync(ct)).ToHashSet();
 
-    public Task<IReadOnlySet<string>> ExistingTermsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct)
-    {
-        var keys = Keys(codes);
-        return Existing(db.Terms.Where(t => t.Language == language && keys.Contains(t.Code)).Select(t => t.Code), ct);
-    }
+    // Codes written in a body are matched as text: markup accepts any letter case, so they are not dictionary codes or slugs yet.
+    public async Task<IReadOnlySet<string>> ExistingTermsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct)
+        => (await db.Terms.Where(t => t.Language == language && codes.Contains((string)t.Code)).Select(t => t.Code).ToListAsync(ct))
+            .Select(c => c.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     public async Task<IReadOnlySet<string>> ExistingContentSlugsAsync(IReadOnlyCollection<string> slugs, CancellationToken ct)
-    {
-        var candidates = slugs.Select(Slug.FromTrusted).ToList();
-        var found = await db.Contents.Where(c => candidates.Contains(c.Slug)).Select(c => c.Slug).ToListAsync(ct);
-        return found.Select(s => s.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
-    }
+        => (await db.Contents.Where(c => slugs.Contains((string)c.Slug)).Select(c => c.Slug).ToListAsync(ct))
+            .Select(s => s.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-    public async Task<IReadOnlySet<Guid>> ExistingContentsAsync(IReadOnlyCollection<Guid> contentIds, CancellationToken ct)
-    {
-        var ids = contentIds.Select(ContentId.From).ToList();
-        var found = await db.Contents.AsNoTracking().Where(c => ids.Contains(c.Id)).Select(c => c.Id).ToListAsync(ct);
-        return found.Select(id => id.Value).ToHashSet();
-    }
-
-    private static List<DictionaryCode> Keys(IReadOnlyCollection<string> codes)
-        => [.. codes.Where(c => !string.IsNullOrEmpty(c)).Select(DictionaryCode.FromTrusted)];
-
-    private static async Task<IReadOnlySet<string>> Existing(IQueryable<DictionaryCode> query, CancellationToken ct)
-        => new HashSet<string>((await query.ToListAsync(ct)).Select(c => c.Value), StringComparer.OrdinalIgnoreCase);
+    public async Task<IReadOnlySet<ContentId>> ExistingContentsAsync(IReadOnlyCollection<ContentId> contentIds, CancellationToken ct)
+        => (await db.Contents.AsNoTracking().Where(c => contentIds.Contains(c.Id)).Select(c => c.Id).ToListAsync(ct)).ToHashSet();
 }

@@ -17,14 +17,14 @@ public static class IntegrationEventMapper
         ContentVersionPublished e => new Contract.ContentPublished(
             Guid.NewGuid(), e.OccurredAt, e.ContentId.Value, e.Slug.Value, e.VersionId.Value, e.Language.Value, EnumText.ToText(e.Type),
             [.. e.Experiences.Select(x => x.Value).Order(StringComparer.Ordinal)],
-            [.. e.Tags.Order(StringComparer.Ordinal)],
+            [.. e.Tags.Select(x => x.Value).Order(StringComparer.Ordinal)],
             e.IsMajorChange),
         ContentVersionWithdrawn e => new Contract.ContentWithdrawn(
             Guid.NewGuid(), e.OccurredAt, e.ContentId.Value, e.Slug.Value, e.VersionId.Value, e.Language.Value),
         CourseVersionPublished e => new Contract.CoursePublished(
             Guid.NewGuid(), e.OccurredAt, e.CourseId.Value, e.Slug.Value, e.VersionId.Value, e.Language.Value,
             [.. e.Experiences.Select(x => x.Value).Order(StringComparer.Ordinal)],
-            [.. e.Tags.Order(StringComparer.Ordinal)],
+            [.. e.Tags.Select(x => x.Value).Order(StringComparer.Ordinal)],
             e.IsMajorChange),
         CourseVersionWithdrawn e => new Contract.CourseWithdrawn(
             Guid.NewGuid(), e.OccurredAt, e.CourseId.Value, e.Slug.Value, e.VersionId.Value, e.Language.Value),

@@ -16,7 +16,7 @@ public interface IContentVersionRepository
 
     Task<VersionLine> GetLineAsync(ContentId contentId, LanguageCode language, CancellationToken ct);
 
-    Task<IReadOnlySet<Guid>> PublishedInAsync(IReadOnlyCollection<Guid> contentIds, LanguageCode language, CancellationToken ct);
+    Task<IReadOnlySet<ContentId>> PublishedInAsync(IReadOnlyCollection<ContentId> contentIds, LanguageCode language, CancellationToken ct);
 
     Task<bool> IsStaleAsync(ContentVersion version, CancellationToken ct);
 

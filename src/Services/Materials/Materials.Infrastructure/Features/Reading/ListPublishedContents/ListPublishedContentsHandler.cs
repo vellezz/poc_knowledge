@@ -3,6 +3,7 @@ using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.ListPublishedContents;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
@@ -35,7 +36,12 @@ internal sealed class ListPublishedContentsHandler(MaterialsDbContext db, Reader
                        select v;
         }
 
-        if (filter.Tag is { } tag) versions = versions.Where(v => v.Tags.Any(x => x.Code == tag));
+        if (filter.Tag is not null)
+        {
+            if (!DictionaryCode.Create(filter.Tag).TryGetValue(out var tag, out _)) return new Page<ContentSummary>([], null);
+            versions = versions.Where(v => v.Tags.Any(x => x.Code == tag));
+        }
+
         if (filter.Level is { } level) versions = versions.Where(v => v.Level == level);
         if (filter.AgeBand is { } ageBand) versions = versions.Where(v => v.AgeBand == ageBand);
         return await summaries.PageAsync(versions, page, reader, cancellationToken);

@@ -365,7 +365,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await SaveOkAsync(_author, versionId, rowVersion, command);
 
         var version = await LoadVersionAsync(fixture, versionId);
-        version.People.OrderBy(p => p.Order).Select(p => (p.Code, p.Role)).Should().Equal(
+        version.People.OrderBy(p => p.Order).Select(p => (p.Code.Value, p.Role)).Should().Equal(
             ("jan", PersonRole.Author), ("anna", PersonRole.Author), ("anna", PersonRole.Reviewer));
         version.Sources.OrderBy(s => s.Order).Select(s => (s.Code, s.Url, s.Doi)).Should().Equal(
             ("b", "https://example.org/b", null), ("a", null, "10.1000/a"));
@@ -486,8 +486,8 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var returnedRowVersion = (await responses[winner].Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("rowVersion").GetString();
         var version = await LoadVersionAsync(fixture, versionId);
         version.BodyMarkdown.Should().Be($"Treść {winner}.");
-        version.Tags.Select(t => t.Code).Should().BeEquivalentTo(["wspolny", $"t{winner}"]);
-        version.People.Select(p => p.Code).Should().BeEquivalentTo(["wspolna", $"p{winner}"]);
+        version.Tags.Select(t => t.Code.Value).Should().BeEquivalentTo(["wspolny", $"t{winner}"]);
+        version.People.Select(p => p.Code.Value).Should().BeEquivalentTo(["wspolna", $"p{winner}"]);
         version.Sources.Should().ContainSingle().Which.Text.Should().Be($"Źródło {winner}");
         version.Experiences.Should().ContainSingle();
         version.RowVersion.Should().Be(returnedRowVersion, "klient dostaje końcowy rowVersion zapisu");

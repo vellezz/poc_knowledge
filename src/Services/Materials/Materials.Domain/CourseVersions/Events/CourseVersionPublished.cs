@@ -7,4 +7,4 @@ namespace Materials.Domain.CourseVersions.Events;
 
 public sealed record CourseVersionPublished(
     CourseId CourseId, Slug Slug, CourseVersionId VersionId, LanguageCode Language,
-    IReadOnlyList<ExperienceCode> Experiences, IReadOnlyList<string> Tags, bool IsMajorChange, DateTimeOffset OccurredAt) : IDomainEvent;
+    IReadOnlyList<ExperienceCode> Experiences, IReadOnlyList<DictionaryCode> Tags, bool IsMajorChange, DateTimeOffset OccurredAt) : IDomainEvent;

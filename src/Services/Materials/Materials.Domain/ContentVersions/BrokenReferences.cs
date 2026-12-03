@@ -29,11 +29,11 @@ public static class BrokenReferences
                 $"Experience '{item.code}' nie istnieje w języku '{language}'.")));
 
         var tags = version.Tags.Select(t => t.Code).ToList();
-        errors.AddRange(Missing(tags, await directory.ExistingTagsAsync(language, Distinct(tags), ct),
+        errors.AddRange(Missing(tags, await directory.ExistingTagsAsync(language, [.. tags.Distinct()], ct),
             language, i => $"tags[{i}]", CatalogErrorCodes.UnknownTag, "Tag"));
 
         var persons = version.People.Select(p => p.Code).ToList();
-        errors.AddRange(Missing(persons, await directory.ExistingPersonsAsync(language, Distinct(persons), ct),
+        errors.AddRange(Missing(persons, await directory.ExistingPersonsAsync(language, [.. persons.Distinct()], ct),
             language, i => $"persons[{i}].personCode", CatalogErrorCodes.UnknownPerson, "Osoba"));
 
         return errors;
@@ -51,7 +51,7 @@ public static class BrokenReferences
         => body.References.FirstOrDefault(r => r.Kind == kind && string.Equals(r.Code, code, StringComparison.OrdinalIgnoreCase))?.Line;
 
     private static IEnumerable<ValidationError> Missing(
-        List<string> codes, IReadOnlySet<string> existing, LanguageCode language, Func<int, string> field, string error, string what)
+        List<DictionaryCode> codes, IReadOnlySet<DictionaryCode> existing, LanguageCode language, Func<int, string> field, string error, string what)
         => codes.Select((code, index) => (code, index))
             .Where(item => !existing.Contains(item.code))
             .Select(item => ValidationError.ForField(field(item.index), error, $"{what} '{item.code}' nie istnieje w języku '{language}'."));
