@@ -12,14 +12,12 @@ internal sealed class ContentVersionRepository(MaterialsDbContext db) : IContent
 {
     public Task<ContentVersion?> GetAsync(ContentVersionId id, CancellationToken ct) => WithCollections().SingleOrDefaultAsync(v => v.Id == id, ct);
 
-    public async Task<ContentVersion?> GetForRevisionAsync(ContentVersionId id, long expectedRowVersion, CancellationToken ct)
+    public async Task<ContentVersion?> GetForRevisionAsync(ContentVersionId id, CancellationToken ct)
     {
         var version = await GetAsync(id, ct);
         if (version is null) return null;
-        var entry = db.Entry(version);
-        // The row is written even when only its child rows change, so every revision is checked against If-Match and gets a new row version.
-        entry.State = EntityState.Modified;
-        entry.Property(v => v.RowVersion).OriginalValue = expectedRowVersion;
+        // The row is written even when only its child rows change, so every revision gets a new row version and conflicts with a concurrent one.
+        db.Entry(version).State = EntityState.Modified;
         return version;
     }
 

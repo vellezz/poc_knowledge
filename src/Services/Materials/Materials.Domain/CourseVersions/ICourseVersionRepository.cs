@@ -8,7 +8,7 @@ public interface ICourseVersionRepository
 {
     Task<CourseVersion?> GetAsync(CourseVersionId id, CancellationToken ct);
 
-    Task<CourseVersion?> GetForRevisionAsync(CourseVersionId id, long expectedRowVersion, CancellationToken ct);
+    Task<CourseVersion?> GetForRevisionAsync(CourseVersionId id, CancellationToken ct);
 
     Task<CourseVersion?> FindPublishedAsync(CourseId courseId, LanguageCode language, CancellationToken ct);
 

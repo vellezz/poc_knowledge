@@ -56,6 +56,20 @@ public class ContentVersionCommandTests
     }
 
     [Fact]
+    public async Task Saving_with_a_stale_row_version_conflicts_at_once_and_is_not_run_again()
+    {
+        _app.WithScopes(MaterialsScopes.ContentWrite);
+        var content = _app.Content();
+        var version = _app.Draft(content, publishable: false);
+
+        var result = await _app.SendAsync(new SaveVersionCommand(version.Id.Value, version.RowVersion + 1, Draft("Nowy")));
+
+        result.Failure!.Code.Should().Be("concurrency_conflict");
+        version.Title.Should().NotBe("Nowy");
+        _app.UnitOfWork.Log.Should().Equal("begin", "discard", "rollback");
+    }
+
+    [Fact]
     public async Task Saving_an_unknown_version_is_404()
     {
         _app.WithScopes(MaterialsScopes.ContentWrite);
