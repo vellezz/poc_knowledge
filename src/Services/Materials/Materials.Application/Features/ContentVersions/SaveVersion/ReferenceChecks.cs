@@ -12,15 +12,11 @@ namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
 internal sealed class ReferenceChecks(IReferenceDirectory directory)
 {
-    private const string ContentKind = "content";
-    private const string TermKind = "term";
-    private const string CiteKind = "cite";
-
     public async Task<IReadOnlyList<ValidationError>> FindUnknownAsync(
         LanguageCode language, SaveVersionInput cmd, MarkupResult markup, ContentRevision revision, CancellationToken ct)
     {
         var errors = new List<ValidationError>();
-        await CheckBodyAsync(language, cmd.BodyMarkdown ?? string.Empty, markup, revision, errors, ct);
+        await CheckBodyAsync(language, markup, revision, errors, ct);
         await CheckDictionariesAsync(language, cmd, errors, ct);
         if (markup.IsValid)
         {
@@ -31,27 +27,19 @@ internal sealed class ReferenceChecks(IReferenceDirectory directory)
     }
 
     private async Task CheckBodyAsync(
-        LanguageCode language, string markdown, MarkupResult markup, ContentRevision revision, List<ValidationError> errors, CancellationToken ct)
+        LanguageCode language, MarkupResult markup, ContentRevision revision, List<ValidationError> errors, CancellationToken ct)
     {
-        var existingContents = await directory.ExistingContentSlugsAsync(CodesOf(markup, ContentKind), ct);
-        var existingTerms = await directory.ExistingTermsAsync(language, CodesOf(markup, TermKind), ct);
+        var existingContents = await directory.ExistingContentSlugsAsync(CodesOf(markup, ReferenceKind.Content), ct);
+        var existingTerms = await directory.ExistingTermsAsync(language, CodesOf(markup, ReferenceKind.Term), ct);
         var sources = revision.Sources.Select(s => s.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var reference in markup.References)
-        {
-            var (known, code, what) = reference.Kind switch
-            {
-                ContentKind => (existingContents.Contains(reference.Code), CatalogErrors.UnknownContent, "Materiał"),
-                TermKind => (existingTerms.Contains(reference.Code), CatalogErrors.UnknownTerm, "Pojęcie"),
-                CiteKind => (sources.Contains(reference.Code), CatalogErrors.UnknownSource, "Źródło"),
-                _ => (true, string.Empty, string.Empty),
-            };
-            if (!known)
-            {
-                var line = ReferenceLineLocator.Find(markdown, reference.Kind, reference.Code);
-                errors.Add(new ValidationError(code, $"{what} '{reference.Code}' nie istnieje{(reference.Kind == CiteKind ? " w bibliografii wersji" : "")}.", line));
-            }
-        }
+        errors.AddRange(markup.References
+            .Where(r => (r.Kind == ReferenceKind.Content && !existingContents.Contains(r.Code!)) || (r.Kind == ReferenceKind.Term && !existingTerms.Contains(r.Code!)))
+            .Select(r => r.Kind == ReferenceKind.Content
+                ? new ValidationError(CatalogErrors.UnknownContent, $"Materiał '{r.Code}' nie istnieje.", r.Line)
+                : new ValidationError(CatalogErrors.UnknownTerm, $"Pojęcie '{r.Code}' nie istnieje.", r.Line))
+            .Concat(markup.Citations.Where(c => !sources.Contains(c.Code))
+                .Select(c => new ValidationError(CatalogErrors.UnknownSource, $"Źródło '{c.Code}' nie istnieje w bibliografii wersji.", c.Line)))
+            .OrderBy(e => e.Line));
     }
 
     private async Task CheckDictionariesAsync(LanguageCode language, SaveVersionInput cmd, List<ValidationError> errors, CancellationToken ct)
@@ -65,9 +53,8 @@ internal sealed class ReferenceChecks(IReferenceDirectory directory)
 
     private static void CheckRequiredQuizzes(MarkupResult markup, ContentRevision revision, IReadOnlyList<string> requiredQuizCodes, List<ValidationError> errors)
     {
-        var quizzes = markup.References.Where(r => r.Kind == "quiz")
-            .Select(r => ExternalId.TryParse(r.Code, out var id) ? id : Guid.Empty)
-            .Concat(revision.FollowUps.Where(f => f.Kind == ReferenceKind.Quiz).Select(f => f.ExternalId))
+        var quizzes = markup.References.Where(r => r.Kind == ReferenceKind.Quiz).Select(r => r.ExternalId)
+            .Concat(revision.FollowUps.Where(f => f.Kind == ReferenceKind.Quiz).Select(f => (Guid?)f.ExternalId))
             .ToHashSet();
 
         for (var i = 0; i < requiredQuizCodes.Count; i++)
@@ -80,6 +67,6 @@ internal sealed class ReferenceChecks(IReferenceDirectory directory)
         }
     }
 
-    private static List<string> CodesOf(MarkupResult markup, string kind)
-        => [.. markup.References.Where(r => r.Kind == kind).Select(r => r.Code)];
+    private static List<string> CodesOf(MarkupResult markup, ReferenceKind kind)
+        => [.. markup.References.Where(r => r.Kind == kind).Select(r => r.Code!)];
 }

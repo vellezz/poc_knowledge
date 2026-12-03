@@ -68,11 +68,19 @@ internal sealed record StatBlock(string Value, string Label) : Block;
 
 internal sealed record AttachmentBlock(string Media, string Label) : Block;
 
-internal sealed record ContentBlock(string Code) : Block;
+internal sealed record ContentBlock(string Code) : Block
+{
+    [JsonIgnore]
+    public int Line { get; init; }
+}
 
 internal sealed record LinkBlock(string Url, string Title, string? Source) : Block;
 
-internal sealed record EmbedBlock(string Kind, string Code) : Block;
+internal sealed record EmbedBlock(string Kind, string Code) : Block
+{
+    [JsonIgnore]
+    public int Line { get; init; }
+}
 
 internal sealed record ListItem(
     IReadOnlyList<Span> Spans,

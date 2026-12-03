@@ -7,5 +7,6 @@ public sealed record MarkupResult(
     string BodyJson,
     string BodyText,
     IReadOnlyList<MarkupReference> References,
-    IReadOnlyList<string> MediaCodes,
+    IReadOnlyList<MarkupCitation> Citations,
+    IReadOnlyList<Guid> MediaIds,
     IReadOnlyList<ChecklistItemRef> ChecklistItems);

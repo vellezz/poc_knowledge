@@ -144,10 +144,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
         Body = Body.From(markup);
         WriteFields(revision);
         Replace(_references, ReferenceList.Build(markup.References, revision.FollowUps, revision.RequiredQuizIds));
-        Replace(_media, markup.MediaCodes
-            .Select(code => ExternalId.TryParse(code, out var id) ? id : throw new InvalidOperationException($"Niepoprawny kod medium '{code}' w poprawnej treści."))
-            .Distinct()
-            .Select(id => new VersionMedia(id)));
+        Replace(_media, markup.MediaIds.Select(id => new VersionMedia(id)));
     }
 
     private void WriteVerbatim(ContentRevision revision, ContentVersion source)

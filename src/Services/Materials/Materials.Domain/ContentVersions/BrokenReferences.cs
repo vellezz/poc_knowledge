@@ -1,12 +1,14 @@
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
+using Materials.Domain.Markup;
 
 namespace Materials.Domain.ContentVersions;
 
 public static class BrokenReferences
 {
-    public static async Task<IReadOnlyList<ValidationError>> FindAsync(ContentVersion version, IReferenceDirectory directory, CancellationToken ct)
+    public static async Task<IReadOnlyList<ValidationError>> FindAsync(
+        ContentVersion version, MarkupResult body, IReferenceDirectory directory, CancellationToken ct)
     {
         var errors = new List<ValidationError>();
         var language = version.Language;
@@ -15,8 +17,8 @@ public static class BrokenReferences
         var terms = CodesOf(version, ReferenceKind.Term);
         var existingContents = await directory.ExistingContentSlugsAsync(contents, ct);
         var existingTerms = await directory.ExistingTermsAsync(language, terms, ct);
-        errors.AddRange(MissingInBody(version, ReferenceKind.Content, contents, existingContents, CatalogErrorCodes.UnknownContent, "Materiał")
-            .Concat(MissingInBody(version, ReferenceKind.Term, terms, existingTerms, CatalogErrorCodes.UnknownTerm, "Pojęcie"))
+        errors.AddRange(MissingInBody(body, ReferenceKind.Content, contents, existingContents, CatalogErrorCodes.UnknownContent, "Materiał")
+            .Concat(MissingInBody(body, ReferenceKind.Term, terms, existingTerms, CatalogErrorCodes.UnknownTerm, "Pojęcie"))
             .OrderBy(e => e.Line ?? int.MaxValue));
 
         var experiences = version.Experiences.Select(e => e.Code).ToList();
@@ -41,10 +43,12 @@ public static class BrokenReferences
         => Distinct(version.References.Where(r => r.Kind == kind && r.Code is not null).Select(r => r.Code!));
 
     private static IEnumerable<ValidationError> MissingInBody(
-        ContentVersion version, ReferenceKind kind, IEnumerable<string> codes, IReadOnlySet<string> existing, string error, string what)
+        MarkupResult body, ReferenceKind kind, IEnumerable<string> codes, IReadOnlySet<string> existing, string error, string what)
         => codes.Where(code => !existing.Contains(code))
-            .Select(code => new ValidationError(
-                error, $"{what} '{code}' nie istnieje.", ReferenceLineLocator.Find(version.Body.Markdown, EnumText.ToText(kind), code)));
+            .Select(code => new ValidationError(error, $"{what} '{code}' nie istnieje.", LineOf(body, kind, code)));
+
+    private static int? LineOf(MarkupResult body, ReferenceKind kind, string code)
+        => body.References.FirstOrDefault(r => r.Kind == kind && string.Equals(r.Code, code, StringComparison.OrdinalIgnoreCase))?.Line;
 
     private static IEnumerable<ValidationError> Missing(
         List<string> codes, IReadOnlySet<string> existing, LanguageCode language, Func<int, string> field, string error, string what)

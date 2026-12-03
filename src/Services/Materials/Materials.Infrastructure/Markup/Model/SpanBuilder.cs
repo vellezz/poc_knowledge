@@ -50,7 +50,7 @@ internal static class SpanBuilder
                     Append(emphasis, emphasis.DelimiterCount >= 2 ? style with { Bold = true } : style with { Italic = true }, spans);
                     break;
                 case LinkInline { IsImage: false } link:
-                    Append(link, style with { Link = LinkOf(link.Url ?? "") }, spans);
+                    Append(link, style with { Link = LinkOf(link.Url ?? "") with { Line = link.Line + 1 } }, spans);
                     break;
                 case TaskList or LinkInline:
                     break;

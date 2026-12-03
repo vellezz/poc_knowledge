@@ -1,3 +1,4 @@
+using Materials.Domain.Common;
 using Materials.Domain.Markup;
 using Materials.Infrastructure.Markup.Model;
 
@@ -5,16 +6,16 @@ namespace Materials.Infrastructure.Markup.Output;
 
 internal sealed record CollectedReferences(
     IReadOnlyList<MarkupReference> References,
-    IReadOnlyList<string> MediaCodes,
+    IReadOnlyList<MarkupCitation> Citations,
+    IReadOnlyList<Guid> MediaIds,
     IReadOnlyList<ChecklistItemRef> ChecklistItems);
 
 internal sealed class ReferenceCollector
 {
-    private const string ContentKind = "content";
-    private static readonly string[] ExternalKinds = ["quiz", "exercise", "test", "tool"];
+    private const string CiteKind = "cite";
 
     private readonly List<MarkupReference> _references = [];
-    private readonly HashSet<(string Kind, string Code)> _seenReferences = new(new ReferenceKeyComparer());
+    private readonly List<MarkupCitation> _citations = [];
     private readonly List<string> _media = [];
     private readonly List<ChecklistItemRef> _checklistItems = [];
 
@@ -22,8 +23,8 @@ internal sealed class ReferenceCollector
     {
         var collector = new ReferenceCollector();
         collector.Visit(blocks);
-        var media = collector._media.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
-        return new CollectedReferences(collector._references, media, collector._checklistItems);
+        var media = collector._media.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(ExternalIdOf).ToList();
+        return new CollectedReferences(collector._references, collector._citations, media, collector._checklistItems);
     }
 
     private void Visit(IEnumerable<Block> blocks)
@@ -90,10 +91,10 @@ internal sealed class ReferenceCollector
                 _media.Add(attachment.Media);
                 break;
             case ContentBlock content:
-                AddReference(ContentKind, content.Code);
+                AddCodeReference(ReferenceKind.Content, content.Code, content.Line);
                 break;
             case EmbedBlock embed:
-                AddReference(embed.Kind, embed.Code);
+                AddExternalReference(EnumText.Parse<ReferenceKind>(embed.Kind), ExternalIdOf(embed.Code), embed.Line);
                 break;
         }
     }
@@ -119,30 +120,47 @@ internal sealed class ReferenceCollector
     {
         foreach (var link in spans.Select(span => span.Link))
         {
-            if (link is not null && link.Kind != SpanLink.Url)
+            if (link is null || link.Kind == SpanLink.Url)
             {
-                AddReference(link.Kind, link.Target);
+                continue;
+            }
+
+            if (link.Kind == CiteKind)
+            {
+                AddCitation(link.Target, link.Line);
+            }
+            else
+            {
+                AddCodeReference(EnumText.Parse<ReferenceKind>(link.Kind), link.Target, link.Line);
             }
         }
     }
 
-    private void AddReference(string kind, string code)
+    private void AddCodeReference(ReferenceKind kind, string code, int line)
     {
-        if (_seenReferences.Add((kind, code)))
+        if (!_references.Any(r => r.Kind == kind && string.Equals(r.Code, code, StringComparison.OrdinalIgnoreCase)))
         {
-            _references.Add(new MarkupReference(kind, code));
+            _references.Add(MarkupReference.ToCode(kind, code, line));
         }
     }
 
-    private sealed class ReferenceKeyComparer : IEqualityComparer<(string Kind, string Code)>
+    private void AddExternalReference(ReferenceKind kind, Guid externalId, int line)
     {
-        public bool Equals((string Kind, string Code) x, (string Kind, string Code) y) =>
-            StringComparer.Ordinal.Equals(x.Kind, y.Kind) && CodeComparer(x.Kind).Equals(x.Code, y.Code);
-
-        public int GetHashCode((string Kind, string Code) key) =>
-            HashCode.Combine(StringComparer.Ordinal.GetHashCode(key.Kind), CodeComparer(key.Kind).GetHashCode(key.Code));
-
-        private static StringComparer CodeComparer(string kind) =>
-            Array.IndexOf(ExternalKinds, kind) >= 0 ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
+        if (!_references.Any(r => r.Kind == kind && r.ExternalId == externalId))
+        {
+            _references.Add(MarkupReference.ToExternal(kind, externalId, line));
+        }
     }
+
+    private void AddCitation(string code, int line)
+    {
+        if (!_citations.Any(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase)))
+        {
+            _citations.Add(new MarkupCitation(code, line));
+        }
+    }
+
+    // The validator has already accepted the document, so a code that does not decode is a parser defect and must not be stored as an empty id.
+    private static Guid ExternalIdOf(string code)
+        => ExternalId.TryParse(code, out var id) ? id : throw new InvalidOperationException($"Kod '{code}' w poprawnej treści nie jest identyfikatorem base62.");
 }

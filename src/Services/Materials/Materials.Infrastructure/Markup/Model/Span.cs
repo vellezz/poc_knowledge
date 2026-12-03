@@ -17,5 +17,8 @@ internal sealed record Span(string Text)
 
 internal sealed record SpanLink(string Kind, string Target)
 {
+    [JsonIgnore]
+    public int Line { get; init; }
+
     public const string Url = "url";
 }

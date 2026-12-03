@@ -43,11 +43,12 @@ internal static class CatalogSamples
         Completion = Succeeded(CompletionRule.Create(90, 60)),
     };
 
-    public static MarkupResult Processed(string markdown, IReadOnlyList<MarkupReference>? references = null, IReadOnlyList<string>? media = null)
-        => new(true, [], markdown, "{\"blocks\":[]}", markdown, references ?? [], media ?? [], []);
+    public static MarkupResult Processed(
+        string markdown, IReadOnlyList<MarkupReference>? references = null, IReadOnlyList<MarkupCitation>? citations = null, IReadOnlyList<Guid>? media = null)
+        => new(true, [], markdown, "{\"blocks\":[]}", markdown, references ?? [], citations ?? [], media ?? [], []);
 
     public static MarkupResult Invalid(string markdown)
-        => new(false, [new MarkupError("unknown_block", 1, "Nieznany blok.")], markdown, string.Empty, string.Empty, [], [], []);
+        => new(false, [new MarkupError("unknown_block", 1, "Nieznany blok.")], markdown, string.Empty, string.Empty, [], [], [], []);
 
     public static ContentVersion Revised(this ContentVersion version, Content content, ContentRevision revision, MarkupResult markup)
     {

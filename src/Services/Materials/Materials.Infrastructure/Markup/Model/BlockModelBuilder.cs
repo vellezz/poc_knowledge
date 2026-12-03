@@ -50,9 +50,9 @@ internal sealed class BlockModelBuilder(IdAssignment ids)
             "audio" => new AudioBlock(Required("media"), Field("title")),
             "stat" => new StatBlock(Required("value"), Required("label")),
             "attachment" => new AttachmentBlock(Required("media"), Required("label")),
-            "content" => new ContentBlock(Required("code")),
+            "content" => new ContentBlock(Required("code")) { Line = container.Line + 1 },
             "link" => new LinkBlock(Required("url"), Required("title"), Field("source")),
-            "embed" => new EmbedBlock(Required("kind"), Required("code")),
+            "embed" => new EmbedBlock(Required("kind"), Required("code")) { Line = container.Line + 1 },
             _ => throw Unexpected(container),
         };
         return block with { Id = ids.IdOf(container) };

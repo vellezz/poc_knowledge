@@ -21,9 +21,9 @@ internal sealed class PublishVersionHandler(
         var content = version is null ? null : await contents.GetAsync(version.ContentId, cancellationToken);
         if (version is null || content is null) return ContentVersionErrors.NotFound(command.VersionId);
         var currentPublication = await versions.FindPublishedAsync(version.ContentId, version.Language, cancellationToken);
-        var brokenReferences = await BrokenReferences.FindAsync(version, directory, cancellationToken);
-        var published = version.Publish(
-            content, currentPublication, user.AsEditor(), command.Comment, markup.Process(version.Body.Markdown), brokenReferences, clock.GetUtcNow());
+        var body = markup.Process(version.Body.Markdown);
+        var brokenReferences = await BrokenReferences.FindAsync(version, body, directory, cancellationToken);
+        var published = version.Publish(content, currentPublication, user.AsEditor(), command.Comment, body, brokenReferences, clock.GetUtcNow());
         if (published.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return WrittenVersion.From(version);

@@ -65,10 +65,11 @@ public static class MarkupProcessor
             BodyJsonWriter.Write(blocks),
             BodyTextWriter.Write(blocks),
             collected.References,
-            collected.MediaCodes,
+            collected.Citations,
+            collected.MediaIds,
             collected.ChecklistItems);
     }
 
     private static MarkupResult Invalid(string markdown, params MarkupError[] errors) =>
-        new(false, errors, markdown, "", "", [], [], []);
+        new(false, errors, markdown, "", "", [], [], [], []);
 }

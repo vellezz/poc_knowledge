@@ -1,3 +1,4 @@
+using Materials.Domain.Common;
 using Materials.Domain.Markup;
 using Materials.Domain.Tests.Markup;
 using Materials.Infrastructure.Markup;
@@ -6,18 +7,23 @@ namespace Materials.IntegrationTests.Markup;
 
 public class ReferenceTests
 {
+    private static IEnumerable<string> Keys(MarkupResult result)
+        => result.References.Select(r => $"{EnumText.ToText(r.Kind)}:{r.Code ?? ExternalId.Format(r.ExternalId!.Value)}");
+
+    private static IEnumerable<string> MediaCodes(MarkupResult result) => result.MediaIds.Select(ExternalId.Format);
+
     [Fact]
     public void Sample_references_media_and_checklist_items()
     {
         var result = MarkupProcessor.Process(ValidationTests.ReadSample());
 
-        result.References.Should().Equal(
-            new MarkupReference("cite", "z1"),
-            new MarkupReference("term", "melatonina"),
-            new MarkupReference("content", "rytm-dobowy"),
-            new MarkupReference("content", "drzemki"),
-            new MarkupReference("quiz", SampleIds.SenQuiz1));
-        result.MediaCodes.Should().Equal(
+        Keys(result).Should().Equal(
+            "term:melatonina",
+            "content:rytm-dobowy",
+            "content:drzemki",
+            $"quiz:{SampleIds.SenQuiz1}");
+        result.Citations.Select(c => c.Code).Should().Equal("z1");
+        MediaCodes(result).Should().Equal(
             SampleIds.Sypialnia2, SampleIds.FazySnu, SampleIds.RelaksacjaWieczorna, SampleIds.Oddech478, SampleIds.Sypialnia1, SampleIds.DziennikSnuPdf);
         result.ChecklistItems.Should().Equal(new ChecklistItemRef("l1", "i1"), new ChecklistItemRef("l1", "i2"));
     }
@@ -48,15 +54,45 @@ public class ReferenceTests
             :::
             """;
 
-        MarkupProcessor.Process(markdown).References.Should().Equal(
-            new MarkupReference("term", "sen"),
-            new MarkupReference("content", "x"),
-            new MarkupReference("content", "sen"),
-            new MarkupReference("cite", "z2"),
-            new MarkupReference("exercise", SampleIds.Id1),
-            new MarkupReference("tool", SampleIds.Id2),
-            new MarkupReference("test", SampleIds.Id3),
-            new MarkupReference("quiz", SampleIds.Id1));
+        var result = MarkupProcessor.Process(markdown);
+
+        Keys(result).Should().Equal(
+            "term:sen",
+            "content:x",
+            "content:sen",
+            $"exercise:{SampleIds.Id1}",
+            $"tool:{SampleIds.Id2}",
+            $"test:{SampleIds.Id3}",
+            $"quiz:{SampleIds.Id1}");
+        result.Citations.Should().Equal(new MarkupCitation("z2", 4));
+    }
+
+    [Fact]
+    public void Each_reference_carries_the_line_of_its_first_occurrence()
+    {
+        const string markdown = $$"""
+            Wstęp.
+
+            Akapit w dwóch liniach,
+            z [pojęciem](term:sen) i [źródłem](cite:z1).
+
+            - punkt [materiał](content:x)
+
+            :::content{#m code=y}
+            :::
+
+            :::embed{#e kind=quiz code={{SampleIds.Id1}}}
+            :::
+
+            Znów [pojęcie](term:sen).
+            """;
+
+        var result = MarkupProcessor.Process(markdown);
+
+        result.Errors.Should().BeEmpty();
+        result.References.Select(r => (r.Kind, r.Line)).Should().Equal(
+            (ReferenceKind.Term, 4), (ReferenceKind.Content, 6), (ReferenceKind.Content, 8), (ReferenceKind.Quiz, 11));
+        result.Citations.Should().Equal(new MarkupCitation("z1", 4));
     }
 
     [Fact]
@@ -85,7 +121,7 @@ public class ReferenceTests
             :::
             """;
 
-        MarkupProcessor.Process(markdown).MediaCodes.Should().Equal(
+        MediaCodes(MarkupProcessor.Process(markdown)).Should().Equal(
             SampleIds.Sypialnia2, SampleIds.FazySnu, SampleIds.RelaksacjaWieczorna, SampleIds.Oddech478, SampleIds.Sypialnia1);
     }
 
@@ -97,7 +133,7 @@ public class ReferenceTests
         var result = MarkupProcessor.Process(markdown);
 
         result.IsValid.Should().BeTrue();
-        result.MediaCodes.Should().Equal(SampleIds.UpperA, SampleIds.LowerA);
+        MediaCodes(result).Should().Equal(SampleIds.UpperA, SampleIds.LowerA);
     }
 
     [Fact]
@@ -105,7 +141,7 @@ public class ReferenceTests
     {
         var markdown = $":::embed{{#e1 kind=quiz code={SampleIds.SenQuiz1}}}\n:::\n\n:::embed{{#e2 kind=quiz code={SampleIds.SenQuiz1}}}\n:::";
 
-        MarkupProcessor.Process(markdown).References.Should().Equal(new MarkupReference("quiz", SampleIds.SenQuiz1));
+        Keys(MarkupProcessor.Process(markdown)).Should().Equal($"quiz:{SampleIds.SenQuiz1}");
     }
 
     [Fact]
@@ -116,17 +152,16 @@ public class ReferenceTests
         var result = MarkupProcessor.Process(markdown);
 
         result.IsValid.Should().BeTrue();
-        result.References.Should().Equal(new MarkupReference("quiz", SampleIds.UpperA), new MarkupReference("quiz", SampleIds.LowerA));
+        Keys(result).Should().Equal($"quiz:{SampleIds.UpperA}", $"quiz:{SampleIds.LowerA}");
     }
 
     [Fact]
     public void Own_codes_are_still_compared_without_regard_to_case()
     {
-        MarkupProcessor.Process("[a](content:Sen) [b](content:sen) [c](term:Sen) [d](cite:Z1) [e](cite:z1)")
-            .References.Should().Equal(
-                new MarkupReference("content", "Sen"),
-                new MarkupReference("term", "Sen"),
-                new MarkupReference("cite", "Z1"));
+        var result = MarkupProcessor.Process("[a](content:Sen) [b](content:sen) [c](term:Sen) [d](cite:Z1) [e](cite:z1)");
+
+        Keys(result).Should().Equal("content:Sen", "term:Sen");
+        result.Citations.Select(c => c.Code).Should().Equal("Z1");
     }
 
     [Fact]

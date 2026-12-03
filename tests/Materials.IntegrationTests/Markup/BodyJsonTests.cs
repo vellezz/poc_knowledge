@@ -234,7 +234,8 @@ public class BodyJsonTests
         result.BodyJson.Should().BeEmpty();
         result.BodyText.Should().BeEmpty();
         result.References.Should().BeEmpty();
-        result.MediaCodes.Should().BeEmpty();
+        result.Citations.Should().BeEmpty();
+        result.MediaIds.Should().BeEmpty();
         result.ChecklistItems.Should().BeEmpty();
     }
 }

@@ -31,8 +31,9 @@ public class ContentVersionTests
         """;
 
     private static MarkupResult ProcessedBody => Processed(Body,
-        [new MarkupReference("term", "melatonina"), new MarkupReference("content", "drzemki"), new MarkupReference("cite", "z1"), new MarkupReference("quiz", QuizCode)],
-        [MediaCode]);
+        [MarkupReference.ToCode(ReferenceKind.Term, "melatonina", 1), MarkupReference.ToCode(ReferenceKind.Content, "drzemki", 1), MarkupReference.ToExternal(ReferenceKind.Quiz, Quiz, 5)],
+        [new MarkupCitation("z1", 1)],
+        [Media]);
 
     [Fact]
     public void A_new_empty_draft_is_logged_as_created_and_has_the_processed_empty_body()
