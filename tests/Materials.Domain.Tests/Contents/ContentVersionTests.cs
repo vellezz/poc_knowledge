@@ -95,7 +95,7 @@ public class ContentVersionTests
         var version = Draft(content);
         var unknown = ValidationError.ForField("tags[0]", "unknown_tag", "Tag 'x' nie istnieje w języku 'pl'.");
 
-        var result = version.Revise(content, Operator, version.RowVersion, Publishable(), Invalid(":::nieznany\n:::"), [unknown], T0.AddHours(1));
+        var result = version.Revise(content, Operator, Publishable(), Invalid(":::nieznany\n:::"), [unknown], T0.AddHours(1));
 
         result.Failure!.Code.Should().Be("validation_failed");
         result.Failure.Errors.Should().Contain(unknown).And.Contain(e => e.Line != null);
@@ -103,19 +103,18 @@ public class ContentVersionTests
     }
 
     [Fact]
-    public void Only_a_draft_seen_by_the_client_can_be_saved_by_a_writer_and_a_save_marks_the_content_as_changed()
+    public void Only_a_draft_can_be_saved_by_a_writer_and_a_save_marks_the_content_as_changed()
     {
         var content = NewContent();
         var version = Draft(content);
         var reader = new EditorialActor("czytelnik", [EditorialPermission.Review]);
 
-        version.Revise(content, reader, version.RowVersion, Publishable(), Processed("Treść."), [], T0).Failure!.Code.Should().Be("forbidden");
-        version.Revise(content, Operator, [1, 2, 3], Publishable(), Processed("Treść."), [], T0).Failure!.Code.Should().Be("concurrency_conflict");
-        version.Revise(content, Operator, version.RowVersion, Publishable(), Processed("Treść."), [], T0.AddHours(1)).IsSuccess.Should().BeTrue();
+        version.Revise(content, reader, Publishable(), Processed("Treść."), [], T0).Failure!.Code.Should().Be("forbidden");
+        version.Revise(content, Operator, Publishable(), Processed("Treść."), [], T0.AddHours(1)).IsSuccess.Should().BeTrue();
         content.UpdatedAt.Should().Be(T0.AddHours(1));
 
         version.MoveTo(content, VersionState.InReview);
-        version.Revise(content, Operator, version.RowVersion, Publishable(), Processed("Treść."), [], T0).Failure!.Code.Should().Be("version_not_editable");
+        version.Revise(content, Operator, Publishable(), Processed("Treść."), [], T0).Failure!.Code.Should().Be("version_not_editable");
     }
 
     [Fact]

@@ -19,9 +19,6 @@ public static class EditorialVersionErrors
 
     public static readonly Failure NotEditable = Failure.Conflict(CatalogErrorCodes.VersionNotEditable, "Edytować można tylko szkic.");
 
-    public static readonly Failure StaleDraft =
-        Failure.Conflict(CatalogErrorCodes.ConcurrencyConflict, "Wersję zmienił w międzyczasie ktoś inny. Odśwież ją i zapisz ponownie.");
-
     public static Failure InvalidTransition(VersionState from, VersionState to)
         => Failure.Conflict(CatalogErrorCodes.InvalidTransition,
             $"Przejście ze stanu {EnumText.ToText(from)} do {EnumText.ToText(to)} nie jest dozwolone.");

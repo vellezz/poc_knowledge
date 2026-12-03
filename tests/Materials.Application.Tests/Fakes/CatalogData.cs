@@ -28,7 +28,7 @@ internal static class CatalogData
         if (publishable)
         {
             var revision = ContentRevision.Empty with { Title = "T", Experiences = [Exp("mental")], Completion = CompletionRule.FromValidated(90, null) };
-            version!.Revise(content, Editor, version.RowVersion, revision, new FakeMarkupProcessor().Process("x"), [], FakeClock.T0).IsSuccess.Should().BeTrue();
+            version!.Revise(content, Editor, revision, new FakeMarkupProcessor().Process("x"), [], FakeClock.T0).IsSuccess.Should().BeTrue();
         }
 
         app.Versions.Add(version!);
@@ -64,7 +64,7 @@ internal static class CatalogData
     {
         course.StartVersion(Pl, new VersionLine(null, false), null, Editor, FakeClock.T0).TryGetValue(out var version, out _).Should().BeTrue();
         var revision = new CourseRevision("Kurs", null, null, null, null, null, false, [Exp("mental")], [], [new ModulePlan("M1", [ContentId.From(lesson)])]);
-        version!.Revise(course, Editor, version.RowVersion, revision, [], FakeClock.T0).IsSuccess.Should().BeTrue();
+        version!.Revise(course, Editor, revision, [], FakeClock.T0).IsSuccess.Should().BeTrue();
         app.CourseVersions.Add(version);
         version.ClearDomainEvents();
         return version;

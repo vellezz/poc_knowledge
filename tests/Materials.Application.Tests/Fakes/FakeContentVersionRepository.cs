@@ -11,6 +11,8 @@ internal sealed class FakeContentVersionRepository : IContentVersionRepository
 
     public Task<ContentVersion?> GetAsync(ContentVersionId id, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(v => v.Id == id));
 
+    public Task<ContentVersion?> GetForRevisionAsync(ContentVersionId id, byte[] expectedRowVersion, CancellationToken ct) => GetAsync(id, ct);
+
     public Task<ContentVersion?> FindPublishedAsync(ContentId contentId, LanguageCode language, CancellationToken ct)
         => Task.FromResult(Items.SingleOrDefault(v => v.ContentId == contentId && v.Language == language && v.State == VersionState.Published));
 

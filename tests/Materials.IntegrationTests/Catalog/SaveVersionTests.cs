@@ -561,6 +561,17 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_stale_if_match_conflicts_even_when_the_save_repeats_what_is_stored()
+    {
+        var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
+        await SaveOkAsync(_author, versionId, rowVersion, Command("Pierwszy."));
+
+        var repeated = await SaveAsync(_author, versionId, rowVersion, Command("Pierwszy."));
+
+        await repeated.ShouldBeProblemAsync(HttpStatusCode.Conflict, "concurrency_conflict");
+    }
+
+    [Fact]
     public async Task The_returned_row_version_works_for_the_next_save_with_or_without_quotes()
     {
         var (_, versionId, rowVersion) = await CreateDraftAsync(_author);

@@ -17,13 +17,13 @@ internal sealed class SaveVersionHandler(
 {
     public async Task<Result<SavedVersion>> Handle(SaveVersionCommand command, CancellationToken cancellationToken)
     {
-        var version = await versions.GetAsync(ContentVersionId.From(command.VersionId), cancellationToken);
+        var version = await versions.GetForRevisionAsync(ContentVersionId.From(command.VersionId), command.RowVersion, cancellationToken);
         var content = version is null ? null : await contents.GetAsync(version.ContentId, cancellationToken);
         if (version is null || content is null) return ContentVersionErrors.NotFound(command.VersionId);
         var revision = command.Input.ToRevision();
         var markup = markupProcessor.Process(command.Input.BodyMarkdown ?? string.Empty);
         var unknownCodes = await new ReferenceChecks(directory).FindUnknownAsync(version.Language, command.Input, markup, revision, cancellationToken);
-        var revised = version.Revise(content, user.AsEditor(), command.RowVersion, revision, markup, unknownCodes, clock.GetUtcNow());
+        var revised = version.Revise(content, user.AsEditor(), revision, markup, unknownCodes, clock.GetUtcNow());
         if (revised.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return new SavedVersion(WrittenVersion.From(version), await versions.IsStaleAsync(version, cancellationToken));

@@ -44,13 +44,12 @@ public class ContentVersionCommandTests
     }
 
     [Fact]
-    public async Task Saving_revises_the_draft_and_a_stale_if_match_is_409()
+    public async Task Saving_revises_the_draft()
     {
         _app.WithScopes(MaterialsScopes.ContentWrite);
         var content = _app.Content();
         var version = _app.Draft(content, publishable: false);
 
-        (await _app.SendAsync(new SaveVersionCommand(version.Id.Value, [9, 9], Draft()))).Failure!.Code.Should().Be("concurrency_conflict");
         (await _app.SendAsync(new SaveVersionCommand(version.Id.Value, version.RowVersion, Draft("Nowy")))).IsSuccess.Should().BeTrue();
         version.Title.Should().Be("Nowy");
         content.UpdatedAt.Should().Be(FakeClock.T0);

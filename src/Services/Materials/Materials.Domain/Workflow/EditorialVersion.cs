@@ -117,7 +117,5 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         IsMajorChange = isMajorChange;
     }
 
-    protected bool IsAt(byte[] expectedRowVersion) => RowVersion.AsSpan().SequenceEqual(expectedRowVersion);
-
     protected static string? CommentText(string? comment) => string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
 }

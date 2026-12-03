@@ -12,6 +12,17 @@ internal sealed class CourseVersionRepository(MaterialsDbContext db) : ICourseVe
 {
     public Task<CourseVersion?> GetAsync(CourseVersionId id, CancellationToken ct) => WithModules().SingleOrDefaultAsync(v => v.Id == id, ct);
 
+    public async Task<CourseVersion?> GetForRevisionAsync(CourseVersionId id, byte[] expectedRowVersion, CancellationToken ct)
+    {
+        var version = await GetAsync(id, ct);
+        if (version is null) return null;
+        var entry = db.Entry(version);
+        // The row is written even when only its child rows change, so every revision is checked against If-Match and gets a new row version.
+        entry.State = EntityState.Modified;
+        entry.Property(v => v.RowVersion).OriginalValue = expectedRowVersion;
+        return version;
+    }
+
     public Task<CourseVersion?> FindPublishedAsync(CourseId courseId, LanguageCode language, CancellationToken ct)
         => WithModules().SingleOrDefaultAsync(v => v.CourseId == courseId && v.Language == language && v.State == VersionState.Published, ct);
 

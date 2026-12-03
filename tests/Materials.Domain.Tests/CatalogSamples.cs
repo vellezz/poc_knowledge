@@ -51,13 +51,13 @@ internal static class CatalogSamples
 
     public static ContentVersion Revised(this ContentVersion version, Content content, ContentRevision revision, MarkupResult markup)
     {
-        ShouldSucceed(version.Revise(content, Operator, version.RowVersion, revision, markup, [], T0));
+        ShouldSucceed(version.Revise(content, Operator, revision, markup, [], T0));
         return version;
     }
 
     public static CourseVersion Revised(this CourseVersion version, Course course, CourseRevision revision)
     {
-        ShouldSucceed(version.Revise(course, Operator, version.RowVersion, revision, [], T0));
+        ShouldSucceed(version.Revise(course, Operator, revision, [], T0));
         return version;
     }
 

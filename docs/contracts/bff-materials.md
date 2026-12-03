@@ -16,7 +16,7 @@ Klient BFF-a (Refit/Refitter) generuje się z tego pliku. Tu nie powielamy listy
 | Experience | wymagany parametr `experience` (kod ze słownika) — filtr treści, nie granica bezpieczeństwa | każdy BFF experience podaje **zawsze swój stały kod** (konfiguracja BFF-a); klient końcowy nie może go zmienić |
 | Język | wymagany parametr `language` (kod ze słownika); serwis nie czyta `Accept-Language` | ustala język z `Accept-Language` / ustawień użytkownika i podaje go jako `language` |
 | ETag / 304, `Cache-Control`, `Vary` | brak dla odczytów czytelnika | liczy ETag z **własnej** odpowiedzi, odpowiada 304, ustawia `Cache-Control`/`Vary` |
-| `If-Match` przy zapisie redakcyjnym | zostaje: `rowVersion` wersji (ochrona przed równoczesną edycją to reguła domeny); brak → 428, zły → 400, nieaktualny → 409 | przekazuje `ETag`/`If-Match` panelu bez zmian |
+| `If-Match` przy zapisie redakcyjnym | zostaje: `rowVersion` wersji (ochrona przed równoczesną edycją: baza porównuje go przy zapisie jako żeton współbieżności); brak → 428, zły → 400, nieaktualny → 409 | przekazuje `ETag`/`If-Match` panelu bez zmian |
 | Błędy | `application/problem+json`; błędy domeny i nagłówków z `code` (422 także `errors[]`), błędy frameworka bez `code` | przekazuje status i treść problemu **bez zmian**; serwis niedostępny → 503, przekroczony czas → 504 |
 | Kształty ekranów | nie (API domenowe) | składa odpowiedzi pod ekrany |
 

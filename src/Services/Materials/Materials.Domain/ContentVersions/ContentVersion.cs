@@ -89,12 +89,11 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
     }
 
     public Result Revise(
-        Content content, EditorialActor actor, byte[] expectedRowVersion, ContentRevision revision, MarkupResult markup,
-        IReadOnlyList<ValidationError> unknownCodes, DateTimeOffset now)
+        Content content, EditorialActor actor, ContentRevision revision, MarkupResult markup, IReadOnlyList<ValidationError> unknownCodes,
+        DateTimeOffset now)
     {
         if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
         if (State != VersionState.Draft) return EditorialVersionErrors.NotEditable;
-        if (!IsAt(expectedRowVersion)) return EditorialVersionErrors.StaleDraft;
         if (!markup.IsValid || unknownCodes.Count > 0) return ContentVersionErrors.InvalidDraft(markup, unknownCodes);
         Write(revision, markup);
         content.RecordDraftChange(now);

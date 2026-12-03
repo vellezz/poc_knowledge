@@ -15,11 +15,11 @@ internal sealed class SaveCourseVersionHandler(
 {
     public async Task<Result<SavedCourseVersion>> Handle(SaveCourseVersionCommand command, CancellationToken cancellationToken)
     {
-        var version = await versions.GetAsync(CourseVersionId.From(command.VersionId), cancellationToken);
+        var version = await versions.GetForRevisionAsync(CourseVersionId.From(command.VersionId), command.RowVersion, cancellationToken);
         var course = version is null ? null : await courses.GetAsync(version.CourseId, cancellationToken);
         if (version is null || course is null) return CourseVersionErrors.NotFound(command.VersionId);
         var unknownCodes = await new CourseReferenceChecks(directory).FindUnknownAsync(version.Language, command.Input, cancellationToken);
-        var revised = version.Revise(course, user.AsEditor(), command.RowVersion, command.Input.ToRevision(), unknownCodes, clock.GetUtcNow());
+        var revised = version.Revise(course, user.AsEditor(), command.Input.ToRevision(), unknownCodes, clock.GetUtcNow());
         if (revised.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return new SavedCourseVersion(WrittenCourseVersion.From(version), await versions.IsStaleAsync(version, cancellationToken));
