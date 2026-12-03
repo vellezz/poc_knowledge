@@ -1,7 +1,9 @@
+using Materials.Application.Common;
 using Materials.Application.Features.Terms;
 using Materials.Application.Features.Terms.ListTerms;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Terms;
 using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
@@ -15,9 +17,10 @@ internal sealed class ListTermsHandler(MaterialsDbContext db) : IRequestHandler<
     public async Task<Result<Page<DictionariesTermDto>>> Handle(ListTermsQuery query, CancellationToken cancellationToken)
     {
         if (!DictionaryPaging.Parse(query.Cursor, query.Limit).TryGetValue(out var paging, out var invalidPaging)) return invalidPaging;
+        if (!QueryParameter.Optional(query.Language, "language", LanguageCode.Create).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
         var (take, afterCode, afterId) = paging;
         var terms = db.Terms.AsNoTracking();
-        if (query.Language is { } language) terms = terms.Where(t => t.Language == LanguageFilter.Parse(language));
+        if (language is { } wanted) terms = terms.Where(t => t.Language == wanted);
         if (afterCode is not null)
         {
             var lastId = TermId.From(afterId);

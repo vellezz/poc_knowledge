@@ -9,7 +9,7 @@ internal sealed class UpsertLanguageHandler(ILanguageRepository languages) : IRe
 {
     public async Task<Result<Upserted<LanguageDto>>> Handle(UpsertLanguageCommand command, CancellationToken cancellationToken)
     {
-        if (command.Code is not { } code) return CodeFormat.Invalid(LanguageCode.MaxLength);
+        if (!LanguageCode.Create(command.Code).TryGetValue(out var code, out var invalidCode)) return invalidCode;
         if (!Collation.Create(command.Input.Collation).TryGetValue(out var collation, out var invalidCollation)) return invalidCollation;
         if (!await languages.CollationExistsAsync(collation, cancellationToken)) return LanguageErrors.UnknownCollation(collation);
         var language = await languages.FindAsync(code, cancellationToken);

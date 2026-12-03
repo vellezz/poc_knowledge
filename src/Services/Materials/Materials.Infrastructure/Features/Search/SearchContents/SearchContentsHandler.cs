@@ -1,12 +1,13 @@
+using System.Globalization;
 using Materials.Application.Common;
 using Materials.Application.Features.Search.SearchContents;
 using Materials.Application.Paging;
 using Materials.Application.Search;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Features.Reading;
 using MediatR;
-using System.Globalization;
 
 namespace Materials.Infrastructure.Features.Search.SearchContents;
 
@@ -24,6 +25,7 @@ internal sealed class SearchContentsHandler(ISearchIndex index, ReaderDictionary
         if (!SearchText.Parse(query.Q).TryGetValue(out var text, out var invalidText)) return invalidText;
         if (query.Type is not null && !EnumText.TryParse<ContentType>(query.Type, out _))
             return Failure.BadRequest(CatalogErrors.InvalidParameter, "Parametr type to article, lesson, audio albo video.");
+        if (!QueryParameter.Optional(query.Tag, "tag", DictionaryCode.Create).TryGetValue(out var tag, out var invalidTag)) return invalidTag;
         var limit = query.Limit ?? DefaultLimit;
         if (limit is < 1 or > MaxLimit) return Failure.BadRequest(CatalogErrors.InvalidParameter, $"Parametr limit musi być w zakresie 1–{MaxLimit}.");
         var offset = 0;
@@ -31,7 +33,7 @@ internal sealed class SearchContentsHandler(ISearchIndex index, ReaderDictionary
             return Failure.BadRequest(CatalogErrors.InvalidCursor, "Nieprawidłowy kursor wyszukiwania.");
 
         var result = await index.SearchAsync(new SearchQuery(text, reader.Language, reader.Experience,
-            query.Type, query.Tag, query.Level, query.AgeBand, limit, offset, SuggestOnly: false), cancellationToken);
+            query.Type, tag, query.Level, query.AgeBand, limit, offset, SuggestOnly: false), cancellationToken);
         var found = await summaries.ByIdsAsync([.. result.Hits.Select(h => h.ContentId)], reader, cancellationToken);
         var items = result.Hits
             .Where(h => found.ContainsKey(h.ContentId))

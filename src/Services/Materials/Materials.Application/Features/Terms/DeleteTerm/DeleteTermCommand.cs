@@ -1,6 +1,5 @@
 using Materials.Application.BuildingBlocks.Pipeline;
-using Materials.Domain.Codes;
 
 namespace Materials.Application.Features.Terms.DeleteTerm;
 
-public sealed record DeleteTermCommand(DictionaryCode? Code, LanguageCode? Language) : ICommand;
+public sealed record DeleteTermCommand(string? Code, string? Language) : ICommand;

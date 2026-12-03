@@ -22,8 +22,8 @@ public class ContentVersionCommandTests
         _app.WithScopes(MaterialsScopes.ContentWrite);
         var content = _app.Content();
 
-        (await _app.SendAsync(new CreateVersionCommand(Guid.NewGuid(), LangParam("pl"), null))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new CreateVersionCommand(content.Id.Value, LangParam("xx"), null))).Failure!.Errors.Should().ContainSingle(e => e.Field == "language");
+        (await _app.SendAsync(new CreateVersionCommand(Guid.NewGuid(), "pl", null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new CreateVersionCommand(content.Id.Value, "xx", null))).Failure!.Errors.Should().ContainSingle(e => e.Field == "language");
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public class ContentVersionCommandTests
         var content = _app.Content();
         _app.Draft(content).In(content, VersionState.Published);
 
-        var created = await _app.SendAsync(new CreateVersionCommand(content.Id.Value, LangParam("pl"), null));
+        var created = await _app.SendAsync(new CreateVersionCommand(content.Id.Value, "pl", null));
 
         _app.Versions.Items.Should().Contain(v => v.Id.Value == created.Ok().Id && v.VersionNo.Value == 2 && v.State == VersionState.Draft);
     }
@@ -108,7 +108,7 @@ public class ContentVersionCommandTests
         _app.UnitOfWork.SaveFailures.Enqueue(new ConcurrencyConflictException(new InvalidOperationException()));
         _app.UnitOfWork.Discarding.Add(_app.Versions.Items.Clear);
 
-        (await _app.SendAsync(new CreateVersionCommand(content.Id.Value, LangParam("pl"), null))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new CreateVersionCommand(content.Id.Value, "pl", null))).IsSuccess.Should().BeTrue();
 
         _app.UnitOfWork.Log.Should().Equal("begin", "save", "rollback", "discard", "begin", "save", "save", "commit");
         _app.Versions.Items.Should().ContainSingle();

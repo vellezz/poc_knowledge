@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Experiences;
 using MediatR;
 
@@ -8,8 +9,9 @@ internal sealed class DeleteExperienceHandler(IExperienceRepository experiences)
 {
     public async Task<Result> Handle(DeleteExperienceCommand command, CancellationToken cancellationToken)
     {
-        var experience = command.Code is { } code ? await experiences.FindAsync(code, cancellationToken) : null;
-        if (experience is null) return ExperienceErrors.NotFound(command.Code);
+        if (!ExperienceCode.Create(command.Code).TryGetValue(out var code, out var invalidCode)) return invalidCode;
+        var experience = await experiences.FindAsync(code, cancellationToken);
+        if (experience is null) return ExperienceErrors.NotFound(code);
         if (await experiences.IsUsedByVersionsAsync(experience, cancellationToken)) return ExperienceErrors.InUse(experience.Code);
         experiences.Remove(experience);
         return Result.Success();

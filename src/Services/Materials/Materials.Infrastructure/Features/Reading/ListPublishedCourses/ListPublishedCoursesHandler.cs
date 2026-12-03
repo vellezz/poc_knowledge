@@ -1,3 +1,4 @@
+using Materials.Application.Common;
 using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.ListPublishedCourses;
 using Materials.Application.Paging;
@@ -17,15 +18,11 @@ internal sealed class ListPublishedCoursesHandler(MaterialsDbContext db, ReaderD
     {
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         var filter = query.Query;
+        if (!QueryParameter.Optional(filter.Tag, "tag", DictionaryCode.Create).TryGetValue(out var tag, out var invalidTag)) return invalidTag;
         if (!ReaderListing.Parse(filter.Sort, filter.Cursor, filter.Limit).TryGetValue(out var page, out var invalidPage)) return invalidPage;
 
         var versions = db.VisibleCourseVersions(reader);
-        if (filter.Tag is not null)
-        {
-            if (!DictionaryCode.Create(filter.Tag).TryGetValue(out var tag, out _)) return new Page<CourseSummary>([], null);
-            versions = versions.Where(v => v.Tags.Any(x => x.Code == tag));
-        }
-
+        if (tag is { } wantedTag) versions = versions.Where(v => v.Tags.Any(x => x.Code == wantedTag));
         if (filter.Level is { } level) versions = versions.Where(v => v.Level == level);
         if (filter.AgeBand is { } ageBand) versions = versions.Where(v => v.AgeBand == ageBand);
 

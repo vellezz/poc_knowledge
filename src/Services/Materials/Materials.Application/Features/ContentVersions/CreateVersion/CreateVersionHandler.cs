@@ -21,7 +21,8 @@ internal sealed class CreateVersionHandler(
     {
         var content = await contents.GetAsync(ContentId.From(command.ContentId), cancellationToken);
         if (content is null) return ContentErrors.NotFound(command.ContentId);
-        if (command.Language is not { } languageCode || !await directory.LanguageExistsAsync(languageCode, cancellationToken)) return LanguageErrors.Unknown(command.Language);
+        if (!LanguageCode.Create(command.Language, "language").TryGetValue(out var languageCode, out var invalidLanguage)) return invalidLanguage;
+        if (!await directory.LanguageExistsAsync(languageCode, cancellationToken)) return LanguageErrors.Unknown(languageCode);
         var source = command.FromVersionId is { } sourceId ? await versions.GetAsync(ContentVersionId.From(sourceId), cancellationToken) : null;
         if (command.FromVersionId is { } requestedSource && source is null) return ContentVersionErrors.UnknownSourceVersion(requestedSource);
         var line = await versions.GetLineAsync(content.Id, languageCode, cancellationToken);

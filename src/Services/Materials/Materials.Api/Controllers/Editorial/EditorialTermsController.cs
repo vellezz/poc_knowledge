@@ -30,7 +30,7 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
     [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Get(string code, string language, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetTermQuery(RequestCodes.Dictionary(code), RequestCodes.Language(language)), cancellationToken);
+        var result = await sender.Send(new GetTermQuery(code, language), cancellationToken);
         if (!result.TryGetValue(out var term, out var failure)) return Problem(failure);
         return TypedResults.Ok(term);
     }
@@ -41,7 +41,7 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
     [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     public async Task<IResult> Upsert(string code, string language, TermInput input, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new UpsertTermCommand(RequestCodes.Dictionary(code), RequestCodes.Language(language), input), cancellationToken);
+        var result = await sender.Send(new UpsertTermCommand(code, language, input), cancellationToken);
         if (!result.TryGetValue(out var upserted, out var failure)) return Problem(failure);
         return upserted.Created ? TypedResults.Created(Request.Path.Value, upserted.Value) : TypedResults.Ok(upserted.Value);
     }
@@ -51,7 +51,7 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IResult> Delete(string code, string language, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new DeleteTermCommand(RequestCodes.Dictionary(code), RequestCodes.Language(language)), cancellationToken);
+        var result = await sender.Send(new DeleteTermCommand(code, language), cancellationToken);
         if (result.TryGetFailure(out var failure)) return Problem(failure);
         return TypedResults.NoContent();
     }

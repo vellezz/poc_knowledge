@@ -85,6 +85,11 @@ Zakresy są niezależne, więc da się nadać zestawy, których role nie wyraża
 - Oba to parametry zapytania (query string), kody ze słowników (`/v1/editorial/experiences`, `/v1/editorial/languages`):
   małe litery, cyfry i `-`. Nowy kod w słowniku działa od razu, bez wdrożenia.
 - Brak, pusta wartość, zły format albo kod spoza słownika → 400 `invalid_experience` / 400 `invalid_language`.
+  Przy braku i złym formacie odpowiedź niesie też `errors[]` z polem `experience` / `language` i kodem `invalid_value`
+  (reguła formatu kodu).
+- Pozostałe kody słownikowe w żądaniu (kod i język w trasie słowników, `language` nowej wersji i filtrów list redakcji,
+  filtr `tag` list i wyszukiwania czytelnika): zły format → 422 `validation_failed` z polem (`code`, `language`, `tag`)
+  i kodem `invalid_value`; poprawny kod, którego nie ma, to nadal 404 / pusta lista / 422 `unknown_language`.
   Powtórzony parametr to wartości połączone przecinkiem (np. `mental,fizjo`), czyli nieznany kod.
 - Reguła widoczności treści nie zmieniła się: widać materiał (kurs) opublikowany w języku `language` i przypisany do
   `experience`.

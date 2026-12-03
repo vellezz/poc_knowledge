@@ -31,7 +31,7 @@ public sealed class EditorialExperiencesController(ISender sender) : ApiControll
     [ProducesResponseType<ExperienceDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     public async Task<IResult> Upsert(string code, ExperienceInput input, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new UpsertExperienceCommand(RequestCodes.Experience(code), input), cancellationToken);
+        var result = await sender.Send(new UpsertExperienceCommand(code, input), cancellationToken);
         if (!result.TryGetValue(out var upserted, out var failure)) return Problem(failure);
         return upserted.Created ? TypedResults.Created(Request.Path.Value, upserted.Value) : TypedResults.Ok(upserted.Value);
     }
@@ -41,7 +41,7 @@ public sealed class EditorialExperiencesController(ISender sender) : ApiControll
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IResult> Delete(string code, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new DeleteExperienceCommand(RequestCodes.Experience(code)), cancellationToken);
+        var result = await sender.Send(new DeleteExperienceCommand(code), cancellationToken);
         if (result.TryGetFailure(out var failure)) return Problem(failure);
         return TypedResults.NoContent();
     }

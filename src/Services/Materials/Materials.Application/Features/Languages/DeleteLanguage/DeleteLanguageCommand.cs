@@ -1,6 +1,5 @@
 using Materials.Application.BuildingBlocks.Pipeline;
-using Materials.Domain.Codes;
 
 namespace Materials.Application.Features.Languages.DeleteLanguage;
 
-public sealed record DeleteLanguageCommand(LanguageCode? Code) : ICommand;
+public sealed record DeleteLanguageCommand(string? Code) : ICommand;

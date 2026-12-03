@@ -20,7 +20,7 @@ public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase
     [ProducesResponseType<Page<CourseSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List([Required] string? experience, [Required] string? language, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListPublishedCoursesQuery(RequestCodes.Experience(experience), RequestCodes.Language(language), new CourseListQuery(tag, level, ageBand, sort, cursor, limit)), cancellationToken);
+        var result = await sender.Send(new ListPublishedCoursesQuery(experience, language, new CourseListQuery(tag, level, ageBand, sort, cursor, limit)), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }
@@ -29,7 +29,7 @@ public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase
     [ProducesResponseType<ReadingCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Get([Required] string? experience, [Required] string? language, string slug, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetPublishedCourseQuery(RequestCodes.Experience(experience), RequestCodes.Language(language), slug), cancellationToken);
+        var result = await sender.Send(new GetPublishedCourseQuery(experience, language, slug), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }

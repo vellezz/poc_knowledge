@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks.RequestCodes;
 using Materials.Application.Features.Search.ReindexSearch;
 using Materials.Application.Search;
 using Materials.Domain.BuildingBlocks;
@@ -13,12 +14,8 @@ internal sealed class ReindexSearchHandler(ISearchIndexMaintenance maintenance, 
 
     public async Task<Result<ReindexResult>> Handle(ReindexSearchCommand request, CancellationToken ct)
     {
-        if (await SearchLanguages.FailureAsync(source, request.Language, ct) is { } failure)
-        {
-            return failure;
-        }
-
-        var language = request.Language!.Value;
+        if (!LanguageCode.Create(request.Language, "language").TryGetValue(out var language, out var invalidLanguage)) return RequestCodeErrors.InvalidLanguage(invalidLanguage);
+        if (!await source.LanguageExistsAsync(language, ct)) return RequestCodeErrors.UnknownLanguage(language);
         await maintenance.EnsureIndexAsync(language, ct);
 
         var indexedVersions = new Dictionary<Guid, Guid>();

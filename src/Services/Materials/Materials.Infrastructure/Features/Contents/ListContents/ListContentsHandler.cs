@@ -20,7 +20,7 @@ internal sealed class ListContentsHandler(MaterialsDbContext db) : IRequestHandl
         if (filter.State is not null || filter.Language is not null)
         {
             contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id
-                && (filter.State == null || v.State == filter.State) && (filter.Language == null || v.Language == LanguageFilter.Parse(filter.Language))));
+                && (filter.State == null || v.State == filter.State) && (filter.Language == null || v.Language == filter.Language)));
         }
 
         if (!string.IsNullOrWhiteSpace(filter.Q))

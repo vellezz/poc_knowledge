@@ -122,6 +122,8 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         await (await _author.PostAsJsonAsync($"{Routes.Editorial.Contents}/{contentId}/versions", new { language = "de" }, Ct))
             .ShouldBeValidationErrorAsync("unknown_language", field: "language");
+        await (await _author.PostAsJsonAsync($"{Routes.Editorial.Contents}/{contentId}/versions", new { language = "PL" }, Ct))
+            .ShouldBeValidationErrorAsync("invalid_value", field: "language");
         await (await _author.PostAsJsonAsync($"{Routes.Editorial.Contents}/{Guid.NewGuid()}/versions", new { language = "pl" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }

@@ -8,20 +8,20 @@ namespace Materials.Infrastructure.Features.Reading;
 
 internal sealed class ReaderDictionary(MaterialsDbContext db)
 {
-    public async Task<Result<ReaderContext>> CheckAsync(ExperienceCode? experience, LanguageCode? language, CancellationToken ct)
+    public async Task<Result<ReaderContext>> CheckAsync(string? experience, string? language, CancellationToken ct)
     {
-        if (experience is not { } experienceCode) return RequestCodeErrors.InvalidExperience(experience);
-        if (language is not { } languageCode)
+        if (!ExperienceCode.Create(experience, "experience").TryGetValue(out var experienceCode, out var invalidExperience)) return RequestCodeErrors.InvalidExperience(invalidExperience);
+        if (!LanguageCode.Create(language, "language").TryGetValue(out var languageCode, out var invalidLanguage))
             return await db.Experiences.AsNoTracking().AnyAsync(e => e.Code == experienceCode, ct)
-                ? RequestCodeErrors.InvalidLanguage(language)
-                : RequestCodeErrors.InvalidExperience(experience);
+                ? RequestCodeErrors.InvalidLanguage(invalidLanguage)
+                : RequestCodeErrors.UnknownExperience(experienceCode);
 
         var found = await db.Experiences.AsNoTracking()
             .Where(e => e.Code == experienceCode)
             .Select(e => new { Language = db.Languages.Where(l => l.Code == languageCode).Select(l => new { l.Code, l.Collation }).FirstOrDefault() })
             .SingleOrDefaultAsync(ct);
-        if (found is null) return RequestCodeErrors.InvalidExperience(experience);
-        if (found.Language is not { } row) return RequestCodeErrors.InvalidLanguage(language);
+        if (found is null) return RequestCodeErrors.UnknownExperience(experienceCode);
+        if (found.Language is not { } row) return RequestCodeErrors.UnknownLanguage(languageCode);
         return new ReaderContext(experienceCode, row.Code, row.Collation.Value);
     }
 }

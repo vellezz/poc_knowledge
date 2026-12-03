@@ -1,7 +1,6 @@
 using Materials.Domain.BuildingBlocks;
-using Materials.Domain.Codes;
 using MediatR;
 
 namespace Materials.Application.Features.Tags.GetTag;
 
-public sealed record GetTagQuery(DictionaryCode? Code, LanguageCode? Language) : IRequest<Result<DictionariesTagDto>>;
+public sealed record GetTagQuery(string? Code, string? Language) : IRequest<Result<DictionariesTagDto>>;

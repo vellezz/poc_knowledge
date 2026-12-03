@@ -17,7 +17,8 @@ internal sealed class IngestClientEventsHandler(
     public async Task<Result<IReadOnlyList<ClientEventResult>>> Handle(IngestClientEventsCommand request, CancellationToken cancellationToken)
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
-        if (request.Experience is not { } experience || !await catalog.ExperienceExistsAsync(experience, cancellationToken)) return RequestCodeErrors.InvalidExperience(request.Experience);
+        if (!ExperienceCode.Create(request.Experience, "experience").TryGetValue(out var experience, out var invalidExperience)) return RequestCodeErrors.InvalidExperience(invalidExperience);
+        if (!await catalog.ExperienceExistsAsync(experience, cancellationToken)) return RequestCodeErrors.UnknownExperience(experience);
         if (request.Events is not { } events) return ClientEventBatchErrors.Malformed;
         if (events.Count > IngestClientEventsCommand.MaxEvents) return ClientEventBatchErrors.TooLarge;
         var alreadyApplied = await processed.AlreadyProcessedAsync(userId, [.. events.Select(e => e.ClientEventId).Distinct()], cancellationToken);

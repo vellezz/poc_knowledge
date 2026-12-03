@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Persons;
 using MediatR;
 
@@ -8,8 +9,10 @@ internal sealed class DeletePersonHandler(IPersonRepository persons) : IRequestH
 {
     public async Task<Result> Handle(DeletePersonCommand command, CancellationToken cancellationToken)
     {
-        var person = command is { Code: { } code, Language: { } language } ? await persons.FindAsync(code, language, cancellationToken) : null;
-        if (person is null) return PersonErrors.NotFound(command.Code, command.Language);
+        if (!DictionaryCode.Create(command.Code).TryGetValue(out var code, out var invalidCode)) return invalidCode;
+        if (!LanguageCode.Create(command.Language, "language").TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
+        var person = await persons.FindAsync(code, language, cancellationToken);
+        if (person is null) return PersonErrors.NotFound(code, language);
         if (await persons.IsUsedByLiveContentAsync(person, cancellationToken)) return PersonErrors.InUse(person.Code, person.Language);
         persons.Remove(person);
         return Result.Success();

@@ -2,12 +2,13 @@ using System.Globalization;
 using Materials.Application.Common;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 
 namespace Materials.Infrastructure.Features.Common;
 
 internal sealed record ListFilter(
-    int Take, VersionState? State, string? Language, string? Q, DateTimeOffset? LastUpdatedAt, Guid LastId);
+    int Take, VersionState? State, LanguageCode? Language, string? Q, DateTimeOffset? LastUpdatedAt, Guid LastId);
 
 internal static class AdminListing
 {
@@ -39,6 +40,8 @@ internal static class AdminListing
             stateFilter = parsed;
         }
 
+        if (!QueryParameter.Optional(language, "language", LanguageCode.Create).TryGetValue(out var languageFilter, out var invalidLanguage)) return invalidLanguage;
+
         DateTimeOffset? lastUpdatedAt = null;
         var lastId = Guid.Empty;
         if (cursor is not null)
@@ -52,7 +55,7 @@ internal static class AdminListing
             lastUpdatedAt = parsedAt;
         }
 
-        return new ListFilter(take, stateFilter, language, q, lastUpdatedAt, lastId);
+        return new ListFilter(take, stateFilter, languageFilter, q, lastUpdatedAt, lastId);
     }
 
     public static string CursorAfter(DateTimeOffset updatedAt, Guid id)

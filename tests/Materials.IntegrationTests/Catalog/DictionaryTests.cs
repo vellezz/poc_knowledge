@@ -64,6 +64,7 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData($"{Routes.Editorial.Tags}/sen_dobry/pl", "Sen", "invalid_value", "code")]
     [InlineData($"{Routes.Editorial.Tags}/sen/pl", "", "required", "name")]
     [InlineData($"{Routes.Editorial.Tags}/sen/de", "Sen", "unknown_language", "language")]
+    [InlineData($"{Routes.Editorial.Tags}/sen/PL", "Sen", "invalid_value", "language")]
     public async Task Put_tag_validates_code_name_and_language(string url, string name, string error, string field)
     {
         await (await Put(url, new { name })).ShouldBeValidationErrorAsync(error, field: field);
@@ -99,6 +100,35 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await (await _editor.GetAsync($"{Routes.Editorial.Tags}/nie-ma/pl", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         await (await Delete($"{Routes.Editorial.Tags}/nie-ma/pl")).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+    }
+
+    [Theory]
+    [InlineData($"{Routes.Editorial.Tags}/Sen/pl", "code")]
+    [InlineData($"{Routes.Editorial.Tags}/sen/PL", "language")]
+    [InlineData($"{Routes.Editorial.Persons}/Anna/pl", "code")]
+    [InlineData($"{Routes.Editorial.Terms}/sen/p_l", "language")]
+    public async Task Get_and_delete_with_a_malformed_code_or_language_name_the_field(string url, string field)
+    {
+        await (await _editor.GetAsync(url, Ct)).ShouldBeValidationErrorAsync("invalid_value", field: field);
+        await (await Delete(url)).ShouldBeValidationErrorAsync("invalid_value", field: field);
+    }
+
+    [Theory]
+    [InlineData($"{Routes.Editorial.Experiences}/MENTAL")]
+    [InlineData($"{Routes.Editorial.Languages}/p_l")]
+    public async Task Deleting_an_experience_or_language_with_a_malformed_code_names_the_field(string url)
+        => await (await Delete(url)).ShouldBeValidationErrorAsync("invalid_value", field: "code");
+
+    [Theory]
+    [InlineData(Routes.Editorial.Tags)]
+    [InlineData(Routes.Editorial.Persons)]
+    [InlineData(Routes.Editorial.Terms)]
+    [InlineData(Routes.Editorial.Contents)]
+    [InlineData(Routes.Editorial.Courses)]
+    public async Task A_language_filter_that_is_not_a_code_is_refused(string url)
+    {
+        await (await _editor.GetAsync($"{url}?language=PL", Ct)).ShouldBeValidationErrorAsync("invalid_value", field: "language");
+        (await _editor.GetAsync($"{url}?language=de", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]

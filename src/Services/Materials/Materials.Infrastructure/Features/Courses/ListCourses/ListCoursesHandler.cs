@@ -20,7 +20,7 @@ internal sealed class ListCoursesHandler(MaterialsDbContext db) : IRequestHandle
         if (filter.State is not null || filter.Language is not null)
         {
             courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id
-                && (filter.State == null || v.State == filter.State) && (filter.Language == null || v.Language == LanguageFilter.Parse(filter.Language))));
+                && (filter.State == null || v.State == filter.State) && (filter.Language == null || v.Language == filter.Language)));
         }
 
         if (!string.IsNullOrWhiteSpace(filter.Q))

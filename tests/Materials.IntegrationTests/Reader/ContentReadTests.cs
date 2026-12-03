@@ -114,6 +114,12 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Bad_list_parameters_are_400(string url, string code)
         => await (await _reader.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
 
+    [Theory]
+    [InlineData($"{Routes.Catalog.Contents}?tag=Sen")]
+    [InlineData($"{Routes.Catalog.Courses}?tag=sen_dobry")]
+    public async Task A_tag_filter_that_is_not_a_code_is_refused(string url)
+        => await (await _reader.GetAsync(url, Ct)).ShouldBeValidationErrorAsync("invalid_value", field: "tag");
+
     [Fact]
     public async Task A_limit_of_50_is_allowed()
         => await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?limit=50");

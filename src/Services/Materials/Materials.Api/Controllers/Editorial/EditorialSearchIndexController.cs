@@ -17,7 +17,7 @@ public sealed class EditorialSearchIndexController(ISender sender) : ApiControll
     [ProducesResponseType<ReindexResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Reindex(string? language, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ReindexSearchCommand(RequestCodes.Language(language)), cancellationToken);
+        var result = await sender.Send(new ReindexSearchCommand(language), cancellationToken);
         if (!result.TryGetValue(out var reindexed, out var failure)) return Problem(failure);
         return TypedResults.Ok(reindexed);
     }

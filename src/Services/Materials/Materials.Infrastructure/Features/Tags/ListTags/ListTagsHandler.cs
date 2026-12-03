@@ -1,7 +1,9 @@
+using Materials.Application.Common;
 using Materials.Application.Features.Tags;
 using Materials.Application.Features.Tags.ListTags;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Tags;
 using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
@@ -15,9 +17,10 @@ internal sealed class ListTagsHandler(MaterialsDbContext db) : IRequestHandler<L
     public async Task<Result<Page<DictionariesTagDto>>> Handle(ListTagsQuery query, CancellationToken cancellationToken)
     {
         if (!DictionaryPaging.Parse(query.Cursor, query.Limit).TryGetValue(out var paging, out var invalidPaging)) return invalidPaging;
+        if (!QueryParameter.Optional(query.Language, "language", LanguageCode.Create).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
         var (take, afterCode, afterId) = paging;
         var tags = db.Tags.AsNoTracking();
-        if (query.Language is { } language) tags = tags.Where(t => t.Language == LanguageFilter.Parse(language));
+        if (language is { } wanted) tags = tags.Where(t => t.Language == wanted);
         if (afterCode is not null)
         {
             var lastId = TagId.From(afterId);

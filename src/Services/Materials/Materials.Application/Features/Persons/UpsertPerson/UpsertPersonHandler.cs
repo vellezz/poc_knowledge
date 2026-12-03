@@ -14,8 +14,9 @@ internal sealed class UpsertPersonHandler(IPersonRepository persons, IReferenceD
 {
     public async Task<Result<Upserted<DictionariesPersonDto>>> Handle(UpsertPersonCommand command, CancellationToken cancellationToken)
     {
-        if (command.Code is not { } code) return CodeFormat.Invalid(DictionaryCode.MaxLength);
-        if (command.Language is not { } language || !await directory.LanguageExistsAsync(language, cancellationToken)) return LanguageErrors.Unknown(command.Language);
+        if (!DictionaryCode.Create(command.Code).TryGetValue(out var code, out var invalidCode)) return invalidCode;
+        if (!LanguageCode.Create(command.Language, "language").TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
+        if (!await directory.LanguageExistsAsync(language, cancellationToken)) return LanguageErrors.Unknown(language);
         var input = command.Input;
         var person = await persons.FindAsync(code, language, cancellationToken);
         if (person is not null)

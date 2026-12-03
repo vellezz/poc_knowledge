@@ -68,6 +68,23 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_malformed_code_keeps_what_the_value_object_said_about_it()
+    {
+        using var badExperience = ReaderWith("MENTAL", "pl");
+        using var badLanguage = ReaderWith("mental", "PL");
+        using var unknown = ReaderWith("dieta", "pl");
+
+        var experience = await (await badExperience.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
+        var language = await (await badLanguage.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
+        var notInDictionary = await (await unknown.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
+
+        experience.GetProperty("errors")[0].GetProperty("field").GetString().Should().Be("experience");
+        experience.GetProperty("errors")[0].GetProperty("code").GetString().Should().Be("invalid_value");
+        language.GetProperty("errors")[0].GetProperty("field").GetString().Should().Be("language");
+        notInDictionary.TryGetProperty("errors", out _).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task A_new_language_in_the_dictionary_is_accepted_without_deployment()
     {
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor"));

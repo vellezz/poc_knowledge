@@ -8,7 +8,7 @@ internal static class SearchFilter
     {
         var parts = new List<string> { Equal("experiences", query.Experience.Value) };
         Add(parts, "type", query.Type);
-        Add(parts, "tagCodes", query.Tag);
+        Add(parts, "tagCodes", query.Tag?.Value);
         Add(parts, "level", query.Level);
         Add(parts, "ageBand", query.AgeBand);
         return string.Join(" AND ", parts);

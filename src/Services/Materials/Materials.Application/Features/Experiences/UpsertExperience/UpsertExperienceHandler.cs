@@ -9,7 +9,7 @@ internal sealed class UpsertExperienceHandler(IExperienceRepository experiences)
 {
     public async Task<Result<Upserted<ExperienceDto>>> Handle(UpsertExperienceCommand command, CancellationToken cancellationToken)
     {
-        if (command.Code is not { } code) return CodeFormat.Invalid(ExperienceCode.MaxLength);
+        if (!ExperienceCode.Create(command.Code).TryGetValue(out var code, out var invalidCode)) return invalidCode;
         var experience = await experiences.FindAsync(code, cancellationToken);
         if (experience is not null)
         {

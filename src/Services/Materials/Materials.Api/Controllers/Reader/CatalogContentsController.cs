@@ -23,7 +23,7 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [ProducesResponseType<Page<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List([Required] string? experience, [Required] string? language, string? type, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListPublishedContentsQuery(RequestCodes.Experience(experience), RequestCodes.Language(language), new ContentListQuery(type, tag, level, ageBand, sort, cursor, limit)), cancellationToken);
+        var result = await sender.Send(new ListPublishedContentsQuery(experience, language, new ContentListQuery(type, tag, level, ageBand, sort, cursor, limit)), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }
@@ -32,7 +32,7 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [ProducesResponseType<ReadingContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Get([Required] string? experience, [Required] string? language, string slug, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetPublishedContentQuery(RequestCodes.Experience(experience), RequestCodes.Language(language), slug), cancellationToken);
+        var result = await sender.Send(new GetPublishedContentQuery(experience, language, slug), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }
@@ -41,7 +41,7 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [ProducesResponseType<IReadOnlyList<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Batch([Required] string? experience, [Required] string? language, ContentBatchRequest body, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetContentBatchQuery(RequestCodes.Experience(experience), RequestCodes.Language(language), body.Ids, body.Slugs), cancellationToken);
+        var result = await sender.Send(new GetContentBatchQuery(experience, language, body.Ids, body.Slugs), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }
@@ -50,7 +50,7 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [ProducesResponseType<OfflinePackage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Offline([Required] string? experience, [Required] string? language, string slug, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetOfflinePackageQuery(RequestCodes.Experience(experience), RequestCodes.Language(language), slug), cancellationToken);
+        var result = await sender.Send(new GetOfflinePackageQuery(experience, language, slug), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }

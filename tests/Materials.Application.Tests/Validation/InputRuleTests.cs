@@ -160,12 +160,12 @@ public class InputRuleTests
     [Fact]
     public async Task Dictionary_upserts_check_codes_names_and_formats()
     {
-        (await ErrorsOf(new UpsertTagCommand(DictParam("Zły"), LangParam("pl"), new TagInput(" ")))).Should().Equal(("code", "invalid_value"));
-        (await ErrorsOf(new UpsertTagCommand(DictParam("sen"), LangParam("pl"), new TagInput(" ")))).Should().Equal(("name", "required"));
-        (await ErrorsOf(new UpsertPersonCommand(DictParam("anna"), LangParam("pl"), new PersonInput("Anna", new string('t', 201), null, "zły"))))
+        (await ErrorsOf(new UpsertTagCommand("Zły", "pl", new TagInput(" ")))).Should().Equal(("code", "invalid_value"));
+        (await ErrorsOf(new UpsertTagCommand("sen", "pl", new TagInput(" ")))).Should().Equal(("name", "required"));
+        (await ErrorsOf(new UpsertPersonCommand("anna", "pl", new PersonInput("Anna", new string('t', 201), null, "zły"))))
             .Should().BeEquivalentTo([("title", "too_long"), ("photoMediaCode", "invalid_code")]);
-        (await ErrorsOf(new UpsertTermCommand(DictParam("sen"), LangParam("pl"), new TermInput("Sen", "")))).Should().Equal(("definition", "required"));
-        (await ErrorsOf(new UpsertExperienceCommand(ExpParam("fizjo"), new ExperienceInput(new string('n', 201))))).Should().Equal(("name", "too_long"));
-        (await ErrorsOf(new UpsertLanguageCommand(LangParam("de"), new LanguageInput("Deutsch", "zła kolacja")))).Should().Equal(("collation", "invalid_value"));
+        (await ErrorsOf(new UpsertTermCommand("sen", "pl", new TermInput("Sen", "")))).Should().Equal(("definition", "required"));
+        (await ErrorsOf(new UpsertExperienceCommand("fizjo", new ExperienceInput(new string('n', 201))))).Should().Equal(("name", "too_long"));
+        (await ErrorsOf(new UpsertLanguageCommand("de", new LanguageInput("Deutsch", "zła kolacja")))).Should().Equal(("collation", "invalid_value"));
     }
 }

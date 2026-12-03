@@ -63,7 +63,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesResponseType<VersionCreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     public async Task<IResult> AddVersion(Guid id, CreateVersionRequest body, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new CreateVersionCommand(id, RequestCodes.Language(body.Language), body.FromVersionId), cancellationToken);
+        var result = await sender.Send(new CreateVersionCommand(id, body.Language, body.FromVersionId), cancellationToken);
         if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
         Response.Headers.ETag = $"\"{version.RowVersion}\"";
         return TypedResults.Created($"/v1/editorial/versions/{version.Id}", new VersionCreatedResponse(version.Id, version.VersionNo, version.RowVersion));

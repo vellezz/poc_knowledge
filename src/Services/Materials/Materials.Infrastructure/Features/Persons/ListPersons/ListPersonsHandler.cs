@@ -1,7 +1,9 @@
+using Materials.Application.Common;
 using Materials.Application.Features.Persons;
 using Materials.Application.Features.Persons.ListPersons;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Markup;
 using Materials.Domain.Persons;
 using Materials.Infrastructure.Features.Common;
@@ -16,9 +18,10 @@ internal sealed class ListPersonsHandler(MaterialsDbContext db) : IRequestHandle
     public async Task<Result<Page<DictionariesPersonDto>>> Handle(ListPersonsQuery query, CancellationToken cancellationToken)
     {
         if (!DictionaryPaging.Parse(query.Cursor, query.Limit).TryGetValue(out var paging, out var invalidPaging)) return invalidPaging;
+        if (!QueryParameter.Optional(query.Language, "language", LanguageCode.Create).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
         var (take, afterCode, afterId) = paging;
         var people = db.People.AsNoTracking();
-        if (query.Language is { } language) people = people.Where(p => p.Language == LanguageFilter.Parse(language));
+        if (language is { } wanted) people = people.Where(p => p.Language == wanted);
         if (afterCode is not null)
         {
             var lastId = PersonId.From(afterId);

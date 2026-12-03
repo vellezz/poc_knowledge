@@ -439,10 +439,9 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("tag=sen%22%20OR%20experiences%20%3D%20%22fizjo")]
     [InlineData("level=a%22b")]
+    [InlineData("level=basic%22%20OR%20experiences%20%3D%20%22fizjo")]
     [InlineData("ageBand=a%5Cb")]
-    [InlineData("tag=%27%3A")]
     public async Task Filter_values_are_literals_and_cannot_change_the_filter(string filter)
     {
         await PublishIndexedAsync("fizjo", Body("Melatonina", "Treść.", ["fizjo"]));
@@ -458,8 +457,15 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await _reader.SearchSlugsAsync("melatonina", "tag=sen")).Should().Equal("sen");
         (await _reader.SearchSlugsAsync("odpoczynek")).Should().Equal("sen");
-        (await _reader.SearchSlugsAsync("melatonina", "tag=Sen%20i%20odpoczynek")).Should().BeEmpty();
+        (await _reader.SearchSlugsAsync("melatonina", "tag=odpoczynek")).Should().BeEmpty();
     }
+
+    [Theory]
+    [InlineData("tag=Sen%20i%20odpoczynek")]
+    [InlineData("tag=sen%22%20OR%20experiences%20%3D%20%22fizjo")]
+    [InlineData("tag=%27%3A")]
+    public async Task A_tag_filter_that_is_not_a_code_is_refused(string filter)
+        => await (await _reader.GetAsync($"{Routes.Catalog.Search}?q=melatonina&{filter}", Ct)).ShouldBeValidationErrorAsync("invalid_value", field: "tag");
 
     [Fact]
     public async Task Results_are_paged_with_a_cursor_without_repeats()
