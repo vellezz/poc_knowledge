@@ -10,7 +10,7 @@ using MediatR;
 namespace Materials.Application.Features.CourseVersions.SaveCourseVersion;
 
 internal sealed class SaveCourseVersionHandler(
-    ICourseVersionRepository versions, ICourseRepository courses, IReferenceDirectory directory, ICurrentUser user, TimeProvider clock, IUnitOfWork unitOfWork)
+    ICourseVersionRepository versions, ICourseRepository courses, ReferenceCheck references, ICurrentUser user, TimeProvider clock, IUnitOfWork unitOfWork)
     : IRequestHandler<SaveCourseVersionCommand, Result<SavedCourseVersion>>
 {
     public async Task<Result<SavedCourseVersion>> Handle(SaveCourseVersionCommand command, CancellationToken cancellationToken)
@@ -21,7 +21,7 @@ internal sealed class SaveCourseVersionHandler(
         var course = await courses.GetAsync(version.CourseId, cancellationToken);
         if (course is null) return CourseVersionErrors.NotFound(command.VersionId);
         if (version.RowVersion != command.RowVersion) return PersistenceConflicts.ConcurrencyConflict;
-        var unknownCodes = await new CourseReferenceChecks(directory).FindUnknownAsync(version.Language, command.Input, cancellationToken);
+        var unknownCodes = await references.FindUnknownAsync(version.Language, revision, cancellationToken);
         var revised = version.Revise(course, user.AsEditor(), revision, unknownCodes, clock.GetUtcNow());
         if (revised.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);

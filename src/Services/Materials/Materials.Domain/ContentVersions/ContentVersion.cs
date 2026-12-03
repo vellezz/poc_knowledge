@@ -92,7 +92,8 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
     {
         if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
         if (State != VersionState.Draft) return EditorialVersionErrors.NotEditable;
-        if (!markup.IsValid || unknownCodes.Count > 0) return ContentVersionErrors.InvalidDraft(markup, unknownCodes);
+        IReadOnlyList<ValidationError> broken = [.. unknownCodes, .. revision.ErrorsAgainst(markup)];
+        if (!markup.IsValid || broken.Count > 0) return ContentVersionErrors.InvalidDraft(markup, broken);
         Write(revision, markup);
         content.RecordDraftChange(now);
         return Result.Success();

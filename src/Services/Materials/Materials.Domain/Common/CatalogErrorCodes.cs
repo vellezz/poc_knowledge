@@ -30,6 +30,8 @@ public static class CatalogErrorCodes
 
     public const string UnknownContent = "unknown_content";
     public const string UnknownTerm = "unknown_term";
+    public const string UnknownSource = "unknown_source";
+    public const string UnknownRequiredQuiz = "unknown_required_quiz";
     public const string UnknownExperience = "unknown_experience";
     public const string UnknownTag = "unknown_tag";
     public const string UnknownPerson = "unknown_person";

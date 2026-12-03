@@ -119,10 +119,25 @@ public class ContentVersionTests
     }
 
     [Fact]
+    public void A_citation_without_a_source_and_a_required_quiz_that_is_not_referenced_are_refused_with_their_place()
+    {
+        var content = NewContent();
+        var version = Draft(content);
+        var unknownTag = ValidationError.ForField("tags[0]", "unknown_tag", "Tag 'sen' nie istnieje w języku 'pl'.");
+        var revision = Revision(PublishableInput() with { RequiredQuizCodes = [QuizCode, ExternalId.Format(OtherQuiz)] });
+
+        var result = version.Revise(content, Operator, revision, ProcessedBody, [unknownTag], T0);
+
+        result.Failure!.Errors.Select(e => (e.Code, e.Line, e.Field)).Should().Equal(
+            ("unknown_source", 1, null), ("unknown_tag", null, "tags[0]"), ("unknown_required_quiz", null, "requiredQuizCodes[1]"));
+        version.Title.Should().BeEmpty();
+    }
+
+    [Fact]
     public void A_copy_in_the_same_language_stays_a_translation_of_the_same_source_and_does_not_copy_the_major_change_flag()
     {
         var content = NewContent();
-        var original = Draft(content).Revised(content, Revision(PublishableInput() with { IsMajorChange = true }), ProcessedBody);
+        var original = Draft(content).Revised(content, Revision(PublishableInput() with { IsMajorChange = true, Sources = [new SourceInput("z1", "Książka", null, null)] }), ProcessedBody);
         var translation = Succeeded(content.StartVersion(En, new VersionLine(null, false), original, ProcessedBody, Operator, T0));
 
         var copy = Succeeded(content.StartVersion(En, new VersionLine(VersionNo.First, false), translation, ProcessedBody, Operator, T0));

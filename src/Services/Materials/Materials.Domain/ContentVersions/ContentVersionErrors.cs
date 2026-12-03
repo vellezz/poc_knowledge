@@ -17,8 +17,13 @@ public static class ContentVersionErrors
 
     public static Failure OpenVersionExists(LanguageCode language) => Workflow.EditorialVersionErrors.OpenVersionExists("Materiał", language);
 
-    public static Failure InvalidDraft(MarkupResult markup, IReadOnlyList<ValidationError> unknownCodes)
-        => Failure.Validation([.. markup.Errors.Select(e => ValidationError.ForLine(e.Line, e.Code, e.Message)), .. unknownCodes]);
+    public static Failure InvalidDraft(MarkupResult markup, IReadOnlyList<ValidationError> broken)
+        => Failure.Validation(
+        [
+            .. markup.Errors.Select(e => ValidationError.ForLine(e.Line, e.Code, e.Message)),
+            .. broken.Where(e => e.Line is not null).OrderBy(e => e.Line),
+            .. broken.Where(e => e.Line is null),
+        ]);
 
     public static Failure InvalidBody(IReadOnlyList<MarkupError> errors)
         => Failure.Conflict(CatalogErrorCodes.InvalidBody, "Treść wersji nie jest poprawna.",

@@ -11,7 +11,7 @@ using MediatR;
 namespace Materials.Application.Features.ContentVersions.PublishVersion;
 
 internal sealed class PublishVersionHandler(
-    IContentVersionRepository versions, IContentRepository contents, IReferenceDirectory directory, IMarkupProcessor markup,
+    IContentVersionRepository versions, IContentRepository contents, ReferenceCheck references, IMarkupProcessor markup,
     ICurrentUser user, TimeProvider clock, IUnitOfWork unitOfWork)
     : IRequestHandler<PublishVersionCommand, Result<WrittenVersion>>
 {
@@ -22,7 +22,7 @@ internal sealed class PublishVersionHandler(
         if (version is null || content is null) return ContentVersionErrors.NotFound(command.VersionId);
         var currentPublication = await versions.FindPublishedAsync(version.ContentId, version.Language, cancellationToken);
         var body = markup.Process(version.Body.Markdown);
-        var brokenReferences = await BrokenReferences.FindAsync(version, body, directory, cancellationToken);
+        var brokenReferences = await references.FindUnknownAsync(version, body, cancellationToken);
         var published = version.Publish(content, currentPublication, user.AsEditor(), command.Comment, body, brokenReferences, clock.GetUtcNow());
         if (published.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);

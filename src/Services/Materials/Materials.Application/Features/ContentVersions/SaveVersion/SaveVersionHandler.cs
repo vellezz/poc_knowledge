@@ -11,7 +11,7 @@ using MediatR;
 namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
 internal sealed class SaveVersionHandler(
-    IContentVersionRepository versions, IContentRepository contents, IReferenceDirectory directory, IMarkupProcessor markupProcessor,
+    IContentVersionRepository versions, IContentRepository contents, ReferenceCheck references, IMarkupProcessor markupProcessor,
     ICurrentUser user, TimeProvider clock, IUnitOfWork unitOfWork)
     : IRequestHandler<SaveVersionCommand, Result<SavedVersion>>
 {
@@ -24,7 +24,7 @@ internal sealed class SaveVersionHandler(
         if (content is null) return ContentVersionErrors.NotFound(command.VersionId);
         if (version.RowVersion != command.RowVersion) return PersistenceConflicts.ConcurrencyConflict;
         var markup = markupProcessor.Process(command.Input.BodyMarkdown ?? string.Empty);
-        var unknownCodes = await new ReferenceChecks(directory).FindUnknownAsync(version.Language, command.Input, markup, revision, cancellationToken);
+        var unknownCodes = await references.FindUnknownAsync(version.Language, revision, markup, cancellationToken);
         var revised = version.Revise(content, user.AsEditor(), revision, markup, unknownCodes, clock.GetUtcNow());
         if (revised.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);

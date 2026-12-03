@@ -11,7 +11,7 @@ public sealed record ContentRevision
         string title, string? summary, int? durationSec, string? level, string? ageBand, DateOnly? reviewDueAt, bool isMajorChange,
         CompletionRule completion, string? minAppVersion, bool allowOffline, long? offlineSizeBytes,
         IReadOnlyList<ExperienceCode> experiences, IReadOnlyList<DictionaryCode> tags, IReadOnlyList<PersonCredit> persons,
-        IReadOnlyList<SourceEntry> sources, IReadOnlyList<FollowUpEntry> followUps, IReadOnlySet<Guid> requiredQuizIds)
+        IReadOnlyList<SourceEntry> sources, IReadOnlyList<FollowUpEntry> followUps, IReadOnlyList<Guid> requiredQuizIds)
     {
         Title = title;
         Summary = summary;
@@ -33,7 +33,7 @@ public sealed record ContentRevision
     }
 
     public static ContentRevision Empty { get; } = new(
-        string.Empty, null, null, null, null, null, false, CompletionRule.None, null, false, null, [], [], [], [], [], new HashSet<Guid>());
+        string.Empty, null, null, null, null, null, false, CompletionRule.None, null, false, null, [], [], [], [], [], []);
 
     public string Title { get; }
 
@@ -67,7 +67,8 @@ public sealed record ContentRevision
 
     public IReadOnlyList<FollowUpEntry> FollowUps { get; }
 
-    public IReadOnlySet<Guid> RequiredQuizIds { get; }
+    // The quizzes named as required, in the order given; a follow-up marked as required carries that on itself.
+    public IReadOnlyList<Guid> RequiredQuizIds { get; }
 
     public static Result<ContentRevision> Create(ContentRevisionInput input)
     {
@@ -77,10 +78,10 @@ public sealed record ContentRevision
         var (tags, tagErrors) = InputList.ParseCodes(input.Tags, "tags", maxItems, DictionaryCode.Create);
         var (persons, personErrors) = InputList.Parse(input.Persons, "persons", maxItems, PersonCredit.KeyOf, PersonCredit.Create);
         var (sources, sourceErrors) = InputList.Parse(input.Sources, "sources", maxItems, SourceEntry.KeyOf, SourceEntry.Create);
-        var (requiredQuizzes, requiredQuizErrors) = InputList.Parse(input.RequiredQuizCodes, "requiredQuizCodes", maxItems, _ => null, RequiredQuiz);
-        var requiredQuizIds = requiredQuizzes.ToHashSet();
+        var (requiredQuizIds, requiredQuizErrors) = InputList.Parse(input.RequiredQuizCodes, "requiredQuizCodes", maxItems, _ => null, RequiredQuiz);
+        var required = requiredQuizIds.ToHashSet();
         var (followUps, followUpErrors) = InputList.Parse(
-            input.FollowUps, "followUps", maxItems, FollowUpEntry.KeyOf, (followUp, field, repeated) => FollowUpEntry.Create(followUp, field, repeated, requiredQuizIds));
+            input.FollowUps, "followUps", maxItems, FollowUpEntry.KeyOf, (followUp, field, repeated) => FollowUpEntry.Create(followUp, field, repeated, required));
         List<ValidationError> errors =
         [
             .. FieldRules.Required("title", input.Title, ContentVersion.TitleMaxLength),
@@ -98,7 +99,6 @@ public sealed record ContentRevision
             .. requiredQuizErrors,
         ];
         if (errors.Count > 0 || input.Title is null || !completion.TryGetValue(out var completionRule, out _)) return Failure.Validation(errors);
-        requiredQuizIds.UnionWith(followUps.Where(f => f.RequiredForCompletion).Select(f => f.ExternalId));
         return new ContentRevision(
             input.Title.Trim(), input.Summary, input.DurationSec, input.Level, input.AgeBand, input.ReviewDueAt, input.IsMajorChange,
             completionRule, input.MinAppVersion, input.AllowOffline, input.OfflineSizeBytes,
@@ -115,8 +115,25 @@ public sealed record ContentRevision
         [.. source.People.OrderBy(p => p.Order).Select(p => new PersonCredit(p.Code, p.Role))],
         [.. source.Sources.OrderBy(s => s.Order).Select(s => new SourceEntry(s.Code, s.Text, s.Url, s.Doi))],
         [.. source.FollowUps.OrderBy(f => f.Order).Select(f => new FollowUpEntry(f.Kind, f.ExternalId, f.Label, f.Role, f.RequiredForCompletion))],
-        source.References.Where(r => r is { Kind: ReferenceKind.Quiz, RequiredForCompletion: true, ExternalId: not null })
-            .Select(r => r.ExternalId!.Value).ToHashSet());
+        [.. source.References.Where(r => r is { Kind: ReferenceKind.Quiz, RequiredForCompletion: true }).Select(r => r.ExternalId).OfType<Guid>().Distinct()]);
+
+    // What only the revision and its body can tell: every citation needs a source and every required quiz must be pointed at.
+    internal IReadOnlyList<ValidationError> ErrorsAgainst(MarkupResult body)
+    {
+        var sources = Sources.Select(s => s.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var quizzes = body.References.Where(r => r.Kind == ReferenceKind.Quiz).Select(r => r.ExternalId).OfType<Guid>()
+            .Concat(FollowUps.Where(f => f.Kind == ReferenceKind.Quiz).Select(f => f.ExternalId)).ToHashSet();
+        return
+        [
+            .. body.Citations.Where(c => !sources.Contains(c.Code))
+                .Select(c => new ValidationError(CatalogErrorCodes.UnknownSource, $"Źródło '{c.Code}' nie istnieje w bibliografii wersji.", c.Line)),
+            .. body.IsValid ? RequiredQuizIds.Select((id, i) => (id, i)).Where(x => !quizzes.Contains(x.id)).Select(x => UnknownRequiredQuiz(x.id, x.i)) : [],
+        ];
+    }
+
+    private static ValidationError UnknownRequiredQuiz(Guid quizId, int index)
+        => ValidationError.ForField($"requiredQuizCodes[{index}]", CatalogErrorCodes.UnknownRequiredQuiz,
+            $"Quiz '{ExternalId.Format(quizId)}' nie jest wskazany w treści ani w liście „co dalej” tej wersji.");
 
     private static Result<Guid> RequiredQuiz(string? code, string field, bool repeated)
         => ExternalId.TryParse(code, out var id) ? id : Failure.Validation([.. FieldRules.ExternalCode(field, code)]);
