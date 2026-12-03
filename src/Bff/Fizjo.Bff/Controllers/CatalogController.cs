@@ -37,11 +37,7 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
     {
         var detail = await materials.CatalogContentsGetAsync(slug, FizjoExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
-        var body = JsonSerializer.SerializeToUtf8Bytes(detail, json.Value.JsonSerializerOptions);
-        Response.Headers.CacheControl = "private, no-cache";
-        Response.Headers.Vary = "Accept-Language, Authorization";
-        var etag = new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(SHA256.HashData(body).AsSpan(0, 16))}\"");
-        return File(body, "application/json; charset=utf-8", lastModified: null, entityTag: etag);
+        return JsonWithETag(detail);
     }
 
     [HttpPost("contents/batch")]
@@ -84,11 +80,7 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
     {
         var detail = await materials.CatalogCoursesGetAsync(slug, FizjoExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
-        var body = JsonSerializer.SerializeToUtf8Bytes(detail, json.Value.JsonSerializerOptions);
-        Response.Headers.CacheControl = "private, no-cache";
-        Response.Headers.Vary = "Accept-Language, Authorization";
-        var etag = new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(SHA256.HashData(body).AsSpan(0, 16))}\"");
-        return File(body, "application/json; charset=utf-8", lastModified: null, entityTag: etag);
+        return JsonWithETag(detail);
     }
 
     [HttpGet("references")]
@@ -128,5 +120,15 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
     {
         return materials.CatalogSyncSyncAsync(FizjoExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), since, cancellationToken);
+    }
+
+    // File() evaluates If-None-Match against the entity tag and answers 304 by itself.
+    private FileContentResult JsonWithETag<T>(T detail)
+    {
+        var body = JsonSerializer.SerializeToUtf8Bytes(detail, json.Value.JsonSerializerOptions);
+        Response.Headers.CacheControl = "private, no-cache";
+        Response.Headers.Vary = "Accept-Language, Authorization";
+        var etag = new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(SHA256.HashData(body).AsSpan(0, 16))}\"");
+        return File(body, "application/json; charset=utf-8", lastModified: null, entityTag: etag);
     }
 }
