@@ -7,13 +7,13 @@ using MediatR;
 namespace Materials.Application.Features.ContentVersions.SubmitVersionForReview;
 
 internal sealed class SubmitVersionForReviewHandler(IContentVersionRepository versions, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<SubmitVersionForReviewCommand, Result>
+    : IRequestHandler<SubmitVersionForReviewCommand, Result<WrittenVersion>>
 {
-    public async Task<Result> Handle(SubmitVersionForReviewCommand command, CancellationToken cancellationToken)
+    public async Task<Result<WrittenVersion>> Handle(SubmitVersionForReviewCommand command, CancellationToken cancellationToken)
     {
         var version = await versions.GetAsync(ContentVersionId.From(command.VersionId), cancellationToken);
-        return version is null
-            ? ContentVersionErrors.NotFound(command.VersionId)
-            : version.SubmitForReview(user.AsEditor(), command.Comment, clock.GetUtcNow());
+        if (version is null) return ContentVersionErrors.NotFound(command.VersionId);
+        if (version.SubmitForReview(user.AsEditor(), command.Comment, clock.GetUtcNow()).TryGetFailure(out var failure)) return failure;
+        return new WrittenVersion(version);
     }
 }

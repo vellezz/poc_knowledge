@@ -3,6 +3,7 @@ using Materials.Domain.Common;
 using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
 using Materials.Domain.Workflow;
+using Materials.Infrastructure.Features.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Persistence.Repositories;
@@ -28,6 +29,9 @@ internal sealed class CourseVersionRepository(MaterialsDbContext db) : ICourseVe
             .Select(v => new { v.VersionNo, IsOpen = openStates.Contains(v.State) }).ToListAsync(ct);
         return new VersionLine(line.Count == 0 ? null : VersionNo.FromTrusted(line.Max(v => v.VersionNo.Value)), line.Any(v => v.IsOpen));
     }
+
+    public Task<bool> IsStaleAsync(CourseVersion version, CancellationToken ct)
+        => StaleCheck.IsCourseStaleAsync(db, version.CourseId, version.SourceVersionId?.Value, ct);
 
     public void Add(CourseVersion version) => db.CourseVersions.Add(version);
 

@@ -12,16 +12,18 @@ namespace Materials.Application.Features.ContentVersions.PublishVersion;
 internal sealed class PublishVersionHandler(
     IContentVersionRepository versions, IContentRepository contents, IReferenceDirectory directory, IMarkupProcessor markup,
     ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<PublishVersionCommand, Result>
+    : IRequestHandler<PublishVersionCommand, Result<WrittenVersion>>
 {
-    public async Task<Result> Handle(PublishVersionCommand command, CancellationToken cancellationToken)
+    public async Task<Result<WrittenVersion>> Handle(PublishVersionCommand command, CancellationToken cancellationToken)
     {
         var version = await versions.GetAsync(ContentVersionId.From(command.VersionId), cancellationToken);
         var content = version is null ? null : await contents.GetAsync(version.ContentId, cancellationToken);
         if (version is null || content is null) return ContentVersionErrors.NotFound(command.VersionId);
         var currentPublication = await versions.FindPublishedAsync(version.ContentId, version.Language, cancellationToken);
         var brokenReferences = await BrokenReferences.FindAsync(version, directory, cancellationToken);
-        return version.Publish(
+        var published = version.Publish(
             content, currentPublication, user.AsEditor(), command.Comment, markup.Process(version.Body.Markdown), brokenReferences, clock.GetUtcNow());
+        if (published.TryGetFailure(out var failure)) return failure;
+        return new WrittenVersion(version);
     }
 }

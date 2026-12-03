@@ -9,7 +9,6 @@ using Materials.Application.Features.Contents.DeleteContent;
 using Materials.Application.Features.Contents.GetContent;
 using Materials.Application.Features.Contents.ListContents;
 using Materials.Application.Features.ContentVersions.CreateVersion;
-using Materials.Application.Features.ContentVersions.GetWrittenVersion;
 using Materials.Application.Paging;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -65,10 +64,8 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesResponseType<VersionCreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     public async Task<IResult> AddVersion(Guid id, CreateVersionRequest body, CancellationToken cancellationToken)
     {
-        var created = await sender.Send(new CreateVersionCommand(id, RequestCodes.Language(body.Language), body.FromVersionId), cancellationToken);
-        if (!created.TryGetValue(out var versionId, out var failure)) return Problem(failure);
-        var written = await sender.Send(new GetWrittenVersionQuery(versionId), cancellationToken);
-        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        var result = await sender.Send(new CreateVersionCommand(id, RequestCodes.Language(body.Language), body.FromVersionId), cancellationToken);
+        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
         Response.Headers.ETag = $"\"{version.RowVersion}\"";
         return TypedResults.Created($"/v1/editorial/versions/{version.Id}", new VersionCreatedResponse(version.Id, version.VersionNo, version.RowVersion));
     }

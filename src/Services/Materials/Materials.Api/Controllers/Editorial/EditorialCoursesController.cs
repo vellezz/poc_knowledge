@@ -9,7 +9,6 @@ using Materials.Application.Features.Courses.DeleteCourse;
 using Materials.Application.Features.Courses.GetCourse;
 using Materials.Application.Features.Courses.ListCourses;
 using Materials.Application.Features.CourseVersions.CreateCourseVersion;
-using Materials.Application.Features.CourseVersions.GetWrittenCourseVersion;
 using Materials.Application.Paging;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -65,10 +64,8 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [ProducesResponseType<VersionCreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     public async Task<IResult> AddVersion(Guid id, CreateCourseVersionRequest body, CancellationToken cancellationToken)
     {
-        var created = await sender.Send(new CreateCourseVersionCommand(id, RequestCodes.Language(body.Language), body.FromVersionId), cancellationToken);
-        if (!created.TryGetValue(out var versionId, out var failure)) return Problem(failure);
-        var written = await sender.Send(new GetWrittenCourseVersionQuery(versionId), cancellationToken);
-        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        var result = await sender.Send(new CreateCourseVersionCommand(id, RequestCodes.Language(body.Language), body.FromVersionId), cancellationToken);
+        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
         Response.Headers.ETag = $"\"{version.RowVersion}\"";
         return TypedResults.Created($"/v1/editorial/course-versions/{version.Id}", new VersionCreatedResponse(version.Id, version.VersionNo, version.RowVersion));
     }

@@ -12,9 +12,9 @@ namespace Materials.Application.Features.ContentVersions.SaveVersion;
 internal sealed class SaveVersionHandler(
     IContentVersionRepository versions, IContentRepository contents, IReferenceDirectory directory, IMarkupProcessor markupProcessor,
     ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<SaveVersionCommand, Result>
+    : IRequestHandler<SaveVersionCommand, Result<SavedVersion>>
 {
-    public async Task<Result> Handle(SaveVersionCommand command, CancellationToken cancellationToken)
+    public async Task<Result<SavedVersion>> Handle(SaveVersionCommand command, CancellationToken cancellationToken)
     {
         var version = await versions.GetAsync(ContentVersionId.From(command.VersionId), cancellationToken);
         var content = version is null ? null : await contents.GetAsync(version.ContentId, cancellationToken);
@@ -22,6 +22,8 @@ internal sealed class SaveVersionHandler(
         var revision = command.Input.ToRevision();
         var markup = markupProcessor.Process(command.Input.BodyMarkdown ?? string.Empty);
         var unknownCodes = await new ReferenceChecks(directory).FindUnknownAsync(version.Language, command.Input, markup, revision, cancellationToken);
-        return version.Revise(content, user.AsEditor(), command.RowVersion, revision, markup, unknownCodes, clock.GetUtcNow());
+        var revised = version.Revise(content, user.AsEditor(), command.RowVersion, revision, markup, unknownCodes, clock.GetUtcNow());
+        if (revised.TryGetFailure(out var failure)) return failure;
+        return new SavedVersion(new WrittenVersion(version), await versions.IsStaleAsync(version, cancellationToken));
     }
 }

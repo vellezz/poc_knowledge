@@ -7,13 +7,13 @@ using MediatR;
 namespace Materials.Application.Features.ContentVersions.SendVersionBackToDraft;
 
 internal sealed class SendVersionBackToDraftHandler(IContentVersionRepository versions, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<SendVersionBackToDraftCommand, Result>
+    : IRequestHandler<SendVersionBackToDraftCommand, Result<WrittenVersion>>
 {
-    public async Task<Result> Handle(SendVersionBackToDraftCommand command, CancellationToken cancellationToken)
+    public async Task<Result<WrittenVersion>> Handle(SendVersionBackToDraftCommand command, CancellationToken cancellationToken)
     {
         var version = await versions.GetAsync(ContentVersionId.From(command.VersionId), cancellationToken);
-        return version is null
-            ? ContentVersionErrors.NotFound(command.VersionId)
-            : version.SendBackToDraft(user.AsEditor(), command.Comment, clock.GetUtcNow());
+        if (version is null) return ContentVersionErrors.NotFound(command.VersionId);
+        if (version.SendBackToDraft(user.AsEditor(), command.Comment, clock.GetUtcNow()).TryGetFailure(out var failure)) return failure;
+        return new WrittenVersion(version);
     }
 }

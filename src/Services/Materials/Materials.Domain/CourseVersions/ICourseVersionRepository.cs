@@ -14,5 +14,7 @@ public interface ICourseVersionRepository
 
     Task<VersionLine> GetLineAsync(CourseId courseId, LanguageCode language, CancellationToken ct);
 
+    Task<bool> IsStaleAsync(CourseVersion version, CancellationToken ct);
+
     void Add(CourseVersion version);
 }

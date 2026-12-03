@@ -1,4 +1,5 @@
 using Materials.Application.Features.Contents.CreateContent;
+using Materials.Application.Features.ContentVersions;
 using Materials.Application.Features.ContentVersions.ApproveVersion;
 using Materials.Application.Features.ContentVersions.PublishVersion;
 using Materials.Application.Features.ContentVersions.RejectVersion;
@@ -127,7 +128,7 @@ public class ValidatorTests
     {
         var tooLong = new string('x', 2001);
         var id = Guid.NewGuid();
-        IRequest<Result>[] commands =
+        IRequest<Result<WrittenVersion>>[] commands =
         [
             new SubmitVersionForReviewCommand(id, tooLong), new ApproveVersionCommand(id, tooLong), new RejectVersionCommand(id, tooLong),
             new SendVersionBackToDraftCommand(id, tooLong), new PublishVersionCommand(id, tooLong), new WithdrawVersionCommand(id, tooLong),

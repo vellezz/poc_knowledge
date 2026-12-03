@@ -10,7 +10,6 @@ using Materials.Application.Features.ContentVersions.ApproveVersion;
 using Materials.Application.Features.ContentVersions.CompareVersions;
 using Materials.Application.Features.ContentVersions.GetVersion;
 using Materials.Application.Features.ContentVersions.GetWorkflowLog;
-using Materials.Application.Features.ContentVersions.GetWrittenVersion;
 using Materials.Application.Features.ContentVersions.PublishVersion;
 using Materials.Application.Features.ContentVersions.RejectVersion;
 using Materials.Application.Features.ContentVersions.SaveVersion;
@@ -48,22 +47,18 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
         Guid id, SaveVersionInput input, [FromHeader(Name = "If-Match")][Required] string? ifMatch, CancellationToken cancellationToken)
     {
         if (!IfMatch.TryParse(ifMatch, out var rowVersion, out var invalid)) return invalid;
-        var saved = await sender.Send(new SaveVersionCommand(id, rowVersion, input), cancellationToken);
-        if (saved.TryGetFailure(out var failure)) return Problem(failure);
-        var written = await sender.Send(new GetWrittenVersionQuery(id), cancellationToken);
-        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
-        Response.Headers.ETag = $"\"{version.RowVersion}\"";
-        return TypedResults.Ok(new SavedVersionResponse(version.RowVersion, version.BodyMarkdown, version.IsStale));
+        var result = await sender.Send(new SaveVersionCommand(id, rowVersion, input), cancellationToken);
+        if (!result.TryGetValue(out var saved, out var failure)) return Problem(failure);
+        Response.Headers.ETag = $"\"{saved.Version.RowVersion}\"";
+        return TypedResults.Ok(new SavedVersionResponse(saved.Version.RowVersion, saved.Version.BodyMarkdown, saved.IsStale));
     }
 
     [HttpPost("{id:guid}/submit")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Submit(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
     {
-        var submitted = await sender.Send(new SubmitVersionForReviewCommand(id, body.Comment), cancellationToken);
-        if (submitted.TryGetFailure(out var failure)) return Problem(failure);
-        var written = await sender.Send(new GetWrittenVersionQuery(id), cancellationToken);
-        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        var result = await sender.Send(new SubmitVersionForReviewCommand(id, body.Comment), cancellationToken);
+        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
         return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
 
@@ -71,10 +66,8 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Approve(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
     {
-        var approved = await sender.Send(new ApproveVersionCommand(id, body.Comment), cancellationToken);
-        if (approved.TryGetFailure(out var failure)) return Problem(failure);
-        var written = await sender.Send(new GetWrittenVersionQuery(id), cancellationToken);
-        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        var result = await sender.Send(new ApproveVersionCommand(id, body.Comment), cancellationToken);
+        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
         return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
 
@@ -82,10 +75,8 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Reject(Guid id, RejectVersionRequest body, CancellationToken cancellationToken)
     {
-        var rejected = await sender.Send(new RejectVersionCommand(id, body.Comment), cancellationToken);
-        if (rejected.TryGetFailure(out var failure)) return Problem(failure);
-        var written = await sender.Send(new GetWrittenVersionQuery(id), cancellationToken);
-        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        var result = await sender.Send(new RejectVersionCommand(id, body.Comment), cancellationToken);
+        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
         return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
 
@@ -93,10 +84,8 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> SendBack(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
     {
-        var sentBack = await sender.Send(new SendVersionBackToDraftCommand(id, body.Comment), cancellationToken);
-        if (sentBack.TryGetFailure(out var failure)) return Problem(failure);
-        var written = await sender.Send(new GetWrittenVersionQuery(id), cancellationToken);
-        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        var result = await sender.Send(new SendVersionBackToDraftCommand(id, body.Comment), cancellationToken);
+        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
         return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
 
@@ -104,10 +93,8 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Publish(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
     {
-        var published = await sender.Send(new PublishVersionCommand(id, body.Comment), cancellationToken);
-        if (published.TryGetFailure(out var failure)) return Problem(failure);
-        var written = await sender.Send(new GetWrittenVersionQuery(id), cancellationToken);
-        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        var result = await sender.Send(new PublishVersionCommand(id, body.Comment), cancellationToken);
+        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
         return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
 
@@ -115,10 +102,8 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Withdraw(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
     {
-        var withdrawn = await sender.Send(new WithdrawVersionCommand(id, body.Comment), cancellationToken);
-        if (withdrawn.TryGetFailure(out var failure)) return Problem(failure);
-        var written = await sender.Send(new GetWrittenVersionQuery(id), cancellationToken);
-        if (!written.TryGetValue(out var version, out failure)) return Problem(failure);
+        var result = await sender.Send(new WithdrawVersionCommand(id, body.Comment), cancellationToken);
+        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
         return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }
 

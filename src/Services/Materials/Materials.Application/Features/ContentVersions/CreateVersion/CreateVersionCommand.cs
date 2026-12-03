@@ -4,4 +4,4 @@ using Materials.Domain.Codes;
 
 namespace Materials.Application.Features.ContentVersions.CreateVersion;
 
-public sealed record CreateVersionCommand(Guid ContentId, LanguageCode? Language, Guid? FromVersionId) : ICommand<Result<Guid>>;
+public sealed record CreateVersionCommand(Guid ContentId, LanguageCode? Language, Guid? FromVersionId) : ICommand<Result<WrittenVersion>>;

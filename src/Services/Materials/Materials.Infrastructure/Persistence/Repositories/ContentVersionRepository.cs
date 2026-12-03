@@ -3,6 +3,7 @@ using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.Workflow;
+using Materials.Infrastructure.Features.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Persistence.Repositories;
@@ -38,6 +39,9 @@ internal sealed class ContentVersionRepository(MaterialsDbContext db) : IContent
             .Select(v => v.ContentId).Distinct().ToListAsync(ct);
         return published.Select(id => id.Value).ToHashSet();
     }
+
+    public Task<bool> IsStaleAsync(ContentVersion version, CancellationToken ct)
+        => StaleCheck.IsStaleAsync(db, version.ContentId, version.SourceVersionId?.Value, ct);
 
     public void Add(ContentVersion version) => db.ContentVersions.Add(version);
 

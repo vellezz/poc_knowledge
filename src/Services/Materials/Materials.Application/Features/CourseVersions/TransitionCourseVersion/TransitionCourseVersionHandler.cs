@@ -12,16 +12,16 @@ namespace Materials.Application.Features.CourseVersions.TransitionCourseVersion;
 
 internal sealed class TransitionCourseVersionHandler(
     ICourseVersionRepository versions, ICourseRepository courses, IContentVersionRepository contentVersions, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<TransitionCourseVersionCommand, Result>
+    : IRequestHandler<TransitionCourseVersionCommand, Result<WrittenCourseVersion>>
 {
-    public async Task<Result> Handle(TransitionCourseVersionCommand command, CancellationToken cancellationToken)
+    public async Task<Result<WrittenCourseVersion>> Handle(TransitionCourseVersionCommand command, CancellationToken cancellationToken)
     {
         var version = await versions.GetAsync(CourseVersionId.From(command.VersionId), cancellationToken);
         var course = version is null ? null : await courses.GetAsync(version.CourseId, cancellationToken);
         if (version is null || course is null) return CourseVersionErrors.NotFound(command.VersionId);
         var editor = user.AsEditor();
         var now = clock.GetUtcNow();
-        return EnumText.Parse<VersionState>(command.To ?? string.Empty) switch
+        var transitioned = EnumText.Parse<VersionState>(command.To ?? string.Empty) switch
         {
             VersionState.InReview => version.SubmitForReview(editor, command.Comment, now),
             VersionState.Approved => version.Approve(editor, command.Comment, now),
@@ -36,5 +36,7 @@ internal sealed class TransitionCourseVersionHandler(
             VersionState.Withdrawn => version.Withdraw(course, editor, command.Comment, now),
             _ => throw new UnreachableException("Walidator dopuszcza tylko znane stany docelowe."),
         };
+        if (transitioned.TryGetFailure(out var failure)) return failure;
+        return new WrittenCourseVersion(version);
     }
 }

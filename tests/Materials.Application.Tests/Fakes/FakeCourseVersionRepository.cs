@@ -25,5 +25,9 @@ internal sealed class FakeCourseVersionRepository : ICourseVersionRepository
             line.Any(v => v.State is VersionState.Draft or VersionState.InReview or VersionState.Approved)));
     }
 
+    public Task<bool> IsStaleAsync(CourseVersion version, CancellationToken ct)
+        => Task.FromResult(TranslationStaleness.IsStale(version.SourceVersionId?.Value, [.. Items.Where(v => v.CourseId == version.CourseId)
+            .Select(v => new VersionLineFact(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange))]));
+
     public void Add(CourseVersion version) => Items.Add(version);
 }

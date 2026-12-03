@@ -11,9 +11,9 @@ namespace Materials.Application.Features.CourseVersions.CreateCourseVersion;
 
 internal sealed class CreateCourseVersionHandler(
     ICourseRepository courses, ICourseVersionRepository versions, IReferenceDirectory directory, ICurrentUser user, TimeProvider clock)
-    : IRequestHandler<CreateCourseVersionCommand, Result<Guid>>
+    : IRequestHandler<CreateCourseVersionCommand, Result<WrittenCourseVersion>>
 {
-    public async Task<Result<Guid>> Handle(CreateCourseVersionCommand command, CancellationToken cancellationToken)
+    public async Task<Result<WrittenCourseVersion>> Handle(CreateCourseVersionCommand command, CancellationToken cancellationToken)
     {
         var course = await courses.GetAsync(CourseId.From(command.CourseId), cancellationToken);
         if (course is null) return CourseErrors.NotFound(command.CourseId);
@@ -23,6 +23,6 @@ internal sealed class CreateCourseVersionHandler(
         var line = await versions.GetLineAsync(course.Id, languageCode, cancellationToken);
         if (!course.StartVersion(languageCode, line, source, user.AsEditor(), clock.GetUtcNow()).TryGetValue(out var version, out var failure)) return failure;
         versions.Add(version);
-        return version.Id.Value;
+        return new WrittenCourseVersion(version);
     }
 }

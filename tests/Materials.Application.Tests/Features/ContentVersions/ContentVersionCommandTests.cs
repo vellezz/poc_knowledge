@@ -39,7 +39,7 @@ public class ContentVersionCommandTests
 
         var created = await _app.SendAsync(new CreateVersionCommand(content.Id.Value, LangParam("pl"), null));
 
-        _app.Versions.Items.Should().Contain(v => v.Id.Value == created.Ok() && v.VersionNo.Value == 2 && v.State == VersionState.Draft);
+        _app.Versions.Items.Should().Contain(v => v.Id.Value == created.Ok().Id && v.VersionNo.Value == 2 && v.State == VersionState.Draft);
     }
 
     [Fact]
