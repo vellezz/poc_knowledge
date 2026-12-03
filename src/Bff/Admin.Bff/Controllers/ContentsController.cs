@@ -35,9 +35,9 @@ public sealed class ContentsController(IMaterialsApi materials) : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    [ProducesResponseType<ContentsContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<ContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
-    public Task<ContentsContentDetail> Get(Guid id, CancellationToken cancellationToken)
+    public Task<ContentDetail> Get(Guid id, CancellationToken cancellationToken)
     {
         return materials.EditorialContentsGetAsync(id, cancellationToken);
     }

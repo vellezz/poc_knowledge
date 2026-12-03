@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -16,7 +17,7 @@ internal sealed class DatabaseBusyExceptionHandler(IProblemDetailsService proble
         httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         httpContext.Response.Headers.RetryAfter = "1";
         var problem = new ProblemDetails { Detail = "Baza danych jest chwilowo zajęta lub niedostępna. Ponów żądanie." };
-        problem.Extensions["code"] = "retry_later";
+        problem.Extensions["code"] = PersistenceConflicts.RetryLaterCode;
         return await problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = httpContext, ProblemDetails = problem });
     }
 }

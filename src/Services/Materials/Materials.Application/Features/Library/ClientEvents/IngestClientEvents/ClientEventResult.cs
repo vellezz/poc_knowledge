@@ -15,10 +15,10 @@ public sealed record ClientEventResult(Guid ClientEventId, string Status, string
 
     public static ClientEventResult Ignored(Guid id, string reason) => new(id, ClientEventStatus.Ignored, reason);
 
-    public static ClientEventResult Refused(Guid id, Failure failure) => failure.Code switch
+    public static ClientEventResult Refused(Guid id, Failure failure)
     {
-        var code when code == ProcessedClientEventErrors.AlreadyApplied.Code => Duplicate(id),
-        Failure.ValidationFailedCode => Ignored(id, InvalidValue),
-        var code => Ignored(id, code),
-    };
+        if (failure == ProcessedClientEventErrors.AlreadyApplied) return Duplicate(id);
+        if (failure.Kind == FailureKind.Validation) return Ignored(id, InvalidValue);
+        return Ignored(id, failure.Code);
+    }
 }

@@ -35,7 +35,7 @@ public class DictionaryCommandTests
     {
         (await _app.SendAsync(new UpsertTagCommand("sen", "pl", new TagInput("Sen")))).Ok().Created.Should().BeTrue();
         (await _app.SendAsync(new UpsertTagCommand("sen", "pl", new TagInput("Sen i noc")))).Ok()
-            .Should().BeEquivalentTo(new { Created = false, Value = new DictionariesTagDto("sen", "pl", "Sen i noc") });
+            .Should().BeEquivalentTo(new { Created = false, Value = new TagDto("sen", "pl", "Sen i noc") });
         (await _app.SendAsync(new UpsertTagCommand("sen", "xx", new TagInput("Sen")))).Failure!.Errors.Should().ContainSingle(e => e.Field == "language");
     }
 
@@ -61,7 +61,7 @@ public class DictionaryCommandTests
         (await _app.SendAsync(new UpsertPersonCommand("anna", "pl", new PersonInput("Anna", null, null, null)))).Ok().Created.Should().BeTrue();
         var described = await _app.SendAsync(new UpsertPersonCommand("anna", "pl", new PersonInput("Anna Nowak", "dr", "Bio", photo)));
 
-        described.Ok().Should().BeEquivalentTo(new { Created = false, Value = new DictionariesPersonDto("anna", "pl", "Anna Nowak", "dr", "Bio", photo) });
+        described.Ok().Should().BeEquivalentTo(new { Created = false, Value = new PersonDto("anna", "pl", "Anna Nowak", "dr", "Bio", photo) });
     }
 
     [Fact]

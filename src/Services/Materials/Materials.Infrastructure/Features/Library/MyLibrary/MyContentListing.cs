@@ -10,7 +10,7 @@ internal sealed class MyContentListing(ActivityReader activity, ContentSummaryRe
 {
     public const int MaxUnderlyingPages = 10;
 
-    public async Task<MyContentPage> PageAsync(
+    public async Task<Page<MyContentItem>> PageAsync(
         ReaderContext reader, UserId userId, PageRequest<ActivityKey> request,
         Func<ActivityKey?, int, Task<IReadOnlyList<ActivityEntry>>> read, CancellationToken ct)
     {
@@ -46,6 +46,6 @@ internal sealed class MyContentListing(ActivityReader activity, ContentSummaryRe
         var states = await activity.StatesAsync(userId, [.. visible.Select(s => s.Id)], reader.Language, ct);
         var items = visible.Select(s => new MyContentItem(s, states[s.Id])).ToList();
         var next = more && position is { } last ? Cursor.Encode(last) : null;
-        return new MyContentPage(items, next);
+        return new Page<MyContentItem>(items, next);
     }
 }

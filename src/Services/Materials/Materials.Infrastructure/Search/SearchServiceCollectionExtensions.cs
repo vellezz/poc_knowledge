@@ -1,4 +1,3 @@
-using Materials.Application.Search;
 using Materials.Infrastructure.Search.Engine;
 using Materials.Infrastructure.Search.Lemmas;
 using Meilisearch;

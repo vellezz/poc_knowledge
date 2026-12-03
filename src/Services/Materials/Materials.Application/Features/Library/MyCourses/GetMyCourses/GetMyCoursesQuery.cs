@@ -3,4 +3,4 @@ using MediatR;
 
 namespace Materials.Application.Features.Library.MyCourses.GetMyCourses;
 
-public sealed record GetMyCoursesQuery(string? Experience, string? Language) : IRequest<Result<MyCourseList>>;
+public sealed record GetMyCoursesQuery(string? Experience, string? Language) : IRequest<Result<ItemList<MyCourseDto>>>;

@@ -1,4 +1,4 @@
-using Materials.Application.Search;
+using Materials.Infrastructure.Search;
 using Polly.CircuitBreaker;
 using Polly.Timeout;
 

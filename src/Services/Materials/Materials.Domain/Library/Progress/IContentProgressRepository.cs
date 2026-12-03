@@ -6,7 +6,7 @@ public interface IContentProgressRepository
 {
     Task<ContentProgress?> FindAsync(UserId userId, Guid contentId, CancellationToken ct);
 
-    ContentProgress Add(ContentProgress progress);
+    void Add(ContentProgress progress);
 
     Task<IReadOnlyList<ContentProgress>> UnfinishedOfUserAsync(UserId userId, CancellationToken ct);
 

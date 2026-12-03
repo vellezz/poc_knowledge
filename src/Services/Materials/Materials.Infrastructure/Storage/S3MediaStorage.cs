@@ -1,7 +1,6 @@
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
-using Materials.Application.Storage;
 using Microsoft.Extensions.Options;
 
 namespace Materials.Infrastructure.Storage;

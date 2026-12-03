@@ -1,5 +1,5 @@
 using Materials.Application.Features.Search.RefreshSearchDocument;
-using Materials.Application.Search;
+using Materials.Infrastructure.Search;
 using Materials.Domain.BuildingBlocks;
 using MediatR;
 

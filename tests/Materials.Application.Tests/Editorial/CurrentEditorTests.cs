@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Editorial;
 using Materials.Application.Tests.Fakes;
 using Materials.Domain.Workflow;
@@ -10,7 +11,7 @@ public class CurrentEditorTests
     {
         var user = new FakeCurrentUser { Subject = "u" };
         user.Scopes.UnionWith(scopes);
-        return user.AsEditor();
+        return user.RequireEditor().Ok();
     }
 
     [Theory]
@@ -30,4 +31,10 @@ public class CurrentEditorTests
 
     [Fact]
     public void The_editor_is_identified_by_the_token_subject() => EditorWith().UserId.Should().Be("u");
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void A_token_without_a_subject_gives_no_editor(string? subject)
+        => new FakeCurrentUser { Subject = subject }.RequireEditor().Failure.Should().Be(AuthorizationFailures.EditorRequired);
 }

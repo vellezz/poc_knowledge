@@ -9,9 +9,9 @@ using MediatR;
 namespace Materials.Application.Features.Terms.UpsertTerm;
 
 internal sealed class UpsertTermHandler(ITermRepository terms, IReferenceDirectory directory, TimeProvider clock)
-    : IRequestHandler<UpsertTermCommand, Result<Upserted<DictionariesTermDto>>>
+    : IRequestHandler<UpsertTermCommand, Result<Upserted<TermDto>>>
 {
-    public async Task<Result<Upserted<DictionariesTermDto>>> Handle(UpsertTermCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Upserted<TermDto>>> Handle(UpsertTermCommand command, CancellationToken cancellationToken)
     {
         if (!DictionaryCode.Create(command.Code).TryGetValue(out var code, out var invalidCode)) return invalidCode;
         if (!LanguageCode.Create(command.Language, "language").TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
@@ -22,13 +22,13 @@ internal sealed class UpsertTermHandler(ITermRepository terms, IReferenceDirecto
         {
             var revived = term.IsDeleted;
             if (term.Revise(input.Name, input.Definition, clock.GetUtcNow()).TryGetFailure(out var invalid)) return invalid;
-            return new Upserted<DictionariesTermDto>(ToDto(term), Created: revived);
+            return new Upserted<TermDto>(ToDto(term), Created: revived);
         }
 
         if (!Term.Create(code, language, input.Name, input.Definition, clock.GetUtcNow()).TryGetValue(out term, out var failure)) return failure;
         terms.Add(term);
-        return new Upserted<DictionariesTermDto>(ToDto(term), Created: true);
+        return new Upserted<TermDto>(ToDto(term), Created: true);
     }
 
-    private static DictionariesTermDto ToDto(Term term) => new(term.Code.Value, term.Language.Value, term.Name, term.Definition, term.UpdatedAt);
+    private static TermDto ToDto(Term term) => new(term.Code.Value, term.Language.Value, term.Name, term.Definition, term.UpdatedAt);
 }

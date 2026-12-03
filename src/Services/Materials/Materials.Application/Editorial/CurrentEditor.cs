@@ -1,12 +1,16 @@
 using Materials.Application.BuildingBlocks.Security;
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Workflow;
 
 namespace Materials.Application.Editorial;
 
 public static class CurrentEditor
 {
-    public static EditorialActor AsEditor(this ICurrentUser user)
-        => new(user.Subject ?? string.Empty, PermissionsOf(user));
+    public static Result<EditorialActor> RequireEditor(this ICurrentUser user)
+    {
+        if (string.IsNullOrEmpty(user.Subject)) return AuthorizationFailures.EditorRequired;
+        return new EditorialActor(user.Subject, PermissionsOf(user));
+    }
 
     private static IEnumerable<EditorialPermission> PermissionsOf(ICurrentUser user)
     {

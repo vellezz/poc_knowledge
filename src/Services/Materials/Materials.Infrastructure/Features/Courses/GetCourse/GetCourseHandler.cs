@@ -10,9 +10,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Courses.GetCourse;
 
-internal sealed class GetCourseHandler(MaterialsDbContext db) : IRequestHandler<GetCourseQuery, Result<CoursesCourseDetail>>
+internal sealed class GetCourseHandler(MaterialsDbContext db) : IRequestHandler<GetCourseQuery, Result<CourseDetail>>
 {
-    public async Task<Result<CoursesCourseDetail>> Handle(GetCourseQuery query, CancellationToken cancellationToken)
+    public async Task<Result<CourseDetail>> Handle(GetCourseQuery query, CancellationToken cancellationToken)
     {
         var courseId = CourseId.From(query.CourseId);
         var course = await db.Courses.AsNoTracking()
@@ -27,7 +27,7 @@ internal sealed class GetCourseHandler(MaterialsDbContext db) : IRequestHandler<
             .Select(v => new { v.Id, v.Language, v.VersionNo, v.State, v.Title, v.IsMajorChange, v.PublishedAt, v.ReviewDueAt, v.SourceVersionId })
             .ToListAsync(cancellationToken);
         var facts = versions.Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange)).ToList();
-        return new CoursesCourseDetail(
+        return new CourseDetail(
             query.CourseId, course.Slug.Value, course.CreatedAt, course.UpdatedAt,
             [.. versions.Select(v => new CourseVersionSummary(
                 v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title, v.IsMajorChange, v.PublishedAt, v.ReviewDueAt,

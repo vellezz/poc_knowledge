@@ -12,11 +12,7 @@ internal sealed class FakeContentProgressRepository : IContentProgressRepository
     public Task<ContentProgress?> FindAsync(UserId userId, Guid contentId, CancellationToken ct)
         => Task.FromResult(Items.SingleOrDefault(p => p.UserId == userId && p.ContentId == contentId));
 
-    public ContentProgress Add(ContentProgress progress)
-    {
-        Store.Add(progress);
-        return progress;
-    }
+    public void Add(ContentProgress progress) => Store.Add(progress);
 
     public Task<IReadOnlyList<CompletedContent>> CompletedAmongAsync(UserId userId, IReadOnlyCollection<Guid> contentIds, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<CompletedContent>>([.. Items

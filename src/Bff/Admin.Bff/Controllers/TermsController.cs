@@ -17,24 +17,24 @@ namespace Admin.Bff.Controllers;
 public sealed class TermsController(IMaterialsApi materials) : ControllerBase
 {
     [HttpGet]
-    [ProducesResponseType<PageOfDictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<PageOfDictionariesTermDto> List(
+    [ProducesResponseType<PageOfTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<PageOfTermDto> List(
         [FromQuery] string? language, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
     {
         return materials.EditorialTermsListAsync(language, cursor, limit, cancellationToken);
     }
 
     [HttpGet("{code}/{language}")]
-    [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<TermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
-    public Task<DictionariesTermDto> Get(string code, string language, CancellationToken cancellationToken)
+    public Task<TermDto> Get(string code, string language, CancellationToken cancellationToken)
     {
         return materials.EditorialTermsGetAsync(code, language, cancellationToken);
     }
 
     [HttpPut("{code}/{language}")]
-    [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<TermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<TermDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     public async Task<IActionResult> Upsert(string code, string language, [FromBody] TermInput body, CancellationToken cancellationToken)

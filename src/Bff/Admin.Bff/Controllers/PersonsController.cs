@@ -17,24 +17,24 @@ namespace Admin.Bff.Controllers;
 public sealed class PersonsController(IMaterialsApi materials) : ControllerBase
 {
     [HttpGet]
-    [ProducesResponseType<PageOfDictionariesPersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<PageOfDictionariesPersonDto> List(
+    [ProducesResponseType<PageOfPersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<PageOfPersonDto> List(
         [FromQuery] string? language, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
     {
         return materials.EditorialPersonsListAsync(language, cursor, limit, cancellationToken);
     }
 
     [HttpGet("{code}/{language}")]
-    [ProducesResponseType<DictionariesPersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<PersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
-    public Task<DictionariesPersonDto> Get(string code, string language, CancellationToken cancellationToken)
+    public Task<PersonDto> Get(string code, string language, CancellationToken cancellationToken)
     {
         return materials.EditorialPersonsGetAsync(code, language, cancellationToken);
     }
 
     [HttpPut("{code}/{language}")]
-    [ProducesResponseType<DictionariesPersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<DictionariesPersonDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<PersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<PersonDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     public async Task<IActionResult> Upsert(string code, string language, [FromBody] PersonInput body, CancellationToken cancellationToken)

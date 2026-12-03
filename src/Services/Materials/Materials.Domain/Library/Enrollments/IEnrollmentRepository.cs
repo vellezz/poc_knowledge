@@ -6,7 +6,7 @@ public interface IEnrollmentRepository
 {
     Task<Enrollment?> FindAsync(UserId userId, Guid courseId, CancellationToken ct);
 
-    Enrollment Add(Enrollment enrollment);
+    void Add(Enrollment enrollment);
 
     Task<IReadOnlyList<Enrollment>> OpenOfUserAsync(UserId userId, CancellationToken ct);
 }

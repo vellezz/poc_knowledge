@@ -1,6 +1,6 @@
 using Materials.Domain.Codes;
 
-namespace Materials.Application.Search;
+namespace Materials.Infrastructure.Search;
 
 public interface ISearchIndexMaintenance
 {

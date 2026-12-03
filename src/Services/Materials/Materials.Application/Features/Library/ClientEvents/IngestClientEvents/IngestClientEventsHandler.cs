@@ -25,10 +25,13 @@ internal sealed class IngestClientEventsHandler(
         var results = new ClientEventResult[events.Count];
         foreach (var (e, index, occurredAt) in InOccurrenceOrder(events, clock.GetUtcNow()))
         {
-            var result = alreadyApplied.Contains(e.ClientEventId)
-                ? ClientEventResult.Duplicate(e.ClientEventId)
-                : await ApplyAsync(e, experience, occurredAt, cancellationToken);
-            if (result is null) return ClientEventBatchErrors.RetryLater;
+            if (alreadyApplied.Contains(e.ClientEventId))
+            {
+                results[index] = ClientEventResult.Duplicate(e.ClientEventId);
+                continue;
+            }
+
+            if (!(await ApplyAsync(e, experience, occurredAt, cancellationToken)).TryGetValue(out var result, out var lostRace)) return lostRace;
             results[index] = result;
         }
 
@@ -39,12 +42,14 @@ internal sealed class IngestClientEventsHandler(
         => events.Select((e, index) => (Event: e, Index: index, OccurredAt: ClientTime.Clamp(e.OccurredAt, now)))
             .OrderBy(x => x.OccurredAt).ThenBy(x => x.Index);
 
-    private async Task<ClientEventResult?> ApplyAsync(ClientEvent e, ExperienceCode experience, DateTimeOffset occurredAt, CancellationToken cancellationToken)
+    // Fails only when the event lost a race with a parallel request; then the whole batch is to be sent again.
+    private async Task<Result<ClientEventResult>> ApplyAsync(ClientEvent e, ExperienceCode experience, DateTimeOffset occurredAt, CancellationToken cancellationToken)
     {
         if (!ClientEventCommands.IsKnownType(e.Type)) return ClientEventResult.Ignored(e.ClientEventId, ClientEventResult.UnknownType);
         if (ClientEventCommands.From(e, experience, occurredAt) is not { } command) return ClientEventResult.Ignored(e.ClientEventId, ClientEventResult.InvalidValue);
         var outcome = await sender.Send(command, cancellationToken);
         if (!outcome.TryGetFailure(out var failure)) return ClientEventResult.Applied(e.ClientEventId);
-        return failure.Code == PersistenceConflicts.ConcurrencyConflictCode ? null : ClientEventResult.Refused(e.ClientEventId, failure);
+        if (failure == PersistenceConflicts.ConcurrencyConflict) return ClientEventBatchErrors.RetryLater;
+        return ClientEventResult.Refused(e.ClientEventId, failure);
     }
 }

@@ -62,7 +62,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
     {
         var result = await sender.Send(new GetWorkflowLogQuery(id), cancellationToken);
         if (!result.TryGetValue(out var items, out var failure)) return Problem(failure);
-        return TypedResults.Ok(new ItemList<WorkflowLogItem>(items));
+        return TypedResults.Ok(items);
     }
 
     [HttpGet("compare")]

@@ -2,7 +2,7 @@ using Materials.Application.Common;
 using Materials.Application.Features.Search;
 using Materials.Application.Features.Search.SearchContents;
 using Materials.Application.Paging;
-using Materials.Application.Search;
+using Materials.Infrastructure.Search;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
@@ -12,9 +12,9 @@ using MediatR;
 namespace Materials.Infrastructure.Features.Search.SearchContents;
 
 internal sealed class SearchContentsHandler(ISearchIndex index, ReaderDictionary dictionary, ContentSummaryReader summaries)
-    : IRequestHandler<SearchContentsQuery, Result<SearchPage>>
+    : IRequestHandler<SearchContentsQuery, Result<Page<SearchItem>>>
 {
-    public async Task<Result<SearchPage>> Handle(SearchContentsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<Page<SearchItem>>> Handle(SearchContentsQuery query, CancellationToken cancellationToken)
     {
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         if (!SearchText.Create(query.Q).TryGetValue(out var text, out var invalidText)) return invalidText;
@@ -23,7 +23,7 @@ internal sealed class SearchContentsHandler(ISearchIndex index, ReaderDictionary
         if (!PageRequest<SearchPosition>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
         if (page.After is { IsInRange: false }) return PagingErrors.InvalidCursor;
 
-        var result = await index.SearchAsync(new SearchQuery(text, reader.Language, reader.Experience,
+        var result = await index.SearchAsync(new SearchCriteria(text, reader.Language, reader.Experience,
             type, tag, query.Level, query.AgeBand, page.Limit, page.After?.Offset ?? 0, SuggestOnly: false), cancellationToken);
         var found = await summaries.ByIdsAsync([.. result.Hits.Select(h => h.ContentId)], reader, cancellationToken);
         var items = result.Hits
@@ -31,6 +31,6 @@ internal sealed class SearchContentsHandler(ISearchIndex index, ReaderDictionary
             .Select(h => new SearchItem(found[h.ContentId], h.Snippet))
             .ToList();
         var next = result.NextOffset is { } nextOffset ? Cursor.Encode(new SearchPosition(nextOffset)) : null;
-        return new SearchPage(items, next);
+        return new Page<SearchItem>(items, next);
     }
 }

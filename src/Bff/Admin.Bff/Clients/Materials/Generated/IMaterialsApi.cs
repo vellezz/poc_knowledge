@@ -45,7 +45,7 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/contents/{id}")]
-        Task<ContentsContentDetail> EditorialContentsGetAsync(System.Guid id, CancellationToken cancellationToken = default);
+        Task<ContentDetail> EditorialContentsGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -88,7 +88,7 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/courses/{id}")]
-        Task<CoursesCourseDetail> EditorialCoursesGetAsync(System.Guid id, CancellationToken cancellationToken = default);
+        Task<CourseDetail> EditorialCoursesGetAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -190,7 +190,7 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/persons")]
-        Task<PageOfDictionariesPersonDto> EditorialPersonsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfPersonDto> EditorialPersonsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <param name="code">code parameter</param>
         /// <param name="language">language parameter</param>
@@ -199,7 +199,7 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/persons/{code}/{language}")]
-        Task<DictionariesPersonDto> EditorialPersonsGetAsync(string code, string language, CancellationToken cancellationToken = default);
+        Task<PersonDto> EditorialPersonsGetAsync(string code, string language, CancellationToken cancellationToken = default);
 
         /// <param name="code">code parameter</param>
         /// <param name="language">language parameter</param>
@@ -208,7 +208,7 @@ namespace Admin.Bff.Clients.Materials
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/persons/{code}/{language}")]
-        Task<IApiResponse<DictionariesPersonDto>> EditorialPersonsUpsertAsync(string code, string language, [Body] PersonInput body, CancellationToken cancellationToken = default);
+        Task<IApiResponse<PersonDto>> EditorialPersonsUpsertAsync(string code, string language, [Body] PersonInput body, CancellationToken cancellationToken = default);
 
         /// <param name="code">code parameter</param>
         /// <param name="language">language parameter</param>
@@ -244,7 +244,7 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/tags")]
-        Task<PageOfDictionariesTagDto> EditorialTagsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfTagDto> EditorialTagsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <param name="code">code parameter</param>
         /// <param name="language">language parameter</param>
@@ -253,7 +253,7 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/tags/{code}/{language}")]
-        Task<DictionariesTagDto> EditorialTagsGetAsync(string code, string language, CancellationToken cancellationToken = default);
+        Task<TagDto> EditorialTagsGetAsync(string code, string language, CancellationToken cancellationToken = default);
 
         /// <param name="code">code parameter</param>
         /// <param name="language">language parameter</param>
@@ -262,7 +262,7 @@ namespace Admin.Bff.Clients.Materials
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/tags/{code}/{language}")]
-        Task<IApiResponse<DictionariesTagDto>> EditorialTagsUpsertAsync(string code, string language, [Body] TagInput body, CancellationToken cancellationToken = default);
+        Task<IApiResponse<TagDto>> EditorialTagsUpsertAsync(string code, string language, [Body] TagInput body, CancellationToken cancellationToken = default);
 
         /// <param name="code">code parameter</param>
         /// <param name="language">language parameter</param>
@@ -280,7 +280,7 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/terms")]
-        Task<PageOfDictionariesTermDto> EditorialTermsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfTermDto> EditorialTermsListAsync([Query] string? language = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <param name="code">code parameter</param>
         /// <param name="language">language parameter</param>
@@ -289,7 +289,7 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/terms/{code}/{language}")]
-        Task<DictionariesTermDto> EditorialTermsGetAsync(string code, string language, CancellationToken cancellationToken = default);
+        Task<TermDto> EditorialTermsGetAsync(string code, string language, CancellationToken cancellationToken = default);
 
         /// <param name="code">code parameter</param>
         /// <param name="language">language parameter</param>
@@ -298,7 +298,7 @@ namespace Admin.Bff.Clients.Materials
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/terms/{code}/{language}")]
-        Task<IApiResponse<DictionariesTermDto>> EditorialTermsUpsertAsync(string code, string language, [Body] TermInput body, CancellationToken cancellationToken = default);
+        Task<IApiResponse<TermDto>> EditorialTermsUpsertAsync(string code, string language, [Body] TermInput body, CancellationToken cancellationToken = default);
 
         /// <param name="code">code parameter</param>
         /// <param name="language">language parameter</param>
@@ -393,6 +393,45 @@ namespace Admin.Bff.Clients.Materials
     
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContentDetail
+    {
+
+        [JsonPropertyName("id")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid Id { get; set; }
+
+        [JsonPropertyName("slug")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Slug { get; set; }
+
+        [JsonPropertyName("type")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Type { get; set; }
+
+        [JsonPropertyName("createdAt")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset CreatedAt { get; set; }
+
+        [JsonPropertyName("updatedAt")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset UpdatedAt { get; set; }
+
+        [JsonPropertyName("versions")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<ContentVersionSummary> Versions { get; set; } = new System.Collections.ObjectModel.Collection<ContentVersionSummary>();
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContentListItem
     {
 
@@ -466,45 +505,6 @@ namespace Admin.Bff.Clients.Materials
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class ContentsContentDetail
-    {
-
-        [JsonPropertyName("id")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.Guid Id { get; set; }
-
-        [JsonPropertyName("slug")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Slug { get; set; }
-
-        [JsonPropertyName("type")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Type { get; set; }
-
-        [JsonPropertyName("createdAt")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.DateTimeOffset CreatedAt { get; set; }
-
-        [JsonPropertyName("updatedAt")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.DateTimeOffset UpdatedAt { get; set; }
-
-        [JsonPropertyName("versions")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public ICollection<ContentVersionSummary> Versions { get; set; } = new System.Collections.ObjectModel.Collection<ContentVersionSummary>();
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContentVersionSummary
     {
 
@@ -542,6 +542,41 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("isStale")]
         public bool IsStale { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CourseDetail
+    {
+
+        [JsonPropertyName("id")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid Id { get; set; }
+
+        [JsonPropertyName("slug")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Slug { get; set; }
+
+        [JsonPropertyName("createdAt")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset CreatedAt { get; set; }
+
+        [JsonPropertyName("updatedAt")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset UpdatedAt { get; set; }
+
+        [JsonPropertyName("versions")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<CourseVersionSummary> Versions { get; set; } = new System.Collections.ObjectModel.Collection<CourseVersionSummary>();
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -624,65 +659,7 @@ namespace Admin.Bff.Clients.Materials
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class CourseModuleItem
-    {
-
-        [JsonPropertyName("title")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Title { get; set; }
-
-        [JsonPropertyName("lessons")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public ICollection<System.Guid> Lessons { get; set; } = new System.Collections.ObjectModel.Collection<System.Guid>();
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class CoursesCourseDetail
-    {
-
-        [JsonPropertyName("id")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.Guid Id { get; set; }
-
-        [JsonPropertyName("slug")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Slug { get; set; }
-
-        [JsonPropertyName("createdAt")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.DateTimeOffset CreatedAt { get; set; }
-
-        [JsonPropertyName("updatedAt")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.DateTimeOffset UpdatedAt { get; set; }
-
-        [JsonPropertyName("versions")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public ICollection<CourseVersionSummary> Versions { get; set; } = new System.Collections.ObjectModel.Collection<CourseVersionSummary>();
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class CoursesCourseModuleDto
+    public partial class CourseModuleDto
     {
 
         [JsonPropertyName("id")]
@@ -699,6 +676,29 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("lessons")]
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<LessonDto> Lessons { get; set; } = new System.Collections.ObjectModel.Collection<LessonDto>();
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CourseModuleItem
+    {
+
+        [JsonPropertyName("title")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Title { get; set; }
+
+        [JsonPropertyName("lessons")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<System.Guid> Lessons { get; set; } = new System.Collections.ObjectModel.Collection<System.Guid>();
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -783,7 +783,7 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("modules")]
         [System.ComponentModel.DataAnnotations.Required]
-        public ICollection<CoursesCourseModuleDto> Modules { get; set; } = new System.Collections.ObjectModel.Collection<CoursesCourseModuleDto>();
+        public ICollection<CourseModuleDto> Modules { get; set; } = new System.Collections.ObjectModel.Collection<CourseModuleDto>();
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -986,104 +986,6 @@ namespace Admin.Bff.Clients.Materials
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class DictionariesPersonDto
-    {
-
-        [JsonPropertyName("code")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Code { get; set; }
-
-        [JsonPropertyName("language")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Language { get; set; }
-
-        [JsonPropertyName("name")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Name { get; set; }
-
-        [JsonPropertyName("title")]
-        public string Title { get; set; }
-
-        [JsonPropertyName("bio")]
-        public string Bio { get; set; }
-
-        [JsonPropertyName("photoMediaCode")]
-        public string PhotoMediaCode { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class DictionariesTagDto
-    {
-
-        [JsonPropertyName("code")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Code { get; set; }
-
-        [JsonPropertyName("language")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Language { get; set; }
-
-        [JsonPropertyName("name")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Name { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class DictionariesTermDto
-    {
-
-        [JsonPropertyName("code")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Code { get; set; }
-
-        [JsonPropertyName("language")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Language { get; set; }
-
-        [JsonPropertyName("name")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Name { get; set; }
-
-        [JsonPropertyName("definition")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Definition { get; set; }
-
-        [JsonPropertyName("updatedAt")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.DateTimeOffset UpdatedAt { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ExperienceDto
     {
 
@@ -1112,6 +1014,42 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("name")]
         public string Name { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class FollowUpDto
+    {
+
+        [JsonPropertyName("kind")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Kind { get; set; }
+
+        [JsonPropertyName("code")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Code { get; set; }
+
+        [JsonPropertyName("label")]
+        public string Label { get; set; }
+
+        [JsonPropertyName("role")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Role { get; set; }
+
+        [JsonPropertyName("requiredForCompletion")]
+        public bool RequiredForCompletion { get; set; }
+
+        [JsonPropertyName("order")]
+        public int Order { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -1351,56 +1289,12 @@ namespace Admin.Bff.Clients.Materials
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class PageOfDictionariesPersonDto
+    public partial class PageOfPersonDto
     {
 
         [JsonPropertyName("items")]
         [System.ComponentModel.DataAnnotations.Required]
-        public ICollection<DictionariesPersonDto> Items { get; set; } = new System.Collections.ObjectModel.Collection<DictionariesPersonDto>();
-
-        [JsonPropertyName("nextCursor")]
-        public string NextCursor { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class PageOfDictionariesTagDto
-    {
-
-        [JsonPropertyName("items")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public ICollection<DictionariesTagDto> Items { get; set; } = new System.Collections.ObjectModel.Collection<DictionariesTagDto>();
-
-        [JsonPropertyName("nextCursor")]
-        public string NextCursor { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class PageOfDictionariesTermDto
-    {
-
-        [JsonPropertyName("items")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public ICollection<DictionariesTermDto> Items { get; set; } = new System.Collections.ObjectModel.Collection<DictionariesTermDto>();
+        public ICollection<PersonDto> Items { get; set; } = new System.Collections.ObjectModel.Collection<PersonDto>();
 
         [JsonPropertyName("nextCursor")]
         public string NextCursor { get; set; }
@@ -1426,6 +1320,86 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("nextCursor")]
         public string NextCursor { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PageOfTagDto
+    {
+
+        [JsonPropertyName("items")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<TagDto> Items { get; set; } = new System.Collections.ObjectModel.Collection<TagDto>();
+
+        [JsonPropertyName("nextCursor")]
+        public string NextCursor { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PageOfTermDto
+    {
+
+        [JsonPropertyName("items")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<TermDto> Items { get; set; } = new System.Collections.ObjectModel.Collection<TermDto>();
+
+        [JsonPropertyName("nextCursor")]
+        public string NextCursor { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PersonDto
+    {
+
+        [JsonPropertyName("code")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Code { get; set; }
+
+        [JsonPropertyName("language")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Language { get; set; }
+
+        [JsonPropertyName("name")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Name { get; set; }
+
+        [JsonPropertyName("title")]
+        public string Title { get; set; }
+
+        [JsonPropertyName("bio")]
+        public string Bio { get; set; }
+
+        [JsonPropertyName("photoMediaCode")]
+        public string PhotoMediaCode { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -1808,11 +1782,73 @@ namespace Admin.Bff.Clients.Materials
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class TagDto
+    {
+
+        [JsonPropertyName("code")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Code { get; set; }
+
+        [JsonPropertyName("language")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Language { get; set; }
+
+        [JsonPropertyName("name")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Name { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TagInput
     {
 
         [JsonPropertyName("name")]
         public string Name { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class TermDto
+    {
+
+        [JsonPropertyName("code")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Code { get; set; }
+
+        [JsonPropertyName("language")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Language { get; set; }
+
+        [JsonPropertyName("name")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Name { get; set; }
+
+        [JsonPropertyName("definition")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Definition { get; set; }
+
+        [JsonPropertyName("updatedAt")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset UpdatedAt { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -2080,7 +2116,7 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("followUps")]
         [System.ComponentModel.DataAnnotations.Required]
-        public ICollection<VersionsFollowUpDto> FollowUps { get; set; } = new System.Collections.ObjectModel.Collection<VersionsFollowUpDto>();
+        public ICollection<FollowUpDto> FollowUps { get; set; } = new System.Collections.ObjectModel.Collection<FollowUpDto>();
 
         [JsonPropertyName("references")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -2116,42 +2152,6 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("role")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Role { get; set; }
-
-        [JsonPropertyName("order")]
-        public int Order { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class VersionsFollowUpDto
-    {
-
-        [JsonPropertyName("kind")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Kind { get; set; }
-
-        [JsonPropertyName("code")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Code { get; set; }
-
-        [JsonPropertyName("label")]
-        public string Label { get; set; }
-
-        [JsonPropertyName("role")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Role { get; set; }
-
-        [JsonPropertyName("requiredForCompletion")]
-        public bool RequiredForCompletion { get; set; }
 
         [JsonPropertyName("order")]
         public int Order { get; set; }

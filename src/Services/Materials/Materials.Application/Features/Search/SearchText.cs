@@ -5,6 +5,8 @@ namespace Materials.Application.Features.Search;
 
 public static partial class SearchText
 {
+    public const string InvalidQueryCode = "invalid_query";
+
     public const int MaxLength = 200;
 
     [GeneratedRegex(@"[\p{L}\p{M}\p{N}]")]
@@ -14,7 +16,7 @@ public static partial class SearchText
     {
         var text = q?.Trim() ?? string.Empty;
         if (text.Length == 0 || text.Length > MaxLength || !WordCharacter().IsMatch(text))
-            return Failure.BadRequest(SearchErrors.InvalidQuery, $"Parametr q musi zawierać co najmniej jedno słowo i mieć najwyżej {MaxLength} znaków.");
+            return Failure.BadRequest(InvalidQueryCode, $"Parametr q musi zawierać co najmniej jedno słowo i mieć najwyżej {MaxLength} znaków.");
         return text;
     }
 }

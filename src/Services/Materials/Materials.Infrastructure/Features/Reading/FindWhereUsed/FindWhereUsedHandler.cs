@@ -1,3 +1,4 @@
+using Materials.Application.Features;
 using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.FindWhereUsed;
 using Materials.Domain.BuildingBlocks;
@@ -8,9 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading.FindWhereUsed;
 
-internal sealed class FindWhereUsedHandler(MaterialsDbContext db) : IRequestHandler<FindWhereUsedQuery, Result<IReadOnlyList<WhereUsedItem>>>
+internal sealed class FindWhereUsedHandler(MaterialsDbContext db) : IRequestHandler<FindWhereUsedQuery, Result<ItemList<WhereUsedItem>>>
 {
-    public async Task<Result<IReadOnlyList<WhereUsedItem>>> Handle(FindWhereUsedQuery query, CancellationToken cancellationToken)
+    public async Task<Result<ItemList<WhereUsedItem>>> Handle(FindWhereUsedQuery query, CancellationToken cancellationToken)
     {
         if (!ReferenceTarget.Parse(query.Kind, query.Code, allowMedia: true).TryGetValue(out var target, out var invalidTarget)) return invalidTarget;
         var versions =
@@ -25,10 +26,9 @@ internal sealed class FindWhereUsedHandler(MaterialsDbContext db) : IRequestHand
                 .Where(x => x.Version.Media.Any(m => m.MediaId == mediaId))
                 .Select(x => new { x.Version.ContentId, x.Slug, VersionId = x.Version.Id, x.Version.Language, x.Version.VersionNo, x.Version.State })
                 .ToListAsync(cancellationToken);
-            return media
+            return new ItemList<WhereUsedItem>([.. media
                 .OrderBy(r => r.Slug.Value, StringComparer.Ordinal).ThenBy(r => r.Language.Value, StringComparer.Ordinal).ThenBy(r => r.VersionNo.Value)
-                .Select(r => new WhereUsedItem(r.ContentId.Value, r.Slug.Value, r.VersionId.Value, r.Language.Value, EnumText.ToText(r.State), EnumText.ToText(ReferencePlacement.Body)))
-                .ToList();
+                .Select(r => new WhereUsedItem(r.ContentId.Value, r.Slug.Value, r.VersionId.Value, r.Language.Value, EnumText.ToText(r.State), EnumText.ToText(ReferencePlacement.Body)))]);
         }
 
         var matches = target.Matches();
@@ -39,9 +39,8 @@ internal sealed class FindWhereUsedHandler(MaterialsDbContext db) : IRequestHand
             })
             .Distinct()
             .ToListAsync(cancellationToken);
-        return references
+        return new ItemList<WhereUsedItem>([.. references
             .OrderBy(r => r.Slug.Value, StringComparer.Ordinal).ThenBy(r => r.Language.Value, StringComparer.Ordinal).ThenBy(r => r.VersionNo.Value).ThenBy(r => r.Placement)
-            .Select(r => new WhereUsedItem(r.ContentId.Value, r.Slug.Value, r.VersionId.Value, r.Language.Value, EnumText.ToText(r.State), EnumText.ToText(r.Placement)))
-            .ToList();
+            .Select(r => new WhereUsedItem(r.ContentId.Value, r.Slug.Value, r.VersionId.Value, r.Language.Value, EnumText.ToText(r.State), EnumText.ToText(r.Placement)))]);
     }
 }

@@ -12,9 +12,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Tags.ListTags;
 
-internal sealed class ListTagsHandler(MaterialsDbContext db) : IRequestHandler<ListTagsQuery, Result<Page<DictionariesTagDto>>>
+internal sealed class ListTagsHandler(MaterialsDbContext db) : IRequestHandler<ListTagsQuery, Result<Page<TagDto>>>
 {
-    public async Task<Result<Page<DictionariesTagDto>>> Handle(ListTagsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<Page<TagDto>>> Handle(ListTagsQuery query, CancellationToken cancellationToken)
     {
         if (!QueryParameter.Optional(query.Language, "language", LanguageCode.Create).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
         if (!PageRequest<CodeKey>.Create(query.Limit, query.Cursor, PageLimit.DictionaryDefault, PageLimit.DictionaryMax).TryGetValue(out var page, out var invalidPage)) return invalidPage;
@@ -29,8 +29,8 @@ internal sealed class ListTagsHandler(MaterialsDbContext db) : IRequestHandler<L
         }
 
         var rows = await tags.OrderBy(t => t.Code).ThenBy(t => t.Id).Take(page.Limit + 1).ToListAsync(cancellationToken);
-        return new Page<DictionariesTagDto>(
-            [.. rows.Take(page.Limit).Select(t => new DictionariesTagDto(t.Code.Value, t.Language.Value, t.Name))],
+        return new Page<TagDto>(
+            [.. rows.Take(page.Limit).Select(t => new TagDto(t.Code.Value, t.Language.Value, t.Name))],
             page.NextCursor(rows, t => new CodeKey(t.Code.Value, t.Id.Value)));
     }
 }

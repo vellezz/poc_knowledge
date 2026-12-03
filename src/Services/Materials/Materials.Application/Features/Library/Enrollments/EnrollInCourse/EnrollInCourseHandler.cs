@@ -20,7 +20,13 @@ internal sealed class EnrollInCourseHandler(
         if (course is null || course.CourseId != command.CourseId) return EnrollmentErrors.UnknownCourse;
         if (!course.Serves(command.Experience)) return LibraryErrors.NotInExperience;
         await userLock.TakeAsync(userId, cancellationToken);
-        var enrollment = await enrollments.FindAsync(userId, command.CourseId, cancellationToken) ?? enrollments.Add(Enrollment.Enroll(userId, course, command.OccurredAt));
+        var enrollment = await enrollments.FindAsync(userId, command.CourseId, cancellationToken);
+        if (enrollment is null)
+        {
+            enrollment = Enrollment.Enroll(userId, course, command.OccurredAt);
+            enrollments.Add(enrollment);
+        }
+
         enrollment.MoveTo(course, command.OccurredAt);
         await courses.NoteEnrollmentAsync(enrollment, course, cancellationToken);
         return Result.Success();

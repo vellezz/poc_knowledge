@@ -4,5 +4,5 @@ using MediatR;
 
 namespace Materials.Application.Features.Reading.ListPublishedCourses;
 
-public sealed record ListPublishedCoursesQuery(string? Experience, string? Language, CourseListQuery Query)
+public sealed record ListPublishedCoursesQuery(string? Experience, string? Language, CourseListFilter Query)
     : IRequest<Result<Page<CourseSummary>>>;

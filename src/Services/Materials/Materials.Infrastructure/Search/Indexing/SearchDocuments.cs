@@ -1,4 +1,4 @@
-using Materials.Application.Search;
+using Materials.Infrastructure.Search;
 
 namespace Materials.Infrastructure.Search.Indexing;
 

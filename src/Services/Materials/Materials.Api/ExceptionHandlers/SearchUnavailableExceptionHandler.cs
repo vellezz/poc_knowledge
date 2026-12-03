@@ -1,4 +1,4 @@
-using Materials.Application.Search;
+using Materials.Infrastructure.Search;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 

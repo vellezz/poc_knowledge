@@ -4,4 +4,4 @@ using MediatR;
 
 namespace Materials.Application.Features.CourseVersions.GetCourseWorkflowLog;
 
-public sealed record GetCourseWorkflowLogQuery(Guid VersionId) : IRequest<Result<IReadOnlyList<WorkflowLogItem>>>;
+public sealed record GetCourseWorkflowLogQuery(Guid VersionId) : IRequest<Result<ItemList<WorkflowLogItem>>>;

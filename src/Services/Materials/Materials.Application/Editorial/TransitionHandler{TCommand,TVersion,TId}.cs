@@ -18,10 +18,10 @@ internal abstract class TransitionHandler<TCommand, TVersion, TId>(ICurrentUser 
 {
     public async Task<Result<WrittenVersion>> Handle(TCommand command, CancellationToken cancellationToken)
     {
+        if (!user.RequireEditor().TryGetValue(out var editor, out var noEditor)) return noEditor;
         if (!EnumText.TryParse<WorkflowAction>(command.Action, out var action)) return EditorialVersionErrors.UnknownAction;
         var version = await FindVersionAsync(TId.From(command.VersionId), cancellationToken);
         if (version is null) return EditorialVersionErrors.NotFound(command.VersionId);
-        var editor = user.AsEditor();
         var now = clock.GetUtcNow();
         var transitioned = action switch
         {

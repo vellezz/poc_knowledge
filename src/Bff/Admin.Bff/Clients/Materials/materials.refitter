@@ -23,9 +23,9 @@
     "EditorialVersions_Save": "IApiResponse<SavedVersionResponse>",
     "EditorialExperiences_Upsert": "IApiResponse<ExperienceDto>",
     "EditorialLanguages_Upsert": "IApiResponse<LanguageDto>",
-    "EditorialPersons_Upsert": "IApiResponse<DictionariesPersonDto>",
-    "EditorialTags_Upsert": "IApiResponse<DictionariesTagDto>",
-    "EditorialTerms_Upsert": "IApiResponse<DictionariesTermDto>"
+    "EditorialPersons_Upsert": "IApiResponse<PersonDto>",
+    "EditorialTags_Upsert": "IApiResponse<TagDto>",
+    "EditorialTerms_Upsert": "IApiResponse<TermDto>"
   },
   "generateContracts": true,
   "typeAccessibility": "Public",

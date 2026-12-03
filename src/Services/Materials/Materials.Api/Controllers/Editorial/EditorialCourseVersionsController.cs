@@ -61,6 +61,6 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     {
         var result = await sender.Send(new GetCourseWorkflowLogQuery(id), cancellationToken);
         if (!result.TryGetValue(out var items, out var failure)) return Problem(failure);
-        return TypedResults.Ok(new ItemList<WorkflowLogItem>(items));
+        return TypedResults.Ok(items);
     }
 }

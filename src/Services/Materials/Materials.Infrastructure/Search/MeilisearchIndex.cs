@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Serialization;
-using Materials.Application.Search;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Search.Engine;
@@ -9,7 +8,6 @@ using Meilisearch;
 using Meilisearch.QueryParameters;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using SearchQuery = Materials.Application.Search.SearchQuery;
 
 namespace Materials.Infrastructure.Search;
 
@@ -37,7 +35,7 @@ public sealed class MeilisearchIndex(
 
     private readonly ConcurrentDictionary<string, bool> _ensured = new(StringComparer.Ordinal);
 
-    public async Task<SearchResult> SearchAsync(SearchQuery query, CancellationToken ct)
+    public async Task<SearchResult> SearchAsync(SearchCriteria query, CancellationToken ct)
     {
         var uid = IndexUid(query.Language);
         try
@@ -140,7 +138,7 @@ public sealed class MeilisearchIndex(
         return ids;
     }
 
-    private async Task<SearchResult> SearchOnceAsync(string uid, SearchQuery query, CancellationToken ct)
+    private async Task<SearchResult> SearchOnceAsync(string uid, SearchCriteria query, CancellationToken ct)
     {
         var client = Client();
         if (!_ensured.ContainsKey(uid))

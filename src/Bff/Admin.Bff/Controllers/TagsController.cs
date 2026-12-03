@@ -17,24 +17,24 @@ namespace Admin.Bff.Controllers;
 public sealed class TagsController(IMaterialsApi materials) : ControllerBase
 {
     [HttpGet]
-    [ProducesResponseType<PageOfDictionariesTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<PageOfDictionariesTagDto> List(
+    [ProducesResponseType<PageOfTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<PageOfTagDto> List(
         [FromQuery] string? language, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
     {
         return materials.EditorialTagsListAsync(language, cursor, limit, cancellationToken);
     }
 
     [HttpGet("{code}/{language}")]
-    [ProducesResponseType<DictionariesTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<TagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
-    public Task<DictionariesTagDto> Get(string code, string language, CancellationToken cancellationToken)
+    public Task<TagDto> Get(string code, string language, CancellationToken cancellationToken)
     {
         return materials.EditorialTagsGetAsync(code, language, cancellationToken);
     }
 
     [HttpPut("{code}/{language}")]
-    [ProducesResponseType<DictionariesTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<DictionariesTagDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<TagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<TagDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     public async Task<IActionResult> Upsert(string code, string language, [FromBody] TagInput body, CancellationToken cancellationToken)

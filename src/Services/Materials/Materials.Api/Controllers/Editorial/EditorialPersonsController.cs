@@ -18,7 +18,7 @@ namespace Materials.Api.Controllers.Editorial;
 public sealed class EditorialPersonsController(ISender sender) : ApiControllerBase
 {
     [HttpGet]
-    [ProducesResponseType<Page<DictionariesPersonDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<Page<PersonDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List(string? language, string? cursor, int? limit, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new ListPersonsQuery(language, cursor, limit), cancellationToken);
@@ -27,7 +27,7 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
     }
 
     [HttpGet("{code}/{language}")]
-    [ProducesResponseType<DictionariesPersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<PersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Get(string code, string language, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetPersonQuery(code, language), cancellationToken);
@@ -37,8 +37,8 @@ public sealed class EditorialPersonsController(ISender sender) : ApiControllerBa
 
     [HttpPut("{code}/{language}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
-    [ProducesResponseType<DictionariesPersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<DictionariesPersonDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<PersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<PersonDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     public async Task<IResult> Upsert(string code, string language, PersonInput input, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new UpsertPersonCommand(code, language, input), cancellationToken);

@@ -10,9 +10,9 @@ using MediatR;
 namespace Materials.Infrastructure.Features.Library.MyLibrary.GetMyFavorites;
 
 internal sealed class GetMyFavoritesHandler(ICurrentUser user, ReaderDictionary dictionary, ActivityReader activity, MyContentListing listing)
-    : IRequestHandler<GetMyFavoritesQuery, Result<MyContentPage>>
+    : IRequestHandler<GetMyFavoritesQuery, Result<Page<MyContentItem>>>
 {
-    public async Task<Result<MyContentPage>> Handle(GetMyFavoritesQuery query, CancellationToken cancellationToken)
+    public async Task<Result<Page<MyContentItem>>> Handle(GetMyFavoritesQuery query, CancellationToken cancellationToken)
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var noUser)) return noUser;
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;

@@ -3,7 +3,7 @@ using Materials.Domain.Library.Common;
 
 namespace Materials.Domain.Library.ClientEvents;
 
-public sealed class ProcessedClientEvent : AggregateRoot<ProcessedClientEventId>
+public sealed class ProcessedClientEvent : Entity<ProcessedClientEventId>
 {
     private ProcessedClientEvent()
     {

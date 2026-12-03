@@ -12,9 +12,9 @@ using MediatR;
 namespace Materials.Infrastructure.Features.Library.MyLibrary.GetMyHistory;
 
 internal sealed class GetMyHistoryHandler(ICurrentUser user, ReaderDictionary dictionary, ActivityReader activity, MyContentListing listing)
-    : IRequestHandler<GetMyHistoryQuery, Result<MyContentPage>>
+    : IRequestHandler<GetMyHistoryQuery, Result<Page<MyContentItem>>>
 {
-    public async Task<Result<MyContentPage>> Handle(GetMyHistoryQuery query, CancellationToken cancellationToken)
+    public async Task<Result<Page<MyContentItem>>> Handle(GetMyHistoryQuery query, CancellationToken cancellationToken)
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var noUser)) return noUser;
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;

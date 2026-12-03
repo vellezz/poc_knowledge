@@ -1,4 +1,4 @@
-namespace Materials.Application.Storage;
+namespace Materials.Infrastructure.Storage;
 
 public enum UrlPurpose
 {

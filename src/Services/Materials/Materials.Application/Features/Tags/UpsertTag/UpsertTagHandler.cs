@@ -8,9 +8,9 @@ using MediatR;
 
 namespace Materials.Application.Features.Tags.UpsertTag;
 
-internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory directory) : IRequestHandler<UpsertTagCommand, Result<Upserted<DictionariesTagDto>>>
+internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory directory) : IRequestHandler<UpsertTagCommand, Result<Upserted<TagDto>>>
 {
-    public async Task<Result<Upserted<DictionariesTagDto>>> Handle(UpsertTagCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Upserted<TagDto>>> Handle(UpsertTagCommand command, CancellationToken cancellationToken)
     {
         if (!DictionaryCode.Create(command.Code).TryGetValue(out var code, out var invalidCode)) return invalidCode;
         if (!LanguageCode.Create(command.Language, "language").TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
@@ -19,13 +19,13 @@ internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory 
         if (tag is not null)
         {
             if (tag.Rename(command.Input.Name).TryGetFailure(out var invalid)) return invalid;
-            return new Upserted<DictionariesTagDto>(ToDto(tag), Created: false);
+            return new Upserted<TagDto>(ToDto(tag), Created: false);
         }
 
         if (!Tag.Create(code, language, command.Input.Name).TryGetValue(out tag, out var failure)) return failure;
         tags.Add(tag);
-        return new Upserted<DictionariesTagDto>(ToDto(tag), Created: true);
+        return new Upserted<TagDto>(ToDto(tag), Created: true);
     }
 
-    private static DictionariesTagDto ToDto(Tag tag) => new(tag.Code.Value, tag.Language.Value, tag.Name);
+    private static TagDto ToDto(Tag tag) => new(tag.Code.Value, tag.Language.Value, tag.Name);
 }

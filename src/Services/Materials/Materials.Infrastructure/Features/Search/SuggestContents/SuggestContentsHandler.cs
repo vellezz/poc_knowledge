@@ -1,6 +1,6 @@
 using Materials.Application.Features.Search;
 using Materials.Application.Features.Search.SuggestContents;
-using Materials.Application.Search;
+using Materials.Infrastructure.Search;
 using Materials.Domain.BuildingBlocks;
 using Materials.Infrastructure.Features.Reading;
 using MediatR;
@@ -16,7 +16,7 @@ internal sealed class SuggestContentsHandler(ISearchIndex index, ReaderDictionar
     {
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         if (!SearchText.Create(query.Q).TryGetValue(out var text, out var invalidText)) return invalidText;
-        var result = await index.SearchAsync(new SearchQuery(text, reader.Language, reader.Experience,
+        var result = await index.SearchAsync(new SearchCriteria(text, reader.Language, reader.Experience,
             null, null, null, null, SuggestLimit, 0, SuggestOnly: true), cancellationToken);
         var found = await summaries.ByIdsAsync([.. result.Hits.Select(h => h.ContentId)], reader, cancellationToken);
         return result.Hits

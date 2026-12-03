@@ -1,10 +1,10 @@
 using Materials.Domain.Codes;
 
-namespace Materials.Application.Search;
+namespace Materials.Infrastructure.Search;
 
 public interface ISearchIndex
 {
-    Task<SearchResult> SearchAsync(SearchQuery query, CancellationToken ct);
+    Task<SearchResult> SearchAsync(SearchCriteria query, CancellationToken ct);
 
     Task IndexAsync(SearchDocument document, CancellationToken ct);
 

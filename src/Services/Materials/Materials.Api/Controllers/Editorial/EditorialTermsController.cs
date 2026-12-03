@@ -18,7 +18,7 @@ namespace Materials.Api.Controllers.Editorial;
 public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
 {
     [HttpGet]
-    [ProducesResponseType<Page<DictionariesTermDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<Page<TermDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List(string? language, string? cursor, int? limit, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new ListTermsQuery(language, cursor, limit), cancellationToken);
@@ -27,7 +27,7 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
     }
 
     [HttpGet("{code}/{language}")]
-    [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<TermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Get(string code, string language, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetTermQuery(code, language), cancellationToken);
@@ -37,8 +37,8 @@ public sealed class EditorialTermsController(ISender sender) : ApiControllerBase
 
     [HttpPut("{code}/{language}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
-    [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<DictionariesTermDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<TermDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<TermDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     public async Task<IResult> Upsert(string code, string language, TermInput input, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new UpsertTermCommand(code, language, input), cancellationToken);

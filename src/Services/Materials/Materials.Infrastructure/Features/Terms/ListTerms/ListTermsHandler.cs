@@ -12,9 +12,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Terms.ListTerms;
 
-internal sealed class ListTermsHandler(MaterialsDbContext db) : IRequestHandler<ListTermsQuery, Result<Page<DictionariesTermDto>>>
+internal sealed class ListTermsHandler(MaterialsDbContext db) : IRequestHandler<ListTermsQuery, Result<Page<TermDto>>>
 {
-    public async Task<Result<Page<DictionariesTermDto>>> Handle(ListTermsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<Page<TermDto>>> Handle(ListTermsQuery query, CancellationToken cancellationToken)
     {
         if (!QueryParameter.Optional(query.Language, "language", LanguageCode.Create).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
         if (!PageRequest<CodeKey>.Create(query.Limit, query.Cursor, PageLimit.DictionaryDefault, PageLimit.DictionaryMax).TryGetValue(out var page, out var invalidPage)) return invalidPage;
@@ -29,8 +29,8 @@ internal sealed class ListTermsHandler(MaterialsDbContext db) : IRequestHandler<
         }
 
         var rows = await terms.OrderBy(t => t.Code).ThenBy(t => t.Id).Take(page.Limit + 1).ToListAsync(cancellationToken);
-        return new Page<DictionariesTermDto>(
-            [.. rows.Take(page.Limit).Select(t => new DictionariesTermDto(t.Code.Value, t.Language.Value, t.Name, t.Definition, t.UpdatedAt))],
+        return new Page<TermDto>(
+            [.. rows.Take(page.Limit).Select(t => new TermDto(t.Code.Value, t.Language.Value, t.Name, t.Definition, t.UpdatedAt))],
             page.NextCursor(rows, t => new CodeKey(t.Code.Value, t.Id.Value)));
     }
 }

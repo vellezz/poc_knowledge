@@ -25,7 +25,7 @@ internal static class VersionDetails
             [.. v.Tags.Select(t => t.Code.Value).Order(StringComparer.Ordinal)],
             [.. v.People.OrderBy(p => p.Order).Select(p => new VersionPersonDto(p.Code.Value, EnumText.ToText(p.Role), p.Order))],
             [.. v.Sources.OrderBy(s => s.Order).Select(s => new SourceItem(s.Code, s.Text, s.Url, s.Doi))],
-            [.. v.FollowUps.OrderBy(f => f.Order).Select(f => new VersionsFollowUpDto(
+            [.. v.FollowUps.OrderBy(f => f.Order).Select(f => new FollowUpDto(
                 EnumText.ToText(f.Kind), ExternalId.Format(f.ExternalId), f.Label, EnumText.ToText(f.Role), f.RequiredForCompletion, f.Order))],
             [.. v.References
                 .OrderBy(r => r.Placement).ThenBy(r => r.Kind).ThenBy(r => r.Code).ThenBy(r => r.ExternalId)
@@ -42,7 +42,7 @@ internal static class VersionDetails
             v.SourceVersionId?.Value, isStale, RowVersionText.Format(v.RowVersion),
             [.. v.Experiences.Select(e => e.Code.Value).Order(StringComparer.Ordinal)],
             [.. v.Tags.Select(t => t.Code.Value).Order(StringComparer.Ordinal)],
-            [.. v.Modules.OrderBy(m => m.Order).Select(m => new CoursesCourseModuleDto(
+            [.. v.Modules.OrderBy(m => m.Order).Select(m => new CourseModuleDto(
                 m.Id.Value, m.Title, m.Order,
                 [.. m.Lessons.OrderBy(l => l.Order).Select(l => new LessonDto(l.Id.Value, l.ContentId.Value, l.Order))]))]);
 

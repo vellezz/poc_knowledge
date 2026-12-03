@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Application.Features.Search.RefreshSearchDocument;
-using Materials.Application.Search;
 using Materials.Contracts;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Search;

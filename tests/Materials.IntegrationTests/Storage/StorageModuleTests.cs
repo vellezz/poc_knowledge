@@ -1,4 +1,3 @@
-using Materials.Application.Storage;
 using Materials.Infrastructure.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

@@ -9,7 +9,7 @@ internal sealed class ContentProgressRepository(MaterialsDbContext db) : IConten
     public Task<ContentProgress?> FindAsync(UserId userId, Guid contentId, CancellationToken ct)
         => db.ContentProgresses.AsSplitQuery().SingleOrDefaultAsync(p => p.UserId == userId && p.ContentId == contentId, ct);
 
-    public ContentProgress Add(ContentProgress progress) => db.ContentProgresses.Add(progress).Entity;
+    public void Add(ContentProgress progress) => db.ContentProgresses.Add(progress);
 
     public async Task<IReadOnlyList<ContentProgress>> UnfinishedOfUserAsync(UserId userId, CancellationToken ct)
         => await db.ContentProgresses.AsSplitQuery()

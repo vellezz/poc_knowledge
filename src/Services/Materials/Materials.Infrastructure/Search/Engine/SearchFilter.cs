@@ -1,11 +1,11 @@
-using Materials.Application.Search;
+using Materials.Infrastructure.Search;
 using Materials.Domain.Common;
 
 namespace Materials.Infrastructure.Search.Engine;
 
 internal static class SearchFilter
 {
-    public static string For(SearchQuery query)
+    public static string For(SearchCriteria query)
     {
         var parts = new List<string> { Equal("experiences", query.Experience.Value) };
         Add(parts, "type", query.Type is { } type ? EnumText.ToText(type) : null);

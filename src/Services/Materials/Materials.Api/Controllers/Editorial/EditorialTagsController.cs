@@ -18,7 +18,7 @@ namespace Materials.Api.Controllers.Editorial;
 public sealed class EditorialTagsController(ISender sender) : ApiControllerBase
 {
     [HttpGet]
-    [ProducesResponseType<Page<DictionariesTagDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<Page<TagDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List(string? language, string? cursor, int? limit, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new ListTagsQuery(language, cursor, limit), cancellationToken);
@@ -27,7 +27,7 @@ public sealed class EditorialTagsController(ISender sender) : ApiControllerBase
     }
 
     [HttpGet("{code}/{language}")]
-    [ProducesResponseType<DictionariesTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<TagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Get(string code, string language, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetTagQuery(code, language), cancellationToken);
@@ -37,8 +37,8 @@ public sealed class EditorialTagsController(ISender sender) : ApiControllerBase
 
     [HttpPut("{code}/{language}")]
     [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
-    [ProducesResponseType<DictionariesTagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<DictionariesTagDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<TagDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<TagDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     public async Task<IResult> Upsert(string code, string language, TagInput input, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new UpsertTagCommand(code, language, input), cancellationToken);

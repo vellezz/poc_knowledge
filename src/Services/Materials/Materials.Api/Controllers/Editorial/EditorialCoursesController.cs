@@ -40,7 +40,7 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     }
 
     [HttpGet("{id:guid}")]
-    [ProducesResponseType<CoursesCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<CourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Get(Guid id, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetCourseQuery(id), cancellationToken);

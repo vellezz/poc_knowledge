@@ -9,15 +9,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Terms.GetTerm;
 
-internal sealed class GetTermHandler(MaterialsDbContext db) : IRequestHandler<GetTermQuery, Result<DictionariesTermDto>>
+internal sealed class GetTermHandler(MaterialsDbContext db) : IRequestHandler<GetTermQuery, Result<TermDto>>
 {
-    public async Task<Result<DictionariesTermDto>> Handle(GetTermQuery query, CancellationToken cancellationToken)
+    public async Task<Result<TermDto>> Handle(GetTermQuery query, CancellationToken cancellationToken)
     {
         if (!DictionaryCode.Create(query.Code).TryGetValue(out var code, out var invalidCode)) return invalidCode;
         if (!LanguageCode.Create(query.Language, "language").TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
         var term = await db.Terms.AsNoTracking()
             .Where(t => t.Code == code && t.Language == language)
-            .Select(t => new DictionariesTermDto(t.Code.Value, t.Language.Value, t.Name, t.Definition, t.UpdatedAt))
+            .Select(t => new TermDto(t.Code.Value, t.Language.Value, t.Name, t.Definition, t.UpdatedAt))
             .SingleOrDefaultAsync(cancellationToken);
         if (term is null) return TermErrors.NotFound(code, language);
         return term;

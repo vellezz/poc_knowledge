@@ -1,4 +1,5 @@
 using Materials.Application.Editorial;
+using Materials.Application.Features;
 using Materials.Application.Features.CourseVersions.GetCourseWorkflowLog;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
@@ -11,15 +12,14 @@ using Microsoft.EntityFrameworkCore;
 namespace Materials.Infrastructure.Features.CourseVersions.GetCourseWorkflowLog;
 
 internal sealed class GetCourseWorkflowLogHandler(MaterialsDbContext db)
-    : IRequestHandler<GetCourseWorkflowLogQuery, Result<IReadOnlyList<WorkflowLogItem>>>
+    : IRequestHandler<GetCourseWorkflowLogQuery, Result<ItemList<WorkflowLogItem>>>
 {
-    public async Task<Result<IReadOnlyList<WorkflowLogItem>>> Handle(GetCourseWorkflowLogQuery query, CancellationToken cancellationToken)
+    public async Task<Result<ItemList<WorkflowLogItem>>> Handle(GetCourseWorkflowLogQuery query, CancellationToken cancellationToken)
     {
         var versionId = CourseVersionId.From(query.VersionId);
         var exists = await db.CourseVersions.AnyAsync(v => v.Id == versionId, cancellationToken);
         if (!exists) return Failure.NotFound($"Wersja {query.VersionId} nie istnieje.");
 
-        return Result<IReadOnlyList<WorkflowLogItem>>.Success(
-            await WorkflowLogReader.ReadAsync(db, query.VersionId, SubjectKind.Course, cancellationToken));
+        return new ItemList<WorkflowLogItem>(await WorkflowLogReader.ReadAsync(db, query.VersionId, SubjectKind.Course, cancellationToken));
     }
 }

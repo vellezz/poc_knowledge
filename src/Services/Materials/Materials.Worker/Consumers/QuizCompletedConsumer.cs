@@ -10,7 +10,7 @@ public sealed class QuizCompletedConsumer(ISender sender, ILogger<QuizCompletedC
     public async Task Consume(ConsumeContext<QuizCompleted> context)
     {
         var message = context.Message;
-        var result = await sender.Send(new RecordQuizCompletionCommand(message.UserId, message.QuizId, message.CompletedAt, message.EventId), context.CancellationToken);
+        var result = await sender.Send(new RecordQuizCompletionCommand(message.UserId, message.QuizId, message.CompletedAt), context.CancellationToken);
         if (result.Failure is { } failure) logger.LogWarning("QuizCompleted {EventId} rejected: {ErrorCode}", message.EventId, failure.Code);
     }
 }

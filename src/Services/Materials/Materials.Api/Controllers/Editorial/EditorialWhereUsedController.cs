@@ -19,6 +19,6 @@ public sealed class EditorialWhereUsedController(ISender sender) : ApiController
     {
         var result = await sender.Send(new FindWhereUsedQuery(kind, code), cancellationToken);
         if (!result.TryGetValue(out var items, out var failure)) return Problem(failure);
-        return TypedResults.Ok(new ItemList<WhereUsedItem>(items));
+        return TypedResults.Ok(items);
     }
 }

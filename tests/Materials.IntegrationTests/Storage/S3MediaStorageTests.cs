@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using Materials.Application.Storage;
 using Materials.Infrastructure.Storage;
 
 namespace Materials.IntegrationTests.Storage;

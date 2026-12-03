@@ -17,14 +17,20 @@ internal sealed class CreateCourseVersionHandler(
 {
     public async Task<Result<WrittenVersion>> Handle(CreateCourseVersionCommand command, CancellationToken cancellationToken)
     {
+        if (!user.RequireEditor().TryGetValue(out var editor, out var noEditor)) return noEditor;
         var course = await courses.GetAsync(CourseId.From(command.CourseId), cancellationToken);
         if (course is null) return CourseErrors.NotFound(command.CourseId);
         if (!LanguageCode.Create(command.Language, "language").TryGetValue(out var languageCode, out var invalidLanguage)) return invalidLanguage;
         if (!await directory.LanguageExistsAsync(languageCode, cancellationToken)) return LanguageErrors.Unknown(languageCode);
-        var source = command.FromVersionId is { } sourceId ? await versions.GetAsync(CourseVersionId.From(sourceId), cancellationToken) : null;
-        if (command.FromVersionId is { } requestedSource && source is null) return CourseVersionErrors.UnknownSourceVersion(requestedSource);
+        CourseVersion? source = null;
+        if (command.FromVersionId is { } sourceId)
+        {
+            source = await versions.GetAsync(CourseVersionId.From(sourceId), cancellationToken);
+            if (source is null) return CourseVersionErrors.UnknownSourceVersion(sourceId);
+        }
+
         var line = await versions.GetLineAsync(course.Id, languageCode, cancellationToken);
-        if (!course.StartVersion(languageCode, line, source, user.AsEditor(), clock.GetUtcNow()).TryGetValue(out var version, out var failure)) return failure;
+        if (!course.StartVersion(languageCode, line, source, editor, clock.GetUtcNow()).TryGetValue(out var version, out var failure)) return failure;
         versions.Add(version);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return WrittenVersion.From(version);

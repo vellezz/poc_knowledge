@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using Materials.Application.Search;
+using Materials.Infrastructure.Search;
 using Materials.Infrastructure.Search.Lemmas;
 using Materials.Infrastructure.Search.Text;
 

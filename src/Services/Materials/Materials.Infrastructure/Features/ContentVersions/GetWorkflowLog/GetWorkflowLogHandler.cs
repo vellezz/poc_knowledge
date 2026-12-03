@@ -1,4 +1,5 @@
 using Materials.Application.Editorial;
+using Materials.Application.Features;
 using Materials.Application.Features.ContentVersions.GetWorkflowLog;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
@@ -10,15 +11,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.ContentVersions.GetWorkflowLog;
 
-internal sealed class GetWorkflowLogHandler(MaterialsDbContext db) : IRequestHandler<GetWorkflowLogQuery, Result<IReadOnlyList<WorkflowLogItem>>>
+internal sealed class GetWorkflowLogHandler(MaterialsDbContext db) : IRequestHandler<GetWorkflowLogQuery, Result<ItemList<WorkflowLogItem>>>
 {
-    public async Task<Result<IReadOnlyList<WorkflowLogItem>>> Handle(GetWorkflowLogQuery query, CancellationToken cancellationToken)
+    public async Task<Result<ItemList<WorkflowLogItem>>> Handle(GetWorkflowLogQuery query, CancellationToken cancellationToken)
     {
         var versionId = ContentVersionId.From(query.VersionId);
         var exists = await db.ContentVersions.AnyAsync(v => v.Id == versionId, cancellationToken);
         if (!exists) return Failure.NotFound($"Wersja {query.VersionId} nie istnieje.");
 
-        return Result<IReadOnlyList<WorkflowLogItem>>.Success(
-            await WorkflowLogReader.ReadAsync(db, query.VersionId, SubjectKind.Content, cancellationToken));
+        return new ItemList<WorkflowLogItem>(await WorkflowLogReader.ReadAsync(db, query.VersionId, SubjectKind.Content, cancellationToken));
     }
 }

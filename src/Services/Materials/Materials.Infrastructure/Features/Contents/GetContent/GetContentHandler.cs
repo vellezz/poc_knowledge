@@ -10,9 +10,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Contents.GetContent;
 
-internal sealed class GetContentHandler(MaterialsDbContext db) : IRequestHandler<GetContentQuery, Result<ContentsContentDetail>>
+internal sealed class GetContentHandler(MaterialsDbContext db) : IRequestHandler<GetContentQuery, Result<ContentDetail>>
 {
-    public async Task<Result<ContentsContentDetail>> Handle(GetContentQuery query, CancellationToken cancellationToken)
+    public async Task<Result<ContentDetail>> Handle(GetContentQuery query, CancellationToken cancellationToken)
     {
         var contentId = ContentId.From(query.ContentId);
         var content = await db.Contents.AsNoTracking()
@@ -27,7 +27,7 @@ internal sealed class GetContentHandler(MaterialsDbContext db) : IRequestHandler
             .Select(v => new { v.Id, v.Language, v.VersionNo, v.State, v.Title, v.IsMajorChange, v.PublishedAt, v.ReviewDueAt, v.SourceVersionId })
             .ToListAsync(cancellationToken);
         var facts = versions.Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange)).ToList();
-        return new ContentsContentDetail(
+        return new ContentDetail(
             query.ContentId, content.Slug.Value, EnumText.ToText(content.Type), content.CreatedAt, content.UpdatedAt,
             [.. versions.Select(v => new ContentVersionSummary(
                 v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title, v.IsMajorChange, v.PublishedAt, v.ReviewDueAt,

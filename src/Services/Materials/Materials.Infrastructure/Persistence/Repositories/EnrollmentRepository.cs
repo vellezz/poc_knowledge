@@ -9,7 +9,7 @@ internal sealed class EnrollmentRepository(MaterialsDbContext db) : IEnrollmentR
     public Task<Enrollment?> FindAsync(UserId userId, Guid courseId, CancellationToken ct)
         => db.Enrollments.SingleOrDefaultAsync(e => e.UserId == userId && e.CourseId == courseId, ct);
 
-    public Enrollment Add(Enrollment enrollment) => db.Enrollments.Add(enrollment).Entity;
+    public void Add(Enrollment enrollment) => db.Enrollments.Add(enrollment);
 
     public async Task<IReadOnlyList<Enrollment>> OpenOfUserAsync(UserId userId, CancellationToken ct)
         => await db.Enrollments.Where(e => e.UserId == userId && e.CompletedAt == null).OrderBy(e => e.CourseId).ToListAsync(ct);

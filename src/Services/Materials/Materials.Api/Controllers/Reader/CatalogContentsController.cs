@@ -23,7 +23,7 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [ProducesResponseType<Page<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List([Required] string? experience, [Required] string? language, string? type, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListPublishedContentsQuery(experience, language, new ContentListQuery(type, tag, level, ageBand, sort, cursor, limit)), cancellationToken);
+        var result = await sender.Send(new ListPublishedContentsQuery(experience, language, new ContentListFilter(type, tag, level, ageBand, sort, cursor, limit)), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }

@@ -94,8 +94,8 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
     }
 
     [HttpGet("search")]
-    [ProducesResponseType<SearchPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<SearchPage> Search(
+    [ProducesResponseType<PageOfSearchItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<PageOfSearchItem> Search(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? q, [FromQuery] string? type,
         [FromQuery] string? tag, [FromQuery] string? level, [FromQuery] string? ageBand, [FromQuery] string? cursor,
         [FromQuery] int? limit, CancellationToken cancellationToken)

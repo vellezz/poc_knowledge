@@ -16,8 +16,8 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
     public const long EventsMaxBodyBytes = 1024 * 1024;
 
     [HttpGet("favorites")]
-    [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<MyContentPage> Favorites(
+    [ProducesResponseType<PageOfMyContentItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<PageOfMyContentItem> Favorites(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? cursor, [FromQuery] int? limit,
         CancellationToken cancellationToken)
     {
@@ -26,8 +26,8 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
     }
 
     [HttpGet("history")]
-    [ProducesResponseType<MyContentPage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<MyContentPage> History(
+    [ProducesResponseType<PageOfMyContentItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<PageOfMyContentItem> History(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? status, [FromQuery] string? cursor,
         [FromQuery] int? limit, CancellationToken cancellationToken)
     {
@@ -36,8 +36,8 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
     }
 
     [HttpGet("continue")]
-    [ProducesResponseType<MyContentList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<MyContentList> Continue(
+    [ProducesResponseType<ItemListOfMyContentItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<ItemListOfMyContentItem> Continue(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] int? limit, CancellationToken cancellationToken)
     {
         return materials.MeLibraryContinueAsync(MentalExperience.Code,
@@ -55,8 +55,8 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
     }
 
     [HttpGet("courses")]
-    [ProducesResponseType<MyCourseList>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<MyCourseList> Courses(
+    [ProducesResponseType<ItemListOfMyCourseDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<ItemListOfMyCourseDto> Courses(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
     {
         return materials.MeLibraryCoursesAsync(MentalExperience.Code,

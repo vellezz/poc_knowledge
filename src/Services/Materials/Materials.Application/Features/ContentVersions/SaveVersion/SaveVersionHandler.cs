@@ -18,6 +18,7 @@ internal sealed class SaveVersionHandler(
 {
     public async Task<Result<SavedVersion>> Handle(SaveVersionCommand command, CancellationToken cancellationToken)
     {
+        if (!user.RequireEditor().TryGetValue(out var editor, out var noEditor)) return noEditor;
         if (!command.Input.ToRevision().TryGetValue(out var revision, out var invalid)) return invalid;
         var version = await versions.GetForRevisionAsync(ContentVersionId.From(command.VersionId), cancellationToken);
         if (version is null) return EditorialVersionErrors.NotFound(command.VersionId);
@@ -26,7 +27,7 @@ internal sealed class SaveVersionHandler(
         if (version.RowVersion != command.RowVersion) return PersistenceConflicts.ConcurrencyConflict;
         var markup = markupProcessor.Process(command.Input.BodyMarkdown ?? string.Empty);
         var unknownCodes = await references.FindUnknownAsync(version.Language, revision, markup, cancellationToken);
-        var revised = ContentLifecycle.Revise(content, version, user.AsEditor(), revision, markup, unknownCodes, clock.GetUtcNow());
+        var revised = ContentLifecycle.Revise(content, version, editor, revision, markup, unknownCodes, clock.GetUtcNow());
         if (revised.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return new SavedVersion(WrittenVersion.From(version), version.Body.Markdown, await versions.IsStaleAsync(version, cancellationToken));
