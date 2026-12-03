@@ -58,14 +58,20 @@ public sealed class MaterialsDbContext(DbContextOptions<MaterialsDbContext> opti
     internal DbSet<Learner> Learners => Set<Learner>();
     internal DbSet<ReadingPosition> ReadingPositions => Set<ReadingPosition>();
 
+    // Transient faults are retried briefly; a request that still fails answers 503 and the caller retries.
     public static void Configure(DbContextOptionsBuilder options, string connectionString)
         => options
-            .UseSqlServer(connectionString, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema))
+            .UseSqlServer(connectionString, sql => sql
+                .MigrationsHistoryTable("__EFMigrationsHistory", Schema)
+                .EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(1), errorNumbersToAdd: null))
             .ConfigureWarnings(w => w.Log(
                 (RelationalEventId.CommandError, LogLevel.Debug),
                 (CoreEventId.SaveChangesFailed, LogLevel.Debug)));
 
     bool IUnitOfWork.HasActiveTransaction => Database.CurrentTransaction is not null;
+
+    Task<TResult> IUnitOfWork.ExecuteWithRetryAsync<TResult>(Func<CancellationToken, Task<TResult>> operation, CancellationToken ct)
+        => Database.CreateExecutionStrategy().ExecuteAsync(operation, ct);
 
     async Task<IUnitOfWorkTransaction> IUnitOfWork.BeginTransactionAsync(CancellationToken ct)
     {

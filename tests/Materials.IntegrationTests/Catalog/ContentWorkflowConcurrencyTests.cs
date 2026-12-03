@@ -442,7 +442,31 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     }
 
     [Fact]
-    public async Task A_deadlock_victim_is_503_retry_later_and_changes_nothing()
+    public async Task A_deadlock_victim_is_run_again_and_the_client_sees_only_the_success()
+    {
+        var (_, versionId) = await ApprovedAsync();
+        FailingCommands failing = null!;
+        failing = new FailingCommands(
+            () =>
+            {
+                failing.Disarm();
+                return SqlExceptionFactory.Create(SqlExceptionFactory.Deadlock);
+            },
+            sql => sql.Contains("UPDATE", StringComparison.Ordinal));
+        await using var host = fixture.WithDbInterceptor(failing);
+        using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
+        failing.Arm();
+
+        var response = await VersionWorkflow.PostAsync(editor, versionId, Actions.Publish);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await StateAsync(versionId)).Should().Be(VersionState.Published);
+        (await OutboxAsync<ContentPublished>()).Should().ContainSingle();
+        (await LogsAsync(versionId)).Count(l => l.ToState == VersionState.Published).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_transient_fault_that_outlasts_the_retries_is_503_retry_later_and_changes_nothing()
     {
         var (_, versionId) = await ApprovedAsync();
         var failing = new FailingCommands(() => SqlExceptionFactory.Create(SqlExceptionFactory.Deadlock),

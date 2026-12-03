@@ -14,6 +14,18 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
 
     public List<Action> Discarding { get; } = [];
 
+    public async Task<TResult> ExecuteWithRetryAsync<TResult>(Func<CancellationToken, Task<TResult>> operation, CancellationToken ct)
+    {
+        try
+        {
+            return await operation(ct);
+        }
+        catch (TransientFaultException)
+        {
+            return await operation(ct);
+        }
+    }
+
     public Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken ct)
     {
         Log.Add("begin");

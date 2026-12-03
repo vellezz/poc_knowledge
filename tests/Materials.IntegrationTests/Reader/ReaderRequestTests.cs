@@ -98,7 +98,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_deadlock_victim_on_a_reader_or_admin_endpoint_is_503_retry_later()
+    public async Task A_transient_fault_that_outlasts_the_retries_on_a_reader_or_admin_endpoint_is_503_retry_later()
     {
         var failing = new FailingCommands(() => SqlExceptionFactory.Create(SqlExceptionFactory.Deadlock));
         await using var factory = fixture.WithDbInterceptor(failing);

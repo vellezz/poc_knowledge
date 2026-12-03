@@ -110,7 +110,7 @@ Gdy żądanie ma kilka błędów naraz, odpowiedź opisuje pierwszy z tej listy:
 7. `language` (odczyty) → 400 `invalid_language`;
 8. reguły przypadku użycia: 400 (`invalid_parameter`, `invalid_cursor`, …), 404 `not_found`, 409 (`invalid_transition`,
    `concurrency_conflict`, …), 403 `forbidden` z obiegu, 422 `validation_failed`;
-9. 503 `retry_later` (ofiara zakleszczenia, `Retry-After: 1`), 503 `search_unavailable` (`Retry-After: 5`),
+9. 503 `retry_later` (błąd przejściowy bazy, np. zakleszczenie, którego nie usunęły ponowienia serwisu; `Retry-After: 1`), 503 `search_unavailable` (`Retry-After: 5`),
    500 (bez `code`).
 
 Kolejność pilnuje test `tests/Materials.IntegrationTests/Http/ErrorPrecedenceTests.cs`.

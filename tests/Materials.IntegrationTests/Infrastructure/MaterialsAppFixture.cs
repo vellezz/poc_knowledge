@@ -257,17 +257,9 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     public async Task ResetAsync()
     {
-        for (var attempt = 1; ; attempt++)
+        await using (var scope = Factory.Services.CreateAsyncScope())
         {
-            try
-            {
-                await using var scope = Factory.Services.CreateAsyncScope();
-                await ClearAsync(scope.ServiceProvider.GetRequiredService<MaterialsDbContext>());
-                break;
-            }
-            catch (SqlException e) when (e.Number == 1205 && attempt < 5)
-            {
-            }
+            await ClearAsync(scope.ServiceProvider.GetRequiredService<MaterialsDbContext>());
         }
 
         await ClearSearchAsync();

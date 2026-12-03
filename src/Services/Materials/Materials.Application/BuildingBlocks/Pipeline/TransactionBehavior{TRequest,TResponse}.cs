@@ -20,7 +20,8 @@ internal sealed class TransactionBehavior<TRequest, TResponse>(
     {
         try
         {
-            return await rerun.ExecuteAsync(async token => await CommitOnceAsync(next, token), cancellationToken);
+            return await rerun.ExecuteAsync(
+                async token => await unitOfWork.ExecuteWithRetryAsync(attempt => CommitOnceAsync(next, attempt), token), cancellationToken);
         }
         catch (ConcurrencyConflictException)
         {

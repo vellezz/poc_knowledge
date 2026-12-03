@@ -87,13 +87,24 @@ public class TransactionBehaviorTests
     }
 
     [Fact]
-    public async Task Other_failures_such_as_a_deadlock_roll_back_and_propagate_to_the_host()
+    public async Task A_transient_store_fault_reruns_the_whole_unit_of_work_in_a_new_transaction()
     {
-        _unitOfWork.SaveFailures.Enqueue(new DeadlockException());
+        _unitOfWork.SaveFailures.Enqueue(new TransientFaultException());
+
+        var result = await RunAsync();
+
+        result.Ok().Should().Be("ok");
+        _unitOfWork.Log.Should().Equal("begin", "handle", "save", "rollback", "begin", "handle", "save", "commit");
+    }
+
+    [Fact]
+    public async Task Other_failures_roll_back_and_propagate_to_the_host()
+    {
+        _unitOfWork.SaveFailures.Enqueue(new InvalidOperationException());
 
         var run = () => RunAsync();
 
-        await run.Should().ThrowAsync<DeadlockException>();
+        await run.Should().ThrowAsync<InvalidOperationException>();
         _handled.Should().Be(1);
         _unitOfWork.Log.Should().Equal("begin", "handle", "save", "rollback");
     }
