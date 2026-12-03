@@ -19,8 +19,7 @@ internal sealed class IngestClientEventsHandler(
         if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         if (!ExperienceCode.Create(request.Experience, "experience").TryGetValue(out var experience, out var invalidExperience)) return RequestCodeErrors.InvalidExperience(invalidExperience);
         if (!await catalog.ExperienceExistsAsync(experience, cancellationToken)) return RequestCodeErrors.UnknownExperience(experience);
-        if (request.Events is not { } events) return ClientEventBatchErrors.Malformed;
-        if (events.Count > IngestClientEventsCommand.MaxEvents) return ClientEventBatchErrors.TooLarge;
+        if (!ClientEventBatch.Create(request.Events).TryGetValue(out var events, out var invalidBatch)) return invalidBatch;
         var alreadyApplied = await processed.AlreadyProcessedAsync(userId, [.. events.Select(e => e.ClientEventId).Distinct()], cancellationToken);
         var results = new ClientEventResult[events.Count];
         foreach (var (e, index, occurredAt) in InOccurrenceOrder(events, clock.GetUtcNow()))

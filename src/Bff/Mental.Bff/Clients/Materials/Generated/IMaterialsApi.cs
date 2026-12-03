@@ -209,7 +209,7 @@ namespace Mental.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/me/events")]
-        Task<EventsResponse> MeEventsIngestAsync([Query] string experience, [Body] EventsRequest? body = default, CancellationToken cancellationToken = default);
+        Task<EventsResponse> MeEventsIngestAsync([Query] string experience, [Body] EventsRequest body, CancellationToken cancellationToken = default);
 
     }
 

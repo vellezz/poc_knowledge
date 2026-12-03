@@ -2663,50 +2663,21 @@
           "content": {
             "application/json": {
               "schema": {
-                "oneOf": [
-                  {
-                    "enum": [
-                      null
-                    ],
-                    "nullable": true
-                  },
-                  {
-                    "$ref": "#/components/schemas/EventsRequest"
-                  }
-                ]
+                "$ref": "#/components/schemas/EventsRequest"
               }
             },
             "text/json": {
               "schema": {
-                "oneOf": [
-                  {
-                    "enum": [
-                      null
-                    ],
-                    "nullable": true
-                  },
-                  {
-                    "$ref": "#/components/schemas/EventsRequest"
-                  }
-                ]
+                "$ref": "#/components/schemas/EventsRequest"
               }
             },
             "application/*+json": {
               "schema": {
-                "oneOf": [
-                  {
-                    "enum": [
-                      null
-                    ],
-                    "nullable": true
-                  },
-                  {
-                    "$ref": "#/components/schemas/EventsRequest"
-                  }
-                ]
+                "$ref": "#/components/schemas/EventsRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {

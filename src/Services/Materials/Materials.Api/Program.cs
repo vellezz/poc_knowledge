@@ -26,8 +26,22 @@ builder.Services.AddExceptionHandler<SearchUnavailableExceptionHandler>(); // ni
 //   400 bad_request with errors[], built in UnreadableRequest;
 // - everything else is refused by the use case with its own code (422 validation_failed, 400 invalid_experience, 428 if_match_required, ...).
 // Model validators are off, so [Required] on an action parameter only marks it as required in OpenAPI.
-builder.Services.AddControllers(options => options.ModelValidatorProviders.Clear())
-    .AddJsonOptions(options => options.JsonSerializerOptions.RespectRequiredConstructorParameters = true)
+builder.Services.AddControllers(options =>
+    {
+        options.ModelValidatorProviders.Clear();
+        var messages = options.ModelBindingMessageProvider;
+        messages.SetMissingRequestBodyRequiredValueAccessor(() => "Żądanie wymaga treści.");
+        messages.SetValueMustNotBeNullAccessor(_ => "Wartość jest wymagana.");
+        messages.SetAttemptedValueIsInvalidAccessor((value, name) => $"Wartość '{value}' parametru {name} ma zły format.");
+        messages.SetNonPropertyAttemptedValueIsInvalidAccessor(value => $"Wartość '{value}' ma zły format.");
+        messages.SetUnknownValueIsInvalidAccessor(name => $"Wartość parametru {name} ma zły format.");
+        messages.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Wartość ma zły format.");
+    })
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.RespectRequiredConstructorParameters = true;
+        options.AllowInputFormatterExceptionMessages = false; // the JSON reader's message names .NET types; UnreadableRequest gives its own text
+    })
     .ConfigureApiBehaviorOptions(options =>
     {
         options.SuppressMapClientErrors = true;

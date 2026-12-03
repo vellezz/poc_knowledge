@@ -104,7 +104,8 @@ Każdy błąd to `application/problem+json` (RFC 7807, `ProblemDetails`). Błąd
 ma człon `code`; 422 `validation_failed` ma też `errors[]` (`code`, `message`, `line`, `field` — dwa ostatnie mogą być
 `null`); niektóre 409 niosą `errors[]` i pola dodatkowe. Żądanie, którego nie da się odczytać (wiązanie MVC), to
 400 `bad_request` z `errors[]` w tym samym kształcie (`code` pozycji to `invalid_value`, `field` — nazwa parametru albo
-ścieżka w ciele, np. `events[0].type`; `null`, gdy błąd dotyczy całego ciała; `message` pochodzi z frameworka). Pozostałe
+ścieżka w ciele, np. `events[0].type`; `null`, gdy błąd dotyczy całego ciała; `message` to tekst serwisu po polsku —
+dla ciała JSON jeden stały, bo czytnik JSON podaje przyczynę tylko razem z nazwami typów .NET). Pozostałe
 błędy zgłaszane przez sam framework (uwierzytelnienie, zakres, routing, typ i rozmiar ciała, nieobsłużony wyjątek) to
 zwykły `ProblemDetails` bez `code` — rozpoznaje się je po statusie.
 
@@ -185,7 +186,7 @@ logiki, walidacji i własnego parsowania parametrów. BFF-y nie mają bazy i nie
 - **Wymagane pola zdarzeń (Mental, Fizjo):** BFF nie sprawdza pól wymaganych. W `POST …/me/events` ciało bez `events`
   albo zdarzenie bez `clientEventId`, `type` lub `occurredAt` trafia do serwisu z brakującym polem jako `null` (pola
   wymagane żądań są w OpenAPI nullowalne, więc wygenerowany klient nie podstawia wartości domyślnej, np. czasu z roku 1),
-  a BFF przekazuje odpowiedź serwisu: 400 `invalid_batch`.
+  a BFF przekazuje odpowiedź serwisu: 400 `invalid_batch` z `errors[]` (pole, np. `events[2].type`, kod `required`).
 - **Admin.Bff:** `If-Match` panelu przechodzi do serwisu bez zmian (brak → 428 od serwisu), `ETag` odczytu i zapisu
   wersji wraca bez zmian; parametr `language` list redakcji to zwykły filtr zapytania (nie `Accept-Language`). Brak pola
   wymaganego w zapisie redakcji rozstrzyga serwis (422 `validation_failed` z `errors[]`), nie BFF.

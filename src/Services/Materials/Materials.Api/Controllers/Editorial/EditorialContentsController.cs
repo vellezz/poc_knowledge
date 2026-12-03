@@ -27,7 +27,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     {
         var result = await sender.Send(new CreateContentCommand(body.Slug, body.Type), cancellationToken);
         if (!result.TryGetValue(out var id, out var failure)) return Problem(failure);
-        return TypedResults.Created($"/v1/editorial/contents/{id}", new CreatedResponse(id));
+        return TypedResults.Created(Url.Action(nameof(Get), new { id }), new CreatedResponse(id));
     }
 
     [HttpGet]
@@ -66,6 +66,6 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
         var result = await sender.Send(new CreateVersionCommand(id, body.Language, body.FromVersionId), cancellationToken);
         if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
         Response.Headers.ETag = $"\"{version.RowVersion}\"";
-        return TypedResults.Created($"/v1/editorial/versions/{version.Id}", new VersionCreatedResponse(version.Id, version.VersionNo, version.RowVersion));
+        return TypedResults.Created(Url.Action(nameof(EditorialVersionsController.Get), "EditorialVersions", new { id = version.Id }), new VersionCreatedResponse(version.Id, version.VersionNo, version.RowVersion));
     }
 }

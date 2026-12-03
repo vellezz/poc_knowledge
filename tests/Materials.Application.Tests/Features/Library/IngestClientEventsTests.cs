@@ -16,7 +16,7 @@ public class IngestClientEventsTests
 
     public IngestClientEventsTests() => _app.User.Subject = "user-1";
 
-    private static ClientEvent Event(string type, DateTimeOffset at, Guid? contentId = null, Guid? versionId = null, int? percent = null,
+    private static ClientEventInput Event(string type, DateTimeOffset at, Guid? contentId = null, Guid? versionId = null, int? percent = null,
         int? delta = null, int? rating = null, Guid? id = null)
         => new(id ?? Guid.NewGuid(), type, at, contentId, versionId, percent, null, delta, null, null, null, rating, null, null, null);
 
@@ -29,7 +29,7 @@ public class IngestClientEventsTests
 
         var results = (await _app.SendAsync(new IngestClientEventsCommand("mental", [late, early]))).Ok();
 
-        results.Should().Equal(ClientEventResult.Applied(late.ClientEventId), ClientEventResult.Applied(early.ClientEventId));
+        results.Should().Equal(ClientEventResult.Applied(late.ClientEventId!.Value), ClientEventResult.Applied(early.ClientEventId!.Value));
         var progress = _app.Progresses.Items.Should().ContainSingle().Subject;
         (progress.FirstOpenedAt, progress.LastActivityAt, progress.ProgressPercent).Should().Be((At, At.AddMinutes(1), 40));
     }
@@ -54,7 +54,7 @@ public class IngestClientEventsTests
     public async Task Unknown_types_missing_fields_out_of_range_values_and_catalog_refusals_are_ignored_with_a_reason()
     {
         var version = _app.Catalog.Version(ContentId);
-        ClientEvent[] events =
+        ClientEventInput[] events =
         [
             Event("liked", At),
             Event(ClientEventTypes.Progress, At, ContentId),
@@ -99,9 +99,29 @@ public class IngestClientEventsTests
     [Fact]
     public async Task A_batch_without_events_or_over_the_limit_is_400_invalid_batch()
     {
-        (await _app.SendAsync(new IngestClientEventsCommand("mental", null))).Failure.Should().Be(ClientEventBatchErrors.Malformed);
+        (await _app.SendAsync(new IngestClientEventsCommand("mental", null))).Failure!.Code.Should().Be(ClientEventBatchErrors.InvalidBatchCode);
         var tooMany = Enumerable.Range(0, IngestClientEventsCommand.MaxEvents + 1).Select(_ => Event("liked", At)).ToList();
         (await _app.SendAsync(new IngestClientEventsCommand("mental", tooMany))).Failure.Should().Be(ClientEventBatchErrors.TooLarge);
+    }
+
+    [Fact]
+    public async Task A_batch_names_every_event_field_that_is_missing()
+    {
+        ClientEventInput?[] events =
+        [
+            Event(ClientEventTypes.FavoriteAdded, At, ContentId),
+            Event(ClientEventTypes.FavoriteAdded, At, ContentId) with { ClientEventId = Guid.Empty, Type = "" },
+            Event(ClientEventTypes.FavoriteAdded, At, ContentId) with { OccurredAt = null },
+            null,
+        ];
+
+        var failure = (await _app.SendAsync(new IngestClientEventsCommand("mental", events))).Failure!;
+
+        (failure.Kind, failure.Code).Should().Be((FailureKind.BadRequest, ClientEventBatchErrors.InvalidBatchCode));
+        failure.Errors.Select(e => (e.Field, e.Code)).Should().Equal(
+            ("events[1].clientEventId", "required"), ("events[1].type", "required"), ("events[2].occurredAt", "required"),
+            ("events[3].clientEventId", "required"), ("events[3].type", "required"), ("events[3].occurredAt", "required"));
+        _app.Favorites.Items.Should().BeEmpty();
     }
 
     [Fact]
@@ -120,7 +140,7 @@ public class IngestClientEventsTests
 
         result.Failure.Should().Be(ClientEventBatchErrors.RetryLater);
         _app.Favorites.Items.Should().ContainSingle();
-        _app.Processed.Items.Select(p => p.ClientEventId).Should().Equal(first.ClientEventId);
+        _app.Processed.Items.Select(p => p.ClientEventId).Should().Equal(first.ClientEventId!.Value);
         _app.Ratings.Items.Should().BeEmpty();
     }
 

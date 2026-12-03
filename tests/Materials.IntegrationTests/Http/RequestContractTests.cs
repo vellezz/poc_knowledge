@@ -176,6 +176,29 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await FieldsAsync(noBody)).Should().Equal([null]);
     }
 
+    [Fact]
+    public async Task A_request_the_binder_cannot_read_is_answered_without_framework_text()
+    {
+        var missingMember = await _operator.PostAsync(Routes.Editorial.Contents, new StringContent("{\"slug\":\"sen\"}", Encoding.UTF8, "application/json"), Ct);
+        var brokenJson = await _operator.PostAsync(Routes.Editorial.Contents, new StringContent("{\"slug\":", Encoding.UTF8, "application/json"), Ct);
+        var wrongType = await _reader.PostAsync(Routes.Me.Events, new StringContent("{\"events\":[{\"clientEventId\":7}]}", Encoding.UTF8, "application/json"), Ct);
+        var queryValue = await _reader.GetAsync(Routes.Catalog.Contents + "?limit=abc", Ct);
+        var noBody = await _operator.PostAsync(Routes.Editorial.Contents, new StringContent(string.Empty, Encoding.UTF8, "application/json"), Ct);
+
+        const string unreadableJson = "Treści JSON nie da się odczytać: brakuje wymaganego pola albo wartość ma zły typ.";
+        (await MessagesAsync(missingMember)).Should().Equal(unreadableJson);
+        (await MessagesAsync(brokenJson)).Should().Equal(unreadableJson);
+        (await MessagesAsync(wrongType)).Should().Equal(unreadableJson);
+        (await MessagesAsync(queryValue)).Should().Equal("Wartość 'abc' ma zły format.");
+        (await MessagesAsync(noBody)).Should().Equal("Żądanie wymaga treści.");
+    }
+
+    private static async Task<List<string?>> MessagesAsync(HttpResponseMessage response)
+    {
+        var problem = await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
+        return [.. problem.GetProperty("errors").EnumerateArray().Select(e => e.GetProperty("message").GetString())];
+    }
+
     private static async Task<List<string?>> FieldsAsync(HttpResponseMessage response)
     {
         var problem = await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
