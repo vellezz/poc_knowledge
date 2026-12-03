@@ -18,5 +18,7 @@ public readonly record struct Slug
 
     public static Slug FromTrusted(string value) => new(value);
 
+    public static explicit operator string(Slug slug) => slug.Value;
+
     public override string ToString() => Value;
 }

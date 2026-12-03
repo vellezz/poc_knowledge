@@ -3,6 +3,7 @@ using Materials.Application.Features.Persons.ListPersons;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Markup;
+using Materials.Domain.Persons;
 using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
@@ -20,8 +21,9 @@ internal sealed class ListPersonsHandler(MaterialsDbContext db) : IRequestHandle
         if (query.Language is { } language) people = people.Where(p => p.Language == LanguageFilter.Parse(language));
         if (afterCode is not null)
         {
-            people = people.Where(p => string.Compare((string)(object)p.Code, afterCode) > 0
-                || ((string)(object)p.Code == afterCode && ((Guid)(object)p.Id).CompareTo(afterId) > 0));
+            var lastId = PersonId.From(afterId);
+            people = people.Where(p => string.Compare((string)p.Code, afterCode) > 0
+                || ((string)p.Code == afterCode && p.Id.CompareTo(lastId) > 0));
         }
 
         var rows = await people.OrderBy(p => p.Code).ThenBy(p => p.Id).Take(take + 1).ToListAsync(cancellationToken);

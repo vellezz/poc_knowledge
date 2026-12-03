@@ -1,12 +1,13 @@
+using System.Globalization;
 using Materials.Application.Common;
 using Materials.Application.Features.ContentVersions.ListReviewDue;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
+using Materials.Domain.ContentVersions;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using System.Globalization;
 
 namespace Materials.Infrastructure.Features.ContentVersions.ListReviewDue;
 
@@ -30,9 +31,10 @@ internal sealed class ListReviewDueHandler(MaterialsDbContext db, TimeProvider c
             select new { v.ContentId, c.Slug, v.Id, v.Language, v.Title, ReviewDueAt = v.ReviewDueAt!.Value };
         if (query.Cursor is not null)
         {
-            if (!Cursor.TryDecode(query.Cursor, out var key, out var lastId) || !TryParseDate(key, out var lastDue))
+            if (!Cursor.TryDecode(query.Cursor, out var key, out var lastVersionId) || !TryParseDate(key, out var lastDue))
                 return Failure.BadRequest(CatalogErrors.InvalidCursor, "Kursor jest nieczytelny.");
-            due = due.Where(r => r.ReviewDueAt > lastDue || (r.ReviewDueAt == lastDue && ((Guid)(object)r.Id).CompareTo(lastId) > 0));
+            var lastId = ContentVersionId.From(lastVersionId);
+            due = due.Where(r => r.ReviewDueAt > lastDue || (r.ReviewDueAt == lastDue && r.Id.CompareTo(lastId) > 0));
         }
 
         var rows = await due.OrderBy(r => r.ReviewDueAt).ThenBy(r => r.Id).Take(take + 1).ToListAsync(cancellationToken);

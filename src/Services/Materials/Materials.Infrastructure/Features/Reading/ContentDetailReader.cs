@@ -31,7 +31,7 @@ internal sealed class ContentDetailReader(MaterialsDbContext db, ContentSummaryR
         var summary = (await summaries.SummariesAsync([row.Summary], language, ct)).Single();
         var persons = await (
                 from p in version.SelectMany(v => v.People)
-                join person in db.People.Where(x => x.Language == language) on p.Code equals (string)(object)person.Code
+                join person in db.People.Where(x => x.Language == language) on p.Code equals (string)person.Code
                 orderby p.Order
                 select new { Code = person.Code.Value, person.Name, person.Title, person.Bio, person.PhotoMediaId, p.Role })
             .ToListAsync(ct);
@@ -47,7 +47,7 @@ internal sealed class ContentDetailReader(MaterialsDbContext db, ContentSummaryR
             .Where(r => r.Kind == ReferenceKind.Term && r.Code != null)
             .Select(r => r.Code!);
         var terms = await db.Terms.AsNoTracking()
-            .Where(t => !t.IsDeleted && t.Language == language && termCodes.Contains((string)(object)t.Code))
+            .Where(t => !t.IsDeleted && t.Language == language && termCodes.Contains((string)t.Code))
             .OrderBy(t => t.Code)
             .Select(t => new ReadingTermDto(t.Code.Value, t.Name, t.Definition))
             .ToListAsync(ct);

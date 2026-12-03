@@ -21,5 +21,7 @@ public readonly record struct DictionaryCode
         return new DictionaryCode(value);
     }
 
+    public static explicit operator string(DictionaryCode code) => code.Value;
+
     public override string ToString() => Value;
 }

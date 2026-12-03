@@ -102,7 +102,7 @@ internal static partial class ReaderListing
 
     public static IQueryable<TVersion> Ordered<TVersion, TId>(IQueryable<TVersion> versions, ReaderPage page, IQueryable<TitleKey>? titleKeys)
         where TVersion : EditorialVersion<TId>
-        where TId : struct, IEquatable<TId>, IStronglyTypedId<TId>
+        where TId : struct, IEquatable<TId>, IComparable<TId>, IStronglyTypedId<TId>
     {
         var after = page.After;
         if (page.Sort == ReaderSort.Newest)
@@ -110,8 +110,8 @@ internal static partial class ReaderListing
             if (after is not null)
             {
                 var at = after.PublishedAt;
-                var id = after.VersionId;
-                versions = versions.Where(v => v.PublishedAt < at || (v.PublishedAt == at && ((Guid)(object)v.Id).CompareTo(id) > 0));
+                var id = TId.From(after.VersionId);
+                versions = versions.Where(v => v.PublishedAt < at || (v.PublishedAt == at && v.Id.CompareTo(id) > 0));
             }
 
             return versions.OrderByDescending(v => v.PublishedAt).ThenBy(v => v.Id);
@@ -122,8 +122,8 @@ internal static partial class ReaderListing
         if (after is not null)
         {
             var title = after.Title;
-            var id = after.VersionId;
-            keyed = keyed.Where(x => string.Compare(x.SortTitle, title) > 0 || (x.SortTitle == title && ((Guid)(object)x.Version.Id).CompareTo(id) > 0));
+            var id = TId.From(after.VersionId);
+            keyed = keyed.Where(x => string.Compare(x.SortTitle, title) > 0 || (x.SortTitle == title && x.Version.Id.CompareTo(id) > 0));
         }
 
         return keyed.OrderBy(x => x.SortTitle).ThenBy(x => x.Version.Id).Select(x => x.Version);

@@ -2,6 +2,7 @@ using Materials.Application.Features.Contents.ListContents;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
+using Materials.Domain.Contents;
 using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
@@ -24,12 +25,13 @@ internal sealed class ListContentsHandler(MaterialsDbContext db) : IRequestHandl
 
         if (!string.IsNullOrWhiteSpace(filter.Q))
         {
-            contents = contents.Where(c => ((string)(object)c.Slug).Contains(filter.Q) || db.ContentVersions.Any(v => v.ContentId == c.Id && v.Title.Contains(filter.Q)));
+            contents = contents.Where(c => ((string)c.Slug).Contains(filter.Q) || db.ContentVersions.Any(v => v.ContentId == c.Id && v.Title.Contains(filter.Q)));
         }
 
         if (filter.LastUpdatedAt is { } lastUpdatedAt)
         {
-            contents = contents.Where(c => c.UpdatedAt < lastUpdatedAt || (c.UpdatedAt == lastUpdatedAt && ((Guid)(object)c.Id).CompareTo(filter.LastId) > 0));
+            var lastId = ContentId.From(filter.LastId);
+            contents = contents.Where(c => c.UpdatedAt < lastUpdatedAt || (c.UpdatedAt == lastUpdatedAt && c.Id.CompareTo(lastId) > 0));
         }
 
         var rows = await contents.OrderByDescending(c => c.UpdatedAt).ThenBy(c => c.Id).Take(filter.Take + 1)
