@@ -32,8 +32,6 @@ public static class ContentVersionErrors
     public static Failure BrokenReferences(IReadOnlyList<ValidationError> brokenReferences)
         => Failure.Conflict(CatalogErrorCodes.BrokenReference, "Wersja wskazuje kody, które już nie istnieją.", brokenReferences);
 
-    public static Failure UnknownLanguage(LanguageCode? language) => Languages.LanguageErrors.Unknown(language);
-
     public static Failure UnknownSourceVersion(Guid sourceId)
-        => Failure.Validation(ValidationError.ForField("fromVersionId", "unknown_version", $"Wersja {sourceId} nie należy do tego materiału."));
+        => Failure.Validation(ValidationError.ForField("fromVersionId", CatalogErrorCodes.UnknownVersion, $"Wersja {sourceId} nie należy do tego materiału."));
 }

@@ -6,6 +6,7 @@ using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
+using Materials.Domain.Languages;
 using MediatR;
 
 namespace Materials.Application.Features.CourseVersions.CreateCourseVersion;
@@ -18,7 +19,7 @@ internal sealed class CreateCourseVersionHandler(
     {
         var course = await courses.GetAsync(CourseId.From(command.CourseId), cancellationToken);
         if (course is null) return CourseErrors.NotFound(command.CourseId);
-        if (command.Language is not { } languageCode || !await directory.LanguageExistsAsync(languageCode, cancellationToken)) return CourseVersionErrors.UnknownLanguage(command.Language);
+        if (command.Language is not { } languageCode || !await directory.LanguageExistsAsync(languageCode, cancellationToken)) return LanguageErrors.Unknown(command.Language);
         var source = command.FromVersionId is { } sourceId ? await versions.GetAsync(CourseVersionId.From(sourceId), cancellationToken) : null;
         if (command.FromVersionId is { } requestedSource && source is null) return CourseVersionErrors.UnknownSourceVersion(requestedSource);
         var line = await versions.GetLineAsync(course.Id, languageCode, cancellationToken);

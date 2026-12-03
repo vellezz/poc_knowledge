@@ -31,7 +31,7 @@ internal sealed record ReferenceTarget(ReferenceKind? Kind, Guid? ExternalId, st
 
         return Domain.Markup.ExternalId.TryParse(code, out var id)
             ? new ReferenceTarget(referenceKind, id, null)
-            : Failure.BadRequest(CatalogErrors.InvalidCode, $"Kod '{code}' nie jest identyfikatorem base62 ({Domain.Markup.ExternalId.Length} znaki).");
+            : Failure.BadRequest(CatalogErrorCodes.InvalidCode, $"Kod '{code}' nie jest identyfikatorem base62 ({Domain.Markup.ExternalId.Length} znaki).");
     }
 
     public Expression<Func<VersionReference, bool>> Matches()

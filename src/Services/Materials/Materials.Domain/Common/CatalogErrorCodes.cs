@@ -35,4 +35,7 @@ public static class CatalogErrorCodes
     public const string UnknownExperience = "unknown_experience";
     public const string UnknownTag = "unknown_tag";
     public const string UnknownPerson = "unknown_person";
+    public const string UnknownLanguage = "unknown_language";
+    public const string UnknownVersion = "unknown_version";
+    public const string UnknownCollation = "unknown_collation";
 }

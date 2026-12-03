@@ -57,14 +57,14 @@ public class RecordQuizCompletionTests
     [InlineData("")]
     [InlineData("uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu")]
     public async Task A_message_without_a_well_formed_user_is_invalid(string userId)
-        => (await _app.SendAsync(new RecordQuizCompletionCommand(userId, Quiz, FakeClock.T0, Guid.NewGuid()))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
+        => (await _app.SendAsync(new RecordQuizCompletionCommand(userId, Quiz, FakeClock.T0, Guid.NewGuid()))).Failure!.Code.Should().Be("invalid_message");
 
     [Fact]
     public async Task A_message_without_quiz_event_id_or_completion_time_is_invalid_and_records_nothing()
     {
-        (await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Guid.Empty, FakeClock.T0, Guid.NewGuid()))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
-        (await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Quiz, FakeClock.T0, Guid.Empty))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
-        (await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Quiz, default, Guid.NewGuid()))).Failure.Should().Be(QuizCompletionErrors.InvalidMessage);
+        (await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Guid.Empty, FakeClock.T0, Guid.NewGuid()))).Failure!.Code.Should().Be("invalid_message");
+        (await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Quiz, FakeClock.T0, Guid.Empty))).Failure!.Code.Should().Be("invalid_message");
+        (await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Quiz, default, Guid.NewGuid()))).Failure!.Code.Should().Be("invalid_message");
 
         _app.Quizzes.Items.Should().BeEmpty();
     }

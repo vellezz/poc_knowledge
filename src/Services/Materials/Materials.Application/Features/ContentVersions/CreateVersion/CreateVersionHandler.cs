@@ -6,6 +6,7 @@ using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
+using Materials.Domain.Languages;
 using Materials.Domain.Markup;
 using MediatR;
 
@@ -20,7 +21,7 @@ internal sealed class CreateVersionHandler(
     {
         var content = await contents.GetAsync(ContentId.From(command.ContentId), cancellationToken);
         if (content is null) return ContentErrors.NotFound(command.ContentId);
-        if (command.Language is not { } languageCode || !await directory.LanguageExistsAsync(languageCode, cancellationToken)) return ContentVersionErrors.UnknownLanguage(command.Language);
+        if (command.Language is not { } languageCode || !await directory.LanguageExistsAsync(languageCode, cancellationToken)) return LanguageErrors.Unknown(command.Language);
         var source = command.FromVersionId is { } sourceId ? await versions.GetAsync(ContentVersionId.From(sourceId), cancellationToken) : null;
         if (command.FromVersionId is { } requestedSource && source is null) return ContentVersionErrors.UnknownSourceVersion(requestedSource);
         var line = await versions.GetLineAsync(content.Id, languageCode, cancellationToken);
