@@ -65,9 +65,9 @@ public class ArchitectureTests
             .Should().BeEmpty();
 
     [Fact]
-    public void Use_cases_leave_transactions_and_saving_to_the_pipeline()
+    public void Use_cases_leave_transactions_to_the_pipeline()
         => Service.TypeViolations(t => t.Assembly == ApplicationProject && IsIn(t.Namespace, "Materials.Application.Features"),
-                d => d.FullName.StartsWith("Materials.Application.BuildingBlocks.IUnitOfWork", StringComparison.Ordinal))
+                d => d.FullName == "Materials.Application.BuildingBlocks.IUnitOfWorkTransaction")
             .Should().BeEmpty();
 
     [Fact]

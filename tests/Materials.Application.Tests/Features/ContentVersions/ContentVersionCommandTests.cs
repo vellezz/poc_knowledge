@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks;
 using Materials.Application.Features.ContentVersions.ApproveVersion;
 using Materials.Application.Features.ContentVersions.CreateVersion;
 using Materials.Application.Features.ContentVersions.PublishVersion;
@@ -88,7 +89,21 @@ public class ContentVersionCommandTests
 
         version.DomainEvents.Should().ContainSingle().Which.Should().Be(
             new VersionStateChanged(SubjectKind.Content, version.Id.Value, VersionState.Draft, VersionState.InReview, "autorka", "Gotowe.", FakeClock.T0));
-        _app.UnitOfWork.Log.Should().Equal("begin", "save", "commit");
+        _app.UnitOfWork.Log.Should().Equal("begin", "save", "save", "commit");
+    }
+
+    [Fact]
+    public async Task A_lost_race_on_the_save_inside_the_handler_is_rerun()
+    {
+        _app.WithScopes(MaterialsScopes.ContentWrite);
+        var content = _app.Content();
+        _app.UnitOfWork.SaveFailures.Enqueue(new ConcurrencyConflictException(new InvalidOperationException()));
+        _app.UnitOfWork.Discarding.Add(_app.Versions.Items.Clear);
+
+        (await _app.SendAsync(new CreateVersionCommand(content.Id.Value, LangParam("pl"), null))).IsSuccess.Should().BeTrue();
+
+        _app.UnitOfWork.Log.Should().Equal("begin", "save", "rollback", "discard", "begin", "save", "save", "commit");
+        _app.Versions.Items.Should().ContainSingle();
     }
 
     [Fact]

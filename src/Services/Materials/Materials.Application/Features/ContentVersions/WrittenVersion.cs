@@ -3,19 +3,9 @@ using Materials.Domain.ContentVersions;
 
 namespace Materials.Application.Features.ContentVersions;
 
-// Reads through to the aggregate instead of copying it: the transaction pipeline saves after the handler returns,
-// and only then does the aggregate carry the row version assigned by the database.
-public sealed class WrittenVersion(ContentVersion version)
+public sealed record WrittenVersion(Guid Id, int VersionNo, string State, DateTimeOffset? PublishedAt, string RowVersion, string BodyMarkdown)
 {
-    public Guid Id => version.Id.Value;
-
-    public int VersionNo => version.VersionNo.Value;
-
-    public string State => EnumText.ToText(version.State);
-
-    public DateTimeOffset? PublishedAt => version.PublishedAt;
-
-    public string RowVersion => Convert.ToBase64String(version.RowVersion);
-
-    public string BodyMarkdown => version.Body.Markdown;
+    public static WrittenVersion From(ContentVersion version)
+        => new(version.Id.Value, version.VersionNo.Value, EnumText.ToText(version.State), version.PublishedAt,
+            Convert.ToBase64String(version.RowVersion), version.Body.Markdown);
 }

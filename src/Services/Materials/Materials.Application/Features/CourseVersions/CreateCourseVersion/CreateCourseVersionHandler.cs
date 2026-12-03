@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
@@ -10,7 +11,7 @@ using MediatR;
 namespace Materials.Application.Features.CourseVersions.CreateCourseVersion;
 
 internal sealed class CreateCourseVersionHandler(
-    ICourseRepository courses, ICourseVersionRepository versions, IReferenceDirectory directory, ICurrentUser user, TimeProvider clock)
+    ICourseRepository courses, ICourseVersionRepository versions, IReferenceDirectory directory, ICurrentUser user, TimeProvider clock, IUnitOfWork unitOfWork)
     : IRequestHandler<CreateCourseVersionCommand, Result<WrittenCourseVersion>>
 {
     public async Task<Result<WrittenCourseVersion>> Handle(CreateCourseVersionCommand command, CancellationToken cancellationToken)
@@ -23,6 +24,7 @@ internal sealed class CreateCourseVersionHandler(
         var line = await versions.GetLineAsync(course.Id, languageCode, cancellationToken);
         if (!course.StartVersion(languageCode, line, source, user.AsEditor(), clock.GetUtcNow()).TryGetValue(out var version, out var failure)) return failure;
         versions.Add(version);
-        return new WrittenCourseVersion(version);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return WrittenCourseVersion.From(version);
     }
 }

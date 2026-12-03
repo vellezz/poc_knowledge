@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
@@ -11,7 +12,7 @@ using MediatR;
 namespace Materials.Application.Features.CourseVersions.TransitionCourseVersion;
 
 internal sealed class TransitionCourseVersionHandler(
-    ICourseVersionRepository versions, ICourseRepository courses, IContentVersionRepository contentVersions, ICurrentUser user, TimeProvider clock)
+    ICourseVersionRepository versions, ICourseRepository courses, IContentVersionRepository contentVersions, ICurrentUser user, TimeProvider clock, IUnitOfWork unitOfWork)
     : IRequestHandler<TransitionCourseVersionCommand, Result<WrittenCourseVersion>>
 {
     public async Task<Result<WrittenCourseVersion>> Handle(TransitionCourseVersionCommand command, CancellationToken cancellationToken)
@@ -37,6 +38,7 @@ internal sealed class TransitionCourseVersionHandler(
             _ => throw new UnreachableException("Walidator dopuszcza tylko znane stany docelowe."),
         };
         if (transitioned.TryGetFailure(out var failure)) return failure;
-        return new WrittenCourseVersion(version);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return WrittenCourseVersion.From(version);
     }
 }

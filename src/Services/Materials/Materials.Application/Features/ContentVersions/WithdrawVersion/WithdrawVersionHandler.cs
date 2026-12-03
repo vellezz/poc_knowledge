@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
@@ -7,7 +8,7 @@ using MediatR;
 
 namespace Materials.Application.Features.ContentVersions.WithdrawVersion;
 
-internal sealed class WithdrawVersionHandler(IContentVersionRepository versions, IContentRepository contents, ICurrentUser user, TimeProvider clock)
+internal sealed class WithdrawVersionHandler(IContentVersionRepository versions, IContentRepository contents, ICurrentUser user, TimeProvider clock, IUnitOfWork unitOfWork)
     : IRequestHandler<WithdrawVersionCommand, Result<WrittenVersion>>
 {
     public async Task<Result<WrittenVersion>> Handle(WithdrawVersionCommand command, CancellationToken cancellationToken)
@@ -16,6 +17,7 @@ internal sealed class WithdrawVersionHandler(IContentVersionRepository versions,
         var content = version is null ? null : await contents.GetAsync(version.ContentId, cancellationToken);
         if (version is null || content is null) return ContentVersionErrors.NotFound(command.VersionId);
         if (version.Withdraw(content, user.AsEditor(), command.Comment, clock.GetUtcNow()).TryGetFailure(out var failure)) return failure;
-        return new WrittenVersion(version);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return WrittenVersion.From(version);
     }
 }

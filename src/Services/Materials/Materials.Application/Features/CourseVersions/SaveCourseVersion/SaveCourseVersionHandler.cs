@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
@@ -9,7 +10,7 @@ using MediatR;
 namespace Materials.Application.Features.CourseVersions.SaveCourseVersion;
 
 internal sealed class SaveCourseVersionHandler(
-    ICourseVersionRepository versions, ICourseRepository courses, IReferenceDirectory directory, ICurrentUser user, TimeProvider clock)
+    ICourseVersionRepository versions, ICourseRepository courses, IReferenceDirectory directory, ICurrentUser user, TimeProvider clock, IUnitOfWork unitOfWork)
     : IRequestHandler<SaveCourseVersionCommand, Result<SavedCourseVersion>>
 {
     public async Task<Result<SavedCourseVersion>> Handle(SaveCourseVersionCommand command, CancellationToken cancellationToken)
@@ -20,6 +21,7 @@ internal sealed class SaveCourseVersionHandler(
         var unknownCodes = await new CourseReferenceChecks(directory).FindUnknownAsync(version.Language, command.Input, cancellationToken);
         var revised = version.Revise(course, user.AsEditor(), command.RowVersion, command.Input.ToRevision(), unknownCodes, clock.GetUtcNow());
         if (revised.TryGetFailure(out var failure)) return failure;
-        return new SavedCourseVersion(new WrittenCourseVersion(version), await versions.IsStaleAsync(version, cancellationToken));
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return new SavedCourseVersion(WrittenCourseVersion.From(version), await versions.IsStaleAsync(version, cancellationToken));
     }
 }

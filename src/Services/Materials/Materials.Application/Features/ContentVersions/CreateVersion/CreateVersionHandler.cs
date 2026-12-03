@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
@@ -12,7 +13,7 @@ namespace Materials.Application.Features.ContentVersions.CreateVersion;
 
 internal sealed class CreateVersionHandler(
     IContentRepository contents, IContentVersionRepository versions, IReferenceDirectory directory, IMarkupProcessor markup,
-    ICurrentUser user, TimeProvider clock)
+    ICurrentUser user, TimeProvider clock, IUnitOfWork unitOfWork)
     : IRequestHandler<CreateVersionCommand, Result<WrittenVersion>>
 {
     public async Task<Result<WrittenVersion>> Handle(CreateVersionCommand command, CancellationToken cancellationToken)
@@ -26,6 +27,7 @@ internal sealed class CreateVersionHandler(
         var body = markup.Process(source?.Body.Markdown ?? string.Empty);
         if (!content.StartVersion(languageCode, line, source, body, user.AsEditor(), clock.GetUtcNow()).TryGetValue(out var version, out var failure)) return failure;
         versions.Add(version);
-        return new WrittenVersion(version);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return WrittenVersion.From(version);
     }
 }

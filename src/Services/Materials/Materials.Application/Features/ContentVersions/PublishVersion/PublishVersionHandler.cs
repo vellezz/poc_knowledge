@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Editorial;
 using Materials.Domain.BuildingBlocks;
@@ -11,7 +12,7 @@ namespace Materials.Application.Features.ContentVersions.PublishVersion;
 
 internal sealed class PublishVersionHandler(
     IContentVersionRepository versions, IContentRepository contents, IReferenceDirectory directory, IMarkupProcessor markup,
-    ICurrentUser user, TimeProvider clock)
+    ICurrentUser user, TimeProvider clock, IUnitOfWork unitOfWork)
     : IRequestHandler<PublishVersionCommand, Result<WrittenVersion>>
 {
     public async Task<Result<WrittenVersion>> Handle(PublishVersionCommand command, CancellationToken cancellationToken)
@@ -24,6 +25,7 @@ internal sealed class PublishVersionHandler(
         var published = version.Publish(
             content, currentPublication, user.AsEditor(), command.Comment, markup.Process(version.Body.Markdown), brokenReferences, clock.GetUtcNow());
         if (published.TryGetFailure(out var failure)) return failure;
-        return new WrittenVersion(version);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return WrittenVersion.From(version);
     }
 }
