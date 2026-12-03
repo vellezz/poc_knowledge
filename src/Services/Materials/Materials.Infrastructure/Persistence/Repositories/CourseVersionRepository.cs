@@ -10,11 +10,7 @@ namespace Materials.Infrastructure.Persistence.Repositories;
 
 internal sealed class CourseVersionRepository(MaterialsDbContext db) : ICourseVersionRepository
 {
-    public async Task<CourseVersion?> GetAsync(CourseVersionId id, CancellationToken ct)
-    {
-        var version = await WithModules().SingleOrDefaultAsync(v => v.Id == id, ct);
-        return version is not null && await db.Courses.AnyAsync(c => c.Id == version.CourseId && !c.IsDeleted, ct) ? version : null;
-    }
+    public Task<CourseVersion?> GetAsync(CourseVersionId id, CancellationToken ct) => WithModules().SingleOrDefaultAsync(v => v.Id == id, ct);
 
     public Task<CourseVersion?> FindPublishedAsync(CourseId courseId, LanguageCode language, CancellationToken ct)
         => WithModules().SingleOrDefaultAsync(v => v.CourseId == courseId && v.Language == language && v.State == VersionState.Published, ct);

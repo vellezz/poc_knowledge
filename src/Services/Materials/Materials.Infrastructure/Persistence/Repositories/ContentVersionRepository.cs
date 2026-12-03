@@ -10,11 +10,7 @@ namespace Materials.Infrastructure.Persistence.Repositories;
 
 internal sealed class ContentVersionRepository(MaterialsDbContext db) : IContentVersionRepository
 {
-    public async Task<ContentVersion?> GetAsync(ContentVersionId id, CancellationToken ct)
-    {
-        var version = await WithCollections().SingleOrDefaultAsync(v => v.Id == id, ct);
-        return version is not null && await db.Contents.AnyAsync(c => c.Id == version.ContentId && !c.IsDeleted, ct) ? version : null;
-    }
+    public Task<ContentVersion?> GetAsync(ContentVersionId id, CancellationToken ct) => WithCollections().SingleOrDefaultAsync(v => v.Id == id, ct);
 
     public Task<ContentVersion?> FindPublishedAsync(ContentId contentId, LanguageCode language, CancellationToken ct)
         => WithCollections().SingleOrDefaultAsync(v => v.ContentId == contentId && v.Language == language && v.State == VersionState.Published, ct);
@@ -35,7 +31,6 @@ internal sealed class ContentVersionRepository(MaterialsDbContext db) : IContent
         var ids = contentIds.Select(ContentId.From).ToList();
         var published = await db.ContentVersions.AsNoTracking()
             .Where(v => ids.Contains(v.ContentId) && v.Language == language && v.State == VersionState.Published)
-            .Where(v => db.Contents.Any(c => c.Id == v.ContentId && !c.IsDeleted))
             .Select(v => v.ContentId).Distinct().ToListAsync(ct);
         return published.Select(id => id.Value).ToHashSet();
     }

@@ -16,7 +16,7 @@ internal sealed class ListContentsHandler(MaterialsDbContext db) : IRequestHandl
     {
         if (!AdminListing.Parse(query.State, query.Language, query.Q, query.Cursor, query.Limit).TryGetValue(out var filter, out var invalidFilter)) return invalidFilter;
 
-        var contents = db.Contents.AsNoTracking().Where(c => !c.IsDeleted);
+        var contents = db.Contents.AsNoTracking();
         if (filter.State is not null || filter.Language is not null)
         {
             contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id

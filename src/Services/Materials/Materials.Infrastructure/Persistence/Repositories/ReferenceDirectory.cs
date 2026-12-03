@@ -28,20 +28,20 @@ internal sealed class ReferenceDirectory(MaterialsDbContext db) : IReferenceDire
     public Task<IReadOnlySet<string>> ExistingTermsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct)
     {
         var keys = Keys(codes);
-        return Existing(db.Terms.Where(t => !t.IsDeleted && t.Language == language && keys.Contains(t.Code)).Select(t => t.Code), ct);
+        return Existing(db.Terms.Where(t => t.Language == language && keys.Contains(t.Code)).Select(t => t.Code), ct);
     }
 
     public async Task<IReadOnlySet<string>> ExistingContentSlugsAsync(IReadOnlyCollection<string> slugs, CancellationToken ct)
     {
         var candidates = slugs.Select(Slug.FromTrusted).ToList();
-        var found = await db.Contents.Where(c => !c.IsDeleted && candidates.Contains(c.Slug)).Select(c => c.Slug).ToListAsync(ct);
+        var found = await db.Contents.Where(c => candidates.Contains(c.Slug)).Select(c => c.Slug).ToListAsync(ct);
         return found.Select(s => s.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
     public async Task<IReadOnlySet<Guid>> ExistingContentsAsync(IReadOnlyCollection<Guid> contentIds, CancellationToken ct)
     {
         var ids = contentIds.Select(ContentId.From).ToList();
-        var found = await db.Contents.AsNoTracking().Where(c => !c.IsDeleted && ids.Contains(c.Id)).Select(c => c.Id).ToListAsync(ct);
+        var found = await db.Contents.AsNoTracking().Where(c => ids.Contains(c.Id)).Select(c => c.Id).ToListAsync(ct);
         return found.Select(id => id.Value).ToHashSet();
     }
 

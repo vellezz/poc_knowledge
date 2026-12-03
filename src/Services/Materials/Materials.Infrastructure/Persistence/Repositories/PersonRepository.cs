@@ -16,7 +16,6 @@ internal sealed class PersonRepository(MaterialsDbContext db) : IPersonRepositor
     public Task<bool> IsUsedByLiveContentAsync(Person person, CancellationToken ct)
     {
         var (code, language) = (person.Code.Value, person.Language);
-        return db.ContentVersions.AnyAsync(v =>
-            v.Language == language && v.People.Any(p => p.Code == code) && db.Contents.Any(c => c.Id == v.ContentId && !c.IsDeleted), ct);
+        return db.ContentVersions.AnyAsync(v => v.Language == language && v.People.Any(p => p.Code == code), ct);
     }
 }

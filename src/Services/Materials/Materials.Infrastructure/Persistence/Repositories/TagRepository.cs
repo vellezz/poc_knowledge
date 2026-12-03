@@ -16,7 +16,6 @@ internal sealed class TagRepository(MaterialsDbContext db) : ITagRepository
     public Task<bool> IsUsedByLiveContentAsync(Tag tag, CancellationToken ct)
     {
         var (code, language) = (tag.Code.Value, tag.Language);
-        return db.ContentVersions.AnyAsync(v =>
-            v.Language == language && v.Tags.Any(t => t.Code == code) && db.Contents.Any(c => c.Id == v.ContentId && !c.IsDeleted), ct);
+        return db.ContentVersions.AnyAsync(v => v.Language == language && v.Tags.Any(t => t.Code == code), ct);
     }
 }

@@ -16,8 +16,7 @@ internal sealed class GetCourseWorkflowLogHandler(MaterialsDbContext db)
     public async Task<Result<IReadOnlyList<WorkflowLogItem>>> Handle(GetCourseWorkflowLogQuery query, CancellationToken cancellationToken)
     {
         var versionId = CourseVersionId.From(query.VersionId);
-        var exists = await db.CourseVersions.AnyAsync(
-            v => v.Id == versionId && db.Courses.Any(c => c.Id == v.CourseId && !c.IsDeleted), cancellationToken);
+        var exists = await db.CourseVersions.AnyAsync(v => v.Id == versionId, cancellationToken);
         if (!exists) return Failure.NotFound($"Wersja {query.VersionId} nie istnieje.");
 
         return Result<IReadOnlyList<WorkflowLogItem>>.Success(

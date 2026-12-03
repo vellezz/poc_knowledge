@@ -125,6 +125,10 @@ public sealed class MaterialsDbContext(DbContextOptions<MaterialsDbContext> opti
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MaterialsDbContext).Assembly,
             type => type.Namespace == typeof(MaterialsDbContext).Namespace + ".Configurations");
+
+        // A version is hidden together with its soft-deleted parent; the parent sets carry their own filter.
+        modelBuilder.Entity<ContentVersion>().HasQueryFilter(v => Contents.Any(c => c.Id == v.ContentId));
+        modelBuilder.Entity<CourseVersion>().HasQueryFilter(v => Courses.Any(c => c.Id == v.CourseId));
         modelBuilder.AddInboxStateEntity();
         modelBuilder.AddOutboxMessageEntity();
         modelBuilder.AddOutboxStateEntity();

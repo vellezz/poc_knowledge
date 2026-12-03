@@ -8,10 +8,10 @@ namespace Materials.Infrastructure.Persistence.Repositories;
 internal sealed class TermRepository(MaterialsDbContext db) : ITermRepository
 {
     public Task<Term?> FindAsync(DictionaryCode code, LanguageCode language, CancellationToken ct)
-        => db.Terms.SingleOrDefaultAsync(t => !t.IsDeleted && t.Code == code && t.Language == language, ct);
+        => db.Terms.SingleOrDefaultAsync(t => t.Code == code && t.Language == language, ct);
 
     public Task<Term?> FindIncludingDeletedAsync(DictionaryCode code, LanguageCode language, CancellationToken ct)
-        => db.Terms.SingleOrDefaultAsync(t => t.Code == code && t.Language == language, ct);
+        => db.Terms.IgnoreQueryFilters().SingleOrDefaultAsync(t => t.Code == code && t.Language == language, ct);
 
     public void Add(Term term) => db.Terms.Add(term);
 
@@ -20,7 +20,6 @@ internal sealed class TermRepository(MaterialsDbContext db) : ITermRepository
         var (code, language) = (term.Code.Value, term.Language);
         return db.ContentVersions.AnyAsync(v =>
             v.Language == language && v.State == VersionState.Published
-            && v.References.Any(r => r.Kind == ReferenceKind.Term && r.Code == code)
-            && db.Contents.Any(c => c.Id == v.ContentId && !c.IsDeleted), ct);
+            && v.References.Any(r => r.Kind == ReferenceKind.Term && r.Code == code), ct);
     }
 }

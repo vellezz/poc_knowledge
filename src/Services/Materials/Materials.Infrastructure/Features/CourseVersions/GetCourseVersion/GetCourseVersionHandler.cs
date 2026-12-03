@@ -17,8 +17,7 @@ internal sealed class GetCourseVersionHandler(MaterialsDbContext db) : IRequestH
             .Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.Modules).ThenInclude(m => m.Lessons)
             .AsSplitQuery()
             .SingleOrDefaultAsync(v => v.Id == versionId, cancellationToken);
-        if (version is null || !await db.Courses.AnyAsync(c => c.Id == version.CourseId && !c.IsDeleted, cancellationToken))
-            return Failure.NotFound($"Wersja {query.VersionId} nie istnieje.");
+        if (version is null) return Failure.NotFound($"Wersja {query.VersionId} nie istnieje.");
 
         var isStale = await StaleCheck.IsCourseStaleAsync(db, version.CourseId, version.SourceVersionId?.Value, cancellationToken);
         return VersionDetails.From(version, isStale);

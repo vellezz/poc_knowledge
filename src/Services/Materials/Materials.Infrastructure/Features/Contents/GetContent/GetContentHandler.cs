@@ -16,7 +16,7 @@ internal sealed class GetContentHandler(MaterialsDbContext db) : IRequestHandler
     {
         var contentId = ContentId.From(query.ContentId);
         var content = await db.Contents.AsNoTracking()
-            .Where(c => c.Id == contentId && !c.IsDeleted)
+            .Where(c => c.Id == contentId)
             .Select(c => new { c.Slug, c.Type, c.CreatedAt, c.UpdatedAt })
             .SingleOrDefaultAsync(cancellationToken);
         if (content is null) return Failure.NotFound($"Materiał {query.ContentId} nie istnieje.");

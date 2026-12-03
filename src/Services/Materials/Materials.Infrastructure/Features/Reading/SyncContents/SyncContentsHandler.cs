@@ -70,11 +70,12 @@ internal sealed class SyncContentsHandler(MaterialsDbContext db, ReaderDictionar
     {
         var inWindow = Window(since, upper, null, Guid.Empty).Select(w => w.VersionId);
         var visibleNow = db.VisibleContentIds(reader);
+        // Query filters are off for this whole query (see OnceVisibleContentVersions), so a deleted material is named here.
         var ids = await db.OnceVisibleContentVersions(reader)
             .Where(v => inWindow.Contains((Guid)(object)v.Id))
             .Select(v => v.ContentId)
             .Distinct()
-            .Where(id => !visibleNow.Contains(id))
+            .Where(id => !visibleNow.Contains(id) || db.Contents.Any(c => c.Id == id && c.IsDeleted))
             .ToListAsync(ct);
         return [.. ids.Select(id => id.Value).Order()];
     }

@@ -24,6 +24,7 @@ internal sealed class TermConfiguration : IEntityTypeConfiguration<Term>
         builder.Property(x => x.UpdatedAt).HasColumnName("termx_updated_at");
         builder.Property(x => x.IsDeleted).HasColumnName("termx_is_deleted").HasDefaultValue(false, "DF_termx_termx_is_deleted");
 
+        builder.HasQueryFilter(x => !x.IsDeleted);
         builder.HasIndex(x => new { x.Code, x.Language }).IsUnique().HasDatabaseName(KeyIndex);
         builder.HasOne<Language>().WithMany().HasForeignKey(x => x.Language).HasPrincipalKey(l => l.Code)
             .HasConstraintName("FK_termx_langu_code").OnDelete(DeleteBehavior.NoAction);

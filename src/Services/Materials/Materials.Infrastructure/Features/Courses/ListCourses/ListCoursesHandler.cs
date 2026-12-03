@@ -16,7 +16,7 @@ internal sealed class ListCoursesHandler(MaterialsDbContext db) : IRequestHandle
     {
         if (!AdminListing.Parse(query.State, query.Language, query.Q, query.Cursor, query.Limit).TryGetValue(out var filter, out var invalidFilter)) return invalidFilter;
 
-        var courses = db.Courses.AsNoTracking().Where(c => !c.IsDeleted);
+        var courses = db.Courses.AsNoTracking();
         if (filter.State is not null || filter.Language is not null)
         {
             courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id

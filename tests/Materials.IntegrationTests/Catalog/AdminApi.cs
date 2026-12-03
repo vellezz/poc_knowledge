@@ -158,7 +158,7 @@ internal static class AdminApi
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state).SetProperty(v => v.IsMajorChange, isMajorChange), Ct));
 
     public static async Task<StoredContentVersion> LoadVersionAsync(MaterialsAppFixture fixture, Guid versionId)
-        => new(await fixture.WithTestDbAsync(db => db.ContentVersions.AsNoTracking()
+        => new(await fixture.WithTestDbAsync(db => db.ContentVersions.IgnoreQueryFilters().AsNoTracking()
             .Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.People).Include(v => v.Sources)
             .Include(v => v.FollowUps).Include(v => v.References).Include(v => v.Media)
             .AsSplitQuery()
@@ -167,7 +167,7 @@ internal static class AdminApi
     public static async Task<string> SnapshotAsync(MaterialsAppFixture fixture, Guid versionId)
     {
         var v = await LoadVersionAsync(fixture, versionId);
-        var content = await fixture.WithTestDbAsync(db => db.Contents.AsNoTracking().SingleAsync(c => c.Id == ContentId.From(v.ContentId), Ct));
+        var content = await fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().AsNoTracking().SingleAsync(c => c.Id == ContentId.From(v.ContentId), Ct));
         return JsonSerializer.Serialize(new
         {
             v.Title, v.BodyMarkdown, v.BodyJson, v.BodyText, RowVersion = Convert.ToBase64String(v.RowVersion),

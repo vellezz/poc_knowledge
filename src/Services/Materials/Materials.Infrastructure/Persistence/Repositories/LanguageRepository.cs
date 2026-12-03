@@ -15,11 +15,12 @@ internal sealed class LanguageRepository(MaterialsDbContext db) : ILanguageRepos
     public async Task<bool> IsInUseAsync(Language language, CancellationToken ct)
     {
         var lang = language.Code;
-        return await db.ContentVersions.AnyAsync(v => v.Language == lang, ct)
-               || await db.CourseVersions.AnyAsync(v => v.Language == lang, ct)
+        // Versions of deleted materials and courses still reference the language row.
+        return await db.ContentVersions.IgnoreQueryFilters().AnyAsync(v => v.Language == lang, ct)
+               || await db.CourseVersions.IgnoreQueryFilters().AnyAsync(v => v.Language == lang, ct)
                || await db.Tags.AnyAsync(t => t.Language == lang, ct)
                || await db.People.AnyAsync(p => p.Language == lang, ct)
-               || await db.Terms.AnyAsync(t => !t.IsDeleted && t.Language == lang, ct);
+               || await db.Terms.AnyAsync(t => t.Language == lang, ct);
     }
 
     public async Task<bool> CollationExistsAsync(Collation collation, CancellationToken ct)

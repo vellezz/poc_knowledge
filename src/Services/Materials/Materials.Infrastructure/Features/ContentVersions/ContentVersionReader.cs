@@ -16,7 +16,7 @@ internal sealed class ContentVersionReader(MaterialsDbContext db)
             .Include(v => v.FollowUps).Include(v => v.References).Include(v => v.Media)
             .AsSplitQuery()
             .SingleOrDefaultAsync(v => v.Id == id, ct);
-        if (version is null || !await db.Contents.AnyAsync(c => c.Id == version.ContentId && !c.IsDeleted, ct)) return null;
+        if (version is null) return null;
 
         var isStale = await StaleCheck.IsStaleAsync(db, version.ContentId, version.SourceVersionId?.Value, ct);
         return VersionDetails.From(version, isStale);

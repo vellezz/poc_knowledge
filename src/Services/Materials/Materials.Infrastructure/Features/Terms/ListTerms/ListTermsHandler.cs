@@ -16,7 +16,7 @@ internal sealed class ListTermsHandler(MaterialsDbContext db) : IRequestHandler<
     {
         if (!DictionaryPaging.Parse(query.Cursor, query.Limit).TryGetValue(out var paging, out var invalidPaging)) return invalidPaging;
         var (take, afterCode, afterId) = paging;
-        var terms = db.Terms.AsNoTracking().Where(t => !t.IsDeleted);
+        var terms = db.Terms.AsNoTracking();
         if (query.Language is { } language) terms = terms.Where(t => t.Language == LanguageFilter.Parse(language));
         if (afterCode is not null)
         {

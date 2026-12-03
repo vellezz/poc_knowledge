@@ -47,7 +47,7 @@ internal sealed class ContentDetailReader(MaterialsDbContext db, ContentSummaryR
             .Where(r => r.Kind == ReferenceKind.Term && r.Code != null)
             .Select(r => r.Code!);
         var terms = await db.Terms.AsNoTracking()
-            .Where(t => !t.IsDeleted && t.Language == language && termCodes.Contains((string)t.Code))
+            .Where(t => t.Language == language && termCodes.Contains((string)t.Code))
             .OrderBy(t => t.Code)
             .Select(t => new ReadingTermDto(t.Code.Value, t.Name, t.Definition))
             .ToListAsync(ct);

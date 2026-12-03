@@ -82,7 +82,7 @@ public class CourseConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLifetim
                 _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct));
 
             responses.Should().OnlyContain(r => (int)r.StatusCode < 500);
-            var deleted = await fixture.WithTestDbAsync(db => db.Courses.Where(c => c.Id == CourseId.From(courseId)).Select(c => c.IsDeleted).SingleAsync(Ct));
+            var deleted = await fixture.WithTestDbAsync(db => db.Courses.IgnoreQueryFilters().Where(c => c.Id == CourseId.From(courseId)).Select(c => c.IsDeleted).SingleAsync(Ct));
             var state = await CourseStateAsync(fixture, versionId);
             (deleted && state == VersionState.Published).Should().BeFalse("usunięcie zdejmuje opublikowaną wersję albo publikacja przegrywa");
         }

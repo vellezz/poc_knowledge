@@ -90,7 +90,7 @@ internal static class LibraryApi
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state), Ct));
 
     public static Task SetDeletedAsync(MaterialsAppFixture fixture, Guid contentId, bool deleted = true)
-        => fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == ContentId.From(contentId))
+        => fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == ContentId.From(contentId))
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, deleted), Ct));
 
     public static Task SetCourseVersionStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state)

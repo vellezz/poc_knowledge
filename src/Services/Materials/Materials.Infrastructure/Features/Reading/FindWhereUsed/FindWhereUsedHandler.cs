@@ -15,7 +15,6 @@ internal sealed class FindWhereUsedHandler(MaterialsDbContext db) : IRequestHand
         var versions =
             from v in db.ContentVersions.AsNoTracking()
             join c in db.Contents on v.ContentId equals c.Id
-            where !c.IsDeleted
             select new { Version = v, c.Slug };
 
         if (target.Kind is null)

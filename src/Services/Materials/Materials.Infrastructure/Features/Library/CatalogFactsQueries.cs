@@ -90,17 +90,14 @@ internal sealed class CatalogFactsQueries(MaterialsDbContext db) : ICatalogFacts
             return [];
 
         var ids = courseVersionIds.Distinct().Select(CourseVersionId.From).ToList();
-        var rows = await (
-                from v in db.CourseVersions.AsNoTracking()
-                join c in db.Courses on v.CourseId equals c.Id
-                where !c.IsDeleted && ids.Contains(v.Id)
-                      && (v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null))
-                select new
-                {
-                    v.CourseId, v.Id, v.Language,
-                    Lessons = v.Modules.SelectMany(m => m.Lessons, (m, l) => new { l.Id, l.ContentId, ModuleOrder = m.Order, l.Order }).ToList(),
-                    Experiences = v.Experiences.Select(e => e.Code).ToList(),
-                })
+        var rows = await db.CourseVersions.AsNoTracking()
+            .Where(v => ids.Contains(v.Id) && (v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null)))
+            .Select(v => new
+            {
+                v.CourseId, v.Id, v.Language,
+                Lessons = v.Modules.SelectMany(m => m.Lessons, (m, l) => new { l.Id, l.ContentId, ModuleOrder = m.Order, l.Order }).ToList(),
+                Experiences = v.Experiences.Select(e => e.Code).ToList(),
+            })
             .AsSplitQuery()
             .ToListAsync(ct);
 
@@ -110,10 +107,8 @@ internal sealed class CatalogFactsQueries(MaterialsDbContext db) : ICatalogFacts
     }
 
     private IQueryable<ContentVersion> AvailableContentVersions()
-        => from v in db.ContentVersions.AsNoTracking()
-           join c in db.Contents on v.ContentId equals c.Id
-           where !c.IsDeleted && (v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null))
-           select v;
+        => db.ContentVersions.AsNoTracking()
+            .Where(v => v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null));
 
     private static List<ChecklistItemRef> ChecklistItems(string bodyJson)
     {

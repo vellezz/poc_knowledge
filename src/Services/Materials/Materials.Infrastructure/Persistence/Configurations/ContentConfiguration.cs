@@ -30,6 +30,7 @@ internal sealed class ContentConfiguration : IEntityTypeConfiguration<Content>
         builder.Property(x => x.LastPublishedAt).HasColumnName("contx_last_published_at");
         builder.Property<byte[]>(RowVersion).HasColumnName("contx_row_version").IsRowVersion().IsRequired();
 
+        builder.HasQueryFilter(x => !x.IsDeleted);
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);
 
         builder.Ignore(x => x.DomainEvents);

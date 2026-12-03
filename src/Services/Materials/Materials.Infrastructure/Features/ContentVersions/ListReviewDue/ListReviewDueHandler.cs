@@ -27,7 +27,7 @@ internal sealed class ListReviewDueHandler(MaterialsDbContext db, TimeProvider c
         var due =
             from v in db.ContentVersions.AsNoTracking()
             join c in db.Contents on v.ContentId equals c.Id
-            where !c.IsDeleted && v.State == VersionState.Published && v.ReviewDueAt != null && v.ReviewDueAt <= until
+            where v.State == VersionState.Published && v.ReviewDueAt != null && v.ReviewDueAt <= until
             select new { v.ContentId, c.Slug, v.Id, v.Language, v.Title, ReviewDueAt = v.ReviewDueAt!.Value };
         if (query.Cursor is not null)
         {

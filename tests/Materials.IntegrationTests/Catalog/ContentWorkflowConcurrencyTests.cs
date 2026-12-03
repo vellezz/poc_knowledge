@@ -67,10 +67,10 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         });
 
     private Task<VersionState> StateAsync(Guid versionId)
-        => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == ContentVersionId.From(versionId)).Select(v => v.State).SingleAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.ContentVersions.IgnoreQueryFilters().Where(v => v.Id == ContentVersionId.From(versionId)).Select(v => v.State).SingleAsync(Ct));
 
     private Task<List<Guid>> PublishedAsync(Guid contentId)
-        => fixture.WithTestDbAsync(async db => (await db.ContentVersions
+        => fixture.WithTestDbAsync(async db => (await db.ContentVersions.IgnoreQueryFilters()
             .Where(v => v.ContentId == ContentId.From(contentId) && v.State == VersionState.Published).Select(v => v.Id).ToListAsync(Ct))
             .Select(id => id.Value).ToList());
 
@@ -81,7 +81,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     private Task<List<T>> OutboxAsync<T>() where T : class => fixture.OutboxAsync<T>();
 
     private Task<bool> IsDeletedAsync(Guid contentId)
-        => fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == ContentId.From(contentId)).Select(c => c.IsDeleted).SingleAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().Where(c => c.Id == ContentId.From(contentId)).Select(c => c.IsDeleted).SingleAsync(Ct));
 
     private static async Task<HttpResponseMessage[]> TogetherAsync(params Func<Task<HttpResponseMessage>>[] calls)
     {

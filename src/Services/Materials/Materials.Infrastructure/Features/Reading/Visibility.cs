@@ -14,22 +14,15 @@ internal static class Visibility
         => db.IndexableContentVersions(reader.Language).Where(v => v.Experiences.Any(e => e.Code == reader.Experience));
 
     public static IQueryable<ContentVersion> IndexableContentVersions(this MaterialsDbContext db, LanguageCode language)
-        => from v in db.ContentVersions.AsNoTracking()
-           join c in db.Contents on v.ContentId equals c.Id
-           where !c.IsDeleted && v.State == VersionState.Published && v.Language == language
-           select v;
+        => db.ContentVersions.AsNoTracking().Where(v => v.State == VersionState.Published && v.Language == language);
 
     public static IQueryable<CourseVersion> VisibleCourseVersions(this MaterialsDbContext db, ReaderContext reader)
-        => from v in db.CourseVersions.AsNoTracking()
-           join c in db.Courses on v.CourseId equals c.Id
-           where !c.IsDeleted
-                 && v.State == VersionState.Published
-                 && v.Language == reader.Language
-                 && v.Experiences.Any(e => e.Code == reader.Experience)
-           select v;
+        => db.CourseVersions.AsNoTracking()
+            .Where(v => v.State == VersionState.Published && v.Language == reader.Language && v.Experiences.Any(e => e.Code == reader.Experience));
 
+    // Includes versions of deleted materials: a deletion has to reach the client as a removal.
     public static IQueryable<ContentVersion> OnceVisibleContentVersions(this MaterialsDbContext db, ReaderContext reader)
-        => db.ContentVersions.AsNoTracking()
+        => db.ContentVersions.AsNoTracking().IgnoreQueryFilters()
             .Where(v => v.Language == reader.Language && v.PublishedAt != null && v.Experiences.Any(e => e.Code == reader.Experience));
 
     public static IQueryable<ContentId> VisibleContentIds(this MaterialsDbContext db, ReaderContext reader)

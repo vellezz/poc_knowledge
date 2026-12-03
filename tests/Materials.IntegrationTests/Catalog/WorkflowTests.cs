@@ -127,13 +127,13 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private Task<int> OutboxCountAsync() => fixture.OutboxCountAsync();
 
     private Task<VersionState> StateAsync(Guid versionId)
-        => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == ContentVersionId.From(versionId)).Select(v => v.State).SingleAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.ContentVersions.IgnoreQueryFilters().Where(v => v.Id == ContentVersionId.From(versionId)).Select(v => v.State).SingleAsync(Ct));
 
     private Task<int> PublishedCountAsync(Guid contentId)
         => fixture.WithTestDbAsync(db => db.ContentVersions.CountAsync(v => v.ContentId == ContentId.From(contentId) && v.State == VersionState.Published, Ct));
 
     private Task<int> LiveContentCountAsync(Guid contentId)
-        => fixture.WithTestDbAsync(db => db.Contents.CountAsync(c => c.Id == ContentId.From(contentId) && !c.IsDeleted, Ct));
+        => fixture.WithTestDbAsync(db => db.Contents.CountAsync(c => c.Id == ContentId.From(contentId), Ct));
 
     [Fact]
     public async Task The_full_path_writes_three_log_rows_and_sets_PublishedAt()
@@ -778,7 +778,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var response = await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var content = await fixture.WithTestDbAsync(db => db.Contents.SingleAsync(c => c.Id == ContentId.From(contentId), Ct));
+        var content = await fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().SingleAsync(c => c.Id == ContentId.From(contentId), Ct));
         content.IsDeleted.Should().BeTrue();
         (await StateAsync(pl)).Should().Be(VersionState.Withdrawn);
         (await StateAsync(en)).Should().Be(VersionState.Withdrawn);

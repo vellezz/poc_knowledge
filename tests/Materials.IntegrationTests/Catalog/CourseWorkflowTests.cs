@@ -336,7 +336,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var response = await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var course = await fixture.WithTestDbAsync(db => db.Courses.AsNoTracking().SingleAsync(c => c.Id == CourseId.From(courseId), Ct));
+        var course = await fixture.WithTestDbAsync(db => db.Courses.IgnoreQueryFilters().AsNoTracking().SingleAsync(c => c.Id == CourseId.From(courseId), Ct));
         course.IsDeleted.Should().BeTrue();
         (await CourseStateAsync(fixture, published)).Should().Be(VersionState.Withdrawn);
         (await CourseStateAsync(fixture, englishId)).Should().Be(VersionState.Withdrawn);

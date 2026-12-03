@@ -163,14 +163,14 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await Delete($"{Routes.Editorial.Terms}/melatonina/pl")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        var row = await fixture.WithTestDbAsync(db => db.Terms.SingleAsync(Ct));
+        var row = await fixture.WithTestDbAsync(db => db.Terms.IgnoreQueryFilters().SingleAsync(Ct));
         row.IsDeleted.Should().BeTrue();
         await (await _editor.GetAsync($"{Routes.Editorial.Terms}/melatonina/pl", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         (await GetJsonAsync(_editor, Routes.Editorial.Terms)).GetProperty("items").GetArrayLength().Should().Be(0);
         await (await Delete($"{Routes.Editorial.Terms}/melatonina/pl")).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
 
         (await Put($"{Routes.Editorial.Terms}/melatonina/pl", new { name = "Melatonina", definition = "Nowa." })).StatusCode.Should().Be(HttpStatusCode.Created);
-        var revived = await fixture.WithTestDbAsync(db => db.Terms.SingleAsync(Ct));
+        var revived = await fixture.WithTestDbAsync(db => db.Terms.IgnoreQueryFilters().SingleAsync(Ct));
         (revived.Id, revived.IsDeleted, revived.Definition).Should().Be((row.Id, false, "Nowa."));
     }
 

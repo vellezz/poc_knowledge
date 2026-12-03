@@ -105,13 +105,13 @@ internal static class CourseApi
     }
 
     public static async Task<StoredCourseVersion> LoadCourseVersionAsync(MaterialsAppFixture fixture, Guid versionId)
-        => new(await fixture.WithTestDbAsync(db => db.CourseVersions.AsNoTracking()
+        => new(await fixture.WithTestDbAsync(db => db.CourseVersions.IgnoreQueryFilters().AsNoTracking()
             .Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.Modules).ThenInclude(m => m.Lessons)
             .AsSplitQuery()
             .SingleAsync(v => v.Id == CourseVersionId.From(versionId), Ct)));
 
     public static Task<VersionState> CourseStateAsync(MaterialsAppFixture fixture, Guid versionId)
-        => fixture.WithTestDbAsync(db => db.CourseVersions.Where(v => v.Id == CourseVersionId.From(versionId)).Select(v => v.State).SingleAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.CourseVersions.IgnoreQueryFilters().Where(v => v.Id == CourseVersionId.From(versionId)).Select(v => v.State).SingleAsync(Ct));
 
     public static Task SetCourseStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state, bool isMajorChange = false)
         => fixture.WithTestDbAsync(db => db.CourseVersions.Where(v => v.Id == CourseVersionId.From(versionId))

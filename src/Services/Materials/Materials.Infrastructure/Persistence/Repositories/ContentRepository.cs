@@ -7,9 +7,9 @@ namespace Materials.Infrastructure.Persistence.Repositories;
 internal sealed class ContentRepository(MaterialsDbContext db) : IContentRepository
 {
     public Task<Content?> GetAsync(ContentId id, CancellationToken ct)
-        => db.Contents.SingleOrDefaultAsync(c => c.Id == id && !c.IsDeleted, ct);
+        => db.Contents.SingleOrDefaultAsync(c => c.Id == id, ct);
 
-    public Task<bool> SlugExistsAsync(Slug slug, CancellationToken ct) => db.Contents.AnyAsync(c => c.Slug == slug, ct);
+    public Task<bool> SlugExistsAsync(Slug slug, CancellationToken ct) => db.Contents.IgnoreQueryFilters().AnyAsync(c => c.Slug == slug, ct);
 
     public void Add(Content content) => db.Contents.Add(content);
 
@@ -27,7 +27,7 @@ internal sealed class ContentRepository(MaterialsDbContext db) : IContentReposit
 
         var liveStates = ContentUsage.LiveCourseStates;
         var courseIds = await db.CourseVersions.AsNoTracking()
-            .Where(v => liveStates.Contains(v.State) && db.Courses.Any(c => c.Id == v.CourseId && !c.IsDeleted))
+            .Where(v => liveStates.Contains(v.State))
             .SelectMany(v => v.Modules.SelectMany(m => m.Lessons).Where(l => l.ContentId == id).Select(_ => v.CourseId))
             .Distinct().ToListAsync(ct);
         return new ContentUsage([], [.. courseIds.Select(c => c.Value)]);

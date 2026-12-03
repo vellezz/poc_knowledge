@@ -25,6 +25,7 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.Property(x => x.LastPublishedAt).HasColumnName("courx_last_published_at");
         builder.Property<byte[]>(RowVersion).HasColumnName("courx_row_version").IsRowVersion().IsRequired();
 
+        builder.HasQueryFilter(x => !x.IsDeleted);
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);
 
         builder.Ignore(x => x.DomainEvents);
