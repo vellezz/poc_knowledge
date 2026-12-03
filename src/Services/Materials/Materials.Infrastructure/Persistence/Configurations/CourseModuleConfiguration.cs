@@ -11,7 +11,7 @@ internal sealed class CourseModuleConfiguration : IEntityTypeConfiguration<Cours
 
     public void Configure(EntityTypeBuilder<CourseModule> builder)
     {
-        builder.ToTable("cumod_course_module", "materials");
+        builder.ToTable("cumod_course_module");
 
         builder.HasKey(x => x.Id).HasName("PK_cumod_course_module");
 

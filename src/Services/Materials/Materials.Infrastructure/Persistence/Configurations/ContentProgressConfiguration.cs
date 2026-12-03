@@ -1,4 +1,5 @@
 using Materials.Domain.Library.Progress;
+using Materials.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,7 +13,7 @@ internal sealed class ContentProgressConfiguration : IEntityTypeConfiguration<Co
 
     public void Configure(EntityTypeBuilder<ContentProgress> builder)
     {
-        builder.ToTable("ucsta_user_content_state", "materials", t =>
+        builder.ToTable("ucsta_user_content_state", t =>
         {
             t.HasCheckConstraint("CK_ucsta_ucsta_status", "[ucsta_status] IN ('started', 'completed')");
             t.HasCheckConstraint("CK_ucsta_ucsta_progress_percent", "[ucsta_progress_percent] BETWEEN 0 AND 100");
@@ -29,8 +30,7 @@ internal sealed class ContentProgressConfiguration : IEntityTypeConfiguration<Co
         builder.Property(x => x.ProgressPercent).HasColumnName("ucsta_progress_percent");
         builder.Property(x => x.MaxPosition).HasColumnName("ucsta_max_position");
         builder.Property(x => x.TimeSpentSec).HasColumnName("ucsta_time_spent_sec");
-        builder.Property(x => x.Status).HasColumnName("ucsta_status").HasMaxLength(16)
-            .HasConversion(v => v.ToString().ToLowerInvariant(), v => Enum.Parse<UserContentStatus>(v, true));
+        builder.Property(x => x.Status).HasColumnName("ucsta_status").HasMaxLength(16).HasConversion<LowercaseEnumConverter<UserContentStatus>>();
         builder.Property(x => x.FirstOpenedAt).HasColumnName("ucsta_first_opened_at");
         builder.Property(x => x.LastActivityAt).HasColumnName("ucsta_last_activity_at");
         builder.Property(x => x.ReadingThresholdMetAt).HasColumnName("ucsta_reading_threshold_met_at");
@@ -43,6 +43,5 @@ internal sealed class ContentProgressConfiguration : IEntityTypeConfiguration<Co
         builder.HasMany(x => x.Positions).WithOne().HasForeignKey(ProgressId).HasConstraintName("FK_ucpos_ucsta_id").OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(x => x.Positions).AutoInclude();
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }

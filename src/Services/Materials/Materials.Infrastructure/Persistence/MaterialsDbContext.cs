@@ -126,6 +126,7 @@ public sealed class MaterialsDbContext(DbContextOptions<MaterialsDbContext> opti
     {
         configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>().HaveColumnType("datetime2");
         ValueObjectConventions.Apply(configurationBuilder);
+        configurationBuilder.IgnoreAny<IReadOnlyList<IDomainEvent>>();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

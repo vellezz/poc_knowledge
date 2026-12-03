@@ -12,7 +12,7 @@ internal sealed class PersonConfiguration : IEntityTypeConfiguration<Person>
 
     public void Configure(EntityTypeBuilder<Person> builder)
     {
-        builder.ToTable("persx_person", "materials");
+        builder.ToTable("persx_person");
 
         builder.HasKey(x => x.Id).HasName("PK_persx_person");
 
@@ -29,6 +29,5 @@ internal sealed class PersonConfiguration : IEntityTypeConfiguration<Person>
             .HasConstraintName("FK_persx_langu_code").OnDelete(DeleteBehavior.NoAction);
         builder.HasIndex(x => x.Language).HasDatabaseName("IX_persx_persx_language");
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }

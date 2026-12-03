@@ -12,7 +12,7 @@ internal sealed class TermConfiguration : IEntityTypeConfiguration<Term>
 
     public void Configure(EntityTypeBuilder<Term> builder)
     {
-        builder.ToTable("termx_term", "materials");
+        builder.ToTable("termx_term");
 
         builder.HasKey(x => x.Id).HasName("PK_termx_term");
 
@@ -30,6 +30,5 @@ internal sealed class TermConfiguration : IEntityTypeConfiguration<Term>
             .HasConstraintName("FK_termx_langu_code").OnDelete(DeleteBehavior.NoAction);
         builder.HasIndex(x => x.Language).HasDatabaseName("IX_termx_termx_language");
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }

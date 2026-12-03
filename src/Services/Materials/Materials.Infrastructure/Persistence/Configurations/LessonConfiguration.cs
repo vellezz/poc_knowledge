@@ -10,7 +10,7 @@ internal sealed class LessonConfiguration : IEntityTypeConfiguration<Lesson>
 {
     public void Configure(EntityTypeBuilder<Lesson> builder)
     {
-        builder.ToTable("lesso_lesson", "materials");
+        builder.ToTable("lesso_lesson");
 
         builder.HasKey(x => x.Id).HasName("PK_lesso_lesson");
 

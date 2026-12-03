@@ -8,7 +8,7 @@ internal sealed class QuizCompletionConfiguration : IEntityTypeConfiguration<Qui
 {
     public void Configure(EntityTypeBuilder<QuizCompletion> builder)
     {
-        builder.ToTable("uqcom_user_quiz_completion", "materials");
+        builder.ToTable("uqcom_user_quiz_completion");
 
         builder.HasKey(x => x.Id).HasName("PK_uqcom_user_quiz_completion");
 
@@ -20,6 +20,5 @@ internal sealed class QuizCompletionConfiguration : IEntityTypeConfiguration<Qui
 
         builder.HasIndex(x => new { x.UserId, x.QuizId }).IsUnique().HasDatabaseName("UQ_uqcom_uqcom_user_id_uqcom_quiz_id");
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }

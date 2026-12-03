@@ -8,7 +8,7 @@ internal sealed class LearnerConfiguration : IEntityTypeConfiguration<Learner>
 {
     public void Configure(EntityTypeBuilder<Learner> builder)
     {
-        builder.ToTable("lrner_learner", "materials");
+        builder.ToTable("lrner_learner");
 
         builder.HasKey(x => x.Id).HasName("PK_lrner_learner");
 
@@ -20,6 +20,5 @@ internal sealed class LearnerConfiguration : IEntityTypeConfiguration<Learner>
 
         builder.HasIndex(x => x.UserId).IsUnique().HasDatabaseName("UQ_lrner_lrner_user_id");
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }

@@ -8,7 +8,7 @@ internal sealed class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollm
 {
     public void Configure(EntityTypeBuilder<Enrollment> builder)
     {
-        builder.ToTable("enrol_enrollment", "materials");
+        builder.ToTable("enrol_enrollment");
 
         builder.HasKey(x => x.Id).HasName("PK_enrol_enrollment");
 
@@ -24,6 +24,5 @@ internal sealed class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollm
 
         builder.HasIndex(x => new { x.UserId, x.CourseId }).IsUnique().HasDatabaseName("UQ_enrol_enrol_user_id_enrol_course_id");
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }

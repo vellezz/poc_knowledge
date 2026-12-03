@@ -11,7 +11,7 @@ internal sealed class LanguageConfiguration : IEntityTypeConfiguration<Language>
 
     public void Configure(EntityTypeBuilder<Language> builder)
     {
-        builder.ToTable("langu_language", "materials");
+        builder.ToTable("langu_language");
 
         builder.HasKey(x => x.Id).HasName("PK_langu_language");
 
@@ -22,7 +22,6 @@ internal sealed class LanguageConfiguration : IEntityTypeConfiguration<Language>
 
         builder.HasAlternateKey(x => x.Code).HasName(KeyIndex);
 
-        builder.Ignore(x => x.DomainEvents);
 
         builder.HasData(
             new

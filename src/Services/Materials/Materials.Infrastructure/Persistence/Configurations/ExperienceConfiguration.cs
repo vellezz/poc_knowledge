@@ -11,7 +11,7 @@ internal sealed class ExperienceConfiguration : IEntityTypeConfiguration<Experie
 
     public void Configure(EntityTypeBuilder<Experience> builder)
     {
-        builder.ToTable("exper_experience", "materials");
+        builder.ToTable("exper_experience");
 
         builder.HasKey(x => x.Id).HasName("PK_exper_experience");
 
@@ -21,7 +21,6 @@ internal sealed class ExperienceConfiguration : IEntityTypeConfiguration<Experie
 
         builder.HasAlternateKey(x => x.Code).HasName(KeyIndex);
 
-        builder.Ignore(x => x.DomainEvents);
 
         builder.HasData(
             new { Id = ExperienceId.From(Guid.Parse("00000000-0000-7000-8000-0000000000e1")), Code = ExperienceCode.FromTrusted("mental"), Name = "Mental" },

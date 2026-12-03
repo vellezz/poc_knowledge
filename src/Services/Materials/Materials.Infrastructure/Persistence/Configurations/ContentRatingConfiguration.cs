@@ -8,7 +8,7 @@ internal sealed class ContentRatingConfiguration : IEntityTypeConfiguration<Cont
 {
     public void Configure(EntityTypeBuilder<ContentRating> builder)
     {
-        builder.ToTable("crate_content_rating", "materials", t =>
+        builder.ToTable("crate_content_rating", t =>
         {
             t.HasCheckConstraint("CK_crate_crate_rating", "[crate_rating] BETWEEN 1 AND 5");
         });
@@ -24,6 +24,5 @@ internal sealed class ContentRatingConfiguration : IEntityTypeConfiguration<Cont
 
         builder.HasIndex(x => new { x.UserId, x.ContentId }).IsUnique().HasDatabaseName("UQ_crate_crate_user_id_crate_content_id");
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }

@@ -12,7 +12,7 @@ internal sealed class TagConfiguration : IEntityTypeConfiguration<Tag>
 
     public void Configure(EntityTypeBuilder<Tag> builder)
     {
-        builder.ToTable("tagxx_tag", "materials");
+        builder.ToTable("tagxx_tag");
 
         builder.HasKey(x => x.Id).HasName("PK_tagxx_tag");
 
@@ -26,6 +26,5 @@ internal sealed class TagConfiguration : IEntityTypeConfiguration<Tag>
             .HasConstraintName("FK_tagxx_langu_code").OnDelete(DeleteBehavior.NoAction);
         builder.HasIndex(x => x.Language).HasDatabaseName("IX_tagxx_tagxx_language");
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }

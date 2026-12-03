@@ -8,7 +8,7 @@ internal sealed class FavoriteConfiguration : IEntityTypeConfiguration<Favorite>
 {
     public void Configure(EntityTypeBuilder<Favorite> builder)
     {
-        builder.ToTable("favor_favorite", "materials");
+        builder.ToTable("favor_favorite");
 
         builder.HasKey(x => x.Id).HasName("PK_favor_favorite");
 
@@ -19,6 +19,5 @@ internal sealed class FavoriteConfiguration : IEntityTypeConfiguration<Favorite>
 
         builder.HasIndex(x => new { x.UserId, x.ContentId }).IsUnique().HasDatabaseName("UQ_favor_favor_user_id_favor_content_id");
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }

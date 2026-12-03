@@ -10,7 +10,7 @@ internal sealed class WorkflowLogConfiguration : IEntityTypeConfiguration<Workfl
 {
     public void Configure(EntityTypeBuilder<WorkflowLog> builder)
     {
-        builder.ToTable("wflog_workflow_log", "materials", t =>
+        builder.ToTable("wflog_workflow_log", t =>
         {
             t.HasCheckConstraint("CK_wflog_wflog_subject_kind", "[wflog_subject_kind] IN ('content', 'course')");
             t.HasCheckConstraint("CK_wflog_wflog_from_state", "[wflog_from_state] IN ('draft', 'in_review', 'approved', 'published', 'withdrawn')");

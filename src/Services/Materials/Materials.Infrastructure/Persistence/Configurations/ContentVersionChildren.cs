@@ -13,7 +13,7 @@ internal static class ContentVersionChildren
     public static void Map<T>(EntityTypeBuilder<T> builder, string table, string primaryKey, string idColumn)
         where T : class
     {
-        builder.ToTable(table, "materials");
+        builder.ToTable(table);
         builder.Property<Guid>(Id).HasColumnName(idColumn);
         builder.HasKey(Id).HasName(primaryKey);
         builder.Property<ContentVersionId>(VersionId).HasColumnName("covex_id");

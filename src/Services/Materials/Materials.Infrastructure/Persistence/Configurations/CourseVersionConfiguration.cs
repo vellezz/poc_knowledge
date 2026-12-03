@@ -16,7 +16,7 @@ internal sealed class CourseVersionConfiguration : IEntityTypeConfiguration<Cour
 
     public void Configure(EntityTypeBuilder<CourseVersion> builder)
     {
-        builder.ToTable("cuvex_course_version", "materials", t =>
+        builder.ToTable("cuvex_course_version", t =>
         {
             t.HasCheckConstraint("CK_cuvex_cuvex_state", "[cuvex_state] IN ('draft', 'in_review', 'approved', 'published', 'withdrawn')");
         });
@@ -56,6 +56,5 @@ internal sealed class CourseVersionConfiguration : IEntityTypeConfiguration<Cour
 
         builder.HasIndex(x => new { x.CourseId, x.Language }).IsUnique().HasDatabaseName(PublishedIndex).HasFilter("[cuvex_state] = 'published'");
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }

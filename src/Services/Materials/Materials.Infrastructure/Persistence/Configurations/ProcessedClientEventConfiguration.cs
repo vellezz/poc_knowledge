@@ -8,7 +8,7 @@ internal sealed class ProcessedClientEventConfiguration : IEntityTypeConfigurati
 {
     public void Configure(EntityTypeBuilder<ProcessedClientEvent> builder)
     {
-        builder.ToTable("pcevt_processed_client_event", "materials");
+        builder.ToTable("pcevt_processed_client_event");
 
         builder.HasKey(x => x.Id).HasName("PK_pcevt_processed_client_event");
 
@@ -19,6 +19,5 @@ internal sealed class ProcessedClientEventConfiguration : IEntityTypeConfigurati
 
         builder.HasIndex(x => new { x.UserId, x.ClientEventId }).IsUnique().HasDatabaseName("UQ_pcevt_pcevt_user_id_pcevt_client_event_id");
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }

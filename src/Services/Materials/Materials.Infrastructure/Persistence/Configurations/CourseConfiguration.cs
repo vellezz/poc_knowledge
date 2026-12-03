@@ -13,7 +13,7 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
 
     public void Configure(EntityTypeBuilder<Course> builder)
     {
-        builder.ToTable("courx_course", "materials");
+        builder.ToTable("courx_course");
 
         builder.HasKey(x => x.Id).HasName("PK_courx_course");
 
@@ -28,6 +28,5 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.HasQueryFilter(x => !x.IsDeleted);
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }

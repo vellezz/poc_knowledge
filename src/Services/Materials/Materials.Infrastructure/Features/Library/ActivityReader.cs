@@ -1,5 +1,6 @@
 using Materials.Application.Features.Library.MyLibrary;
 using Materials.Domain.Codes;
+using Materials.Domain.Common;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Progress;
 using Materials.Infrastructure.Persistence;
@@ -61,7 +62,7 @@ internal sealed class ActivityReader(MaterialsDbContext db)
         {
             var state = states.GetValueOrDefault(id);
             return new ContentStateDto(
-                state is null ? null : StatusText(state.Status), state?.ProgressPercent ?? 0, positions.GetValueOrDefault(id),
+                state is null ? null : EnumText.ToText(state.Status), state?.ProgressPercent ?? 0, positions.GetValueOrDefault(id),
                 state?.TimeSpentSec ?? 0, state?.CompletedAt, favorites.Contains(id), ratings.TryGetValue(id, out var r) ? r : null,
                 [.. checklists[id]]);
         });
@@ -89,6 +90,4 @@ internal sealed class ActivityReader(MaterialsDbContext db)
             .Where(s => s.UserId == user && s.Status == UserContentStatus.Completed && ids.Contains(s.ContentId))
             .Select(s => s.ContentId).ToListAsync(ct)).ToHashSet();
     }
-
-    private static string StatusText(UserContentStatus status) => status == UserContentStatus.Completed ? "completed" : "started";
 }

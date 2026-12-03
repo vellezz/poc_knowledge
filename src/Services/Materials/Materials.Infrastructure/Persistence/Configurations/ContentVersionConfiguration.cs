@@ -16,7 +16,7 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
 
     public void Configure(EntityTypeBuilder<ContentVersion> builder)
     {
-        builder.ToTable("covex_content_version", "materials", t =>
+        builder.ToTable("covex_content_version", t =>
         {
             t.HasCheckConstraint("CK_covex_covex_state", "[covex_state] IN ('draft', 'in_review', 'approved', 'published', 'withdrawn')");
         });
@@ -76,6 +76,5 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
 
         builder.HasIndex(x => new { x.ContentId, x.Language, x.State }).IsUnique().HasDatabaseName(PublishedIndex).HasFilter("[covex_state] = 'published'");
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }

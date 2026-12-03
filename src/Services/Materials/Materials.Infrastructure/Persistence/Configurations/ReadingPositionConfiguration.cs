@@ -9,7 +9,7 @@ internal sealed class ReadingPositionConfiguration : IEntityTypeConfiguration<Re
 {
     public void Configure(EntityTypeBuilder<ReadingPosition> builder)
     {
-        builder.ToTable("ucpos_user_content_position", "materials", t =>
+        builder.ToTable("ucpos_user_content_position", t =>
         {
             t.HasCheckConstraint("CK_ucpos_ucpos_position", "[ucpos_position] >= 0");
         });

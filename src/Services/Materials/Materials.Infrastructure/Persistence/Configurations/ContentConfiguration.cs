@@ -14,7 +14,7 @@ internal sealed class ContentConfiguration : IEntityTypeConfiguration<Content>
 
     public void Configure(EntityTypeBuilder<Content> builder)
     {
-        builder.ToTable("contx_content", "materials", t =>
+        builder.ToTable("contx_content", t =>
         {
             t.HasCheckConstraint("CK_contx_contx_type", "[contx_type] IN ('article', 'lesson', 'audio', 'video')");
         });
@@ -33,6 +33,5 @@ internal sealed class ContentConfiguration : IEntityTypeConfiguration<Content>
         builder.HasQueryFilter(x => !x.IsDeleted);
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);
 
-        builder.Ignore(x => x.DomainEvents);
     }
 }
