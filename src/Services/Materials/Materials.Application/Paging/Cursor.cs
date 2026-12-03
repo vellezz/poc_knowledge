@@ -1,43 +1,32 @@
 using System.Buffers.Text;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace Materials.Application.Paging;
 
+// The cursor is the sort key of the last row, as JSON in base64url. A key from another list or of an older shape
+// does not fill the constructor of the expected key, so it is refused instead of being read as a different position.
 public static class Cursor
 {
-    public static string Encode(string key, Guid id)
+    private static readonly JsonSerializerOptions Json = new() { RespectRequiredConstructorParameters = true, RespectNullableAnnotations = true };
+
+    public static string Encode<TKey>(TKey key)
     {
-        var json = JsonSerializer.SerializeToUtf8Bytes(new Payload(key, id));
-        return Base64Url.EncodeToString(json);
+        return Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(key, Json));
     }
 
-    public static bool TryDecode(string? cursor, out string key, out Guid id)
+    public static bool TryDecode<TKey>(string cursor, [NotNullWhen(true)] out TKey? key)
     {
-        key = string.Empty;
-        id = Guid.Empty;
-        if (string.IsNullOrWhiteSpace(cursor) || !Base64Url.IsValid(cursor))
-        {
-            return false;
-        }
-
+        key = default;
+        if (!Base64Url.IsValid(cursor)) return false;
         try
         {
-            var payload = JsonSerializer.Deserialize<Payload>(Base64Url.DecodeFromChars(cursor));
-            if (payload?.Key is null)
-            {
-                return false;
-            }
-
-            key = payload.Key;
-            id = payload.Id;
-            return true;
+            key = JsonSerializer.Deserialize<TKey>(Base64Url.DecodeFromChars(cursor), Json);
+            return key is not null;
         }
         catch (JsonException)
         {
             return false;
         }
     }
-
-    private sealed record Payload([property: JsonPropertyName("k")] string? Key, [property: JsonPropertyName("id")] Guid Id);
 }

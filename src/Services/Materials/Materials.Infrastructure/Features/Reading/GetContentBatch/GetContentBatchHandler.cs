@@ -1,4 +1,3 @@
-using Materials.Application.Common;
 using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.GetContentBatch;
 using Materials.Domain.BuildingBlocks;
@@ -13,15 +12,12 @@ namespace Materials.Infrastructure.Features.Reading.GetContentBatch;
 internal sealed class GetContentBatchHandler(MaterialsDbContext db, ReaderDictionary dictionary, ContentSummaryReader summaries)
     : IRequestHandler<GetContentBatchQuery, Result<IReadOnlyList<ContentSummary>>>
 {
-    public const int MaxBatchSize = 100;
-
     public async Task<Result<IReadOnlyList<ContentSummary>>> Handle(GetContentBatchQuery query, CancellationToken cancellationToken)
     {
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         IReadOnlyList<Guid> ids = query.Ids ?? [];
         IReadOnlyList<string> slugs = query.Slugs ?? [];
-        if (ids.Count + slugs.Count > MaxBatchSize)
-            return Failure.BadRequest(CatalogErrors.InvalidParameter, $"Można pobrać najwyżej {MaxBatchSize} materiałów naraz (ids i slugs łącznie).");
+        if (ids.Count + slugs.Count > ContentBatchErrors.MaxBatchSize) return ContentBatchErrors.TooLarge;
         if (ids.Count + slugs.Count == 0) return Result<IReadOnlyList<ContentSummary>>.Success([]);
 
         var wantedIds = ids.Distinct().Select(ContentId.From).ToList();

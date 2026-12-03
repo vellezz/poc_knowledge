@@ -3,8 +3,8 @@ using Materials.Application.Common;
 using Materials.Application.Features.Library;
 using Materials.Application.Features.Library.MyLibrary;
 using Materials.Application.Features.Library.MyLibrary.GetMyHistory;
+using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
-using Materials.Domain.Common;
 using Materials.Domain.Library.Progress;
 using Materials.Infrastructure.Features.Reading;
 using MediatR;
@@ -18,10 +18,9 @@ internal sealed class GetMyHistoryHandler(ICurrentUser user, ReaderDictionary di
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var noUser)) return noUser;
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
-        UserContentStatus? status = EnumText.TryParse<UserContentStatus>(query.Status, out var parsed) ? parsed : null;
-        if (query.Status is not null && status is null) return Failure.BadRequest(CatalogErrors.InvalidParameter, "Parametr status to started albo completed.");
-        if (!MyContentListing.Parse(query.Limit, MyContentListing.DefaultLimit, query.Cursor, MyContentListing.HistoryCursor).TryGetValue(out var list, out var invalidList)) return invalidList;
-        return await listing.PageAsync(reader, userId, list.After, list.Limit, MyContentListing.HistoryCursor,
+        if (!QueryParameter.OptionalEnum<UserContentStatus>(query.Status, "status").TryGetValue(out var status, out var invalidStatus)) return invalidStatus;
+        if (!PageRequest<ActivityKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
+        return await listing.PageAsync(reader, userId, page,
             (position, take) => activity.HistoryAsync(userId, status, position, take, cancellationToken), cancellationToken);
     }
 }

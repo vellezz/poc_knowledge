@@ -16,15 +16,8 @@ internal sealed class FindReferencingContentsHandler(MaterialsDbContext db, Read
     {
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         if (!ReferenceTarget.Parse(query.Kind, query.Code, allowMedia: false).TryGetValue(out var target, out var invalidTarget)) return invalidTarget;
-        ReferenceRole? role = null;
-        if (query.Role is not null)
-        {
-            if (!EnumText.TryParse<ReferenceRole>(query.Role, out var parsedRole))
-                return Failure.BadRequest(CatalogErrors.InvalidParameter, "Parametr role to checks albo suggests.");
-            role = parsedRole;
-        }
-
-        if (!ReaderListing.Parse(null, query.Cursor, query.Limit).TryGetValue(out var page, out var invalidPage)) return invalidPage;
+        if (!QueryParameter.OptionalEnum<ReferenceRole>(query.Role, "role").TryGetValue(out var role, out var invalidRole)) return invalidRole;
+        if (!ReaderPage.Create(null, query.Cursor, query.Limit).TryGetValue(out var page, out var invalidPage)) return invalidPage;
         var matches = target.Matches();
         var versions = db.VisibleContentVersions(reader)
             .Where(v => v.References.AsQueryable().Where(matches).Any(x => role == null || x.Role == role));

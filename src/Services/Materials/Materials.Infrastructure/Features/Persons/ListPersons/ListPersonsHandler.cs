@@ -17,20 +17,22 @@ internal sealed class ListPersonsHandler(MaterialsDbContext db) : IRequestHandle
 {
     public async Task<Result<Page<DictionariesPersonDto>>> Handle(ListPersonsQuery query, CancellationToken cancellationToken)
     {
-        if (!DictionaryPaging.Parse(query.Cursor, query.Limit).TryGetValue(out var paging, out var invalidPaging)) return invalidPaging;
         if (!QueryParameter.Optional(query.Language, "language", LanguageCode.Create).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
-        var (take, afterCode, afterId) = paging;
+        if (!PageRequest<CodeKey>.Create(query.Limit, query.Cursor, PageLimit.DictionaryDefault, PageLimit.DictionaryMax).TryGetValue(out var page, out var invalidPage)) return invalidPage;
         var people = db.People.AsNoTracking();
         if (language is { } wanted) people = people.Where(p => p.Language == wanted);
-        if (afterCode is not null)
+        if (page.After is { } after)
         {
-            var lastId = PersonId.From(afterId);
+            var afterCode = after.Code;
+            var lastId = PersonId.From(after.Id);
             people = people.Where(p => string.Compare((string)p.Code, afterCode) > 0
                 || ((string)p.Code == afterCode && p.Id.CompareTo(lastId) > 0));
         }
 
-        var rows = await people.OrderBy(p => p.Code).ThenBy(p => p.Id).Take(take + 1).ToListAsync(cancellationToken);
-        return DictionaryPaging.ToPage(rows, take, p => p.Code.Value, p => p.Id.Value, p => new DictionariesPersonDto(
-            p.Code.Value, p.Language.Value, p.Name, p.Title, p.Bio, p.PhotoMediaId is { } photo ? ExternalId.Format(photo) : null));
+        var rows = await people.OrderBy(p => p.Code).ThenBy(p => p.Id).Take(page.Limit + 1).ToListAsync(cancellationToken);
+        return new Page<DictionariesPersonDto>(
+            [.. rows.Take(page.Limit).Select(p => new DictionariesPersonDto(
+                p.Code.Value, p.Language.Value, p.Name, p.Title, p.Bio, p.PhotoMediaId is { } photo ? ExternalId.Format(photo) : null))],
+            page.NextCursor(rows, p => new CodeKey(p.Code.Value, p.Id.Value)));
     }
 }

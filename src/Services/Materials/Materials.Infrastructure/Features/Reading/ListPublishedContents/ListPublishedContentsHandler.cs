@@ -17,16 +17,9 @@ internal sealed class ListPublishedContentsHandler(MaterialsDbContext db, Reader
     {
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         var filter = query.Query;
-        ContentType? type = null;
-        if (filter.Type is not null)
-        {
-            if (!EnumText.TryParse<ContentType>(filter.Type, out var parsed))
-                return Failure.BadRequest(CatalogErrors.InvalidParameter, "Parametr type to article, lesson, audio albo video.");
-            type = parsed;
-        }
-
+        if (!QueryParameter.OptionalEnum<ContentType>(filter.Type, "type").TryGetValue(out var type, out var invalidType)) return invalidType;
         if (!QueryParameter.Optional(filter.Tag, "tag", DictionaryCode.Create).TryGetValue(out var tag, out var invalidTag)) return invalidTag;
-        if (!ReaderListing.Parse(filter.Sort, filter.Cursor, filter.Limit).TryGetValue(out var page, out var invalidPage)) return invalidPage;
+        if (!ReaderPage.Create(filter.Sort, filter.Cursor, filter.Limit).TryGetValue(out var page, out var invalidPage)) return invalidPage;
 
         var versions = db.VisibleContentVersions(reader);
         if (type is { } t)

@@ -91,6 +91,10 @@ Zakresy są niezależne, więc da się nadać zestawy, których role nie wyraża
   filtr `tag` list i wyszukiwania czytelnika): zły format → 422 `validation_failed` z polem (`code`, `language`, `tag`)
   i kodem `invalid_value`; poprawny kod, którego nie ma, to nadal 404 / pusta lista / 422 `unknown_language`.
   Powtórzony parametr to wartości połączone przecinkiem (np. `mental,fizjo`), czyli nieznany kod.
+- Stronicowanie list: `limit` od 1 do 50, domyślnie 20 (słowniki redakcji: do 200, domyślnie 50; `/v1/me/continue`:
+  domyślnie 10). Wartość spoza zakresu → 400 `invalid_parameter` — serwis jej nie przycina. `cursor` (i `since`
+  synchronizacji) jest nieprzezroczysty: to klucz sortowania ostatniej pozycji strony; nieczytelny, z innej listy albo z
+  innego sortowania → 400 `invalid_cursor`.
 - Reguła widoczności treści nie zmieniła się: widać materiał (kurs) opublikowany w języku `language` i przypisany do
   `experience`.
 

@@ -93,6 +93,9 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await GetJsonAsync(_editor, Routes.Editorial.Tags)).GetProperty("items").GetArrayLength().Should().Be(4);
         await (await _editor.GetAsync($"{Routes.Editorial.Tags}?cursor=zly", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
+        (await GetJsonAsync(_editor, $"{Routes.Editorial.Tags}?limit=200")).GetProperty("items").GetArrayLength().Should().Be(4);
+        await (await _editor.GetAsync($"{Routes.Editorial.Tags}?limit=201", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
+        await (await _editor.GetAsync($"{Routes.Editorial.ReviewDue}?limit=51", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
     }
 
     [Fact]

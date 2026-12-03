@@ -13,15 +13,13 @@ internal sealed class ContentSummaryReader(MaterialsDbContext db)
     public async Task<Page<ContentSummary>> PageAsync(
         IQueryable<ContentVersion> versions, ReaderPage page, ReaderContext reader, CancellationToken ct)
     {
-        var rows = await ReaderListing.Ordered<ContentVersion, ContentVersionId>(versions, page, reader.Collation).Take(page.Take + 1)
+        var rows = await ReaderListing.Ordered<ContentVersion, ContentVersionId>(versions, page, reader.Collation).Take(page.Paging.Limit + 1)
             .Join(db.Contents, v => v.ContentId, c => c.Id, SummaryProjection.Projection)
             .ToListAsync(ct);
-        var shown = rows.Take(page.Take).ToList();
-        var summaries = await SummariesAsync(shown, reader.Language, ct);
-        var next = rows.Count > page.Take
-            ? ReaderListing.CursorAfter(page.Sort, shown[^1].PublishedAt, shown[^1].Title, shown[^1].VersionId)
-            : null;
-        return new Page<ContentSummary>(summaries, next);
+        var shown = rows.Take(page.Paging.Limit).ToList();
+        return new Page<ContentSummary>(
+            await SummariesAsync(shown, reader.Language, ct),
+            page.Paging.NextCursor(rows, r => new ListPosition(page.Sort, r.PublishedAt, r.Title, r.VersionId)));
     }
 
     public async Task<IReadOnlyDictionary<Guid, ContentSummary>> ByIdsAsync(

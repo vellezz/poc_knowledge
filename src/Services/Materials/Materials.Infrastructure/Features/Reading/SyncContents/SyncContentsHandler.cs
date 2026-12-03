@@ -1,5 +1,3 @@
-using System.Globalization;
-using Materials.Application.Common;
 using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.SyncContents;
 using Materials.Application.Paging;
@@ -16,18 +14,13 @@ internal sealed class SyncContentsHandler(MaterialsDbContext db, ReaderDictionar
 {
     public const int MaxChanged = 500;
 
-    private const string SincePrefix = "rv|";
-    private const string PagePrefix = "rvpage|";
-    private const int HexLength = 2 * sizeof(long);
-
     private sealed record SyncToken(long? Since, long? Upper, long? LastRowVersion, Guid LastVersionId);
 
     public async Task<Result<SyncResult>> Handle(SyncContentsQuery query, CancellationToken ct)
     {
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, ct)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         var token = new SyncToken(null, null, null, Guid.Empty);
-        if (query.Since is not null && !TryRead(query.Since, out token))
-            return Failure.BadRequest(CatalogErrors.InvalidCursor, "Token synchronizacji jest nieczytelny.");
+        if (query.Since is not null && !Cursor.TryDecode(query.Since, out token)) return PagingErrors.InvalidCursor;
         var since = token.Since ?? 0;
         var upper = token.Upper ?? await MinActiveRowVersionAsync(ct);
         var visible = db.VisibleContentVersions(reader);
@@ -58,8 +51,8 @@ internal sealed class SyncContentsHandler(MaterialsDbContext db, ReaderDictionar
             : [];
 
         var next = page.Count > MaxChanged
-            ? Write(token with { Upper = upper, LastRowVersion = shown[^1].RowVersion, LastVersionId = shown[^1].Id.Value })
-            : Write(new SyncToken(upper, null, null, Guid.Empty));
+            ? Cursor.Encode(token with { Upper = upper, LastRowVersion = shown[^1].RowVersion, LastVersionId = shown[^1].Id.Value })
+            : Cursor.Encode(new SyncToken(upper, null, null, Guid.Empty));
         return new SyncResult(changed, removed, next);
     }
 
@@ -78,40 +71,4 @@ internal sealed class SyncContentsHandler(MaterialsDbContext db, ReaderDictionar
 
     private Task<long> MinActiveRowVersionAsync(CancellationToken ct)
         => db.Database.SqlQuery<long>($"SELECT CAST(MIN_ACTIVE_ROWVERSION() AS bigint) AS [Value]").SingleAsync(ct);
-
-    private static string Write(SyncToken token)
-        => token.LastRowVersion is { } last
-            ? Cursor.Encode(PagePrefix + string.Join('|', Hex(token.Since), Hex(token.Upper), Hex(last)), token.LastVersionId)
-            : Cursor.Encode(SincePrefix + Hex(token.Since), Guid.Empty);
-
-    private static string Hex(long? value) => value?.ToString("x16", CultureInfo.InvariantCulture) ?? string.Empty;
-
-    private static bool TryRead(string text, out SyncToken token)
-    {
-        token = new SyncToken(null, null, null, Guid.Empty);
-        if (!Cursor.TryDecode(text, out var key, out var id)) return false;
-
-        if (key.StartsWith(SincePrefix, StringComparison.Ordinal))
-        {
-            if (!TryHex(key[SincePrefix.Length..], out var since)) return false;
-            token = new SyncToken(since, null, null, Guid.Empty);
-            return true;
-        }
-
-        if (!key.StartsWith(PagePrefix, StringComparison.Ordinal)) return false;
-        var parts = key[PagePrefix.Length..].Split('|');
-        if (parts.Length != 3 || !TryHex(parts[1], out var upper) || !TryHex(parts[2], out var last)) return false;
-        long? firstSince = null;
-        if (parts[0].Length > 0)
-        {
-            if (!TryHex(parts[0], out var parsed)) return false;
-            firstSince = parsed;
-        }
-
-        token = new SyncToken(firstSince, upper, last, id);
-        return true;
-    }
-
-    private static bool TryHex(string text, out long value)
-        => long.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out value) && text.Length == HexLength;
 }

@@ -132,7 +132,7 @@ public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var cursor = (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}?limit=1")).NextCursor()!;
 
         await (await _reader.GetAsync($"{Routes.Catalog.Sync}?since={cursor}", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
-        await (await _reader.GetAsync($"{Routes.Catalog.Sync}?since={Cursor.Encode("sync", Guid.Empty)}", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
+        await (await _reader.GetAsync($"{Routes.Catalog.Sync}?since={Cursor.Encode("sync")}", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
     }
 
     [Fact]

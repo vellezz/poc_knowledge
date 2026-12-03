@@ -321,7 +321,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_list_limit_is_capped_at_50()
+    public async Task The_list_limit_is_at_most_50()
     {
         await fixture.WithTestDbAsync(async db =>
         {
@@ -330,8 +330,9 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
             await db.SaveChangesAsync(Ct);
         });
 
-        var page = await GetJsonAsync(_author, $"{Routes.Editorial.Contents}?limit=500");
+        var page = await GetJsonAsync(_author, $"{Routes.Editorial.Contents}?limit=50");
         page.GetProperty("items").GetArrayLength().Should().Be(50);
+        await (await _author.GetAsync($"{Routes.Editorial.Contents}?limit=51", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
         (await GetJsonAsync(_author, Routes.Editorial.Contents)).GetProperty("items").GetArrayLength().Should().Be(20);
     }
 

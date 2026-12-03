@@ -1,4 +1,5 @@
 using Materials.Application.Search;
+using Materials.Domain.Common;
 
 namespace Materials.Infrastructure.Search.Engine;
 
@@ -7,7 +8,7 @@ internal static class SearchFilter
     public static string For(SearchQuery query)
     {
         var parts = new List<string> { Equal("experiences", query.Experience.Value) };
-        Add(parts, "type", query.Type);
+        Add(parts, "type", query.Type is { } type ? EnumText.ToText(type) : null);
         Add(parts, "tagCodes", query.Tag?.Value);
         Add(parts, "level", query.Level);
         Add(parts, "ageBand", query.AgeBand);

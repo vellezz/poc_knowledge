@@ -1,6 +1,7 @@
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Features.Library;
 using Materials.Application.Features.Library.MyLibrary.GetMyContinue;
+using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library.Progress;
 using Materials.Infrastructure.Features.Reading;
@@ -15,8 +16,8 @@ internal sealed class GetMyContinueHandler(ICurrentUser user, ReaderDictionary d
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var noUser)) return noUser;
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
-        if (!MyContentListing.Parse(query.Limit, MyContentListing.DefaultContinueLimit, null, MyContentListing.HistoryCursor).TryGetValue(out var list, out var invalidList)) return invalidList;
-        var page = await listing.PageAsync(reader, userId, null, list.Limit, MyContentListing.HistoryCursor,
+        if (!PageRequest<ActivityKey>.Create(query.Limit, null, PageLimit.ContinueDefault).TryGetValue(out var first, out var invalidPage)) return invalidPage;
+        var page = await listing.PageAsync(reader, userId, first,
             (position, take) => activity.HistoryAsync(userId, UserContentStatus.Started, position, take, cancellationToken), cancellationToken);
         return new MyContentList(page.Items);
     }

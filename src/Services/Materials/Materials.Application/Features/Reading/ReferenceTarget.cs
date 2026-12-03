@@ -4,9 +4,9 @@ using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.ContentVersions;
 
-namespace Materials.Infrastructure.Features.Reading;
+namespace Materials.Application.Features.Reading;
 
-internal sealed record ReferenceTarget(ReferenceKind? Kind, Guid? ExternalId, string? Code)
+public sealed record ReferenceTarget(ReferenceKind? Kind, Guid? ExternalId, string? Code)
 {
     public const string MediaKind = "media";
     private const int MaxTextCodeLength = 200;

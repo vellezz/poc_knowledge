@@ -16,20 +16,21 @@ internal sealed class ListTermsHandler(MaterialsDbContext db) : IRequestHandler<
 {
     public async Task<Result<Page<DictionariesTermDto>>> Handle(ListTermsQuery query, CancellationToken cancellationToken)
     {
-        if (!DictionaryPaging.Parse(query.Cursor, query.Limit).TryGetValue(out var paging, out var invalidPaging)) return invalidPaging;
         if (!QueryParameter.Optional(query.Language, "language", LanguageCode.Create).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
-        var (take, afterCode, afterId) = paging;
+        if (!PageRequest<CodeKey>.Create(query.Limit, query.Cursor, PageLimit.DictionaryDefault, PageLimit.DictionaryMax).TryGetValue(out var page, out var invalidPage)) return invalidPage;
         var terms = db.Terms.AsNoTracking();
         if (language is { } wanted) terms = terms.Where(t => t.Language == wanted);
-        if (afterCode is not null)
+        if (page.After is { } after)
         {
-            var lastId = TermId.From(afterId);
+            var afterCode = after.Code;
+            var lastId = TermId.From(after.Id);
             terms = terms.Where(t => string.Compare((string)t.Code, afterCode) > 0
                 || ((string)t.Code == afterCode && t.Id.CompareTo(lastId) > 0));
         }
 
-        var rows = await terms.OrderBy(t => t.Code).ThenBy(t => t.Id).Take(take + 1).ToListAsync(cancellationToken);
-        return DictionaryPaging.ToPage(rows, take, t => t.Code.Value, t => t.Id.Value,
-            t => new DictionariesTermDto(t.Code.Value, t.Language.Value, t.Name, t.Definition, t.UpdatedAt));
+        var rows = await terms.OrderBy(t => t.Code).ThenBy(t => t.Id).Take(page.Limit + 1).ToListAsync(cancellationToken);
+        return new Page<DictionariesTermDto>(
+            [.. rows.Take(page.Limit).Select(t => new DictionariesTermDto(t.Code.Value, t.Language.Value, t.Name, t.Definition, t.UpdatedAt))],
+            page.NextCursor(rows, t => new CodeKey(t.Code.Value, t.Id.Value)));
     }
 }
