@@ -3,4 +3,4 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Application.Editorial;
 
-public abstract record TransitionCommand(Guid VersionId, string? To, string? Comment) : ICommand<Result<WrittenVersion>>;
+public abstract record TransitionCommand(Guid VersionId, string? Action, string? Comment) : ICommand<Result<WrittenVersion>>;

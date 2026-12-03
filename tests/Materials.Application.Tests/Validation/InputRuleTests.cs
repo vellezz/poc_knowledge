@@ -137,9 +137,10 @@ public class InputRuleTests
         var id = _app.Draft(_app.Content()).Id.Value;
         IRequest<Result<WrittenVersion>>[] commands =
         [
-            new TransitionVersionCommand(id, "in_review", tooLong), new TransitionVersionCommand(id, "approved", tooLong),
-            new TransitionVersionCommand(id, "draft", tooLong), new TransitionVersionCommand(id, "published", tooLong),
-            new TransitionVersionCommand(id, "withdrawn", tooLong),
+            new TransitionVersionCommand(id, "submit", tooLong), new TransitionVersionCommand(id, "approve", tooLong),
+            new TransitionVersionCommand(id, "reject", tooLong), new TransitionVersionCommand(id, "send_back", tooLong),
+            new TransitionVersionCommand(id, "publish", tooLong),
+            new TransitionVersionCommand(id, "withdraw", tooLong),
         ];
 
         foreach (var command in commands)
@@ -149,11 +150,11 @@ public class InputRuleTests
     }
 
     [Fact]
-    public async Task A_transition_needs_a_known_target_state()
+    public async Task A_transition_needs_a_known_action()
     {
-        (await ErrorsOf(new TransitionVersionCommand(Guid.NewGuid(), "gotowe", null))).Should().Equal(("to", "invalid_value"));
-        (await ErrorsOf(new TransitionVersionCommand(Guid.NewGuid(), null, null))).Should().Equal(("to", "invalid_value"));
-        (await ErrorsOf(new TransitionCourseVersionCommand(Guid.NewGuid(), "gotowe", null))).Should().Equal(("to", "invalid_value"));
+        (await ErrorsOf(new TransitionVersionCommand(Guid.NewGuid(), "gotowe", null))).Should().Equal(("action", "invalid_value"));
+        (await ErrorsOf(new TransitionVersionCommand(Guid.NewGuid(), null, null))).Should().Equal(("action", "invalid_value"));
+        (await ErrorsOf(new TransitionCourseVersionCommand(Guid.NewGuid(), "gotowe", null))).Should().Equal(("action", "invalid_value"));
     }
 
     [Fact]

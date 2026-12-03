@@ -1854,14 +1854,13 @@ namespace Admin.Bff.Clients.Materials
     {
 
         /// <summary>
-        /// Stan docelowy: `in_review`, `approved`, `draft`, `published` albo `withdrawn`.
+        /// Krok obiegu: `submit`, `approve`, `reject`, `send_back`, `publish` albo `withdraw`.
         /// </summary>
-        [JsonPropertyName("to")]
-        public string To { get; set; }
+        [JsonPropertyName("action")]
+        public string Action { get; set; }
 
         /// <summary>
-        /// Komentarz do dziennika obiegu (do 2000 znaków). Wymagany przy odrzuceniu wersji w recenzji
-        /// <br/>    (`draft` ze stanu `in_review`); jest wtedy także uwagą recenzji dla autora.
+        /// Komentarz do dziennika obiegu (do 2000 znaków). Wymagany przy `reject`; jest wtedy także uwagą recenzji dla autora.
         /// </summary>
         [JsonPropertyName("comment")]
         public string Comment { get; set; }

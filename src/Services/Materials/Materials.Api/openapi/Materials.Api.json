@@ -5285,18 +5285,18 @@
       },
       "TransitionRequest": {
         "required": [
-          "to"
+          "action"
         ],
         "type": "object",
         "properties": {
-          "to": {
+          "action": {
             "type": "string",
-            "description": "Stan docelowy: `in_review`, `approved`, `draft`, `published` albo `withdrawn`.",
+            "description": "Krok obiegu: `submit`, `approve`, `reject`, `send_back`, `publish` albo `withdraw`.",
             "nullable": true
           },
           "comment": {
             "type": "string",
-            "description": "Komentarz do dziennika obiegu (do 2000 znaków). Wymagany przy odrzuceniu wersji w recenzji\n    (`draft` ze stanu `in_review`); jest wtedy także uwagą recenzji dla autora.",
+            "description": "Komentarz do dziennika obiegu (do 2000 znaków). Wymagany przy `reject`; jest wtedy także uwagą recenzji dla autora.",
             "nullable": true
           }
         },

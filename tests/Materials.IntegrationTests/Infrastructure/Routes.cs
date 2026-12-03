@@ -20,15 +20,14 @@ public static class Routes
         public const string Contents = Root + "/contents";
         public const string Versions = Root + "/versions";
 
-        // The target state each workflow step asks for in POST …/transitions.
         public static class VersionActions
         {
-            public const string Submit = "in_review";
-            public const string Approve = "approved";
-            public const string Reject = "draft";
-            public const string SendBack = "draft";
-            public const string Publish = "published";
-            public const string Withdraw = "withdrawn";
+            public const string Submit = "submit";
+            public const string Approve = "approve";
+            public const string Reject = "reject";
+            public const string SendBack = "send_back";
+            public const string Publish = "publish";
+            public const string Withdraw = "withdraw";
         }
 
         public const string Courses = Root + "/courses";

@@ -105,9 +105,6 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         return Result.Success();
     }
 
-    public Result ReturnToDraft(EditorialActor actor, string? comment, DateTimeOffset now)
-        => State == VersionState.InReview ? Reject(actor, comment, now) : SendBackToDraft(actor, comment, now);
-
     public Result Withdraw(Slug subjectSlug, EditorialActor actor, string? comment, DateTimeOffset now)
     {
         if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);

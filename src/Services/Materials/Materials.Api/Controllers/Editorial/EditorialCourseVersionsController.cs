@@ -50,7 +50,7 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Transition(Guid id, TransitionRequest body, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new TransitionCourseVersionCommand(id, body.To, body.Comment), cancellationToken);
+        var result = await sender.Send(new TransitionCourseVersionCommand(id, body.Action, body.Comment), cancellationToken);
         if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
         return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }

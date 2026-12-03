@@ -72,12 +72,12 @@ public class CourseCommandTests
     }
 
     [Theory]
-    [InlineData("in_review", VersionState.Draft, VersionState.InReview)]
-    [InlineData("approved", VersionState.InReview, VersionState.Approved)]
-    [InlineData("draft", VersionState.Approved, VersionState.Draft)]
-    [InlineData("published", VersionState.Approved, VersionState.Published)]
-    [InlineData("withdrawn", VersionState.Published, VersionState.Withdrawn)]
-    public async Task A_course_transition_maps_the_target_state_to_its_intention(string to, VersionState from, VersionState expected)
+    [InlineData("submit", VersionState.Draft, VersionState.InReview)]
+    [InlineData("approve", VersionState.InReview, VersionState.Approved)]
+    [InlineData("send_back", VersionState.Approved, VersionState.Draft)]
+    [InlineData("publish", VersionState.Approved, VersionState.Published)]
+    [InlineData("withdraw", VersionState.Published, VersionState.Withdrawn)]
+    public async Task A_course_transition_carries_out_exactly_the_action_asked_for(string action, VersionState from, VersionState expected)
     {
         _app.WithScopes(MaterialsScopes.ContentReview, MaterialsScopes.ContentPublish);
         var lessonContent = _app.Content("lekcja");
@@ -88,14 +88,30 @@ public class CourseCommandTests
         if (from >= VersionState.Approved) version.Approve(CatalogData.Editor, null, FakeClock.T0);
         if (from >= VersionState.Published) CourseLifecycle.Publish(course, version, null, CatalogData.Editor, null, version.LessonContentIds.ToHashSet(), FakeClock.T0);
 
-        var result = await _app.SendAsync(new TransitionCourseVersionCommand(version.Id.Value, to, null));
+        var result = await _app.SendAsync(new TransitionCourseVersionCommand(version.Id.Value, action, null));
 
         result.Failure.Should().BeNull();
         version.State.Should().Be(expected);
     }
 
     [Fact]
-    public async Task An_unknown_target_state_is_422_on_the_to_field()
+    public async Task An_action_that_does_not_fit_the_state_is_refused_and_not_carried_out_as_another_one()
+    {
+        _app.WithScopes(MaterialsScopes.ContentReview, MaterialsScopes.ContentPublish);
+        var course = _app.Course();
+        var approved = _app.CourseDraft(course, Guid.NewGuid());
+        approved.SubmitForReview(CatalogData.Editor, null, FakeClock.T0);
+        approved.Approve(CatalogData.Editor, null, FakeClock.T0);
+        var inReview = _app.CourseDraft(_app.Course("drugi"), Guid.NewGuid());
+        inReview.SubmitForReview(CatalogData.Editor, null, FakeClock.T0);
+
+        (await _app.SendAsync(new TransitionCourseVersionCommand(approved.Id.Value, "reject", "Popraw."))).Failure!.Code.Should().Be("invalid_transition");
+        (await _app.SendAsync(new TransitionCourseVersionCommand(inReview.Id.Value, "send_back", null))).Failure!.Code.Should().Be("invalid_transition");
+        (approved.State, inReview.State).Should().Be((VersionState.Approved, VersionState.InReview));
+    }
+
+    [Fact]
+    public async Task An_unknown_action_is_422_on_the_action_field()
         => (await _app.SendAsync(new TransitionCourseVersionCommand(Guid.NewGuid(), "gotowe", null))).Failure!.Errors
-            .Should().ContainSingle(e => e.Field == "to" && e.Code == "invalid_value");
+            .Should().ContainSingle(e => e.Field == "action" && e.Code == "invalid_value");
 }

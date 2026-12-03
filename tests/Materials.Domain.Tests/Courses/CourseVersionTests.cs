@@ -122,18 +122,19 @@ public class CourseVersionTests
     }
 
     [Fact]
-    public void Returning_to_draft_rejects_a_version_in_review_and_sends_back_an_approved_one()
+    public void Rejecting_needs_a_version_in_review_and_sending_back_an_approved_one()
     {
         var course = NewCourse();
         var inReview = Draft(course).MoveTo(course, VersionState.InReview);
         var otherCourse = NewCourse("inny");
         var approved = Draft(otherCourse).MoveTo(otherCourse, VersionState.Approved);
 
-        inReview.ReturnToDraft(Operator, null, T0).Failure!.Code.Should().Be("validation_failed", "odrzucenie wymaga komentarza");
-        inReview.ReturnToDraft(Operator, "Popraw.", T0).IsSuccess.Should().BeTrue();
+        inReview.SendBackToDraft(Operator, null, T0).Failure!.Code.Should().Be("invalid_transition");
+        approved.Reject(Operator, "Popraw.", T0).Failure!.Code.Should().Be("invalid_transition");
+        inReview.Reject(Operator, null, T0).Failure!.Code.Should().Be("validation_failed", "odrzucenie wymaga komentarza");
+        inReview.Reject(Operator, "Popraw.", T0).IsSuccess.Should().BeTrue();
         inReview.ReviewComment.Should().Be("Popraw.");
-        approved.ReturnToDraft(Operator, null, T0).IsSuccess.Should().BeTrue();
-        inReview.ReturnToDraft(Operator, null, T0).Failure!.Code.Should().Be("invalid_transition");
+        approved.SendBackToDraft(Operator, null, T0).IsSuccess.Should().BeTrue();
     }
 
     [Fact]

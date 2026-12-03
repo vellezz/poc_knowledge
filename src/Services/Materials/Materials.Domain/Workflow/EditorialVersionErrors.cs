@@ -23,8 +23,8 @@ public static class EditorialVersionErrors
     public static readonly Failure ExperienceRequired =
         Failure.Conflict(CatalogErrorCodes.ExperienceRequired, "Publikacja wymaga co najmniej jednego experience.");
 
-    public static readonly Failure UnknownTargetState = Failure.Validation(
-        ValidationError.ForField("to", CatalogErrorCodes.InvalidValue, "Stan docelowy to draft, in_review, approved, published albo withdrawn."));
+    public static readonly Failure UnknownAction = Failure.Validation(
+        ValidationError.ForField("action", CatalogErrorCodes.InvalidValue, "Akcja to submit, approve, reject, send_back, publish albo withdraw."));
 
     public static Failure NotFound(Guid versionId) => Failure.NotFound($"Wersja {versionId} nie istnieje.");
 

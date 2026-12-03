@@ -65,7 +65,7 @@ internal static class CourseApi
     }
 
     public static Task<HttpResponseMessage> CourseTransitionAsync(HttpClient client, Guid versionId, string to, string? comment = null)
-        => client.PostAsJsonAsync($"{Routes.Editorial.CourseVersions}/{versionId}/transitions", new { to, comment }, Ct);
+        => VersionWorkflow.TransitionAsync(client, Routes.Editorial.CourseVersions, versionId, to, comment);
 
     public static async Task<JsonElement> CourseTransitionOkAsync(HttpClient client, Guid versionId, string to, string? comment = null)
     {

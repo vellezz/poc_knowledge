@@ -111,7 +111,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
             versions.Add(await InsertVersionAsync(contentId, no, VersionState.Approved));
         }
 
-        var responses = await TogetherAsync([.. versions.Select(id => (Func<Task<HttpResponseMessage>>)(() => VersionWorkflow.TransitionAsync(_editor, id, Actions.Publish)))]);
+        var responses = await TogetherAsync([.. versions.Select(id => (Func<Task<HttpResponseMessage>>)(() => VersionWorkflow.PostAsync(_editor, id, Actions.Publish)))]);
 
         var winners = versions.Where((_, i) => responses[i].StatusCode == HttpStatusCode.OK).ToList();
         winners.Should().NotBeEmpty();
@@ -154,8 +154,8 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         var (newerFirst, approvedEarly) = await ApprovedAsync("b");
         var publishedLate = await InsertVersionAsync(newerFirst, 2, VersionState.Published, Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff"));
 
-        (await VersionWorkflow.TransitionAsync(_editor, approvedLate, Actions.Publish)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await VersionWorkflow.TransitionAsync(_editor, approvedEarly, Actions.Publish)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await VersionWorkflow.PostAsync(_editor, approvedLate, Actions.Publish)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await VersionWorkflow.PostAsync(_editor, approvedEarly, Actions.Publish)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         (await PublishedAsync(olderFirst)).Should().Equal(approvedLate);
         (await PublishedAsync(newerFirst)).Should().Equal(approvedEarly);
@@ -181,7 +181,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         var outboxBefore = await fixture.OutboxCountAsync();
 
         var responses = await TogetherAsync([.. Enumerable.Range(0, Contenders)
-            .Select(_ => (Func<Task<HttpResponseMessage>>)(() => VersionWorkflow.TransitionAsync(_operator, versionId, action, "powód")))]);
+            .Select(_ => (Func<Task<HttpResponseMessage>>)(() => VersionWorkflow.PostAsync(_operator, versionId, action, "powód")))]);
 
         responses.Count(r => r.StatusCode == HttpStatusCode.OK).Should().Be(1, "dokładnie jeden zwycięzca");
         foreach (var lost in responses.Where(r => r.StatusCode != HttpStatusCode.OK))
@@ -199,35 +199,31 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     [Theory]
     [InlineData(Actions.Approve, Actions.Reject, "in_review")]
     [InlineData(Actions.Publish, Actions.SendBack, "in_review", "approved")]
-    public async Task Different_operations_racing_on_one_version_form_one_valid_sequence_of_transitions(string one, string other, params string[] path)
+    public async Task Different_operations_racing_on_one_version_have_exactly_one_winner(string one, string other, params string[] path)
     {
         var (contentId, versionId) = await VersionAsync("sen", path);
         var logsBefore = (await LogsAsync(versionId)).Count;
         string[] actions = [.. Enumerable.Range(0, Contenders).Select(i => i % 2 == 0 ? one : other)];
 
         var responses = await TogetherAsync([.. actions
-            .Select(action => (Func<Task<HttpResponseMessage>>)(() => VersionWorkflow.TransitionAsync(_operator, versionId, action, "powód")))]);
+            .Select(action => (Func<Task<HttpResponseMessage>>)(() => VersionWorkflow.PostAsync(_operator, versionId, action, "powód")))]);
 
-        var winners = actions.Where((_, i) => responses[i].StatusCode == HttpStatusCode.OK).Order().ToList();
+        var winner = actions.Where((_, i) => responses[i].StatusCode == HttpStatusCode.OK).Should().ContainSingle("dokładnie jeden zwycięzca").Subject;
         foreach (var lost in responses.Where(r => r.StatusCode != HttpStatusCode.OK))
         {
             await ShouldHaveLostAsync(lost);
         }
 
-        VersionState[] expected = winners switch
+        var expected = winner switch
         {
-            [Actions.Approve] => [VersionState.Approved],
-            [Actions.Publish] => [VersionState.Published],
-            [Actions.Reject] => [VersionState.Draft],
-            // "draft" names the target state, so after a winning approval it is a valid send-back of the approved version.
-            [Actions.Approve, Actions.SendBack] => [VersionState.Approved, VersionState.Draft],
-            _ => [],
+            Actions.Approve => VersionState.Approved,
+            Actions.Publish => VersionState.Published,
+            _ => VersionState.Draft,
         };
-        expected.Should().NotBeEmpty($"zwycięzcy [{string.Join(", ", winners)}] muszą tworzyć dozwolony ciąg przejść");
-        (await StateAsync(versionId)).Should().Be(expected[^1]);
+        (await StateAsync(versionId)).Should().Be(expected);
         (await LogsAsync(versionId)).Skip(logsBefore).Select(l => l.ToState).Should().Equal(expected);
-        (await OutboxAsync<ContentPublished>()).Should().HaveCount(winners.Contains(Actions.Publish) ? 1 : 0);
-        (await PublishedAsync(contentId)).Should().HaveCount(winners.Contains(Actions.Publish) ? 1 : 0);
+        (await OutboxAsync<ContentPublished>()).Should().HaveCount(winner == Actions.Publish ? 1 : 0);
+        (await PublishedAsync(contentId)).Should().HaveCount(winner == Actions.Publish ? 1 : 0);
     }
 
     [Fact]
@@ -238,7 +234,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
             var (contentId, versionId) = await ApprovedAsync($"sen-{round}");
 
             var responses = await TogetherAsync(
-                () => VersionWorkflow.TransitionAsync(_editor, versionId, Actions.Publish),
+                () => VersionWorkflow.PostAsync(_editor, versionId, Actions.Publish),
                 () => _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct));
             var (publish, delete) = (responses[0], responses[1]);
 
@@ -274,7 +270,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         await using var host = fixture.WithDbInterceptor(gate);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
 
-        var publish = Task.Run(() => VersionWorkflow.TransitionAsync(editor, versionId, Actions.Publish), Ct);
+        var publish = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Publish), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
         (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         gate.Release.SetResult();
@@ -293,7 +289,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         await using var host = fixture.WithDbInterceptor(gate);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
 
-        var publish = Task.Run(() => VersionWorkflow.TransitionAsync(editor, versionId, Actions.Publish), Ct);
+        var publish = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Publish), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
         var delete = _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct);
         gate.Release.SetResult();
@@ -314,7 +310,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         await using var host = fixture.WithDbInterceptor(gate);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
 
-        var withdraw = Task.Run(() => VersionWorkflow.TransitionAsync(editor, versionId, Actions.Withdraw), Ct);
+        var withdraw = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Withdraw), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
         (await _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         gate.Release.SetResult();
@@ -334,7 +330,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         await using var host = fixture.WithDbInterceptor(gate);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
 
-        var withdraw = Task.Run(() => VersionWorkflow.TransitionAsync(editor, versionId, Actions.Withdraw), Ct);
+        var withdraw = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Withdraw), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
         var delete = _operator.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct);
         gate.Release.SetResult();
@@ -355,9 +351,9 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         await using var host = fixture.WithDbInterceptor(gate);
         using var other = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-b"), host);
 
-        var publishB = Task.Run(() => VersionWorkflow.TransitionAsync(other, second, Actions.Publish), Ct);
+        var publishB = Task.Run(() => VersionWorkflow.PostAsync(other, second, Actions.Publish), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        (await VersionWorkflow.TransitionAsync(_editor, first, Actions.Publish)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await VersionWorkflow.PostAsync(_editor, first, Actions.Publish)).StatusCode.Should().Be(HttpStatusCode.OK);
         gate.Release.SetResult();
 
         (await publishB.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -378,9 +374,9 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         await using var host = fixture.WithDbInterceptor(gate);
         using var other = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-b"), host);
 
-        var publishB = Task.Run(() => VersionWorkflow.TransitionAsync(other, second, Actions.Publish), Ct);
+        var publishB = Task.Run(() => VersionWorkflow.PostAsync(other, second, Actions.Publish), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        (await VersionWorkflow.TransitionAsync(_editor, first, Actions.Withdraw)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await VersionWorkflow.PostAsync(_editor, first, Actions.Withdraw)).StatusCode.Should().Be(HttpStatusCode.OK);
         gate.Release.SetResult();
 
         (await publishB.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -399,9 +395,9 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         await using var host = fixture.WithDbInterceptor(gate);
         using var other = fixture.CreateClient(TestIdentity.Admin("author", "autor-b"), host);
 
-        var submitB = Task.Run(() => VersionWorkflow.TransitionAsync(other, versionId, Actions.Submit), Ct);
+        var submitB = Task.Run(() => VersionWorkflow.PostAsync(other, versionId, Actions.Submit), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        (await VersionWorkflow.TransitionAsync(_operator, versionId, Actions.Submit)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await VersionWorkflow.PostAsync(_operator, versionId, Actions.Submit)).StatusCode.Should().Be(HttpStatusCode.OK);
         gate.Release.SetResult();
 
         await (await submitB.WaitAsync(GateTimeout, Ct)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "invalid_transition");
@@ -416,7 +412,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         await using var host = fixture.WithDbInterceptor(gate);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
 
-        var publish = Task.Run(() => VersionWorkflow.TransitionAsync(editor, versionId, Actions.Publish), Ct);
+        var publish = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Publish), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
         await fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == ContentVersionId.From(versionId))
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.IsMajorChange, true), Ct));
@@ -436,7 +432,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         await using var host = fixture.WithDbInterceptor(stale);
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
 
-        var response = await VersionWorkflow.TransitionAsync(editor, versionId, Actions.Publish);
+        var response = await VersionWorkflow.PostAsync(editor, versionId, Actions.Publish);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "concurrency_conflict");
         stale.Attempts.Should().Be(LostRaceRerun.MaxAttempts);
@@ -460,7 +456,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
         failing.Arm();
 
-        var response = await VersionWorkflow.TransitionAsync(editor, versionId, Actions.Publish);
+        var response = await VersionWorkflow.PostAsync(editor, versionId, Actions.Publish);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await StateAsync(versionId)).Should().Be(VersionState.Published);
@@ -478,7 +474,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         using var editor = fixture.CreateClient(TestIdentity.Admin("editor", "redaktor-1"), host);
         failing.Arm();
 
-        var response = await VersionWorkflow.TransitionAsync(editor, versionId, Actions.Publish);
+        var response = await VersionWorkflow.PostAsync(editor, versionId, Actions.Publish);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "retry_later");
         (await StateAsync(versionId)).Should().Be(VersionState.Approved);

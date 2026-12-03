@@ -95,14 +95,14 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
             var (_, versionId, rowVersion) = await CreateDraftAsync(_operator, Unique("m"));
             await SaveOkAsync(_operator, versionId, rowVersion, Command("Treść.") with { Experiences = ["mental"], CompletionPercent = 100 });
             return new Prepared(_operator, HttpMethod.Post, $"{Routes.Editorial.Versions}/{versionId}/transitions", null,
-                new JsonObject { ["to"] = "in_review", ["comment"] = "Do recenzji." });
+                new JsonObject { ["action"] = "submit", ["comment"] = "Do recenzji." });
         },
         ["EditorialCourseVersions_Transition"] = async () =>
         {
             var (_, versionId, rowVersion) = await CreateCourseDraftAsync(_operator, Unique("k"));
             await SaveCourseOkAsync(_operator, versionId, rowVersion, CourseCommand("Kurs"));
             return new Prepared(_operator, HttpMethod.Post, $"{Routes.Editorial.CourseVersions}/{versionId}/transitions", null,
-                new JsonObject { ["to"] = "in_review", ["comment"] = "Do recenzji." });
+                new JsonObject { ["action"] = "submit", ["comment"] = "Do recenzji." });
         },
         ["EditorialTags_Upsert"] = () => Task.FromResult(new Prepared(_operator, HttpMethod.Put, $"{Routes.Editorial.Tags}/{Unique("t")}/pl", null,
             new JsonObject { ["name"] = "Tag" })),

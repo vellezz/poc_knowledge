@@ -18,19 +18,20 @@ internal abstract class TransitionHandler<TCommand, TVersion, TId>(ICurrentUser 
 {
     public async Task<Result<WrittenVersion>> Handle(TCommand command, CancellationToken cancellationToken)
     {
-        if (!EnumText.TryParse<VersionState>(command.To, out var target)) return EditorialVersionErrors.UnknownTargetState;
+        if (!EnumText.TryParse<WorkflowAction>(command.Action, out var action)) return EditorialVersionErrors.UnknownAction;
         var version = await FindVersionAsync(TId.From(command.VersionId), cancellationToken);
         if (version is null) return EditorialVersionErrors.NotFound(command.VersionId);
         var editor = user.AsEditor();
         var now = clock.GetUtcNow();
-        var transitioned = target switch
+        var transitioned = action switch
         {
-            VersionState.InReview => version.SubmitForReview(editor, command.Comment, now),
-            VersionState.Approved => version.Approve(editor, command.Comment, now),
-            VersionState.Draft => version.ReturnToDraft(editor, command.Comment, now),
-            VersionState.Published => await PublishAsync(version, editor, command.Comment, now, cancellationToken),
-            VersionState.Withdrawn => await WithdrawAsync(version, editor, command.Comment, now, cancellationToken),
-            _ => throw new UnreachableException($"Stan docelowy {target} nie ma przejścia."),
+            WorkflowAction.Submit => version.SubmitForReview(editor, command.Comment, now),
+            WorkflowAction.Approve => version.Approve(editor, command.Comment, now),
+            WorkflowAction.Reject => version.Reject(editor, command.Comment, now),
+            WorkflowAction.SendBack => version.SendBackToDraft(editor, command.Comment, now),
+            WorkflowAction.Publish => await PublishAsync(version, editor, command.Comment, now, cancellationToken),
+            WorkflowAction.Withdraw => await WithdrawAsync(version, editor, command.Comment, now, cancellationToken),
+            _ => throw new UnreachableException($"Akcja {action} nie ma przejścia."),
         };
         if (transitioned.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);

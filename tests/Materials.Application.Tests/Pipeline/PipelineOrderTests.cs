@@ -64,7 +64,7 @@ public class PipelineOrderTests
     {
         var version = _app.Draft(_app.Content()).In(_app.Contents.Items.Single(), Domain.Common.VersionState.InReview);
 
-        var result = await _app.WithScopes(MaterialsScopes.ContentReview).SendAsync(new TransitionVersionCommand(version.Id.Value, "approved", new string('x', 2001)));
+        var result = await _app.WithScopes(MaterialsScopes.ContentReview).SendAsync(new TransitionVersionCommand(version.Id.Value, "approve", new string('x', 2001)));
 
         result.Failure!.Errors.Should().ContainSingle(e => e.Field == "comment" && e.Code == "too_long");
         version.State.Should().Be(Domain.Common.VersionState.InReview);

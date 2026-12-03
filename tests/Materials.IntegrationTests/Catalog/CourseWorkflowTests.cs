@@ -193,7 +193,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         await CourseTransitionOkAsync(_author, versionId, "in_review");
         (await LoadCourseVersionAsync(fixture, versionId)).ReviewComment.Should().BeNull();
-        await (await CourseTransitionAsync(_author, versionId, "nie-ma")).ShouldBeValidationErrorAsync("invalid_value", field: "to");
+        await (await VersionWorkflow.PostAsync(_author, Routes.Editorial.CourseVersions, versionId, "nie-ma")).ShouldBeValidationErrorAsync("invalid_value", field: "action");
     }
 
     [Fact]
