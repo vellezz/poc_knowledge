@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
 using Polly;
 using Polly.Timeout;
@@ -114,8 +115,7 @@ builder.Services.AddOpenApi("public", options =>
 builder.Services.AddOptions<MaterialsServiceOptions>().BindConfiguration("Downstream:Materials")
     .Validate(options => options.HasValidBaseAddress, "'BaseAddress' serwisu musi być bezwzględnym adresem http albo https.")
     .ValidateOnStart();
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddTransient<UserTokenForwardingHandler>();
+builder.Services.AddHeaderPropagation(options => options.Headers.Add(HeaderNames.Authorization));
 var materials = builder.Services
     .AddHttpClient("Materials", (provider, http) =>
         http.BaseAddress = new Uri(provider.GetRequiredService<IOptions<MaterialsServiceOptions>>().Value.BaseAddress!))
@@ -126,7 +126,7 @@ materials.AddStandardResilienceHandler().Configure(options =>
     options.Retry.DisableForUnsafeHttpMethods();
     options.CircuitBreaker.ShouldHandle = args => ValueTask.FromResult(IsServiceFailure(args.Outcome));
 });
-materials.AddHttpMessageHandler<UserTokenForwardingHandler>();
+materials.AddHeaderPropagation();
 
 var app = builder.Build();
 
@@ -137,6 +137,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseHeaderPropagation();
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/healthz").AllowAnonymous();
 if (app.Configuration.GetValue<bool>("OpenApi:Enabled"))

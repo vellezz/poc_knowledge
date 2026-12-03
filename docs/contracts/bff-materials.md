@@ -140,7 +140,7 @@ Każdy BFF to osobny projekt MVC (jak `Example.Bff` wzorca): własne `Controller
 `Clients/Materials/` i własny `Program.cs`; konfiguracja w `appsettings.json` (`Auth:Authority`, `Auth:Audiences`,
 `Downstream:Materials:BaseAddress`, opcjonalnie `Downstream:Materials:Resilience`). Każdy BFF jest samodzielny — nie ma
 wspólnej biblioteki: `Program.cs` wprost konfiguruje JWT, klienta Refit z przekazywaniem tokenu
-(`UserTokenForwardingHandler`) i odpornością, problemy (`AddProblemDetails`), sondy, dokument OpenAPI i filtr
+(wbudowane `AddHeaderPropagation` dla `Authorization`) i odpornością, problemy (`AddProblemDetails`), sondy, dokument OpenAPI i filtr
 `DownstreamExceptionFilter`. Akcja kontrolera zwraca DTO z wywołania wygenerowanego klienta; nagłówki i status ustawia
 jawnie tylko tam, gdzie są potrzebne (`ETag`, 201 z `Location`, 200/201 upsertu, ETag/304 szczegółów czytelnika) — bez
 logiki, walidacji i własnego parsowania parametrów. BFF-y nie mają bazy i nie odwołują się do żadnego projektu (także
