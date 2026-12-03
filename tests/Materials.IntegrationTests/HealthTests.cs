@@ -29,8 +29,8 @@ public class HealthTests(MaterialsAppFixture fixture)
 
         var report = await host.Services.GetRequiredService<HealthCheckService>().CheckHealthAsync(Ct);
 
-        report.Entries.Keys.Should().BeEquivalentTo([SqlServerHealthCheck.Name, MessagingModule.BusHealthCheckName]);
-        report.Entries[SqlServerHealthCheck.Name].Status.Should().Be(HealthStatus.Healthy);
+        report.Entries.Keys.Should().BeEquivalentTo([MaterialsDbContext.HealthCheckName, MessagingModule.BusHealthCheckName]);
+        report.Entries[MaterialsDbContext.HealthCheckName].Status.Should().Be(HealthStatus.Healthy);
     }
 
     [Fact]

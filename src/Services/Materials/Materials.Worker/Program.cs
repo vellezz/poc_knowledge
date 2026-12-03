@@ -21,7 +21,7 @@ builder.Services.AddInfrastructure(builder.Configuration, OutboxDelivery.Enabled
 });
 
 var healthChecks = builder.Services.AddHealthChecks()
-    .AddCheck<SqlServerHealthCheck>(SqlServerHealthCheck.Name);
+    .AddDbContextCheck<MaterialsDbContext>(MaterialsDbContext.HealthCheckName);
 if (builder.Configuration.GetSection(S3StorageOptions.Section).Exists())
     healthChecks.AddCheck<S3StorageHealthCheck>(S3StorageHealthCheck.Name);
 

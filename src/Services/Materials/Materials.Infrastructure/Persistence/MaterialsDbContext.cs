@@ -36,6 +36,8 @@ public sealed class MaterialsDbContext(DbContextOptions<MaterialsDbContext> opti
 {
     public const string Schema = "materials";
 
+    public const string HealthCheckName = "sqlserver";
+
     internal DbSet<Content> Contents => Set<Content>();
     internal DbSet<ContentVersion> ContentVersions => Set<ContentVersion>();
     internal DbSet<Course> Courses => Set<Course>();

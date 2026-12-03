@@ -223,7 +223,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         var report = await fixture.Worker.Services.GetRequiredService<HealthCheckService>().CheckHealthAsync(Ct);
         report.Entries.Select(e => (e.Key, e.Value.Status)).Should().BeEquivalentTo(
         [
-            (SqlServerHealthCheck.Name, HealthStatus.Healthy),
+            (MaterialsDbContext.HealthCheckName, HealthStatus.Healthy),
             (MessagingModule.BusHealthCheckName, HealthStatus.Healthy),
         ]);
     }
