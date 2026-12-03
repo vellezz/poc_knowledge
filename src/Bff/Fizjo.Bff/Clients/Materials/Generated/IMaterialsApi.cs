@@ -15,12 +15,12 @@ using System.Text.Json;
 
 namespace Fizjo.Bff.Clients.Materials
 {
-    /// <summary>Materials</summary>
+    /// <summary>Materials.Api | v1</summary>
     [System.CodeDom.Compiler.GeneratedCode("Refitter", "2.4.4.0")]
     public partial interface IMaterialsApi
     {
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="type">type parameter</param>
         /// <param name="tag">tag parameter</param>
         /// <param name="level">level parameter</param>
@@ -36,8 +36,8 @@ namespace Fizjo.Bff.Clients.Materials
         Task<PageOfContentSummary> CatalogContentsListAsync([Query] string experience, [Query] string language, [Query] string? type = default, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? sort = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <param name="slug">slug parameter</param>
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -45,8 +45,8 @@ namespace Fizjo.Bff.Clients.Materials
         [Get("/v1/catalog/contents/{slug}")]
         Task<ReadingContentDetail> CatalogContentsGetAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
@@ -56,8 +56,8 @@ namespace Fizjo.Bff.Clients.Materials
         Task<ICollection<ContentSummary>> CatalogContentsBatchAsync([Query] string experience, [Query] string language, [Body] ContentBatchRequest body, CancellationToken cancellationToken = default);
 
         /// <param name="slug">slug parameter</param>
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -65,8 +65,8 @@ namespace Fizjo.Bff.Clients.Materials
         [Get("/v1/catalog/contents/{slug}/offline")]
         Task<OfflinePackage> CatalogContentsOfflineAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="tag">tag parameter</param>
         /// <param name="level">level parameter</param>
         /// <param name="ageBand">ageBand parameter</param>
@@ -81,8 +81,8 @@ namespace Fizjo.Bff.Clients.Materials
         Task<PageOfCourseSummary> CatalogCoursesListAsync([Query] string experience, [Query] string language, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? sort = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <param name="slug">slug parameter</param>
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -90,8 +90,8 @@ namespace Fizjo.Bff.Clients.Materials
         [Get("/v1/catalog/courses/{slug}")]
         Task<ReadingCourseDetail> CatalogCoursesGetAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="kind">kind parameter</param>
         /// <param name="code">code parameter</param>
         /// <param name="role">role parameter</param>
@@ -104,8 +104,8 @@ namespace Fizjo.Bff.Clients.Materials
         [Get("/v1/catalog/references")]
         Task<PageOfContentSummary> CatalogReferencesFindAsync([Query] string experience, [Query] string language, [Query] string? kind = default, [Query] string? code = default, [Query] string? role = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="q">q parameter</param>
         /// <param name="type">type parameter</param>
         /// <param name="tag">tag parameter</param>
@@ -120,8 +120,8 @@ namespace Fizjo.Bff.Clients.Materials
         [Get("/v1/catalog/search")]
         Task<SearchPage> CatalogSearchSearchAsync([Query] string experience, [Query] string language, [Query] string? q = default, [Query] string? type = default, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="q">q parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
@@ -130,8 +130,8 @@ namespace Fizjo.Bff.Clients.Materials
         [Get("/v1/catalog/search/suggest")]
         Task<ICollection<Suggestion>> CatalogSearchSuggestAsync([Query] string experience, [Query] string language, [Query] string? q = default, CancellationToken cancellationToken = default);
 
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="since">since parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
@@ -140,8 +140,8 @@ namespace Fizjo.Bff.Clients.Materials
         [Get("/v1/catalog/sync")]
         Task<SyncResult> CatalogSyncSyncAsync([Query] string experience, [Query] string language, [Query] string? since = default, CancellationToken cancellationToken = default);
 
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cursor">cursor parameter</param>
         /// <param name="limit">limit parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -151,8 +151,8 @@ namespace Fizjo.Bff.Clients.Materials
         [Get("/v1/me/favorites")]
         Task<MyContentPage> MeLibraryFavoritesAsync([Query] string experience, [Query] string language, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="status">status parameter</param>
         /// <param name="cursor">cursor parameter</param>
         /// <param name="limit">limit parameter</param>
@@ -163,8 +163,8 @@ namespace Fizjo.Bff.Clients.Materials
         [Get("/v1/me/history")]
         Task<MyContentPage> MeLibraryHistoryAsync([Query] string experience, [Query] string language, [Query] string? status = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="limit">limit parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
@@ -174,8 +174,8 @@ namespace Fizjo.Bff.Clients.Materials
         Task<MyContentList> MeLibraryContinueAsync([Query] string experience, [Query] string language, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <param name="contentId">contentId parameter</param>
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -183,8 +183,8 @@ namespace Fizjo.Bff.Clients.Materials
         [Get("/v1/me/contents/{contentId}/state")]
         Task<ContentStateDto> MeLibraryContentStateAsync(System.Guid contentId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -193,8 +193,8 @@ namespace Fizjo.Bff.Clients.Materials
         Task<MyCourseList> MeLibraryCoursesAsync([Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
         /// <param name="courseId">courseId parameter</param>
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
-        /// <param name="language">Kod języka ze słownika (ustala BFF); brak albo nieznany — 400 invalid_language.</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
@@ -202,7 +202,7 @@ namespace Fizjo.Bff.Clients.Materials
         [Get("/v1/me/courses/{courseId}")]
         Task<MyCourseDto> MeLibraryCourseAsync(System.Guid courseId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
-        /// <param name="experience">Kod experience ze słownika (stała BFF-a experience); brak albo nieznany — 400 invalid_experience.</param>
+        /// <param name="experience">experience parameter</param>
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>

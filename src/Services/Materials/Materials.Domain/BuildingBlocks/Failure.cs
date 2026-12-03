@@ -1,9 +1,9 @@
 namespace Materials.Domain.BuildingBlocks;
 
-public sealed record Failure(
-    FailureKind Kind, string Code, string Message, IReadOnlyList<ValidationError> Errors,
-    IReadOnlyDictionary<string, object>? Details = null)
+public sealed record Failure(FailureKind Kind, string Code, string Message, IReadOnlyList<ValidationError> Errors)
 {
+    public IReadOnlyDictionary<string, object> Details { get; init; } = new Dictionary<string, object>();
+
     public const string ValidationFailedCode = "validation_failed";
     public const string NotFoundCode = "not_found";
     public const string ForbiddenCode = "forbidden";
@@ -22,7 +22,7 @@ public sealed record Failure(
         => new(FailureKind.Conflict, code, message, errors);
 
     public static Failure Conflict(string code, string message, string detailKey, object detailValue)
-        => new(FailureKind.Conflict, code, message, [], new Dictionary<string, object> { [detailKey] = detailValue });
+        => new(FailureKind.Conflict, code, message, []) { Details = new Dictionary<string, object> { [detailKey] = detailValue } };
 
     public static Failure Forbidden(string message) => new(FailureKind.Forbidden, ForbiddenCode, message, []);
 

@@ -1,5 +1,4 @@
 using System.Net.Mime;
-using Materials.Api.Filters;
 using Materials.Api.Http;
 using Materials.Api.Requests;
 using Materials.Api.Responses;
@@ -64,7 +63,6 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [HttpPost("{id:guid}/versions")]
     [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<VersionCreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [RowVersionETag]
     public async Task<IResult> AddVersion(Guid id, CreateVersionRequest body, CancellationToken cancellationToken)
     {
         var created = await sender.Send(new CreateVersionCommand(id, RequestCodes.Language(body.Language), body.FromVersionId), cancellationToken);

@@ -539,7 +539,10 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
 
-        var response = await SaveAsync(_author, versionId, rowVersion, Command(new string('a', 2 * 1024 * 1024 + 1)));
+        await using var host = fixture.WithKestrel();
+        using var author = MaterialsAppFixture.CreateKestrelClient(host, TestIdentity.Admin("author"));
+
+        var response = await SaveAsync(author, versionId, rowVersion, Command(new string('a', 2 * 1024 * 1024 + 1)));
 
         await response.ShouldBeProblemAsync(HttpStatusCode.RequestEntityTooLarge);
     }

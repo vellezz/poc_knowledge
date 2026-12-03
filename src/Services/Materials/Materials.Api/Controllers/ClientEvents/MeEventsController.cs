@@ -1,5 +1,5 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net.Mime;
-using Materials.Api.Filters;
 using Materials.Api.Http;
 using Materials.Api.Requests;
 using Materials.Api.Responses;
@@ -19,12 +19,12 @@ public sealed class MeEventsController(ISender sender) : ApiControllerBase
     public const long MaxBodyBytes = 1024 * 1024;
 
     [HttpPost]
-    [BodySizeLimit(MaxBodyBytes)]
+    [RequestSizeLimit(MaxBodyBytes)]
     [ProducesResponseType<EventsResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Ingest(
-        [FromQuery] ExperienceParameter parameters, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] EventsRequest? body, CancellationToken cancellationToken)
+        [Required] string? experience, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] EventsRequest? body, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(EventsRequest.ToCommand(body, parameters.Experience), cancellationToken);
+        var result = await sender.Send(EventsRequest.ToCommand(body, experience), cancellationToken);
         if (!result.TryGetValue(out var results, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(new EventsResponse(results));
     }

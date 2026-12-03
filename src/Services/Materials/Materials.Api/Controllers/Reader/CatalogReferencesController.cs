@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net.Mime;
 using Materials.Api.Http;
 using Materials.Application;
@@ -17,9 +18,9 @@ public sealed class CatalogReferencesController(ISender sender) : ApiControllerB
 {
     [HttpGet]
     [ProducesResponseType<Page<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Find([FromQuery] ReaderParameters reader, string? kind, string? code, string? role, string? cursor, int? limit, CancellationToken cancellationToken)
+    public async Task<IResult> Find([Required] string? experience, [Required] string? language, string? kind, string? code, string? role, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new FindReferencingContentsQuery(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), kind, code, role, cursor, limit), cancellationToken);
+        var result = await sender.Send(new FindReferencingContentsQuery(RequestCodes.Experience(experience), RequestCodes.Language(language), kind, code, role, cursor, limit), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }

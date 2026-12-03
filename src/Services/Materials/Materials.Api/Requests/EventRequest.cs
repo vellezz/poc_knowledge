@@ -23,6 +23,6 @@ namespace Materials.Api.Requests;
 /// <param name="LessonId">Lekcja kursu.</param>
 public sealed record EventRequest(
     [property: Required] Guid? ClientEventId, [property: Required] string? Type, [property: Required] DateTimeOffset? OccurredAt,
-    Guid? ContentId, Guid? VersionId, int? ProgressPercent, int? Position, int? TimeSpentSecDelta,
-    string? BlockId, string? ItemId, bool? Done, int? Rating,
-    Guid? CourseId, Guid? CourseVersionId, Guid? LessonId);
+    Guid? ContentId = null, Guid? VersionId = null, int? ProgressPercent = null, int? Position = null, int? TimeSpentSecDelta = null,
+    string? BlockId = null, string? ItemId = null, bool? Done = null, int? Rating = null,
+    Guid? CourseId = null, Guid? CourseVersionId = null, Guid? LessonId = null);

@@ -1,5 +1,5 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net.Mime;
-using Materials.Api.Filters;
 using Materials.Api.Http;
 using Materials.Api.Requests;
 using Materials.Api.Responses;
@@ -26,7 +26,6 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<CourseVersionDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [RowVersionETag]
     public async Task<IResult> Get(Guid id, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetCourseVersionQuery(id), cancellationToken);
@@ -37,13 +36,13 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
 
     [HttpPut("{id:guid}")]
     [Authorize(Policy = MaterialsScopes.ContentWrite)]
-    [BodySizeLimit(SaveBodyLimit)]
-    [RequiresIfMatch]
+    [RequestSizeLimit(SaveBodyLimit)]
     [ProducesResponseType<SavedCourseVersionResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [RowVersionETag]
-    public async Task<IResult> Save(Guid id, SaveCourseVersionInput input, CancellationToken cancellationToken)
+    public async Task<IResult> Save(
+        Guid id, SaveCourseVersionInput input, [FromHeader(Name = "If-Match")][Required] string? ifMatch, CancellationToken cancellationToken)
     {
-        var saved = await sender.Send(new SaveCourseVersionCommand(id, IfMatch.RowVersion(HttpContext), input), cancellationToken);
+        if (!IfMatch.TryParse(ifMatch, out var rowVersion, out var invalid)) return invalid;
+        var saved = await sender.Send(new SaveCourseVersionCommand(id, rowVersion, input), cancellationToken);
         if (saved.TryGetFailure(out var failure)) return Problem(failure);
         var written = await sender.Send(new GetWrittenCourseVersionQuery(id), cancellationToken);
         if (!written.TryGetValue(out var version, out failure)) return Problem(failure);

@@ -15,7 +15,7 @@ using System.Text.Json;
 
 namespace Admin.Bff.Clients.Materials
 {
-    /// <summary>Materials</summary>
+    /// <summary>Materials.Api | v1</summary>
     [System.CodeDom.Compiler.GeneratedCode("Refitter", "2.4.4.0")]
     public partial interface IMaterialsApi
     {
@@ -114,7 +114,7 @@ namespace Admin.Bff.Clients.Materials
 
         /// <param name="id">id parameter</param>
         /// <param name="body">body parameter</param>
-        /// <param name="if_Match">rowVersion wersji (base64, z cudzysłowami ETag albo bez) z ostatniego odczytu lub zapisu; brak — 428 if_match_required, nieczytelny — 400 invalid_if_match, nieaktualny — 409.</param>
+        /// <param name="if_Match">if_Match parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/json", "Content-Type: application/json")]
@@ -317,7 +317,7 @@ namespace Admin.Bff.Clients.Materials
 
         /// <param name="id">id parameter</param>
         /// <param name="body">body parameter</param>
-        /// <param name="if_Match">rowVersion wersji (base64, z cudzysłowami ETag albo bez) z ostatniego odczytu lub zapisu; brak — 428 if_match_required, nieczytelny — 400 invalid_if_match, nieaktualny — 409.</param>
+        /// <param name="if_Match">if_Match parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> representing the <see cref="IApiResponse"/> instance containing the result.</returns>
         [Headers("Accept: application/json", "Content-Type: application/json")]
@@ -677,7 +677,8 @@ namespace Admin.Bff.Clients.Materials
         public string Title { get; set; }
 
         [JsonPropertyName("lessons")]
-        public ICollection<System.Guid> Lessons { get; set; }
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<System.Guid> Lessons { get; set; } = new System.Collections.ObjectModel.Collection<System.Guid>();
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -1675,13 +1676,16 @@ namespace Admin.Bff.Clients.Materials
         public bool IsMajorChange { get; set; }
 
         [JsonPropertyName("experiences")]
-        public ICollection<string> Experiences { get; set; }
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Experiences { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
         [JsonPropertyName("tags")]
-        public ICollection<string> Tags { get; set; }
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Tags { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
         [JsonPropertyName("modules")]
-        public ICollection<CourseModuleItem> Modules { get; set; }
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<CourseModuleItem> Modules { get; set; } = new System.Collections.ObjectModel.Collection<CourseModuleItem>();
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -1806,22 +1810,28 @@ namespace Admin.Bff.Clients.Materials
         public long? OfflineSizeBytes { get; set; }
 
         [JsonPropertyName("bodyMarkdown")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string BodyMarkdown { get; set; }
 
         [JsonPropertyName("experiences")]
-        public ICollection<string> Experiences { get; set; }
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Experiences { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
         [JsonPropertyName("tags")]
-        public ICollection<string> Tags { get; set; }
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Tags { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
         [JsonPropertyName("persons")]
-        public ICollection<PersonRef> Persons { get; set; }
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<PersonRef> Persons { get; set; } = new System.Collections.ObjectModel.Collection<PersonRef>();
 
         [JsonPropertyName("sources")]
-        public ICollection<SourceItem> Sources { get; set; }
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<SourceItem> Sources { get; set; } = new System.Collections.ObjectModel.Collection<SourceItem>();
 
         [JsonPropertyName("followUps")]
-        public ICollection<FollowUpItem> FollowUps { get; set; }
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<FollowUpItem> FollowUps { get; set; } = new System.Collections.ObjectModel.Collection<FollowUpItem>();
 
         [JsonPropertyName("requiredQuizCodes")]
         public ICollection<string> RequiredQuizCodes { get; set; }

@@ -153,6 +153,21 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     public WebApplicationFactory<Program> Derive(Action<Microsoft.AspNetCore.Hosting.IWebHostBuilder> configure)
         => Factory.WithWebHostBuilder(configure);
 
+    public WebApplicationFactory<Program> WithKestrel()
+    {
+        var host = Factory.WithWebHostBuilder(_ => { });
+        host.UseKestrel(FreePort());
+        host.StartServer();
+        return host;
+    }
+
+    public static HttpClient CreateKestrelClient(WebApplicationFactory<Program> host, TestIdentity identity)
+    {
+        var client = host.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", identity.CreateToken());
+        return client;
+    }
+
     public WebApplicationFactory<Program> WithEnvironment(string environment)
         => Factory.WithWebHostBuilder(builder => Microsoft.AspNetCore.Hosting.HostingAbstractionsWebHostBuilderExtensions.UseEnvironment(builder, environment));
 

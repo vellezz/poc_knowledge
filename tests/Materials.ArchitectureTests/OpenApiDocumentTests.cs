@@ -32,17 +32,13 @@ public class OpenApiDocumentTests
     }
 
     [Fact]
-    public void Version_saves_require_if_match_and_version_reads_and_writes_return_the_etag()
+    public void Version_saves_require_if_match()
     {
         var document = Document;
         foreach (var path in new[] { "/v1/editorial/versions/{id}", "/v1/editorial/course-versions/{id}" })
         {
             var put = document["paths"]![path]!["put"]!;
             put["parameters"]!.AsArray().Should().ContainSingle(p => (string?)p!["name"] == "If-Match" && (string?)p!["in"] == "header" && (bool?)p!["required"] == true);
-            put["responses"]!["200"]!["headers"]!["ETag"].Should().NotBeNull();
-            document["paths"]![path]!["get"]!["responses"]!["200"]!["headers"]!["ETag"].Should().NotBeNull();
         }
-
-        document["paths"]!["/v1/editorial/contents/{id}/versions"]!["post"]!["responses"]!["201"]!["headers"]!["ETag"].Should().NotBeNull();
     }
 }

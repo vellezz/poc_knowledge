@@ -8,7 +8,28 @@ public abstract class ApiControllerBase : ControllerBase
 {
     protected IResult Problem(Failure failure)
     {
-        var status = failure.Kind switch
+        if (failure.Kind == FailureKind.Unavailable)
+        {
+            Response.Headers.RetryAfter = "1";
+        }
+
+        var extensions = new Dictionary<string, object?> { ["code"] = failure.Code };
+        if (failure.Errors.Count > 0)
+        {
+            extensions["errors"] = failure.Errors;
+        }
+
+        foreach (var (key, value) in failure.Details)
+        {
+            extensions[key] = value;
+        }
+
+        return TypedResults.Problem(detail: failure.Message, statusCode: StatusCodeOf(failure.Kind), extensions: extensions);
+    }
+
+    private static int StatusCodeOf(FailureKind kind)
+    {
+        return kind switch
         {
             FailureKind.Validation => StatusCodes.Status422UnprocessableEntity,
             FailureKind.NotFound => StatusCodes.Status404NotFound,
@@ -17,14 +38,7 @@ public abstract class ApiControllerBase : ControllerBase
             FailureKind.Unauthorized => StatusCodes.Status401Unauthorized,
             FailureKind.BadRequest => StatusCodes.Status400BadRequest,
             FailureKind.Unavailable => StatusCodes.Status503ServiceUnavailable,
-            _ => throw new ArgumentOutOfRangeException(nameof(failure), failure.Kind, "Nieznany rodzaj porażki."),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
-        if (failure.Kind == FailureKind.Unavailable) Response.Headers.RetryAfter = "1";
-
-        var problem = new ProblemDetails { Status = status, Detail = failure.Message };
-        problem.Extensions["code"] = failure.Code;
-        if (failure.Kind == FailureKind.Validation || failure.Errors.Count > 0) problem.Extensions["errors"] = failure.Errors;
-        foreach (var (key, value) in failure.Details ?? new Dictionary<string, object>()) problem.Extensions[key] = value;
-        return TypedResults.Problem(problem);
     }
 }

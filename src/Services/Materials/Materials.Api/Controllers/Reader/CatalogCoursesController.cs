@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net.Mime;
 using Materials.Api.Http;
 using Materials.Application;
@@ -18,18 +19,18 @@ public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase
 {
     [HttpGet]
     [ProducesResponseType<Page<CourseSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> List([FromQuery] ReaderParameters reader, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit, CancellationToken cancellationToken)
+    public async Task<IResult> List([Required] string? experience, [Required] string? language, string? tag, string? level, string? ageBand, string? sort, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListPublishedCoursesQuery(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), new CourseListQuery(tag, level, ageBand, sort, cursor, limit)), cancellationToken);
+        var result = await sender.Send(new ListPublishedCoursesQuery(RequestCodes.Experience(experience), RequestCodes.Language(language), new CourseListQuery(tag, level, ageBand, sort, cursor, limit)), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }
 
     [HttpGet("{slug}")]
     [ProducesResponseType<ReadingCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Get([FromQuery] ReaderParameters reader, string slug, CancellationToken cancellationToken)
+    public async Task<IResult> Get([Required] string? experience, [Required] string? language, string slug, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetPublishedCourseQuery(RequestCodes.Experience(reader.Experience), RequestCodes.Language(reader.Language), slug), cancellationToken);
+        var result = await sender.Send(new GetPublishedCourseQuery(RequestCodes.Experience(experience), RequestCodes.Language(language), slug), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }

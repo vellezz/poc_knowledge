@@ -1,4 +1,3 @@
-using Materials.Api.Http;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +14,7 @@ public class OpenApiDocumentTests(MaterialsAppFixture fixture)
     public async Task The_committed_document_is_the_one_the_service_generates()
     {
         await using var scope = fixture.CreateScope();
-        var provider = scope.ServiceProvider.GetRequiredKeyedService<IOpenApiDocumentProvider>(OpenApiSetup.DocumentName);
+        var provider = scope.ServiceProvider.GetRequiredKeyedService<IOpenApiDocumentProvider>("v1");
         var document = await provider.GetOpenApiDocumentAsync(TestContext.Current.CancellationToken);
         var generated = Lf(await document.SerializeAsJsonAsync(OpenApiSpecVersion.OpenApi3_0, TestContext.Current.CancellationToken)) + "\n";
 
