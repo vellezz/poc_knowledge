@@ -17,18 +17,13 @@ internal sealed class MarkChecklistItemHandler(
         if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
         var version = await catalog.GetVersionAsync(command.VersionId, cancellationToken);
         if (version is null) return LibraryErrors.UnknownContent;
-        if (version.ContentId != command.ContentId) return LibraryErrors.VersionOfAnotherContent;
-        if (!version.Serves(command.Experience)) return LibraryErrors.NotInExperience;
-        var items = await catalog.GetChecklistItemsAsync(command.VersionId, cancellationToken);
-        if (!items.Contains(new ChecklistItemRef(command.BlockId, command.ItemId))) return ChecklistStateErrors.UnknownItem;
-        var state = await checklists.FindAsync(userId, command.ContentId, command.BlockId, command.ItemId, cancellationToken);
-        if (state is not null)
-        {
-            state.MarkAgain(command.Done, command.OccurredAt);
-            return Result.Success();
-        }
-
-        checklists.Add(ChecklistState.Mark(userId, command.ContentId, command.BlockId, command.ItemId, command.Done, command.OccurredAt));
+        if (version.Admits(command.ContentId, command.Experience).TryGetFailure(out var refused)) return refused;
+        var checklist = await catalog.GetChecklistItemsAsync(command.VersionId, cancellationToken);
+        var item = new ChecklistItemRef(command.BlockId, command.ItemId);
+        var state = await checklists.FindAsync(userId, command.ContentId, item.BlockId, item.ItemId, cancellationToken);
+        if (state is not null) return state.MarkAgain(checklist, command.Done, command.OccurredAt);
+        if (!ChecklistState.Mark(userId, command.ContentId, checklist, item, command.Done, command.OccurredAt).TryGetValue(out var marked, out var invalid)) return invalid;
+        checklists.Add(marked);
         return Result.Success();
     }
 }

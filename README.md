@@ -5,7 +5,7 @@ Serwis domenowy materiałów (baza wiedzy aplikacji zdrowotnej) i trzy BFF-y prz
 postęp, ukończenia, oceny, zapisy na kursy), zdarzenia integracyjne (outbox i inbox MassTransit na RabbitMQ) oraz magazyn
 plików na SeaweedFS (adresy tymczasowe S3). Wołają go wyłącznie BFF-y; aplikacja mobilna i panel redakcyjny rozmawiają z BFF-ami.
 
-Stos: .NET 10, EF Core + SQL Server, MediatR + FluentValidation, MassTransit 8.5 + RabbitMQ, Meilisearch, SeaweedFS (S3),
+Stos: .NET 10, EF Core + SQL Server, MediatR, MassTransit 8.5 + RabbitMQ, Meilisearch, SeaweedFS (S3),
 Refit/Refitter w BFF-ach, xUnit v3. Układ projektów i reguły kodu pochodzą ze wzorca organizacji (czysta architektura,
 jeden projekt na BFF); zasady i decyzje: `docs/superpowers/plans/2026-12-02-template-alignment.md`.
 
@@ -16,7 +16,7 @@ src/
   Services/Materials/
     Materials.Domain/          agregaty, obiekty wartości, zdarzenia domenowe, interfejsy repozytoriów (tylko BCL)
     Materials.Contracts/       zdarzenia integracyjne (rekordy, bez zależności)
-    Materials.Application/     Features/{Agregat}/{PrzypadekUżycia}/, walidatory, translatory zdarzeń, potok
+    Materials.Application/     Features/{Agregat}/{PrzypadekUżycia}/, translatory zdarzeń, potok
     Materials.Infrastructure/  Persistence (zapis i odczyt), Features (zapytania; ta sama ścieżka co zapytanie w Application), Search, Messaging, Storage, Migrations
     Materials.Api/             Controllers/{Editorial,Reader,ClientEvents,Library}, Requests, Responses, ExceptionHandlers,
                                Filters, Http (wspólna obsługa HTTP), Program.cs, openapi/Materials.Api.json

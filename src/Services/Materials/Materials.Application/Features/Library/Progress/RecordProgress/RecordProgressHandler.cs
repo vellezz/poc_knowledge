@@ -21,8 +21,7 @@ internal sealed class RecordProgressHandler(
         if (!reported.TryGetValue(out var report, out var invalid)) return invalid;
         var version = await catalog.GetVersionAsync(command.VersionId, cancellationToken);
         if (version is null) return LibraryErrors.UnknownContent;
-        if (version.ContentId != command.ContentId) return LibraryErrors.VersionOfAnotherContent;
-        if (!version.Serves(command.Experience)) return LibraryErrors.NotInExperience;
+        if (version.Admits(command.ContentId, command.Experience).TryGetFailure(out var refused)) return refused;
         await userLock.TakeAsync(userId, cancellationToken);
         var progress = await progresses.FindAsync(userId, command.ContentId, cancellationToken) ?? progresses.Add(ContentProgress.Start(userId, command.ContentId, command.OccurredAt));
         var passed = PassedQuizzes.Of(await quizzes.PassedAmongAsync(userId, version.RequiredQuizIds, cancellationToken));

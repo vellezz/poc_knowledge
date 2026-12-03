@@ -1,3 +1,4 @@
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
 using Materials.Domain.Library.Progress;
 
@@ -15,4 +16,11 @@ public sealed record VersionFacts(
     public CompletionPolicy Completion => CompletionPolicy.Create(CompletionPercent, CompletionMinSec, RequiredQuizIds);
 
     public bool Serves(ExperienceCode experience) => Experiences.Contains(experience);
+
+    public Result Admits(Guid contentId, ExperienceCode experience)
+    {
+        if (ContentId != contentId) return LibraryErrors.VersionOfAnotherContent;
+        if (!Serves(experience)) return LibraryErrors.NotInExperience;
+        return Result.Success();
+    }
 }

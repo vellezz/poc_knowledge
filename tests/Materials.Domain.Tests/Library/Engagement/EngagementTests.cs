@@ -1,3 +1,4 @@
+using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Library.Checklists;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Favorites;
@@ -64,12 +65,46 @@ public class EngagementTests
     [InlineData(1, true)]
     public void A_checklist_item_follows_the_latest_event(int offsetMinutes, bool changes)
     {
-        var state = ChecklistState.Mark(User, ContentId, "l1", "i1", done: true, T0);
+        ChecklistItemRef[] checklist = [new("l1", "i1")];
+        var state = ChecklistState.Mark(User, ContentId, checklist, checklist[0], done: true, T0).Ok();
 
-        state.MarkAgain(false, T0.AddMinutes(offsetMinutes));
+        state.MarkAgain(checklist, false, T0.AddMinutes(offsetMinutes)).IsSuccess.Should().BeTrue();
 
         (state.BlockId, state.ItemId).Should().Be(("l1", "i1"));
         (state.Done, state.At).Should().Be(changes ? (false, T0.AddMinutes(offsetMinutes)) : (true, T0));
+    }
+
+    [Fact]
+    public void A_checklist_item_must_belong_to_the_checklists_of_the_version()
+    {
+        ChecklistItemRef[] checklist = [new("l1", "i1")];
+
+        ChecklistState.Mark(User, ContentId, checklist, new ChecklistItemRef("l1", "i2"), done: true, T0).Failure.Should().Be(ChecklistStateErrors.UnknownItem);
+        ChecklistState.Mark(User, ContentId, checklist, new ChecklistItemRef("x1", "i1"), done: true, T0).Failure.Should().Be(ChecklistStateErrors.UnknownItem);
+
+        var state = ChecklistState.Mark(User, ContentId, checklist, checklist[0], done: true, T0).Ok();
+        state.MarkAgain([new ChecklistItemRef("l1", "i9")], false, T0.AddMinutes(1)).Failure.Should().Be(ChecklistStateErrors.UnknownItem);
+        (state.Done, state.At).Should().Be((true, T0), "wersja bez tej pozycji niczego nie zmienia");
+    }
+
+    [Theory]
+    [InlineData("", "i1", "blockId")]
+    [InlineData(" ", "i1", "blockId")]
+    [InlineData("l1", "", "itemId")]
+    public void Checklist_ids_must_not_be_empty(string blockId, string itemId, string field)
+        => ChecklistState.Mark(User, ContentId, [new ChecklistItemRef(blockId, itemId)], new ChecklistItemRef(blockId, itemId), done: true, T0)
+            .Failure!.Errors.Select(e => (e.Field, e.Code)).Should().Equal((field, "invalid_value"));
+
+    [Theory]
+    [InlineData(200, true)]
+    [InlineData(201, false)]
+    public void Checklist_ids_have_at_most_200_characters(int length, bool valid)
+    {
+        var block = new ChecklistItemRef(new string('b', length), "i");
+        var item = new ChecklistItemRef("b", new string('i', length));
+
+        ChecklistState.Mark(User, ContentId, [block], block, done: true, T0).IsSuccess.Should().Be(valid);
+        ChecklistState.Mark(User, ContentId, [item], item, done: true, T0).IsSuccess.Should().Be(valid);
     }
 
     [Fact]

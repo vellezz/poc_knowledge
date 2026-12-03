@@ -1,24 +1,15 @@
 using Materials.Application.Features.Contents.CreateContent;
 using Materials.Application.Features.ContentVersions.TransitionVersion;
-using Materials.Application.Features.Library.Checklists.MarkChecklistItem;
+using Materials.Application.Features.Library.Favorites.AddFavorite;
 using Materials.Application.Tests.Fakes;
+using Materials.Domain.Library;
+using Materials.Domain.Library.ClientEvents;
 
 namespace Materials.Application.Tests.Pipeline;
 
 public class PipelineOrderTests
 {
     private readonly PipelineHarness _app = new();
-
-    [Fact]
-    public async Task A_request_refused_by_its_validator_is_one_422_with_contract_field_paths_and_opens_no_transaction()
-    {
-        var result = await _app.SendAsync(new MarkChecklistItemCommand(
-            Guid.NewGuid(), FakeClock.T0, Exp("mental"), Guid.NewGuid(), Guid.NewGuid(), BlockId: "", ItemId: "", Done: true));
-
-        result.Failure!.Code.Should().Be("validation_failed");
-        result.Failure.Errors.Select(e => e.Field).Should().Equal("blockId", "itemId");
-        _app.UnitOfWork.Log.Should().BeEmpty();
-    }
 
     [Fact]
     public async Task Input_refused_by_the_domain_is_a_422_and_nothing_is_saved()
@@ -39,6 +30,33 @@ public class PipelineOrderTests
         result.IsSuccess.Should().BeTrue();
         _app.Contents.Items.Should().ContainSingle(c => c.Id.Value == result.Ok() && c.Slug.Value == "sen");
         _app.UnitOfWork.Log.Should().Equal("begin", "save", "commit");
+    }
+
+    [Fact]
+    public async Task A_client_event_is_checked_and_recorded_inside_the_transaction_of_its_command()
+    {
+        var content = Guid.NewGuid();
+        _app.Catalog.Version(content);
+        var command = new AddFavoriteCommand(Guid.NewGuid(), FakeClock.T0, Exp("mental"), content);
+
+        (await _app.SendAsync(command)).IsSuccess.Should().BeTrue();
+        _app.Processed.Items.Should().ContainSingle(p => p.ClientEventId == command.ClientEventId);
+        _app.UnitOfWork.Log.Should().Equal("begin", "save", "commit");
+
+        (await _app.SendAsync(command)).Failure.Should().Be(ProcessedClientEventErrors.AlreadyApplied);
+        _app.Processed.Items.Should().ContainSingle();
+        _app.Favorites.Items.Should().ContainSingle();
+        _app.UnitOfWork.Log.Should().Equal("begin", "save", "commit", "begin", "discard", "rollback");
+    }
+
+    [Fact]
+    public async Task A_refused_client_event_is_not_recorded()
+    {
+        var command = new AddFavoriteCommand(Guid.NewGuid(), FakeClock.T0, Exp("mental"), Guid.NewGuid());
+
+        (await _app.SendAsync(command)).Failure.Should().Be(LibraryErrors.UnknownContent);
+
+        _app.Processed.Items.Should().BeEmpty();
     }
 
     [Fact]

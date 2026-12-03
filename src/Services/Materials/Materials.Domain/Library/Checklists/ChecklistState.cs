@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Library.CatalogView;
 using Materials.Domain.Library.Common;
 
 namespace Materials.Domain.Library.Checklists;
@@ -35,13 +36,23 @@ public sealed class ChecklistState : AggregateRoot<ChecklistStateId>
 
     public DateTimeOffset At { get; private set; }
 
-    public static ChecklistState Mark(UserId userId, Guid contentId, string blockId, string itemId, bool done, DateTimeOffset at)
-        => new(ChecklistStateId.New(), userId, contentId, blockId, itemId, done, at);
-
-    public void MarkAgain(bool done, DateTimeOffset at)
+    public static Result<ChecklistState> Mark(
+        UserId userId, Guid contentId, IReadOnlyCollection<ChecklistItemRef> checklist, ChecklistItemRef item, bool done, DateTimeOffset at)
     {
-        if (!LatestWins.Overrides(At, at)) return;
+        if (!IsWellFormed(item.BlockId)) return ChecklistStateErrors.InvalidId("blockId");
+        if (!IsWellFormed(item.ItemId)) return ChecklistStateErrors.InvalidId("itemId");
+        if (!checklist.Contains(item)) return ChecklistStateErrors.UnknownItem;
+        return new ChecklistState(ChecklistStateId.New(), userId, contentId, item.BlockId, item.ItemId, done, at);
+    }
+
+    public Result MarkAgain(IReadOnlyCollection<ChecklistItemRef> checklist, bool done, DateTimeOffset at)
+    {
+        if (!checklist.Contains(new ChecklistItemRef(BlockId, ItemId))) return ChecklistStateErrors.UnknownItem;
+        if (!LatestWins.Overrides(At, at)) return Result.Success();
         Done = done;
         At = at;
+        return Result.Success();
     }
+
+    private static bool IsWellFormed(string id) => !string.IsNullOrWhiteSpace(id) && id.Length <= MaxIdLength;
 }
