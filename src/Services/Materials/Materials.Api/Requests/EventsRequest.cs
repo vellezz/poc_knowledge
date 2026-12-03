@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Materials.Api.Http;
 using Materials.Application.Features.Library.ClientEvents.IngestClientEvents;
 
@@ -6,7 +5,7 @@ namespace Materials.Api.Requests;
 
 /// <summary>Ciało <c>POST /v1/me/events</c>: partia zdarzeń z kolejki telefonu.</summary>
 /// <param name="Events">Zdarzenia w kolejności z kolejki klienta.</param>
-public sealed record EventsRequest([property: Required] IReadOnlyList<EventRequest?>? Events)
+public sealed record EventsRequest(IReadOnlyList<EventRequest?>? Events)
 {
     /// <summary>Partia użytkownika żądania; brak ciała albo źle zbudowana partia to partia bez zdarzeń (400).</summary>
     public static IngestClientEventsCommand ToCommand(EventsRequest? body, string? experience)

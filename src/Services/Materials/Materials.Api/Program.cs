@@ -21,12 +21,17 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DatabaseBusyExceptionHandler>(); // wyczerpane ponowienia EF po błędzie przejściowym (np. zakleszczenie): 503 retry_later
 builder.Services.AddExceptionHandler<SearchUnavailableExceptionHandler>(); // niedostępny silnik wyszukiwania: 503 search_unavailable
 
+// One rule for what a request must carry:
+// - the model binder refuses a request it cannot read (broken JSON, a body without a required member, an unreadable query or route value):
+//   400 bad_request with errors[], built in UnreadableRequest;
+// - everything else is refused by the use case with its own code (422 validation_failed, 400 invalid_experience, 428 if_match_required, ...).
+// Model validators are off, so [Required] on an action parameter only marks it as required in OpenAPI.
 builder.Services.AddControllers(options => options.ModelValidatorProviders.Clear())
     .AddJsonOptions(options => options.JsonSerializerOptions.RespectRequiredConstructorParameters = true)
     .ConfigureApiBehaviorOptions(options =>
     {
         options.SuppressMapClientErrors = true;
-        options.InvalidModelStateResponseFactory = _ => new StatusCodeResult(StatusCodes.Status400BadRequest);
+        options.InvalidModelStateResponseFactory = UnreadableRequest.Problem;
     });
 builder.Services.AddOpenApi("v1", options => options.AddOperationTransformer((operation, context, _) =>
 {

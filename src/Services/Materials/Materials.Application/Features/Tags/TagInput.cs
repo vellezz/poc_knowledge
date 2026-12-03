@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Materials.Application.Features.Tags;
 
-public sealed record TagInput([property: Required] string? Name);
+public sealed record TagInput(string? Name);

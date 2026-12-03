@@ -149,7 +149,8 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
             if (required)
             {
                 checkedRequired++;
-                ((int)response.StatusCode).Should().BeOneOf([400, 422], $"{operationId}: brak wymaganego {string.Join('.', path)} — {text}");
+                response.StatusCode.Should().Be(HttpStatusCode.BadRequest, $"{operationId}: brak wymaganego {string.Join('.', path)} — {text}");
+                JsonNode.Parse(text)!["code"]!.GetValue<string>().Should().Be("bad_request");
             }
             else
             {
@@ -159,6 +160,31 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         if (Spec.Required(schema).Count > 0)
             checkedRequired.Should().BePositive();
+    }
+
+    [Fact]
+    public async Task A_request_the_binder_cannot_read_names_the_field()
+    {
+        var missingMember = await _operator.PostAsync(Routes.Editorial.Contents, new StringContent("{\"slug\":\"sen\"}", Encoding.UTF8, "application/json"), Ct);
+        var wrongType = await _reader.PostAsync(Routes.Me.Events, new StringContent("{\"events\":[{\"clientEventId\":7}]}", Encoding.UTF8, "application/json"), Ct);
+        var queryValue = await _reader.GetAsync(Routes.Catalog.Contents + "?limit=abc", Ct);
+        var noBody = await _operator.PostAsync(Routes.Editorial.Contents, new StringContent(string.Empty, Encoding.UTF8, "application/json"), Ct);
+
+        (await FieldsAsync(missingMember)).Should().Equal([null]);
+        (await FieldsAsync(wrongType)).Should().Equal("events[0].clientEventId");
+        (await FieldsAsync(queryValue)).Should().Equal("limit");
+        (await FieldsAsync(noBody)).Should().Equal([null]);
+    }
+
+    private static async Task<List<string?>> FieldsAsync(HttpResponseMessage response)
+    {
+        var problem = await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
+        return [.. problem.GetProperty("errors").EnumerateArray().Select(e =>
+        {
+            e.GetProperty("code").GetString().Should().Be("invalid_value");
+            e.GetProperty("message").GetString().Should().NotBeNullOrEmpty();
+            return e.GetProperty("field").GetString();
+        })];
     }
 
     private static Task<HttpResponseMessage> SendAsync(Prepared prepared, JsonObject body)

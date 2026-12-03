@@ -1,9 +1,7 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
 public sealed record SaveVersionInput(
-    [property: Required] string Title, string? Summary, int? DurationSec, string? Level, string? AgeBand,
+    string Title, string? Summary, int? DurationSec, string? Level, string? AgeBand,
     DateOnly? ReviewDueAt, bool IsMajorChange,
     int? CompletionPercent, int? CompletionMinSec,
     string? MinAppVersion, bool AllowOffline, long? OfflineSizeBytes,

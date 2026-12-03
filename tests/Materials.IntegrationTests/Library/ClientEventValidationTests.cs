@@ -256,7 +256,7 @@ public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLif
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
         var problem = System.Text.Json.JsonDocument.Parse(text).RootElement;
         (problem.TryGetProperty("code", out var code) ? code.GetString() : null)
-            .Should().BeOneOf("invalid_batch", null);
+            .Should().BeOneOf("invalid_batch", "bad_request");
         (await fixture.WithTestDbAsync(db => db.ProcessedClientEvents.CountAsync(Ct))).Should().Be(0);
     }
 

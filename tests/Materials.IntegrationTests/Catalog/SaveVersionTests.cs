@@ -646,7 +646,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var response = await _author.SendAsync(request, Ct);
 
-        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest);
+        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
     }
 
     [Fact]

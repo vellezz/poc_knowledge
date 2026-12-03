@@ -17,7 +17,7 @@ Klient BFF-a (Refit/Refitter) generuje się z tego pliku. Tu nie powielamy listy
 | Język | wymagany parametr `language` (kod ze słownika); serwis nie czyta `Accept-Language` | ustala język z `Accept-Language` / ustawień użytkownika i podaje go jako `language` |
 | ETag / 304, `Cache-Control`, `Vary` | brak dla odczytów czytelnika | liczy ETag z **własnej** odpowiedzi, odpowiada 304, ustawia `Cache-Control`/`Vary` |
 | `If-Match` przy zapisie redakcyjnym | zostaje: `rowVersion` wersji (ochrona przed równoczesną edycją: nieaktualny odrzucany od razu, zapis równoczesny wychwytuje żeton współbieżności bazy); brak → 428, zły → 400, nieaktualny → 409 | przekazuje `ETag`/`If-Match` panelu bez zmian |
-| Błędy | `application/problem+json`; błędy domeny i nagłówków z `code` (422 także `errors[]`), błędy frameworka bez `code` | przekazuje status i treść problemu **bez zmian**; serwis niedostępny → 503, przekroczony czas → 504 |
+| Błędy | `application/problem+json`; błędy domeny, nagłówków i wiązania żądania z `code` (422 i 400 `bad_request` także `errors[]`), pozostałe błędy frameworka bez `code` | przekazuje status i treść problemu **bez zmian**; serwis niedostępny → 503, przekroczony czas → 504 |
 | Kształty ekranów | nie (API domenowe) | składa odpowiedzi pod ekrany |
 
 ## Uwierzytelnienie
@@ -93,17 +93,24 @@ Zakresy są niezależne, więc da się nadać zestawy, których role nie wyraża
 
 Każdy błąd to `application/problem+json` (RFC 7807, `ProblemDetails`). Błąd przypadku użycia i nagłówka `If-Match`
 ma człon `code`; 422 `validation_failed` ma też `errors[]` (`code`, `message`, `line`, `field` — dwa ostatnie mogą być
-`null`); niektóre 409 niosą `errors[]` i pola dodatkowe. Błędy zgłaszane przez sam framework (uwierzytelnienie, zakres,
-routing, wiązanie, typ i rozmiar ciała, nieobsłużony wyjątek) to zwykły `ProblemDetails` bez `code` — rozpoznaje się je
-po statusie.
+`null`); niektóre 409 niosą `errors[]` i pola dodatkowe. Żądanie, którego nie da się odczytać (wiązanie MVC), to
+400 `bad_request` z `errors[]` w tym samym kształcie (`code` pozycji to `invalid_value`, `field` — nazwa parametru albo
+ścieżka w ciele, np. `events[0].type`; `null`, gdy błąd dotyczy całego ciała; `message` pochodzi z frameworka). Pozostałe
+błędy zgłaszane przez sam framework (uwierzytelnienie, zakres, routing, typ i rozmiar ciała, nieobsłużony wyjątek) to
+zwykły `ProblemDetails` bez `code` — rozpoznaje się je po statusie.
+
+Wymagalność ma dwa poziomy i każdy ma jedną odpowiedź: brak pola wymaganego w ciele JSON (pola `required` w OpenAPI)
+odrzuca wiązanie — 400 `bad_request`; pole obecne, ale puste albo `null`, oraz parametry `experience`, `language` i
+nagłówek `If-Match` ocenia przypadek użycia własnym kodem (422 `validation_failed`, 400 `invalid_experience` /
+`invalid_language`, 428 `if_match_required`).
 
 Gdy żądanie ma kilka błędów naraz, odpowiedź opisuje pierwszy z tej listy:
 
 1. uwierzytelnienie i zakres (middleware): 401, 403;
 2. ciało żądania: typ treści inny niż JSON → 415, za duże ciało → 413;
-3. wiązanie MVC (`[ApiController]`): brak wymaganego ciała, nieczytelny JSON albo nieczytelna wartość parametru zapytania
-   lub trasy (np. `limit=abc`) → 400; pusta wartość (`limit=`) to brak parametru, a z powtórzonego
-   parametru brana jest pierwsza wartość;
+3. wiązanie MVC (`[ApiController]`): brak wymaganego ciała albo wymaganego pola ciała, nieczytelny JSON albo nieczytelna
+   wartość parametru zapytania lub trasy (np. `limit=abc`) → 400 `bad_request`; pusta wartość (`limit=`) to brak
+   parametru, a z powtórzonego parametru brana jest pierwsza wartość;
 4. `If-Match` przy zapisie wersji: brak → 428 `if_match_required`, nieczytelny → 400 `invalid_if_match`;
 5. `/v1/me/…` bez `sub` → 401 `unauthorized` (pierwszy strażnik przypadku użycia);
 6. `experience` → 400 `invalid_experience`;
@@ -223,7 +230,8 @@ przekazaniem. Klienci kolejnych serwisów: osobny plik `.refitter` w `Clients/<S
 - Odpowiedzi błędów: 400, 401, 403, 404, 422, 500 i 503 (`application/problem+json`) są zadeklarowane dla każdej
   operacji; akcje dodają tylko statusy z treścią biznesową (409, 413, 428).
 - `required` w schematach: w odpowiedziach pole nullowalne nie jest wymagane (serwis pomija `null` w odpowiedziach
-  czytelnika i w błędach); w żądaniach pola, których brak serwis odrzuca (`[Required]`), są wymagane, ale nullowalne,
+  czytelnika i w błędach); w żądaniach wymagane jest każde pole bez wartości domyślnej (parametr konstruktora rekordu) — jego brak odrzuca
+  wiązanie (400 `bad_request`); takie pola są wymagane, ale nullowalne,
   żeby klient przekazał brak zamiast wartości domyślnej.
 - Test `OpenApiDocumentTests` (`tests/Materials.IntegrationTests`) generuje dokument z hosta testowego i porównuje go z
   zatwierdzonym plikiem (końce linii bez znaczenia). Po zmianie API odświeżyć zatwierdzoną kopię (procedura w README,

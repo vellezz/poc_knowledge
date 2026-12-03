@@ -53,7 +53,7 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_bad_query_value_wins_over_a_missing_sub()
     {
         using var client = WithoutSub(null, null);
-        await (await client.GetAsync(Routes.Me.Favorites + "?limit=x", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest);
+        await (await client.GetAsync(Routes.Me.Favorites + "?limit=x", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_bad_query_value_wins_over_a_missing_experience(string url)
     {
         using var client = Reader(null, "pl");
-        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest);
+        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
     }
 
     [Theory]
@@ -103,7 +103,7 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_bad_query_value_wins_over_a_missing_language(string url)
     {
         using var client = Reader("mental", null);
-        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest);
+        await (await client.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
     }
 
     [Theory]
@@ -123,7 +123,7 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task With_valid_experience_and_language_a_bad_query_value_is_400()
     {
         using var client = Reader("mental", "pl");
-        await (await client.GetAsync(Routes.Catalog.Contents + "?limit=abc", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest);
+        await (await client.GetAsync(Routes.Catalog.Contents + "?limit=abc", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         using var client = WithoutSub("mental", null);
         var response = await client.PostAsync(Routes.Me.Events, new StringContent("{\"events\":[", Encoding.UTF8, "application/json"), Ct);
-        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest);
+        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
     }
 
     [Fact]
@@ -139,9 +139,9 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         using var client = Reader(null, null);
         var batch = await client.PostAsync(Routes.Catalog.ContentsBatch, new StringContent("{\"slugs\":", Encoding.UTF8, "application/json"), Ct);
-        await batch.ShouldBeProblemAsync(HttpStatusCode.BadRequest);
+        await batch.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
         var events = await client.PostAsync(Routes.Me.Events, new StringContent("{\"events\":[", Encoding.UTF8, "application/json"), Ct);
-        await events.ShouldBeProblemAsync(HttpStatusCode.BadRequest);
+        await events.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
     }
 
     [Fact]

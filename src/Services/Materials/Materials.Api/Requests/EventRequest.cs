@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Materials.Api.Requests;
 
 /// <summary>
@@ -22,7 +20,7 @@ namespace Materials.Api.Requests;
 /// <param name="CourseVersionId">Wersja kursu.</param>
 /// <param name="LessonId">Lekcja kursu.</param>
 public sealed record EventRequest(
-    [property: Required] Guid? ClientEventId, [property: Required] string? Type, [property: Required] DateTimeOffset? OccurredAt,
+    Guid? ClientEventId, string? Type, DateTimeOffset? OccurredAt,
     Guid? ContentId = null, Guid? VersionId = null, int? ProgressPercent = null, int? Position = null, int? TimeSpentSecDelta = null,
     string? BlockId = null, string? ItemId = null, bool? Done = null, int? Rating = null,
     Guid? CourseId = null, Guid? CourseVersionId = null, Guid? LessonId = null);

@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Materials.Application.Features.Experiences;
 
-public sealed record ExperienceInput([property: Required] string? Name);
+public sealed record ExperienceInput(string? Name);
