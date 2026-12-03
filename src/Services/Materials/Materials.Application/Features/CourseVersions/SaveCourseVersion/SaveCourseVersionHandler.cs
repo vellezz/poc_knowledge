@@ -22,7 +22,7 @@ internal sealed class SaveCourseVersionHandler(
         if (course is null) return CourseVersionErrors.NotFound(command.VersionId);
         if (version.RowVersion != command.RowVersion) return PersistenceConflicts.ConcurrencyConflict;
         var unknownCodes = await references.FindUnknownAsync(version.Language, revision, cancellationToken);
-        var revised = version.Revise(course, user.AsEditor(), revision, unknownCodes, clock.GetUtcNow());
+        var revised = CourseLifecycle.Revise(course, version, user.AsEditor(), revision, unknownCodes, clock.GetUtcNow());
         if (revised.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return new SavedCourseVersion(WrittenCourseVersion.From(version), await versions.IsStaleAsync(version, cancellationToken));

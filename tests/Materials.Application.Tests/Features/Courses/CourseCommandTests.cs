@@ -6,6 +6,7 @@ using Materials.Application.Features.CourseVersions.TransitionCourseVersion;
 using Materials.Application.Tests.Fakes;
 using Materials.Domain.Common;
 using Materials.Domain.CourseVersions.Events;
+using Materials.Domain.Courses;
 
 namespace Materials.Application.Tests.Features.Courses;
 
@@ -29,7 +30,7 @@ public class CourseCommandTests
         var published = _app.CourseDraft(course, Guid.NewGuid());
         published.SubmitForReview(CatalogData.Editor, null, FakeClock.T0);
         published.Approve(CatalogData.Editor, null, FakeClock.T0);
-        published.Publish(course, null, CatalogData.Editor, null, published.LessonContentIds.ToHashSet(), FakeClock.T0);
+        CourseLifecycle.Publish(course, published, null, CatalogData.Editor, null, published.LessonContentIds.ToHashSet(), FakeClock.T0);
 
         (await _app.SendAsync(new DeleteCourseCommand(course.Id.Value))).Failure!.Code.Should().Be("forbidden");
         _app.WithScopes(MaterialsScopes.ContentDelete);
@@ -37,7 +38,7 @@ public class CourseCommandTests
         (await _app.SendAsync(new DeleteCourseCommand(course.Id.Value))).IsSuccess.Should().BeTrue();
 
         (course.IsDeleted, published.State).Should().Be((true, VersionState.Withdrawn));
-        course.DomainEvents.OfType<CourseVersionWithdrawn>().Should().ContainSingle();
+        published.DomainEvents.OfType<CourseVersionWithdrawn>().Should().ContainSingle();
     }
 
     [Fact]
@@ -85,7 +86,7 @@ public class CourseCommandTests
         var version = _app.CourseDraft(course, lessonContent.Id.Value);
         if (from >= VersionState.InReview) version.SubmitForReview(CatalogData.Editor, null, FakeClock.T0);
         if (from >= VersionState.Approved) version.Approve(CatalogData.Editor, null, FakeClock.T0);
-        if (from >= VersionState.Published) version.Publish(course, null, CatalogData.Editor, null, version.LessonContentIds.ToHashSet(), FakeClock.T0);
+        if (from >= VersionState.Published) CourseLifecycle.Publish(course, version, null, CatalogData.Editor, null, version.LessonContentIds.ToHashSet(), FakeClock.T0);
 
         var result = await _app.SendAsync(new TransitionCourseVersionCommand(version.Id.Value, to, null));
 

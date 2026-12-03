@@ -76,22 +76,22 @@ public class CourseVersionTests
         var course = NewCourse();
         var version = Draft(course).MoveTo(course, VersionState.Approved);
         Result Publish(params ContentId[] published)
-            => version.Publish(course, null, Operator, null, published.ToHashSet(), T0);
+            => CourseLifecycle.Publish(course, version, null, Operator, null, published.ToHashSet(), T0);
 
         Publish().Failure!.Code.Should().Be("experience_required");
 
         var other = NewCourse("trzeci");
-        Draft(other).Revised(other, Plan()).MoveTo(other, VersionState.Approved)
-            .Publish(other, null, Operator, null, new HashSet<ContentId>(), T0).Failure!.Code.Should().Be("lessons_required");
+        var withoutLessons = Draft(other).Revised(other, Plan()).MoveTo(other, VersionState.Approved);
+        CourseLifecycle.Publish(other, withoutLessons, null, Operator, null, new HashSet<ContentId>(), T0).Failure!.Code.Should().Be("lessons_required");
 
         var lessons = NewCourse("czwarty");
         var withLessons = Draft(lessons).Revised(lessons, Plan(("M1", [A, B]), ("M2", [C]))).MoveTo(lessons, VersionState.Approved);
         withLessons.LessonContentIds.Should().BeEquivalentTo([A, B, C]);
-        var missing = withLessons.Publish(lessons, null, Operator, null, new HashSet<ContentId> { B }, T0);
+        var missing = CourseLifecycle.Publish(lessons, withLessons, null, Operator, null, new HashSet<ContentId> { B }, T0);
         missing.Failure!.Code.Should().Be("lesson_not_published");
         missing.Failure.Message.Should().Be("Lekcje nie mają opublikowanej wersji w języku 'pl' albo są usunięte.");
         missing.Failure.Details!["contentIds"].Should().BeEquivalentTo(new[] { A.Value, C.Value }.Order(), o => o.WithStrictOrdering());
-        withLessons.Publish(lessons, null, Operator, null, new HashSet<ContentId> { A, B, C }, T0).IsSuccess.Should().BeTrue();
+        CourseLifecycle.Publish(lessons, withLessons, null, Operator, null, new HashSet<ContentId> { A, B, C }, T0).IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public class CourseVersionTests
         var previous = Draft(course).Revised(course, Plan(("M1", [A]))).MoveTo(course, VersionState.Published);
         var version = Draft(course).Revised(course, Revision(PlanInput(("M1", [A])) with { Tags = ["sen", "noc"] })).MoveTo(course, VersionState.Approved);
 
-        version.Publish(course, previous, Operator, null, new HashSet<ContentId> { A }, T0).IsSuccess.Should().BeTrue();
+        CourseLifecycle.Publish(course, version, previous, Operator, null, new HashSet<ContentId> { A }, T0).IsSuccess.Should().BeTrue();
 
         previous.State.Should().Be(VersionState.Withdrawn);
         previous.DomainEvents.Should().BeEquivalentTo(new object[]
@@ -137,18 +137,25 @@ public class CourseVersionTests
     }
 
     [Fact]
-    public void Deleting_a_course_is_never_blocked_by_lessons_and_withdrawals_are_announced_per_language_in_order()
+    public void Deleting_a_course_is_never_blocked_by_lessons_and_every_published_version_announces_its_withdrawal()
     {
         var course = NewCourse();
         var pl = Draft(course).Revised(course, Plan(("M1", [A]))).MoveTo(course, VersionState.Published);
         var en = Draft(course, null, En).Revised(course, Plan(("M1", [A]))).MoveTo(course, VersionState.Published);
 
-        course.Delete(Operator, [pl, en], T0).IsSuccess.Should().BeTrue();
+        CourseLifecycle.Delete(course, [pl, en], Operator, T0).IsSuccess.Should().BeTrue();
 
         course.IsDeleted.Should().BeTrue();
+        course.DomainEvents.Should().BeEmpty("wycofanie ogłasza każda wersja sama");
         (pl.State, en.State).Should().Be((VersionState.Withdrawn, VersionState.Withdrawn));
-        course.DomainEvents.OfType<CourseVersionWithdrawn>().Select(e => e.Language).Should().Equal(Lang("en"), Lang("pl"));
-        course.DomainEvents.OfType<VersionStateChanged>().Should().OnlyContain(e => e.Comment == WorkflowComments.Deleted && e.Subject == SubjectKind.Course);
+        foreach (var version in new[] { pl, en })
+        {
+            version.DomainEvents.Should().BeEquivalentTo(new object[]
+            {
+                new VersionStateChanged(SubjectKind.Course, version.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Deleted, T0),
+                new CourseVersionWithdrawn(course.Id, SlugOf("kurs"), version.Id, version.Language, T0),
+            }, o => o.WithStrictOrdering().PreferringRuntimeMemberTypes());
+        }
     }
 
     [Fact]

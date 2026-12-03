@@ -96,7 +96,7 @@ public class ContentVersionTests
         var version = Draft(content);
         var unknown = ValidationError.ForField("tags[0]", "unknown_tag", "Tag 'x' nie istnieje w języku 'pl'.");
 
-        var result = version.Revise(content, Operator, Publishable(), Invalid(":::nieznany\n:::"), [unknown], T0.AddHours(1));
+        var result = ContentLifecycle.Revise(content, version, Operator, Publishable(), Invalid(":::nieznany\n:::"), [unknown], T0.AddHours(1));
 
         result.Failure!.Code.Should().Be("validation_failed");
         result.Failure.Errors.Should().Contain(unknown).And.Contain(e => e.Line != null);
@@ -110,12 +110,12 @@ public class ContentVersionTests
         var version = Draft(content);
         var reader = new EditorialActor("czytelnik", [EditorialPermission.Review]);
 
-        version.Revise(content, reader, Publishable(), Processed("Treść."), [], T0).Failure!.Code.Should().Be("forbidden");
-        version.Revise(content, Operator, Publishable(), Processed("Treść."), [], T0.AddHours(1)).IsSuccess.Should().BeTrue();
+        ContentLifecycle.Revise(content, version, reader, Publishable(), Processed("Treść."), [], T0).Failure!.Code.Should().Be("forbidden");
+        ContentLifecycle.Revise(content, version, Operator, Publishable(), Processed("Treść."), [], T0.AddHours(1)).IsSuccess.Should().BeTrue();
         content.UpdatedAt.Should().Be(T0.AddHours(1));
 
         version.MoveTo(content, VersionState.InReview);
-        version.Revise(content, Operator, Publishable(), Processed("Treść."), [], T0).Failure!.Code.Should().Be("version_not_editable");
+        ContentLifecycle.Revise(content, version, Operator, Publishable(), Processed("Treść."), [], T0).Failure!.Code.Should().Be("version_not_editable");
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public class ContentVersionTests
         var unknownTag = ValidationError.ForField("tags[0]", "unknown_tag", "Tag 'sen' nie istnieje w języku 'pl'.");
         var revision = Revision(PublishableInput() with { RequiredQuizCodes = [QuizCode, ExternalId.Format(OtherQuiz)] });
 
-        var result = version.Revise(content, Operator, revision, ProcessedBody, [unknownTag], T0);
+        var result = ContentLifecycle.Revise(content, version, Operator, revision, ProcessedBody, [unknownTag], T0);
 
         result.Failure!.Errors.Select(e => (e.Code, e.Line, e.Field)).Should().Equal(
             ("unknown_source", 1, null), ("unknown_tag", null, "tags[0]"), ("unknown_required_quiz", null, "requiredQuizCodes[1]"));

@@ -29,8 +29,9 @@ internal sealed class TransitionCourseVersionHandler(
             VersionState.InReview => version.SubmitForReview(editor, command.Comment, now),
             VersionState.Approved => version.Approve(editor, command.Comment, now),
             VersionState.Draft => version.ReturnToDraft(editor, command.Comment, now),
-            VersionState.Published => version.Publish(
+            VersionState.Published => CourseLifecycle.Publish(
                 course,
+                version,
                 await versions.FindPublishedAsync(version.CourseId, version.Language, cancellationToken),
                 editor,
                 command.Comment,

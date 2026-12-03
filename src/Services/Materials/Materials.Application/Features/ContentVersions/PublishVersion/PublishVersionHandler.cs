@@ -23,7 +23,7 @@ internal sealed class PublishVersionHandler(
         var currentPublication = await versions.FindPublishedAsync(version.ContentId, version.Language, cancellationToken);
         var body = markup.Process(version.Body.Markdown);
         var brokenReferences = await references.FindUnknownAsync(version, body, cancellationToken);
-        var published = version.Publish(content, currentPublication, user.AsEditor(), command.Comment, body, brokenReferences, clock.GetUtcNow());
+        var published = ContentLifecycle.Publish(content, version, currentPublication, user.AsEditor(), command.Comment, body, brokenReferences, clock.GetUtcNow());
         if (published.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return WrittenVersion.From(version);

@@ -29,7 +29,7 @@ public class ContentTests
     {
         var content = NewContent();
 
-        content.Delete(new EditorialActor("redaktor", [EditorialPermission.Publish]), new ContentUsage([], []), [], T0)
+        ContentLifecycle.Delete(content, new ContentUsage([], []), [], new EditorialActor("redaktor", [EditorialPermission.Publish]), T0)
             .Failure!.Code.Should().Be("forbidden");
         content.IsDeleted.Should().BeFalse();
     }
@@ -39,7 +39,7 @@ public class ContentTests
     {
         var content = NewContent();
 
-        var result = content.Delete(Operator, new ContentUsage([OtherQuiz, Quiz], [Guid.NewGuid()]), [], T0);
+        var result = ContentLifecycle.Delete(content, new ContentUsage([OtherQuiz, Quiz], [Guid.NewGuid()]), [], Operator, T0);
 
         result.Failure!.Code.Should().Be("quiz_reference_exists");
         result.Failure.Details!["codes"].Should().BeEquivalentTo(
@@ -52,31 +52,32 @@ public class ContentTests
     {
         var courses = new[] { Guid.NewGuid(), Guid.NewGuid() };
 
-        var result = NewContent().Delete(Operator, new ContentUsage([], courses), [], T0);
+        var result = ContentLifecycle.Delete(NewContent(), new ContentUsage([], courses), [], Operator, T0);
 
         result.Failure!.Code.Should().Be("used_in_course");
         result.Failure.Details!["courseIds"].Should().BeEquivalentTo(courses.Order(), o => o.WithStrictOrdering());
     }
 
     [Fact]
-    public void Deleting_withdraws_published_versions_and_logs_and_announces_them_per_language_in_order()
+    public void Deleting_withdraws_published_versions_and_each_of_them_logs_and_announces_it()
     {
         var content = NewContent();
         var pl = Draft(content).Revised(content, Publishable(), Processed("Treść.")).MoveTo(content, VersionState.Published);
         var en = Draft(content, En).Revised(content, Publishable(), Processed("Text.")).MoveTo(content, VersionState.Published);
 
-        content.Delete(Operator, new ContentUsage([], []), [pl, en], T0.AddHours(1)).IsSuccess.Should().BeTrue();
+        ContentLifecycle.Delete(content, new ContentUsage([], []), [pl, en], Operator, T0.AddHours(1)).IsSuccess.Should().BeTrue();
 
         (content.IsDeleted, content.UpdatedAt).Should().Be((true, T0.AddHours(1)));
+        content.DomainEvents.Should().BeEmpty("wycofanie ogłasza każda wersja sama");
         (pl.State, en.State).Should().Be((VersionState.Withdrawn, VersionState.Withdrawn));
-        content.DomainEvents.Should().BeEquivalentTo(new object[]
+        foreach (var version in new[] { pl, en })
         {
-            new VersionStateChanged(SubjectKind.Content, en.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Deleted, T0.AddHours(1)),
-            new ContentVersionWithdrawn(content.Id, SlugOf("sen"), en.Id, Lang("en"), T0.AddHours(1)),
-            new VersionStateChanged(SubjectKind.Content, pl.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Deleted, T0.AddHours(1)),
-            new ContentVersionWithdrawn(content.Id, SlugOf("sen"), pl.Id, Lang("pl"), T0.AddHours(1)),
-        }, o => o.WithStrictOrdering().PreferringRuntimeMemberTypes());
-        (pl.DomainEvents.Count, en.DomainEvents.Count).Should().Be((0, 0), "dziennik i zdarzenia podnosi materiał, w kolejności języków");
+            version.DomainEvents.Should().BeEquivalentTo(new object[]
+            {
+                new VersionStateChanged(SubjectKind.Content, version.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Deleted, T0.AddHours(1)),
+                new ContentVersionWithdrawn(content.Id, SlugOf("sen"), version.Id, version.Language, T0.AddHours(1)),
+            }, o => o.WithStrictOrdering().PreferringRuntimeMemberTypes());
+        }
     }
 
     [Fact]

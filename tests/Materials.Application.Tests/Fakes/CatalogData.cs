@@ -23,17 +23,16 @@ internal static class CatalogData
 
     public static ContentVersion Draft(this PipelineHarness app, Content content, bool publishable = true)
     {
-        content.StartVersion(Pl, new VersionLine(null, false), null, new FakeMarkupProcessor().Process("x"), Editor, FakeClock.T0)
-            .TryGetValue(out var version, out _).Should().BeTrue();
+        var version = content.StartVersion(Pl, new VersionLine(null, false), null, new FakeMarkupProcessor().Process("x"), Editor, FakeClock.T0).Ok();
         if (publishable)
         {
             var revision = ContentRevision.Create(new ContentRevisionInput(
                 "T", null, null, null, null, null, false, 90, null, null, false, null, ["mental"], [], [], [], [], [])).Ok();
-            version!.Revise(content, Editor, revision, new FakeMarkupProcessor().Process("x"), [], FakeClock.T0).IsSuccess.Should().BeTrue();
+            ContentLifecycle.Revise(content, version, Editor, revision, new FakeMarkupProcessor().Process("x"), [], FakeClock.T0).IsSuccess.Should().BeTrue();
         }
 
-        app.Versions.Add(version!);
-        version!.ClearDomainEvents();
+        app.Versions.Add(version);
+        version.ClearDomainEvents();
         return version;
     }
 
@@ -45,7 +44,7 @@ internal static class CatalogData
             {
                 VersionState.Draft => version.SubmitForReview(Editor, null, FakeClock.T0),
                 VersionState.InReview => version.Approve(Editor, null, FakeClock.T0),
-                VersionState.Approved => version.Publish(content, null, Editor, null, new FakeMarkupProcessor().Process("x"), [], FakeClock.T0),
+                VersionState.Approved => ContentLifecycle.Publish(content, version, null, Editor, null, new FakeMarkupProcessor().Process("x"), [], FakeClock.T0),
                 _ => version.Withdraw(content, Editor, null, FakeClock.T0),
             }).Failure.Should().BeNull();
         }
@@ -63,10 +62,10 @@ internal static class CatalogData
 
     public static CourseVersion CourseDraft(this PipelineHarness app, Course course, Guid lesson)
     {
-        course.StartVersion(Pl, new VersionLine(null, false), null, Editor, FakeClock.T0).TryGetValue(out var version, out _).Should().BeTrue();
+        var version = course.StartVersion(Pl, new VersionLine(null, false), null, Editor, FakeClock.T0).Ok();
         var revision = CourseRevision.Create(new CourseRevisionInput(
             "Kurs", null, null, null, null, null, false, ["mental"], [], [new ModuleInput("M1", [lesson])])).Ok();
-        version!.Revise(course, Editor, revision, [], FakeClock.T0).IsSuccess.Should().BeTrue();
+        CourseLifecycle.Revise(course, version, Editor, revision, [], FakeClock.T0).IsSuccess.Should().BeTrue();
         app.CourseVersions.Add(version);
         version.ClearDomainEvents();
         return version;

@@ -1,6 +1,7 @@
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.ContentVersions.Events;
+using Materials.Domain.Contents;
 using Materials.Domain.Markup;
 using Materials.Domain.Workflow;
 using Materials.Domain.Workflow.Events;
@@ -40,7 +41,7 @@ public class ContentVersionWorkflowTests
             Operation.Approve => version.Approve(actor, "uwaga", T0),
             Operation.Reject => version.Reject(actor, "uwaga", T0),
             Operation.SendBack => version.SendBackToDraft(actor, "uwaga", T0),
-            Operation.Publish => version.Publish(content, null, actor, "uwaga", Processed(version.Body.Markdown), [], T0),
+            Operation.Publish => ContentLifecycle.Publish(content, version, null, actor, "uwaga", Processed(version.Body.Markdown), [], T0),
             _ => version.Withdraw(content, actor, "uwaga", T0),
         };
 
@@ -111,7 +112,7 @@ public class ContentVersionWorkflowTests
         var content = NewContent();
         var bare = Draft(content).MoveTo(content, VersionState.Approved);
         Result Publish(ContentVersion version, MarkupResult body, IReadOnlyList<ValidationError> broken)
-            => version.Publish(content, null, Operator, null, body, broken, T0);
+            => ContentLifecycle.Publish(content, version, null, Operator, null, body, broken, T0);
         var broken = new[] { ValidationError.ForField("tags[0]", "unknown_tag", "Tag 'sen' nie istnieje w języku 'pl'.") };
         var invalidBody = Invalid(":::nieznany\n:::");
 
@@ -132,7 +133,7 @@ public class ContentVersionWorkflowTests
         var current = Draft(content).Revised(content, Publishable(), Processed("Stara.")).MoveTo(content, VersionState.Published);
         var next = Draft(content).Revised(content, Revision(PublishableInput() with { IsMajorChange = true }), Processed("Nowa.")).MoveTo(content, VersionState.Approved);
 
-        next.Publish(content, current, Operator, null, Processed("Nowa."), [], T0.AddHours(1)).IsSuccess.Should().BeTrue();
+        ContentLifecycle.Publish(content, next, current, Operator, null, Processed("Nowa."), [], T0.AddHours(1)).IsSuccess.Should().BeTrue();
 
         (current.State, next.State, next.PublishedAt, content.LastPublishedAt).Should().Be(
             (VersionState.Withdrawn, VersionState.Published, T0.AddHours(1), T0.AddHours(1)));

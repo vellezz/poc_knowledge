@@ -56,13 +56,13 @@ internal static class CatalogSamples
 
     public static ContentVersion Revised(this ContentVersion version, Content content, ContentRevision revision, MarkupResult markup)
     {
-        ShouldSucceed(version.Revise(content, Operator, revision, markup, [], T0));
+        ShouldSucceed(ContentLifecycle.Revise(content, version, Operator, revision, markup, [], T0));
         return version;
     }
 
     public static CourseVersion Revised(this CourseVersion version, Course course, CourseRevision revision)
     {
-        ShouldSucceed(version.Revise(course, Operator, revision, [], T0));
+        ShouldSucceed(CourseLifecycle.Revise(course, version, Operator, revision, [], T0));
         return version;
     }
 
@@ -74,7 +74,7 @@ internal static class CatalogSamples
             {
                 VersionState.Draft => version.SubmitForReview(Operator, null, T0),
                 VersionState.InReview => version.Approve(Operator, null, T0),
-                VersionState.Approved => version.Publish(content, null, Operator, null, Processed(version.Body.Markdown), [], T0),
+                VersionState.Approved => ContentLifecycle.Publish(content, version, null, Operator, null, Processed(version.Body.Markdown), [], T0),
                 _ => version.Withdraw(content, Operator, null, T0),
             });
         }
@@ -91,7 +91,7 @@ internal static class CatalogSamples
             {
                 VersionState.Draft => version.SubmitForReview(Operator, null, T0),
                 VersionState.InReview => version.Approve(Operator, null, T0),
-                VersionState.Approved => version.Publish(course, null, Operator, null, version.LessonContentIds.ToHashSet(), T0),
+                VersionState.Approved => CourseLifecycle.Publish(course, version, null, Operator, null, version.LessonContentIds.ToHashSet(), T0),
                 _ => version.Withdraw(course, Operator, null, T0),
             });
         }

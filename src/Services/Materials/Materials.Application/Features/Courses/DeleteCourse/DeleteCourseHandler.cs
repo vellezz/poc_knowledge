@@ -16,6 +16,6 @@ internal sealed class DeleteCourseHandler(ICourseRepository courses, ICourseVers
         var course = await courses.GetAsync(courseId, cancellationToken);
         if (course is null) return CourseErrors.NotFound(command.CourseId);
         var publishedVersions = await versions.ListPublishedAsync(courseId, cancellationToken);
-        return course.Delete(user.AsEditor(), publishedVersions, clock.GetUtcNow());
+        return CourseLifecycle.Delete(course, publishedVersions, user.AsEditor(), clock.GetUtcNow());
     }
 }

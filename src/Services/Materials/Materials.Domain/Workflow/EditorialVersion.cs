@@ -105,6 +105,12 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         return Result.Success();
     }
 
+    protected void MarkWithdrawn(EditorialActor actor, string? comment, DateTimeOffset now)
+    {
+        State = VersionState.Withdrawn;
+        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Published, VersionState.Withdrawn, actor.UserId, comment, now));
+    }
+
     protected void StartedAsDraft(TId? sourceVersionId, string userId, DateTimeOffset now)
     {
         SourceVersionId = sourceVersionId;

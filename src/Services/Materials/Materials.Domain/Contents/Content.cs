@@ -48,20 +48,13 @@ public sealed class Content : AggregateRoot<ContentId>
         return ContentVersion.StartDraft(Id, language, VersionNo.After(line.HighestVersionNo), source, body, actor.UserId, now);
     }
 
-    public Result Delete(EditorialActor actor, ContentUsage usage, IReadOnlyList<ContentVersion> publishedVersions, DateTimeOffset now)
+    internal Result Delete(EditorialActor actor, ContentUsage usage, DateTimeOffset now)
     {
         if (!actor.Can(EditorialPermission.Delete)) return EditorialVersionErrors.DeleteRequired;
         if (usage.CheckingQuizIds.Count > 0) return ContentErrors.CheckedByQuiz(usage.CheckingQuizIds);
         if (usage.LiveCourseIds.Count > 0) return ContentErrors.UsedInCourse(usage.LiveCourseIds);
         IsDeleted = true;
         UpdatedAt = now;
-        foreach (var version in publishedVersions.OrderBy(v => v.Language.Value, StringComparer.Ordinal))
-        {
-            version.WithdrawWithDeletedContent();
-            Raise(new VersionStateChanged(SubjectKind.Content, version.Id.Value, VersionState.Published, VersionState.Withdrawn, actor.UserId, WorkflowComments.Deleted, now));
-            Raise(new ContentVersionWithdrawn(Id, Slug, version.Id, version.Language, now));
-        }
-
         return Result.Success();
     }
 

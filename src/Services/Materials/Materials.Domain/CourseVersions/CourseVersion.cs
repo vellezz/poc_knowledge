@@ -57,8 +57,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         return version;
     }
 
-    public Result Revise(
-        Course course, EditorialActor actor, CourseRevision revision, IReadOnlyList<ValidationError> unknownCodes, DateTimeOffset now)
+    internal Result Revise(EditorialActor actor, CourseRevision revision, IReadOnlyList<ValidationError> unknownCodes)
     {
         if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
         if (State != VersionState.Draft) return EditorialVersionErrors.NotEditable;
@@ -69,13 +68,10 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         _tags.Clear();
         _tags.AddRange(revision.Tags.Select(code => new CourseTag(code)));
         ReviseModules(revision.Modules);
-        course.RecordDraftChange(now);
         return Result.Success();
     }
 
-    public Result Publish(
-        Course course, CourseVersion? currentPublication, EditorialActor actor, string? comment, IReadOnlySet<ContentId> publishedLessons,
-        DateTimeOffset now)
+    internal Result Publish(Course course, EditorialActor actor, string? comment, IReadOnlySet<ContentId> publishedLessons, DateTimeOffset now)
     {
         if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
         if (State != VersionState.Approved) return EditorialVersionErrors.InvalidTransition(State, VersionState.Published);
@@ -83,10 +79,8 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         if (_experiences.Count == 0) return CourseVersionErrors.ExperienceRequired;
         if (_modules.Count == 0 || _modules.Any(m => m.Lessons.Count == 0)) return CourseVersionErrors.LessonsRequired;
         if (UnpublishedLessons(publishedLessons) is { Count: > 0 } unpublished) return CourseVersionErrors.LessonsNotPublished(Language, unpublished);
-        currentPublication?.WithdrawAsSuperseded(actor, now);
         State = VersionState.Published;
         PublishedAt = now;
-        course.RecordPublication(now);
         Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Approved, VersionState.Published, actor.UserId, CommentText(comment), now));
         Raise(new CourseVersionPublished(
             CourseId, course.Slug, Id, Language,
@@ -99,8 +93,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
         if (State != VersionState.Published) return EditorialVersionErrors.InvalidTransition(State, VersionState.Withdrawn);
         if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
-        State = VersionState.Withdrawn;
-        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Published, VersionState.Withdrawn, actor.UserId, CommentText(comment), now));
+        MarkWithdrawn(actor, CommentText(comment), now);
         Raise(new CourseVersionWithdrawn(CourseId, course.Slug, Id, Language, now));
         return Result.Success();
     }
@@ -108,12 +101,12 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
     public Result ReturnToDraft(EditorialActor actor, string? comment, DateTimeOffset now)
         => State == VersionState.InReview ? Reject(actor, comment, now) : SendBackToDraft(actor, comment, now);
 
-    internal void WithdrawWithDeletedCourse() => State = VersionState.Withdrawn;
+    internal void WithdrawAsSuperseded(EditorialActor publisher, DateTimeOffset now) => MarkWithdrawn(publisher, WorkflowComments.Superseded, now);
 
-    private void WithdrawAsSuperseded(EditorialActor publisher, DateTimeOffset now)
+    internal void WithdrawWithDeletedCourse(Course course, EditorialActor actor, DateTimeOffset now)
     {
-        State = VersionState.Withdrawn;
-        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Published, VersionState.Withdrawn, publisher.UserId, WorkflowComments.Superseded, now));
+        MarkWithdrawn(actor, WorkflowComments.Deleted, now);
+        Raise(new CourseVersionWithdrawn(CourseId, course.Slug, Id, Language, now));
     }
 
     private List<ContentId> UnpublishedLessons(IReadOnlySet<ContentId> publishedLessons)

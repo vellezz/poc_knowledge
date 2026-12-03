@@ -65,7 +65,7 @@ public class ContentCommandTests
         (await _app.SendAsync(new DeleteContentCommand(content.Id.Value))).IsSuccess.Should().BeTrue();
 
         (content.IsDeleted, published.State).Should().Be((true, VersionState.Withdrawn));
-        content.DomainEvents.OfType<ContentVersionWithdrawn>().Should().ContainSingle();
+        published.DomainEvents.OfType<ContentVersionWithdrawn>().Should().ContainSingle();
         _app.UnitOfWork.Log.Should().Equal("begin", "save", "commit");
     }
 }

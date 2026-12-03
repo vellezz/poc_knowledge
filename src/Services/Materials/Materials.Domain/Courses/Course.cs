@@ -44,18 +44,11 @@ public sealed class Course : AggregateRoot<CourseId>
         return CourseVersion.StartDraft(Id, language, VersionNo.After(line.HighestVersionNo), source, actor.UserId, now);
     }
 
-    public Result Delete(EditorialActor actor, IReadOnlyList<CourseVersion> publishedVersions, DateTimeOffset now)
+    internal Result Delete(EditorialActor actor, DateTimeOffset now)
     {
         if (!actor.Can(EditorialPermission.Delete)) return EditorialVersionErrors.DeleteRequired;
         IsDeleted = true;
         UpdatedAt = now;
-        foreach (var version in publishedVersions.OrderBy(v => v.Language.Value, StringComparer.Ordinal))
-        {
-            version.WithdrawWithDeletedCourse();
-            Raise(new VersionStateChanged(SubjectKind.Course, version.Id.Value, VersionState.Published, VersionState.Withdrawn, actor.UserId, WorkflowComments.Deleted, now));
-            Raise(new CourseVersionWithdrawn(Id, Slug, version.Id, version.Language, now));
-        }
-
         return Result.Success();
     }
 

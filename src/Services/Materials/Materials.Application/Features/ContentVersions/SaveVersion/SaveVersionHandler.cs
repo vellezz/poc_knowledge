@@ -25,7 +25,7 @@ internal sealed class SaveVersionHandler(
         if (version.RowVersion != command.RowVersion) return PersistenceConflicts.ConcurrencyConflict;
         var markup = markupProcessor.Process(command.Input.BodyMarkdown ?? string.Empty);
         var unknownCodes = await references.FindUnknownAsync(version.Language, revision, markup, cancellationToken);
-        var revised = version.Revise(content, user.AsEditor(), revision, markup, unknownCodes, clock.GetUtcNow());
+        var revised = ContentLifecycle.Revise(content, version, user.AsEditor(), revision, markup, unknownCodes, clock.GetUtcNow());
         if (revised.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return new SavedVersion(WrittenVersion.From(version), await versions.IsStaleAsync(version, cancellationToken));

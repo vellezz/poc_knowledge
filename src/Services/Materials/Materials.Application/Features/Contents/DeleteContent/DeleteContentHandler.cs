@@ -17,6 +17,6 @@ internal sealed class DeleteContentHandler(IContentRepository contents, IContent
         if (content is null) return ContentErrors.NotFound(command.ContentId);
         var usage = await contents.FindUsageAsync(contentId, cancellationToken);
         var publishedVersions = await versions.ListPublishedAsync(contentId, cancellationToken);
-        return content.Delete(user.AsEditor(), usage, publishedVersions, clock.GetUtcNow());
+        return ContentLifecycle.Delete(content, usage, publishedVersions, user.AsEditor(), clock.GetUtcNow());
     }
 }
