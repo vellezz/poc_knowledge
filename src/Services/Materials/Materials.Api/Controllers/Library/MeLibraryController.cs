@@ -16,7 +16,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Library;
 
-[ApiController]
 [Route("v1/me")]
 [Authorize(Policy = MaterialsScopes.Activity)]
 public sealed class MeLibraryController(ISender sender) : ApiControllerBase

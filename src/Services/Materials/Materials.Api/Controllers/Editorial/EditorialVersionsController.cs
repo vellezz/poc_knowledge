@@ -22,7 +22,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Editorial;
 
-[ApiController]
 [Route("v1/editorial/versions")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialVersionsController(ISender sender) : ApiControllerBase

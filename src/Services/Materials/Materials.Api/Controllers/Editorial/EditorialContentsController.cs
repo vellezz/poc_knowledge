@@ -16,7 +16,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Editorial;
 
-[ApiController]
 [Route("v1/editorial/contents")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialContentsController(ISender sender) : ApiControllerBase

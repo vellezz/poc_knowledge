@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Materials.Api.Controllers.ClientEvents;
 
-[ApiController]
 [Route("v1/me/events")]
 [Authorize(Policy = MaterialsScopes.Activity)]
 public sealed class MeEventsController(ISender sender) : ApiControllerBase

@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Editorial;
 
-[ApiController]
 [Route("v1/editorial/where-used")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialWhereUsedController(ISender sender) : ApiControllerBase

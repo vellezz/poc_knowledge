@@ -13,7 +13,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Editorial;
 
-[ApiController]
 [Route("v1/editorial/persons")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialPersonsController(ISender sender) : ApiControllerBase

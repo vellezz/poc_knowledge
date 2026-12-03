@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Editorial;
 
-[ApiController]
 [Route("v1/editorial/languages")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialLanguagesController(ISender sender) : ApiControllerBase

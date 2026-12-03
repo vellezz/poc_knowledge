@@ -13,7 +13,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Editorial;
 
-[ApiController]
 [Route("v1/editorial/tags")]
 [Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialTagsController(ISender sender) : ApiControllerBase

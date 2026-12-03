@@ -22,12 +22,7 @@ internal sealed class SearchUnavailableExceptionHandler(IProblemDetailsService p
         logger.LogWarning("Silnik wyszukiwania niedostępny: {Reason}", exception.Message);
         httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         httpContext.Response.Headers.RetryAfter = "5";
-        var problem = new ProblemDetails
-        {
-            Status = StatusCodes.Status503ServiceUnavailable,
-            Title = "Service Unavailable",
-            Detail = "Wyszukiwanie jest chwilowo niedostępne. Ponów żądanie.",
-        };
+        var problem = new ProblemDetails { Detail = "Wyszukiwanie jest chwilowo niedostępne. Ponów żądanie." };
         problem.Extensions["code"] = "search_unavailable";
         return await problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = httpContext, ProblemDetails = problem });
     }

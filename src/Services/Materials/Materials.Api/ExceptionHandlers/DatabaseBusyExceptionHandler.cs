@@ -15,11 +15,7 @@ internal sealed class DatabaseBusyExceptionHandler(IProblemDetailsService proble
 
         httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         httpContext.Response.Headers.RetryAfter = "1";
-        var problem = new ProblemDetails
-        {
-            Status = StatusCodes.Status503ServiceUnavailable,
-            Detail = "Baza danych jest chwilowo zajęta lub niedostępna. Ponów żądanie.",
-        };
+        var problem = new ProblemDetails { Detail = "Baza danych jest chwilowo zajęta lub niedostępna. Ponów żądanie." };
         problem.Extensions["code"] = "retry_later";
         return await problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = httpContext, ProblemDetails = problem });
     }

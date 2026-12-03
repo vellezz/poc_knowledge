@@ -12,7 +12,5 @@ public static class ReaderResponses
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // JSON dla aplikacji, nie do osadzania w HTML
     };
 
-    private const string ContentType = "application/json";
-
-    public static IResult Ok<T>(T value) => Results.Bytes(JsonSerializer.SerializeToUtf8Bytes(value, Json), ContentType);
+    public static IResult Ok<T>(T value) => TypedResults.Json(value, Json);
 }

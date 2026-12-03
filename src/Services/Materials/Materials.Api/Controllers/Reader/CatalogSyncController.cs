@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Reader;
 
-[ApiController]
 [Route("v1/catalog/sync")]
 [Authorize(Policy = MaterialsScopes.CatalogRead)]
 public sealed class CatalogSyncController(ISender sender) : ApiControllerBase

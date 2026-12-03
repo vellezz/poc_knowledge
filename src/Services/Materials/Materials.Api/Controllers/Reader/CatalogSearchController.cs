@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Reader;
 
-[ApiController]
 [Route("v1/catalog/search")]
 [Authorize(Policy = MaterialsScopes.CatalogRead)]
 public sealed class CatalogSearchController(ISender sender) : ApiControllerBase

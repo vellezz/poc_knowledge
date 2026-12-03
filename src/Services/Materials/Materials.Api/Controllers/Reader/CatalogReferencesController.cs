@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Materials.Api.Controllers.Reader;
 
-[ApiController]
 [Route("v1/catalog/references")]
 [Authorize(Policy = MaterialsScopes.CatalogRead)]
 public sealed class CatalogReferencesController(ISender sender) : ApiControllerBase
