@@ -1,11 +1,12 @@
 using Materials.Application.Features.Library.MyCourses;
+using Materials.Domain.Library.Common;
 using Materials.Infrastructure.Features.Reading;
 
 namespace Materials.Infrastructure.Features.Library.MyCourses;
 
 internal sealed class MyCourseComposer(ActivityReader activity, ContentSummaryReader contents, CourseSummaryReader courses)
 {
-    public async Task<IReadOnlyList<MyCourseDto>> ComposeAsync(ReaderContext reader, string userId, Guid? courseId, CancellationToken ct)
+    public async Task<IReadOnlyList<MyCourseDto>> ComposeAsync(ReaderContext reader, UserId userId, Guid? courseId, CancellationToken ct)
     {
         var enrollments = await activity.EnrollmentsAsync(userId, courseId, ct);
         if (enrollments.Count == 0) return [];

@@ -30,9 +30,9 @@ public class EnrollmentTests
         var enrollment = Enrollment.Enroll(User, course, T0);
         var newer = course with { CourseVersionId = Guid.NewGuid() };
 
-        enrollment.MoveTo(course, T0.AddDays(1)).IsSuccess.Should().BeTrue();
+        enrollment.MoveTo(course, T0.AddDays(1));
         enrollment.MovedAt.Should().BeNull();
-        enrollment.MoveTo(newer, T0.AddDays(2)).IsSuccess.Should().BeTrue();
+        enrollment.MoveTo(newer, T0.AddDays(2));
 
         (enrollment.CourseVersionId, enrollment.EnrolledAt, enrollment.MovedAt).Should().Be((newer.CourseVersionId, T0, (DateTimeOffset?)T0.AddDays(2)));
     }
@@ -97,7 +97,7 @@ public class EnrollmentTests
     public void Lessons_teaching_the_same_content_count_once_and_a_version_without_lessons_never_completes()
     {
         var policy = CourseCompletionPolicy.For(Course(Lesson1Content, Lesson2Content, Lesson1Content));
-        policy.RequiredContents.Should().Equal(Lesson1Content, Lesson2Content);
+        policy.RequiredContents.Should().BeEquivalentTo([Lesson1Content, Lesson2Content]);
         policy.IsSatisfiedBy(1).Should().BeFalse();
         policy.IsSatisfiedBy(2).Should().BeTrue();
 

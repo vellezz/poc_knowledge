@@ -135,6 +135,6 @@ public class IngestClientEventsTests
         ]));
 
         _app.UnitOfWork.Log.Should().Equal("begin", "save", "commit", "begin", "save", "commit");
-        _app.Processed.Items.Should().HaveCount(2).And.OnlyContain(p => p.UserId == UserId.From("user-1"));
+        _app.Processed.Items.Should().HaveCount(2).And.OnlyContain(p => p.UserId == UserId.Create("user-1").Ok());
     }
 }

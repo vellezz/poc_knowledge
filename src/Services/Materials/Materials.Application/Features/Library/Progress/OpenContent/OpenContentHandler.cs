@@ -26,10 +26,10 @@ internal sealed class OpenContentHandler(
         if (!version.Serves(command.Experience)) return LibraryErrors.NotInExperience;
         processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.GetUtcNow()));
         (await learners.GetForUpdateAsync(userId, cancellationToken)).Touch(clock.GetUtcNow());
-        var progress = await progresses.FindAsync(userId, command.ContentId, cancellationToken) ?? progresses.Add(ContentProgress.NotStarted(userId, command.ContentId));
+        var progress = await progresses.FindAsync(userId, command.ContentId, cancellationToken) ?? progresses.Add(ContentProgress.Start(userId, command.ContentId, command.OccurredAt));
         var passed = PassedQuizzes.Of(await quizzes.PassedAmongAsync(userId, version.RequiredQuizIds, cancellationToken));
-        var result = progress.Open(version, ProgressReport.Opening(command.OccurredAt, clock.GetUtcNow()), passed);
+        progress.Open(version, ProgressReport.Opening(command.OccurredAt, clock.GetUtcNow()), passed);
         await courses.NoteContentsCompletedAsync(userId, [progress], cancellationToken);
-        return result;
+        return Result.Success();
     }
 }

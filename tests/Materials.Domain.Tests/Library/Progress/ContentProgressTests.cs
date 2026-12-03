@@ -35,7 +35,7 @@ public class ContentProgressTests
 
     private static ContentProgress Started(VersionFacts version, ProgressReport report)
     {
-        var progress = ContentProgress.NotStarted(User, ContentId);
+        var progress = ContentProgress.Start(User, ContentId, report.At);
         progress.Report(version, report, NoQuizzes);
         return progress;
     }
@@ -58,8 +58,8 @@ public class ContentProgressTests
     [Fact]
     public void Opening_raises_ContentOpened_every_time_with_the_version_language()
     {
-        var progress = ContentProgress.NotStarted(User, ContentId);
-        progress.Open(En, ProgressReport.Opening(T0, Server), NoQuizzes).IsSuccess.Should().BeTrue();
+        var progress = ContentProgress.Start(User, ContentId, T0);
+        progress.Open(En, ProgressReport.Opening(T0, Server), NoQuizzes);
         progress.Open(En, ProgressReport.Opening(T0.AddMinutes(1), Server), NoQuizzes);
 
         progress.DomainEvents.Should().Equal(
@@ -172,7 +172,7 @@ public class ContentProgressTests
     {
         var quiz = Guid.NewGuid();
         var version = Version(percent: null, minSec: null, quizzes: [quiz]);
-        var progress = ContentProgress.NotStarted(User, ContentId);
+        var progress = ContentProgress.Start(User, ContentId, T0.AddMinutes(1));
 
         progress.Open(version, ProgressReport.Opening(T0.AddMinutes(1), Server), Passed((quiz, T0)));
 
@@ -186,7 +186,7 @@ public class ContentProgressTests
 
         var progress = Started(Version(percent: 10), Report(T0, percent: 100, seconds: 100));
         progress.Status.Should().Be(UserContentStatus.Completed);
-        var other = ContentProgress.NotStarted(User, Guid.NewGuid());
+        var other = ContentProgress.Start(User, Guid.NewGuid(), T0);
         other.Report(new VersionFacts(ContentId, Guid.NewGuid(), Lang("pl"), 10, null, [], [Exp("mental")]), Report(T0, percent: 100), NoQuizzes);
         other.Status.Should().Be(UserContentStatus.Started);
     }

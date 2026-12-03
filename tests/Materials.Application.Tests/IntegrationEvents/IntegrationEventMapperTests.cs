@@ -19,7 +19,7 @@ namespace Materials.Application.Tests.IntegrationEvents;
 public class IntegrationEventMapperTests
 {
     private static readonly DateTimeOffset At = new(2026, 12, 2, 9, 0, 0, TimeSpan.Zero);
-    private static readonly UserId User = UserId.From("user-1");
+    private static readonly UserId User = UserId.Create("user-1").Ok();
 
     [Fact]
     public void A_content_publication_carries_the_snapshot_with_sorted_codes()

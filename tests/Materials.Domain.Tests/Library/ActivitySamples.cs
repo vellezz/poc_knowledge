@@ -7,7 +7,7 @@ internal static class ActivitySamples
 {
     public static readonly DateTimeOffset T0 = new(2026, 11, 1, 10, 0, 0, TimeSpan.Zero);
 
-    public static readonly UserId User = UserId.From("user-1");
+    public static readonly UserId User = UserId.Create("user-1").Ok();
 
     public static readonly Guid ContentId = Guid.Parse("0198a000-0000-7000-8000-000000000001");
 

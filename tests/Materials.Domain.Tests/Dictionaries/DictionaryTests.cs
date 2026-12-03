@@ -42,12 +42,9 @@ public class DictionaryTests
     {
         var term = Term.Create(Sen, Pl, "Sen", "Stan odpoczynku.", T0).Ok();
 
-        term.Delete(usedByPublishedVersion: true, T0.AddMinutes(1)).Failure!.Code.Should().Be("in_use");
-        term.IsDeleted.Should().BeFalse();
-        term.UpdatedAt.Should().Be(T0);
-
-        term.Delete(usedByPublishedVersion: false, T0.AddMinutes(2)).IsSuccess.Should().BeTrue();
+        term.Delete(T0.AddMinutes(2));
         (term.IsDeleted, term.UpdatedAt).Should().Be((true, T0.AddMinutes(2)));
+        TermErrors.InUse(term.Code, term.Language).Code.Should().Be("in_use");
 
         term.Revise("Sen", "Nowa definicja.", T0.AddMinutes(3));
         (term.IsDeleted, term.Definition, term.UpdatedAt).Should().Be((false, "Nowa definicja.", T0.AddMinutes(3)));

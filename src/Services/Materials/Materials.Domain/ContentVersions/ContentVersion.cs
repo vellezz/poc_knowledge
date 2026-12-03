@@ -143,7 +143,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
 
     private void WriteVerbatim(ContentRevision revision, ContentVersion source)
     {
-        Body = source.Body.Copy();
+        Body = source.Body;
         WriteFields(revision);
         Replace(_references, source._references.Select(r => r.Copy()));
         Replace(_media, source._media.Select(m => new VersionMedia(m.MediaId)));

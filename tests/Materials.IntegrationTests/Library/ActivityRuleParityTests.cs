@@ -45,7 +45,7 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
         };
         using var client = fixture.User(userId);
 
-        var expected = ContentProgress.NotStarted(UserId.From(userId), pl.ContentId);
+        var expected = ContentProgress.Start(UserId.Create(userId).Ok(), pl.ContentId, T0.AddMinutes(steps[0].Minutes));
         foreach (var step in steps)
         {
             var seeded = step.Language == "pl" ? pl : en;
@@ -56,7 +56,7 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
 
         var state = await StateAsync(fixture, userId, pl.ContentId);
         var positions = await fixture.WithTestDbAsync(db => db.ReadingPositions.AsNoTracking()
-            .Where(x => x.UserId == UserId.From(userId) && x.ContentId == pl.ContentId).ToDictionaryAsync(x => x.Language, x => x.Position, Ct));
+            .Where(x => x.UserId == UserId.Create(userId).Ok() && x.ContentId == pl.ContentId).ToDictionaryAsync(x => x.Language, x => x.Position, Ct));
 
         (state.LastVersionId, state.ProgressPercent, state.MaxPosition, state.TimeSpentSec, state.Status, state.CompletedAt)
             .Should().Be((expected.LastVersionId, expected.ProgressPercent, expected.MaxPosition, expected.TimeSpentSec, expected.Status, expected.CompletedAt));

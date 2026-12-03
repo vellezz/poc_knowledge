@@ -19,15 +19,15 @@ public sealed class ContentProgress : AggregateRoot<ContentProgressId>
     {
     }
 
-    private ContentProgress(ContentProgressId id, UserId userId, Guid contentId)
+    private ContentProgress(ContentProgressId id, UserId userId, Guid contentId, DateTimeOffset at)
         : base(id)
     {
         UserId = userId;
         ContentId = contentId;
         Status = UserContentStatus.Started;
-        FirstOpenedAt = DateTimeOffset.MaxValue;
-        LastActivityAt = DateTimeOffset.MinValue;
-        ClientUpdatedAt = DateTimeOffset.MinValue;
+        FirstOpenedAt = at;
+        LastActivityAt = at;
+        ClientUpdatedAt = at;
     }
 
     public UserId UserId { get; private set; }
@@ -56,21 +56,20 @@ public sealed class ContentProgress : AggregateRoot<ContentProgressId>
 
     public IReadOnlyList<ReadingPosition> Positions => _positions;
 
-    public static ContentProgress NotStarted(UserId userId, Guid contentId) => new(ContentProgressId.New(), userId, contentId);
+    // Starts at the moment of the first report, which is then merged in by Open or Report.
+    public static ContentProgress Start(UserId userId, Guid contentId, DateTimeOffset at) => new(ContentProgressId.New(), userId, contentId, at);
 
-    public Result Open(VersionFacts version, ProgressReport opening, PassedQuizzes passed)
+    public void Open(VersionFacts version, ProgressReport opening, PassedQuizzes passed)
     {
         Merge(version, opening);
         Raise(new ContentOpened(UserId, ContentId, version.VersionId, version.Language, opening.At));
         CompleteWhenSatisfied(version, passed);
-        return Result.Success();
     }
 
-    public Result Report(VersionFacts version, ProgressReport report, PassedQuizzes passed)
+    public void Report(VersionFacts version, ProgressReport report, PassedQuizzes passed)
     {
         Merge(version, report);
         CompleteWhenSatisfied(version, passed);
-        return Result.Success();
     }
 
     public void NoteQuizPassed(VersionFacts version, PassedQuizzes passed) => CompleteWhenSatisfied(version, passed);

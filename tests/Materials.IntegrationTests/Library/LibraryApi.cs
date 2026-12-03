@@ -115,13 +115,13 @@ internal static class LibraryApi
     }
 
     public static Task<Enrollment?> EnrollmentAsync(MaterialsAppFixture fixture, string userId, Guid courseId)
-        => fixture.WithTestDbAsync(db => db.Enrollments.AsNoTracking().SingleOrDefaultAsync(e => e.UserId == UserId.From(userId) && e.CourseId == courseId, Ct));
+        => fixture.WithTestDbAsync(db => db.Enrollments.AsNoTracking().SingleOrDefaultAsync(e => e.UserId == UserId.Create(userId).Ok() && e.CourseId == courseId, Ct));
 
     public static Task<ContentProgress?> StateOrNullAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
-        => fixture.WithTestDbAsync(db => db.ContentProgresses.AsNoTracking().SingleOrDefaultAsync(s => s.UserId == UserId.From(userId) && s.ContentId == contentId, Ct));
+        => fixture.WithTestDbAsync(db => db.ContentProgresses.AsNoTracking().SingleOrDefaultAsync(s => s.UserId == UserId.Create(userId).Ok() && s.ContentId == contentId, Ct));
 
     public static Task<List<QuizCompletion>> QuizzesAsync(MaterialsAppFixture fixture, string userId)
-        => fixture.WithTestDbAsync(db => db.QuizCompletions.AsNoTracking().Where(q => q.UserId == UserId.From(userId)).ToListAsync(Ct));
+        => fixture.WithTestDbAsync(db => db.QuizCompletions.AsNoTracking().Where(q => q.UserId == UserId.Create(userId).Ok()).ToListAsync(Ct));
 
     public static HttpClient Me(this MaterialsAppFixture fixture, string userId = "user-1", string experience = "mental", string language = "pl")
         => fixture.CreateClient(TestIdentity.Reader(userId, experience, language));

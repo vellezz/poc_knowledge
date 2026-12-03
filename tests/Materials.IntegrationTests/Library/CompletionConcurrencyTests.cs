@@ -176,7 +176,7 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
     [Fact]
     public async Task Two_touches_of_the_learner_row_at_the_same_instant_still_conflict()
     {
-        var userId = UserId.From("user-1");
+        var userId = UserId.Create("user-1").Ok();
         await fixture.WithTestDbAsync(db =>
         {
             var learner = Learner.For(userId);

@@ -66,7 +66,7 @@ public class EngagementTests
     {
         var state = ChecklistState.Mark(User, ContentId, "l1", "i1", done: true, T0);
 
-        state.MarkAgain(false, T0.AddMinutes(offsetMinutes)).IsSuccess.Should().BeTrue();
+        state.MarkAgain(false, T0.AddMinutes(offsetMinutes));
 
         (state.BlockId, state.ItemId).Should().Be(("l1", "i1"));
         (state.Done, state.At).Should().Be(changes ? (false, T0.AddMinutes(offsetMinutes)) : (true, T0));

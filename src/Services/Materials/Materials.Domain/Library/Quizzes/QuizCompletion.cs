@@ -26,10 +26,9 @@ public sealed class QuizCompletion : AggregateRoot<QuizCompletionId>
     public static QuizCompletion Record(UserId userId, Guid quizId, DateTimeOffset completedAt)
         => new(QuizCompletionId.New(), userId, quizId, completedAt);
 
-    public Result RecordAgain(DateTimeOffset completedAt)
+    public void RecordAgain(DateTimeOffset completedAt)
     {
-        if (CompletedAt <= completedAt) return Result.Success();
+        if (CompletedAt <= completedAt) return;
         CompletedAt = completedAt;
-        return Result.Success();
     }
 }

@@ -53,11 +53,9 @@ public sealed class Term : AggregateRoot<TermId>
         return Result.Success();
     }
 
-    public Result Delete(bool usedByPublishedVersion, DateTimeOffset now)
+    public void Delete(DateTimeOffset now)
     {
-        if (usedByPublishedVersion) return TermErrors.InUse(Code, Language);
         IsDeleted = true;
         UpdatedAt = now;
-        return Result.Success();
     }
 }

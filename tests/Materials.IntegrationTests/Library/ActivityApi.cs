@@ -132,7 +132,7 @@ internal static class ActivityApi
     }
 
     public static Task<ContentProgress> StateAsync(MaterialsAppFixture fixture, string userId, Guid contentId)
-        => fixture.WithTestDbAsync(db => db.ContentProgresses.AsNoTracking().SingleAsync(s => s.UserId == UserId.From(userId) && s.ContentId == contentId, Ct));
+        => fixture.WithTestDbAsync(db => db.ContentProgresses.AsNoTracking().SingleAsync(s => s.UserId == UserId.Create(userId).Ok() && s.ContentId == contentId, Ct));
 
     public static Task<List<JsonElement>> OutboxAsync(MaterialsAppFixture fixture, string type) => fixture.OutboxAsync(type);
 

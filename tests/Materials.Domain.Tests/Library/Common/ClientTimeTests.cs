@@ -35,8 +35,8 @@ public class ClientTimeTests
     [InlineData(null, false)]
     public void A_user_id_is_non_empty_and_at_most_64_characters(string? value, bool wellFormed)
     {
-        UserId.IsWellFormed(value).Should().Be(wellFormed);
-        UserId.IsWellFormed(new string('u', 64)).Should().BeTrue();
-        UserId.IsWellFormed(new string('u', 65)).Should().BeFalse();
+        UserId.Create(value).IsSuccess.Should().Be(wellFormed);
+        UserId.Create(new string('u', 64)).IsSuccess.Should().BeTrue();
+        UserId.Create(new string('u', 65)).IsSuccess.Should().BeFalse();
     }
 }

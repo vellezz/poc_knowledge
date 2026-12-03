@@ -14,6 +14,6 @@ internal sealed class GetMyCoursesHandler(ICurrentUser user, ReaderDictionary di
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var noUser)) return noUser;
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
-        return new MyCourseList(await composer.ComposeAsync(reader, userId.Value, null, cancellationToken));
+        return new MyCourseList(await composer.ComposeAsync(reader, userId, null, cancellationToken));
     }
 }

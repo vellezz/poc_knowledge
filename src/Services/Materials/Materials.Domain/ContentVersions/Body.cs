@@ -33,6 +33,4 @@ public sealed record Body
 
         return new Body(markup.Markdown, markup.BodyJson, markup.BodyText, MarkupFormat.FormatVersion, MarkupFormat.SchemaVersion);
     }
-
-    public Body Copy() => new(Markdown, Json, Text, FormatVersion, SchemaVersion);
 }

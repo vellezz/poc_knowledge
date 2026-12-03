@@ -38,11 +38,10 @@ public sealed class ChecklistState : AggregateRoot<ChecklistStateId>
     public static ChecklistState Mark(UserId userId, Guid contentId, string blockId, string itemId, bool done, DateTimeOffset at)
         => new(ChecklistStateId.New(), userId, contentId, blockId, itemId, done, at);
 
-    public Result MarkAgain(bool done, DateTimeOffset at)
+    public void MarkAgain(bool done, DateTimeOffset at)
     {
-        if (!LatestWins.Overrides(At, at)) return Result.Success();
+        if (!LatestWins.Overrides(At, at)) return;
         Done = done;
         At = at;
-        return Result.Success();
     }
 }

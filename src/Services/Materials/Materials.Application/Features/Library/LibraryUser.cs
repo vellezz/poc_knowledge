@@ -7,5 +7,5 @@ namespace Materials.Application.Features.Library;
 public static class LibraryUser
 {
     public static Result<UserId> RequireUserId(this ICurrentUser user)
-        => user.Subject is { } subject && UserId.IsWellFormed(subject) ? UserId.From(subject) : AuthorizationFailures.UserRequired;
+        => UserId.Create(user.Subject).TryGetValue(out var userId, out _) ? userId : AuthorizationFailures.UserRequired;
 }

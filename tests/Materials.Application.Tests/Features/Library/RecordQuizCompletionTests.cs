@@ -11,7 +11,7 @@ namespace Materials.Application.Tests.Features.Library;
 public class RecordQuizCompletionTests
 {
     private static readonly Guid Quiz = Guid.NewGuid();
-    private static readonly UserId User = UserId.From("user-1");
+    private static readonly UserId User = UserId.Create("user-1").Ok();
 
     private readonly PipelineHarness _app = new();
 
@@ -33,7 +33,7 @@ public class RecordQuizCompletionTests
     {
         var contentId = Guid.NewGuid();
         var version = _app.Catalog.Version(contentId, percent: null, minSec: null, quizzes: [Quiz]);
-        var progress = ContentProgress.NotStarted(User, contentId);
+        var progress = ContentProgress.Start(User, contentId, FakeClock.T0.AddMinutes(-20));
         progress.Open(version, ProgressReport.Opening(FakeClock.T0.AddMinutes(-20), FakeClock.T0), PassedQuizzes.Of([]));
         progress.ClearDomainEvents();
         _app.Progresses.Store.Add(progress);

@@ -25,8 +25,8 @@ internal sealed class EnrollInCourseHandler(
         processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.GetUtcNow()));
         (await learners.GetForUpdateAsync(userId, cancellationToken)).Touch(clock.GetUtcNow());
         var enrollment = await enrollments.FindAsync(userId, command.CourseId, cancellationToken) ?? enrollments.Add(Enrollment.Enroll(userId, course, command.OccurredAt));
-        var result = enrollment.MoveTo(course, command.OccurredAt);
+        enrollment.MoveTo(course, command.OccurredAt);
         await courses.NoteEnrollmentAsync(enrollment, course, cancellationToken);
-        return result;
+        return Result.Success();
     }
 }

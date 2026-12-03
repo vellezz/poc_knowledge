@@ -1,3 +1,4 @@
+using Materials.Domain.Library.Common;
 using System.Globalization;
 using Materials.Application.Common;
 using Materials.Application.Features.Library.MyLibrary;
@@ -28,7 +29,7 @@ internal sealed class MyContentListing(ActivityReader activity, ContentSummaryRe
     }
 
     public async Task<MyContentPage> PageAsync(
-        ReaderContext reader, string userId, ActivityKey? after, int limit, string cursorPrefix,
+        ReaderContext reader, UserId userId, ActivityKey? after, int limit, string cursorPrefix,
         Func<ActivityKey?, int, Task<IReadOnlyList<ActivityEntry>>> read, CancellationToken ct)
     {
         var fetch = limit + 1;

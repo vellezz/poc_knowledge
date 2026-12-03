@@ -17,7 +17,7 @@ internal sealed class GetMyContentStateHandler(ICurrentUser user, ReaderDictiona
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         var visible = await contents.ByIdsAsync([query.ContentId], reader, cancellationToken);
         if (!visible.ContainsKey(query.ContentId)) return Failure.NotFound($"Materiał '{query.ContentId}' nie istnieje.");
-        var states = await activity.StatesAsync(userId.Value, [query.ContentId], reader.Language, cancellationToken);
+        var states = await activity.StatesAsync(userId, [query.ContentId], reader.Language, cancellationToken);
         return states[query.ContentId];
     }
 }

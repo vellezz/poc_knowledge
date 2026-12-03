@@ -240,11 +240,11 @@ public class ClientEventTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     private Task<List<(string Language, int Position)>> Positions()
         => fixture.WithTestDbAsync(async db => (await db.ReadingPositions.AsNoTracking()
-                .Where(p => p.UserId == UserId.From("user-1") && p.ContentId == _content.ContentId).ToListAsync(Ct))
+                .Where(p => p.UserId == UserId.Create("user-1").Ok() && p.ContentId == _content.ContentId).ToListAsync(Ct))
             .Select(p => (p.Language.Value, p.Position)).ToList());
 
     private Task<List<(string BlockId, string ItemId, bool Done, DateTimeOffset At)>> BlockStates()
         => fixture.WithTestDbAsync(async db => (await db.ChecklistStates.AsNoTracking()
-                .Where(b => b.UserId == UserId.From("user-1") && b.ContentId == _content.ContentId).ToListAsync(Ct))
+                .Where(b => b.UserId == UserId.Create("user-1").Ok() && b.ContentId == _content.ContentId).ToListAsync(Ct))
             .Select(b => (b.BlockId, b.ItemId, b.Done, b.At)).ToList());
 }

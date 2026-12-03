@@ -15,7 +15,7 @@ internal sealed class GetMyCourseHandler(ICurrentUser user, ReaderDictionary dic
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var noUser)) return noUser;
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
-        return await composer.ComposeAsync(reader, userId.Value, query.CourseId, cancellationToken) is [var course]
+        return await composer.ComposeAsync(reader, userId, query.CourseId, cancellationToken) is [var course]
             ? course
             : Failure.NotFound($"Kurs '{query.CourseId}' nie istnieje.");
     }

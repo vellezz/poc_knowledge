@@ -13,13 +13,17 @@ internal sealed class RecordQuizCompletionHandler(
 {
     public async Task<Result> Handle(RecordQuizCompletionCommand command, CancellationToken cancellationToken)
     {
-        if (!UserId.IsWellFormed(command.UserId)) return QuizCompletionErrors.InvalidMessage;
+        if (!UserId.Create(command.UserId).TryGetValue(out var userId, out _)) return QuizCompletionErrors.InvalidMessage;
         if (command.QuizId == Guid.Empty || command.EventId == Guid.Empty) return QuizCompletionErrors.InvalidMessage;
         if (command.CompletedAt == default) return QuizCompletionErrors.InvalidMessage;
-        var userId = UserId.From(command.UserId);
         var completedAt = ClientTime.Clamp(command.CompletedAt, clock.GetUtcNow());
         var completion = await quizzes.FindAsync(userId, command.QuizId, cancellationToken);
-        if (completion is not null) return completion.RecordAgain(completedAt);
+        if (completion is not null)
+        {
+            completion.RecordAgain(completedAt);
+            return Result.Success();
+        }
+
         (await learners.GetForUpdateAsync(userId, cancellationToken)).Touch(clock.GetUtcNow());
         completion = QuizCompletion.Record(userId, command.QuizId, completedAt);
         quizzes.Add(completion);

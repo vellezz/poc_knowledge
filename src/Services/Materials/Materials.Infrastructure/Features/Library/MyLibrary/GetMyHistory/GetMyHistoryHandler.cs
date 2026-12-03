@@ -21,7 +21,7 @@ internal sealed class GetMyHistoryHandler(ICurrentUser user, ReaderDictionary di
         UserContentStatus? status = EnumText.TryParse<UserContentStatus>(query.Status, out var parsed) ? parsed : null;
         if (query.Status is not null && status is null) return Failure.BadRequest(CatalogErrors.InvalidParameter, "Parametr status to started albo completed.");
         if (!MyContentListing.Parse(query.Limit, MyContentListing.DefaultLimit, query.Cursor, MyContentListing.HistoryCursor).TryGetValue(out var list, out var invalidList)) return invalidList;
-        return await listing.PageAsync(reader, userId.Value, list.After, list.Limit, MyContentListing.HistoryCursor,
-            (position, take) => activity.HistoryAsync(userId.Value, status, position, take, cancellationToken), cancellationToken);
+        return await listing.PageAsync(reader, userId, list.After, list.Limit, MyContentListing.HistoryCursor,
+            (position, take) => activity.HistoryAsync(userId, status, position, take, cancellationToken), cancellationToken);
     }
 }

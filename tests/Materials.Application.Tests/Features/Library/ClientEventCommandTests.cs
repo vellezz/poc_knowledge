@@ -24,7 +24,7 @@ namespace Materials.Application.Tests.Features.Library;
 
 public class ClientEventCommandTests
 {
-    private static readonly UserId User = UserId.From("user-1");
+    private static readonly UserId User = UserId.Create("user-1").Ok();
     private static readonly DateTimeOffset At = FakeClock.T0.AddMinutes(-5);
     private static readonly Guid ContentId = Guid.NewGuid();
 

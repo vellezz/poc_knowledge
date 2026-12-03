@@ -4,13 +4,13 @@ namespace Materials.Domain.Library.Enrollments;
 
 public sealed class CourseCompletionPolicy
 {
-    private CourseCompletionPolicy(IReadOnlyList<Guid> requiredContents) => RequiredContents = requiredContents;
+    private CourseCompletionPolicy(IReadOnlySet<Guid> requiredContents) => RequiredContents = requiredContents;
 
-    public IReadOnlyList<Guid> RequiredContents { get; }
+    public IReadOnlySet<Guid> RequiredContents { get; }
 
     public bool CanComplete => RequiredContents.Count > 0;
 
-    public static CourseCompletionPolicy For(CourseFacts course) => new([.. course.Lessons.Select(l => l.ContentId).Distinct()]);
+    public static CourseCompletionPolicy For(CourseFacts course) => new(course.Lessons.Select(l => l.ContentId).ToHashSet());
 
     public bool IsSatisfiedBy(int completedRequired) => CanComplete && completedRequired >= RequiredContents.Count;
 }

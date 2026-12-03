@@ -42,12 +42,11 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         return enrollment;
     }
 
-    public Result MoveTo(CourseFacts course, DateTimeOffset at)
+    public void MoveTo(CourseFacts course, DateTimeOffset at)
     {
-        if (course.CourseVersionId == CourseVersionId) return Result.Success();
+        if (course.CourseVersionId == CourseVersionId) return;
         CourseVersionId = course.CourseVersionId;
         MovedAt = at;
-        return Result.Success();
     }
 
     public Result OpenLesson(CourseFacts course, Guid lessonId)
@@ -59,10 +58,11 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
 
     public void CompleteWhenLessonsCompleted(CourseFacts course, IReadOnlyCollection<CompletedContent> completed)
     {
-        var lessons = completed.Where(c => course.Completion.RequiredContents.Contains(c.ContentId)).ToList();
         if (CompletedAt is not null) return;
         if (course.CourseVersionId != CourseVersionId) return;
-        if (!course.Completion.IsSatisfiedBy(lessons.Select(c => c.ContentId).Distinct().Count())) return;
+        var policy = course.Completion;
+        var lessons = completed.Where(c => policy.RequiredContents.Contains(c.ContentId)).ToList();
+        if (!policy.IsSatisfiedBy(lessons.Select(c => c.ContentId).Distinct().Count())) return;
         var lastLesson = lessons.Max(c => c.CompletedAt);
         var inVersionSince = MovedAt ?? EnrolledAt;
         CompletedAt = lastLesson > inVersionSince ? lastLesson : inVersionSince;

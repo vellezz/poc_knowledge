@@ -25,7 +25,12 @@ internal sealed class MarkChecklistItemHandler(
         if (!items.Contains(new ChecklistItemRef(command.BlockId, command.ItemId))) return ChecklistStateErrors.UnknownItem;
         processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.GetUtcNow()));
         var state = await checklists.FindAsync(userId, command.ContentId, command.BlockId, command.ItemId, cancellationToken);
-        if (state is not null) return state.MarkAgain(command.Done, command.OccurredAt);
+        if (state is not null)
+        {
+            state.MarkAgain(command.Done, command.OccurredAt);
+            return Result.Success();
+        }
+
         checklists.Add(ChecklistState.Mark(userId, command.ContentId, command.BlockId, command.ItemId, command.Done, command.OccurredAt));
         return Result.Success();
     }

@@ -16,7 +16,7 @@ internal sealed class GetMyFavoritesHandler(ICurrentUser user, ReaderDictionary 
         if (!user.RequireUserId().TryGetValue(out var userId, out var noUser)) return noUser;
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         if (!MyContentListing.Parse(query.Limit, MyContentListing.DefaultLimit, query.Cursor, MyContentListing.FavoritesCursor).TryGetValue(out var list, out var invalidList)) return invalidList;
-        return await listing.PageAsync(reader, userId.Value, list.After, list.Limit, MyContentListing.FavoritesCursor,
-            (position, take) => activity.FavoritesAsync(userId.Value, position, take, cancellationToken), cancellationToken);
+        return await listing.PageAsync(reader, userId, list.After, list.Limit, MyContentListing.FavoritesCursor,
+            (position, take) => activity.FavoritesAsync(userId, position, take, cancellationToken), cancellationToken);
     }
 }

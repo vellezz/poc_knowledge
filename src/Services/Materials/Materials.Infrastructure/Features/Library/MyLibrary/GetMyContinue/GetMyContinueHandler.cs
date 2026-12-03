@@ -16,8 +16,8 @@ internal sealed class GetMyContinueHandler(ICurrentUser user, ReaderDictionary d
         if (!user.RequireUserId().TryGetValue(out var userId, out var noUser)) return noUser;
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         if (!MyContentListing.Parse(query.Limit, MyContentListing.DefaultContinueLimit, null, MyContentListing.HistoryCursor).TryGetValue(out var list, out var invalidList)) return invalidList;
-        var page = await listing.PageAsync(reader, userId.Value, null, list.Limit, MyContentListing.HistoryCursor,
-            (position, take) => activity.HistoryAsync(userId.Value, UserContentStatus.Started, position, take, cancellationToken), cancellationToken);
+        var page = await listing.PageAsync(reader, userId, null, list.Limit, MyContentListing.HistoryCursor,
+            (position, take) => activity.HistoryAsync(userId, UserContentStatus.Started, position, take, cancellationToken), cancellationToken);
         return new MyContentList(page.Items);
     }
 }

@@ -10,10 +10,9 @@ namespace Materials.Infrastructure.Features.Library;
 
 internal sealed class ActivityReader(MaterialsDbContext db)
 {
-    public async Task<IReadOnlyList<ActivityEntry>> FavoritesAsync(string userId, ActivityKey? after, int take, CancellationToken ct)
+    public async Task<IReadOnlyList<ActivityEntry>> FavoritesAsync(UserId userId, ActivityKey? after, int take, CancellationToken ct)
     {
-        var user = UserId.From(userId);
-        var rows = db.Favorites.AsNoTracking().Where(f => f.UserId == user);
+        var rows = db.Favorites.AsNoTracking().Where(f => f.UserId == userId);
         if (after is { At: var at, ContentId: var id })
             rows = rows.Where(f => f.AddedAt < at || (f.AddedAt == at && f.ContentId.CompareTo(id) < 0));
         return await rows.OrderByDescending(f => f.AddedAt).ThenByDescending(f => f.ContentId)
@@ -21,10 +20,9 @@ internal sealed class ActivityReader(MaterialsDbContext db)
     }
 
     public async Task<IReadOnlyList<ActivityEntry>> HistoryAsync(
-        string userId, UserContentStatus? status, ActivityKey? after, int take, CancellationToken ct)
+        UserId userId, UserContentStatus? status, ActivityKey? after, int take, CancellationToken ct)
     {
-        var user = UserId.From(userId);
-        var rows = db.ContentProgresses.AsNoTracking().Where(s => s.UserId == user);
+        var rows = db.ContentProgresses.AsNoTracking().Where(s => s.UserId == userId);
         if (status is { } wanted)
             rows = rows.Where(s => s.Status == wanted);
         if (after is { At: var at, ContentId: var id })
@@ -34,27 +32,26 @@ internal sealed class ActivityReader(MaterialsDbContext db)
     }
 
     public async Task<IReadOnlyDictionary<Guid, ContentStateDto>> StatesAsync(
-        string userId, IReadOnlyCollection<Guid> contentIds, LanguageCode language, CancellationToken ct)
+        UserId userId, IReadOnlyCollection<Guid> contentIds, LanguageCode language, CancellationToken ct)
     {
         if (contentIds.Count == 0)
             return new Dictionary<Guid, ContentStateDto>();
 
-        var user = UserId.From(userId);
         var ids = contentIds.Distinct().ToList();
         var states = await db.ContentProgresses.AsNoTracking()
-            .Where(s => s.UserId == user && ids.Contains(s.ContentId))
+            .Where(s => s.UserId == userId && ids.Contains(s.ContentId))
             .Select(s => new { s.ContentId, s.Status, s.ProgressPercent, s.TimeSpentSec, s.CompletedAt })
             .ToDictionaryAsync(s => s.ContentId, ct);
         var positions = await db.ReadingPositions.AsNoTracking()
-            .Where(p => p.UserId == user && p.Language == language && ids.Contains(p.ContentId))
+            .Where(p => p.UserId == userId && p.Language == language && ids.Contains(p.ContentId))
             .ToDictionaryAsync(p => p.ContentId, p => p.Position, ct);
         var favorites = (await db.Favorites.AsNoTracking()
-            .Where(f => f.UserId == user && ids.Contains(f.ContentId)).Select(f => f.ContentId).ToListAsync(ct)).ToHashSet();
+            .Where(f => f.UserId == userId && ids.Contains(f.ContentId)).Select(f => f.ContentId).ToListAsync(ct)).ToHashSet();
         var ratings = await db.ContentRatings.AsNoTracking()
-            .Where(r => r.UserId == user && ids.Contains(r.ContentId))
+            .Where(r => r.UserId == userId && ids.Contains(r.ContentId))
             .ToDictionaryAsync(r => r.ContentId, r => r.Rating, ct);
         var checklists = (await db.ChecklistStates.AsNoTracking()
-                .Where(b => b.UserId == user && b.Done && ids.Contains(b.ContentId))
+                .Where(b => b.UserId == userId && b.Done && ids.Contains(b.ContentId))
                 .OrderBy(b => b.BlockId).ThenBy(b => b.ItemId)
                 .Select(b => new { b.ContentId, b.BlockId, b.ItemId }).ToListAsync(ct))
             .ToLookup(b => b.ContentId, b => new ChecklistItemDone(b.BlockId, b.ItemId));
@@ -68,10 +65,9 @@ internal sealed class ActivityReader(MaterialsDbContext db)
         });
     }
 
-    public async Task<IReadOnlyList<EnrollmentEntry>> EnrollmentsAsync(string userId, Guid? courseId, CancellationToken ct)
+    public async Task<IReadOnlyList<EnrollmentEntry>> EnrollmentsAsync(UserId userId, Guid? courseId, CancellationToken ct)
     {
-        var user = UserId.From(userId);
-        var rows = db.Enrollments.AsNoTracking().Where(e => e.UserId == user);
+        var rows = db.Enrollments.AsNoTracking().Where(e => e.UserId == userId);
         if (courseId is { } id)
             rows = rows.Where(e => e.CourseId == id);
         return await rows.OrderByDescending(e => e.EnrolledAt).ThenBy(e => e.CourseId)
@@ -79,15 +75,14 @@ internal sealed class ActivityReader(MaterialsDbContext db)
             .ToListAsync(ct);
     }
 
-    public async Task<IReadOnlySet<Guid>> CompletedAsync(string userId, IReadOnlyCollection<Guid> contentIds, CancellationToken ct)
+    public async Task<IReadOnlySet<Guid>> CompletedAsync(UserId userId, IReadOnlyCollection<Guid> contentIds, CancellationToken ct)
     {
         if (contentIds.Count == 0)
             return new HashSet<Guid>();
 
-        var user = UserId.From(userId);
         var ids = contentIds.Distinct().ToList();
         return (await db.ContentProgresses.AsNoTracking()
-            .Where(s => s.UserId == user && s.Status == UserContentStatus.Completed && ids.Contains(s.ContentId))
+            .Where(s => s.UserId == userId && s.Status == UserContentStatus.Completed && ids.Contains(s.ContentId))
             .Select(s => s.ContentId).ToListAsync(ct)).ToHashSet();
     }
 }
