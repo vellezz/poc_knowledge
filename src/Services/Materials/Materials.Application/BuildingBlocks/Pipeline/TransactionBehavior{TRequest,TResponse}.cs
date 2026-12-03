@@ -52,20 +52,25 @@ internal sealed class TransactionBehavior<TRequest, TResponse>(
         }
     }
 
+    // The caller that opened the transaction (a message consumer or an outer command) commits it and decides about a retry.
     private async Task<TResponse> HandleInJoinedTransactionAsync(RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
-        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
-        var response = await next(cancellationToken);
-        if (response.IsSuccess)
+        try
         {
+            var response = await next(cancellationToken);
+            if (!response.IsSuccess)
+            {
+                unitOfWork.DiscardChanges();
+                return response;
+            }
+
             await unitOfWork.SaveChangesAsync(cancellationToken);
+            return response;
         }
-        else
+        catch
         {
             unitOfWork.DiscardChanges();
+            throw;
         }
-
-        await transaction.CommitAsync(cancellationToken);
-        return response;
     }
 }

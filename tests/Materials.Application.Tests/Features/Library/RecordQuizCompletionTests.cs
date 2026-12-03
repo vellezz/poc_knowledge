@@ -78,6 +78,6 @@ public class RecordQuizCompletionTests
         var send = () => _app.SendAsync(new RecordQuizCompletionCommand("user-1", Quiz, FakeClock.T0, Guid.NewGuid()));
 
         await send.Should().ThrowAsync<ConcurrencyConflictException>();
-        _app.UnitOfWork.Log.Should().Equal("begin", "save", "rollback");
+        _app.UnitOfWork.Log.Should().Equal("save", "discard");
     }
 }

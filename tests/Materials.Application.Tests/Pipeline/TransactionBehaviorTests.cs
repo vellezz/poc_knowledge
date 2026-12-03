@@ -117,7 +117,7 @@ public class TransactionBehaviorTests
         (await RunAsync()).Ok().Should().Be("ok");
         (await RunAsync(() => Failure.NotFound("Nie ma."))).Failure!.Code.Should().Be("not_found");
 
-        _unitOfWork.Log.Should().Equal("begin", "handle", "save", "commit", "begin", "handle", "discard", "commit");
+        _unitOfWork.Log.Should().Equal("handle", "save", "handle", "discard");
     }
 
     [Fact]
@@ -130,6 +130,6 @@ public class TransactionBehaviorTests
 
         await run.Should().ThrowAsync<ConcurrencyConflictException>();
         _handled.Should().Be(1);
-        _unitOfWork.Log.Should().Equal("begin", "handle", "save", "rollback");
+        _unitOfWork.Log.Should().Equal("handle", "save", "discard");
     }
 }

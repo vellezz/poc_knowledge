@@ -75,9 +75,6 @@ public sealed class MaterialsDbContext(DbContextOptions<MaterialsDbContext> opti
 
     async Task<IUnitOfWorkTransaction> IUnitOfWork.BeginTransactionAsync(CancellationToken ct)
     {
-        if (Database.CurrentTransaction is not null)
-            return new JoinedTransaction(this);
-
         ForgetTrackedChanges();
         return new Transaction(await Database.BeginTransactionAsync(ct));
     }
@@ -148,26 +145,5 @@ public sealed class MaterialsDbContext(DbContextOptions<MaterialsDbContext> opti
         public Task CommitAsync(CancellationToken ct) => transaction.CommitAsync(ct);
 
         public ValueTask DisposeAsync() => transaction.DisposeAsync();
-    }
-
-    private sealed class JoinedTransaction(MaterialsDbContext context) : IUnitOfWorkTransaction
-    {
-        private bool _committed;
-
-        public Task CommitAsync(CancellationToken ct)
-        {
-            _committed = true;
-            return Task.CompletedTask;
-        }
-
-        public ValueTask DisposeAsync()
-        {
-            if (!_committed)
-            {
-                context.ForgetTrackedChanges();
-            }
-
-            return ValueTask.CompletedTask;
-        }
     }
 }
