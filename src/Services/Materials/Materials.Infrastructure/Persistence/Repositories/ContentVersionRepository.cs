@@ -12,7 +12,7 @@ internal sealed class ContentVersionRepository(MaterialsDbContext db) : IContent
 {
     public Task<ContentVersion?> GetAsync(ContentVersionId id, CancellationToken ct) => WithCollections().SingleOrDefaultAsync(v => v.Id == id, ct);
 
-    public async Task<ContentVersion?> GetForRevisionAsync(ContentVersionId id, byte[] expectedRowVersion, CancellationToken ct)
+    public async Task<ContentVersion?> GetForRevisionAsync(ContentVersionId id, long expectedRowVersion, CancellationToken ct)
     {
         var version = await GetAsync(id, ct);
         if (version is null) return null;

@@ -185,7 +185,7 @@ public class CourseWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsyn
     public async Task A_save_decided_before_a_committed_deletion_is_404_and_never_5xx()
     {
         var (courseId, versionId, _) = await CourseVersionAsync("draft");
-        var rowVersion = Convert.ToBase64String((await LoadCourseVersionAsync(fixture, versionId)).RowVersion);
+        var rowVersion = (await LoadCourseVersionAsync(fixture, versionId)).RowVersion;
         var gate = new PauseBeforeSave();
         await using var host = fixture.WithDbInterceptor(gate);
         using var other = fixture.CreateClient(TestIdentity.Admin("operator", "operator-b"), host);

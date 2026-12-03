@@ -1,3 +1,4 @@
+using Materials.Application.Editorial;
 using Materials.Domain.Common;
 using Materials.Domain.CourseVersions;
 
@@ -20,7 +21,7 @@ internal sealed class StoredCourseVersion(CourseVersion version)
     public DateOnly? ReviewDueAt => version.ReviewDueAt;
     public bool IsMajorChange => version.IsMajorChange;
     public Guid? SourceVersionId => version.SourceVersionId?.Value;
-    public byte[] RowVersion => version.RowVersion;
+    public string RowVersion => RowVersionText.Format(version.RowVersion);
 
     public IReadOnlyCollection<CourseExperience> Experiences => version.Experiences;
     public IReadOnlyCollection<CourseTag> Tags => version.Tags;

@@ -38,7 +38,7 @@ internal sealed class CourseVersionConfiguration : IEntityTypeConfiguration<Cour
         builder.Property(x => x.ReviewDueAt).HasColumnName("cuvex_review_due_at");
         builder.Property(x => x.IsMajorChange).HasColumnName("cuvex_is_major_change").HasDefaultValue(false, "DF_cuvex_cuvex_is_major_change");
         builder.Property(x => x.SourceVersionId).HasColumnName("cuvex_id_source");
-        builder.Property(x => x.RowVersion).HasColumnName("cuvex_row_version").IsRowVersion();
+        builder.Property(x => x.RowVersion).HasColumnName("cuvex_row_version").IsRowVersion().HasConversion<byte[]>();
 
         builder.HasMany(x => x.Experiences).WithOne().HasForeignKey(CourseVersionChildren.VersionId).HasConstraintName("FK_cuexp_cuvex_id").OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(x => x.Tags).WithOne().HasForeignKey(CourseVersionChildren.VersionId).HasConstraintName("FK_cutag_cuvex_id").OnDelete(DeleteBehavior.Cascade);

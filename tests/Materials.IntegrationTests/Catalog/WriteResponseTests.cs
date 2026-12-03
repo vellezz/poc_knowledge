@@ -23,7 +23,7 @@ public class WriteResponseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private async Task<string> CurrentRowVersionAsync(Guid versionId)
-        => Convert.ToBase64String((await LoadVersionAsync(fixture, versionId)).RowVersion);
+        => (await LoadVersionAsync(fixture, versionId)).RowVersion;
 
     [Fact]
     public async Task A_save_answers_with_its_own_row_version_and_body_although_a_second_writer_committed_and_deleted_before_the_response()
@@ -79,7 +79,7 @@ public class WriteResponseTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var save = Task.Run(() => SaveCourseAsync(first, versionId, rowVersion, CourseCommand("Kurs A")), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
-        var written = Convert.ToBase64String((await LoadCourseVersionAsync(fixture, versionId)).RowVersion);
+        var written = (await LoadCourseVersionAsync(fixture, versionId)).RowVersion;
         (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         gate.Release.SetResult();
 

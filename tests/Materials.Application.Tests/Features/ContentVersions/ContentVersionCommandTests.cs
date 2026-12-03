@@ -60,7 +60,7 @@ public class ContentVersionCommandTests
     {
         _app.WithScopes(MaterialsScopes.ContentWrite);
 
-        (await _app.SendAsync(new SaveVersionCommand(Guid.NewGuid(), [1], Draft()))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new SaveVersionCommand(Guid.NewGuid(), 1, Draft()))).Failure!.Code.Should().Be("not_found");
     }
 
     [Fact]

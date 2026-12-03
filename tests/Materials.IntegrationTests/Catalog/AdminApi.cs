@@ -170,7 +170,7 @@ internal static class AdminApi
         var content = await fixture.WithTestDbAsync(db => db.Contents.IgnoreQueryFilters().AsNoTracking().SingleAsync(c => c.Id == ContentId.From(v.ContentId), Ct));
         return JsonSerializer.Serialize(new
         {
-            v.Title, v.BodyMarkdown, v.BodyJson, v.BodyText, RowVersion = Convert.ToBase64String(v.RowVersion),
+            v.Title, v.BodyMarkdown, v.BodyJson, v.BodyText, RowVersion = v.RowVersion,
             v.CompletionPercent, v.CompletionMinSec, content.UpdatedAt,
             Experiences = v.Experiences.Select(x => x.Code).Order(),
             Tags = v.Tags.Select(x => x.Code).Order(),

@@ -11,7 +11,7 @@ internal sealed class FakeCourseVersionRepository : ICourseVersionRepository
 
     public Task<CourseVersion?> GetAsync(CourseVersionId id, CancellationToken ct) => Task.FromResult(Items.SingleOrDefault(v => v.Id == id));
 
-    public Task<CourseVersion?> GetForRevisionAsync(CourseVersionId id, byte[] expectedRowVersion, CancellationToken ct) => GetAsync(id, ct);
+    public Task<CourseVersion?> GetForRevisionAsync(CourseVersionId id, long expectedRowVersion, CancellationToken ct) => GetAsync(id, ct);
 
     public Task<CourseVersion?> FindPublishedAsync(CourseId courseId, LanguageCode language, CancellationToken ct)
         => Task.FromResult(Items.SingleOrDefault(v => v.CourseId == courseId && v.Language == language && v.State == VersionState.Published));

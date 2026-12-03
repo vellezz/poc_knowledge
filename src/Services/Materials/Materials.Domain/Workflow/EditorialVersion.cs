@@ -54,7 +54,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     public TId? SourceVersionId { get; private set; }
 
-    public byte[] RowVersion { get; private set; } = [];
+    public long RowVersion { get; private set; }
 
     protected abstract SubjectKind Subject { get; }
 

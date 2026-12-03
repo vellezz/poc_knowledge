@@ -490,7 +490,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         version.People.Select(p => p.Code).Should().BeEquivalentTo(["wspolna", $"p{winner}"]);
         version.Sources.Should().ContainSingle().Which.Text.Should().Be($"Źródło {winner}");
         version.Experiences.Should().ContainSingle();
-        Convert.ToBase64String(version.RowVersion).Should().Be(returnedRowVersion, "klient dostaje końcowy rowVersion zapisu");
+        version.RowVersion.Should().Be(returnedRowVersion, "klient dostaje końcowy rowVersion zapisu");
     }
 
     [Fact]
@@ -611,7 +611,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var (_, versionId, _) = await CreateDraftAsync(_author);
         await SetStateAsync(fixture, versionId, state);
-        var rowVersion = Convert.ToBase64String((await LoadVersionAsync(fixture, versionId)).RowVersion);
+        var rowVersion = (await LoadVersionAsync(fixture, versionId)).RowVersion;
 
         var response = await SaveAsync(_author, versionId, rowVersion, Command("Akapit."));
 

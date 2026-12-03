@@ -12,7 +12,7 @@ internal sealed class CourseVersionRepository(MaterialsDbContext db) : ICourseVe
 {
     public Task<CourseVersion?> GetAsync(CourseVersionId id, CancellationToken ct) => WithModules().SingleOrDefaultAsync(v => v.Id == id, ct);
 
-    public async Task<CourseVersion?> GetForRevisionAsync(CourseVersionId id, byte[] expectedRowVersion, CancellationToken ct)
+    public async Task<CourseVersion?> GetForRevisionAsync(CourseVersionId id, long expectedRowVersion, CancellationToken ct)
     {
         var version = await GetAsync(id, ct);
         if (version is null) return null;

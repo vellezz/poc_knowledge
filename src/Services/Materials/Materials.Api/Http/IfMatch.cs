@@ -1,12 +1,13 @@
 using System.Diagnostics.CodeAnalysis;
+using Materials.Application.Editorial;
 
 namespace Materials.Api.Http;
 
 public static class IfMatch
 {
-    public static bool TryParse(string? header, out byte[] rowVersion, [NotNullWhen(false)] out IResult? invalid)
+    public static bool TryParse(string? header, out long rowVersion, [NotNullWhen(false)] out IResult? invalid)
     {
-        rowVersion = [];
+        rowVersion = 0;
         invalid = null;
         var raw = header?.Trim() ?? "";
         if (raw.Length == 0)
@@ -21,15 +22,13 @@ public static class IfMatch
             raw = raw[1..^1];
         }
 
-        var buffer = new byte[raw.Length];
-        if (raw.Length == 0 || !Convert.TryFromBase64String(raw, buffer, out var written))
+        if (!RowVersionText.TryParse(raw, out rowVersion))
         {
             invalid = TypedResults.Problem("Nagłówek If-Match musi zawierać rowVersion w base64.",
                 statusCode: StatusCodes.Status400BadRequest, extensions: new Dictionary<string, object?> { ["code"] = "invalid_if_match" });
             return false;
         }
 
-        rowVersion = buffer[..written];
         return true;
     }
 }

@@ -157,7 +157,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         version.PublishedAt.Should().NotBeNull();
         version.PublishedAt!.Value.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
         version.PublishedAt.Value.Offset.Should().Be(TimeSpan.Zero);
-        published.GetProperty("rowVersion").GetString().Should().Be(Convert.ToBase64String(version.RowVersion));
+        published.GetProperty("rowVersion").GetString().Should().Be(version.RowVersion);
     }
 
     [Fact]

@@ -1,11 +1,10 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using Materials.Application.Common;
 using Materials.Application.Paging;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
+using Materials.Domain.Languages;
 using Materials.Domain.Workflow;
-using Materials.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
@@ -21,14 +20,7 @@ internal sealed record ListPosition(DateTimeOffset PublishedAt, string Title, Gu
 
 internal sealed record ReaderPage(ReaderSort Sort, ListPosition? After, int Take);
 
-internal sealed class TitleKey
-{
-    public Guid VersionId { get; set; }
-
-    public string SortTitle { get; set; } = string.Empty;
-}
-
-internal static partial class ReaderListing
+internal static class ReaderListing
 {
     public const int DefaultLimit = 20;
     public const int MaxLimit = 50;
@@ -36,9 +28,6 @@ internal static partial class ReaderListing
     private const string NewestPrefix = "newest|";
     private const string TitlePrefix = "title|";
     private const string TimeFormat = "O";
-
-    [GeneratedRegex("^[A-Za-z0-9_]+$")]
-    private static partial Regex CollationPattern();
 
     public static Result<ReaderPage> Parse(string? sort, string? cursor, int? limit)
     {
@@ -100,7 +89,7 @@ internal static partial class ReaderListing
             ? Cursor.Encode(NewestPrefix + publishedAt.ToString(TimeFormat, CultureInfo.InvariantCulture), versionId)
             : Cursor.Encode(TitlePrefix + title, versionId);
 
-    public static IQueryable<TVersion> Ordered<TVersion, TId>(IQueryable<TVersion> versions, ReaderPage page, IQueryable<TitleKey>? titleKeys)
+    public static IQueryable<TVersion> Ordered<TVersion, TId>(IQueryable<TVersion> versions, ReaderPage page, string collation)
         where TVersion : EditorialVersion<TId>
         where TId : struct, IEquatable<TId>, IComparable<TId>, IStronglyTypedId<TId>
     {
@@ -117,34 +106,18 @@ internal static partial class ReaderListing
             return versions.OrderByDescending(v => v.PublishedAt).ThenBy(v => v.Id);
         }
 
-        var keyed = versions.Join(titleKeys ?? throw new ArgumentNullException(nameof(titleKeys)),
-            v => (Guid)(object)v.Id, k => k.VersionId, (v, k) => new { Version = v, k.SortTitle });
+        // EF writes the collation name into the SQL text as it is, so it has to be a plain identifier.
+        if (!Collation.IsWellFormed(collation))
+            throw new InvalidOperationException($"Kolacja '{collation}' ze słownika języków ma niedozwolone znaki.");
+
         if (after is not null)
         {
             var title = after.Title;
             var id = TId.From(after.VersionId);
-            keyed = keyed.Where(x => string.Compare(x.SortTitle, title) > 0 || (x.SortTitle == title && x.Version.Id.CompareTo(id) > 0));
+            versions = versions.Where(v => string.Compare(EF.Functions.Collate(v.Title, collation), title) > 0
+                || (EF.Functions.Collate(v.Title, collation) == title && v.Id.CompareTo(id) > 0));
         }
 
-        return keyed.OrderBy(x => x.SortTitle).ThenBy(x => x.Version.Id).Select(x => x.Version);
+        return versions.OrderBy(v => EF.Functions.Collate(v.Title, collation)).ThenBy(v => v.Id);
     }
-
-    public static IQueryable<TitleKey> TitleKeys(MaterialsDbContext db, TitleSource source, string collation)
-    {
-        if (!CollationPattern().IsMatch(collation))
-        {
-            throw new InvalidOperationException($"Kolacja '{collation}' ze słownika języków ma niedozwolone znaki.");
-        }
-
-        var sql = source == TitleSource.ContentVersions
-            ? "SELECT [covex_id] AS [VersionId], [covex_title] COLLATE " + collation + " AS [SortTitle] FROM [materials].[covex_content_version]"
-            : "SELECT [cuvex_id] AS [VersionId], [cuvex_title] COLLATE " + collation + " AS [SortTitle] FROM [materials].[cuvex_course_version]";
-        return db.Database.SqlQueryRaw<TitleKey>(sql);
-    }
-}
-
-internal enum TitleSource
-{
-    ContentVersions,
-    CourseVersions,
 }

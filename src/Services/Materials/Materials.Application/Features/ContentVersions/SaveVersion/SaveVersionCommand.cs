@@ -3,4 +3,4 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
-public sealed record SaveVersionCommand(Guid VersionId, byte[] RowVersion, SaveVersionInput Input) : ICommand<Result<SavedVersion>>;
+public sealed record SaveVersionCommand(Guid VersionId, long RowVersion, SaveVersionInput Input) : ICommand<Result<SavedVersion>>;

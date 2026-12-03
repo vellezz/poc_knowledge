@@ -8,7 +8,7 @@ public interface IContentVersionRepository
 {
     Task<ContentVersion?> GetAsync(ContentVersionId id, CancellationToken ct);
 
-    Task<ContentVersion?> GetForRevisionAsync(ContentVersionId id, byte[] expectedRowVersion, CancellationToken ct);
+    Task<ContentVersion?> GetForRevisionAsync(ContentVersionId id, long expectedRowVersion, CancellationToken ct);
 
     Task<ContentVersion?> FindPublishedAsync(ContentId contentId, LanguageCode language, CancellationToken ct);
 

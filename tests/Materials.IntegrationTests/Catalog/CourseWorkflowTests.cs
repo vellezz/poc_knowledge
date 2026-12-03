@@ -85,7 +85,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var version = await LoadCourseVersionAsync(fixture, versionId);
         version.State.Should().Be(VersionState.Published);
         version.PublishedAt!.Value.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
-        published.GetProperty("rowVersion").GetString().Should().Be(Convert.ToBase64String(version.RowVersion));
+        published.GetProperty("rowVersion").GetString().Should().Be(version.RowVersion);
 
         var events = await OutboxAsync<CoursePublished>(fixture);
         var published1 = events.Should().ContainSingle().Subject;
@@ -364,7 +364,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await (await _operator.GetAsync($"{Routes.Editorial.Courses}/{courseId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         await (await _operator.GetAsync($"{Routes.Editorial.CourseVersions}/{versionId}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         await (await _operator.GetAsync($"{Routes.Editorial.CourseVersions}/{versionId}/workflow-log", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await SaveCourseAsync(_author, versionId, "AAAA", CourseCommand())).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await SaveCourseAsync(_author, versionId, "AAAAAAAAB9E=", CourseCommand())).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         await (await CourseTransitionAsync(_operator, versionId, "withdrawn")).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         await (await _author.PostAsJsonAsync($"{Routes.Editorial.Courses}/{courseId}/versions", new { language = "en" }, Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         (await _operator.PostAsJsonAsync(Routes.Editorial.Courses, new { slug = "kurs" }, Ct)).StatusCode.Should().Be(HttpStatusCode.Conflict);

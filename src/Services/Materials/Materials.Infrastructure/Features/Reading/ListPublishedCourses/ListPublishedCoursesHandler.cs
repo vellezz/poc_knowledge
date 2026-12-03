@@ -23,8 +23,7 @@ internal sealed class ListPublishedCoursesHandler(MaterialsDbContext db, ReaderD
         if (filter.Level is { } level) versions = versions.Where(v => v.Level == level);
         if (filter.AgeBand is { } ageBand) versions = versions.Where(v => v.AgeBand == ageBand);
 
-        var titleKeys = page.Sort == ReaderSort.Title ? ReaderListing.TitleKeys(db, TitleSource.CourseVersions, reader.Collation) : null;
-        var rows = await ReaderListing.Ordered<CourseVersion, CourseVersionId>(versions, page, titleKeys).Take(page.Take + 1)
+        var rows = await ReaderListing.Ordered<CourseVersion, CourseVersionId>(versions, page, reader.Collation).Take(page.Take + 1)
             .Join(db.Courses, v => v.CourseId, c => c.Id, CourseSummaryProjection.Projection)
             .ToListAsync(cancellationToken);
         var shown = rows.Take(page.Take).ToList();

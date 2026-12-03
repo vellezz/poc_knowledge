@@ -1,3 +1,4 @@
+using Materials.Application.Editorial;
 using Materials.Domain.Common;
 using Materials.Domain.ContentVersions;
 
@@ -30,7 +31,7 @@ internal sealed class StoredContentVersion(ContentVersion version)
     public string? MinAppVersion => version.MinAppVersion;
     public bool AllowOffline => version.AllowOffline;
     public long? OfflineSizeBytes => version.OfflineSizeBytes;
-    public byte[] RowVersion => version.RowVersion;
+    public string RowVersion => RowVersionText.Format(version.RowVersion);
 
     public IReadOnlyCollection<VersionExperience> Experiences => version.Experiences;
     public IReadOnlyCollection<VersionTag> Tags => version.Tags;

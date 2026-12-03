@@ -1,3 +1,4 @@
+using Materials.Application.Editorial;
 using Materials.Application.Features.ContentVersions.GetVersion;
 using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Application.Features.CourseVersions.GetCourseVersion;
@@ -19,7 +20,7 @@ internal static class VersionDetails
             v.Completion.Percent, v.Completion.MinSec,
             v.Body.Markdown, v.Body.Json, v.Body.Text, v.Body.FormatVersion, v.Body.SchemaVersion,
             v.MinAppVersion, v.AllowOffline, v.OfflineSizeBytes,
-            Convert.ToBase64String(v.RowVersion),
+            RowVersionText.Format(v.RowVersion),
             [.. v.Experiences.Select(e => e.Code.Value).Order(StringComparer.Ordinal)],
             [.. v.Tags.Select(t => t.Code).Order(StringComparer.Ordinal)],
             [.. v.People.OrderBy(p => p.Order).Select(p => new VersionPersonDto(p.Code, EnumText.ToText(p.Role), p.Order))],
@@ -38,7 +39,7 @@ internal static class VersionDetails
             v.Id.Value, v.CourseId.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State),
             v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand,
             v.ReviewComment, v.PublishedAt, v.ReviewDueAt, v.IsMajorChange,
-            v.SourceVersionId?.Value, isStale, Convert.ToBase64String(v.RowVersion),
+            v.SourceVersionId?.Value, isStale, RowVersionText.Format(v.RowVersion),
             [.. v.Experiences.Select(e => e.Code.Value).Order(StringComparer.Ordinal)],
             [.. v.Tags.Select(t => t.Code).Order(StringComparer.Ordinal)],
             [.. v.Modules.OrderBy(m => m.Order).Select(m => new CoursesCourseModuleDto(

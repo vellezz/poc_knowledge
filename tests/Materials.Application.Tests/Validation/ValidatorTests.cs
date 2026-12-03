@@ -57,11 +57,11 @@ public class ValidatorTests
     [InlineData("", "required")]
     [InlineData("   ", "required")]
     public async Task Save_version_requires_a_title(string title, string code)
-        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft(title)))).Should().Equal(("title", code));
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), 1, Draft(title)))).Should().Equal(("title", code));
 
     [Fact]
     public async Task Save_version_limits_text_fields_and_ranges()
-        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft(new string('x', 301)) with
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), 1, Draft(new string('x', 301)) with
             {
                 Level = new string('x', 33), DurationSec = -1, CompletionPercent = 101, CompletionMinSec = -1, OfflineSizeBytes = -1,
             })))
@@ -71,17 +71,17 @@ public class ValidatorTests
 
     [Fact]
     public async Task Save_version_codes_must_not_be_empty_or_repeated_ignoring_case()
-        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft() with { Tags = ["sen", "", "SEN"] })))
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), 1, Draft() with { Tags = ["sen", "", "SEN"] })))
             .Should().Equal(("tags[1]", "required"), ("tags[2]", "duplicate_value"));
 
     [Fact]
     public async Task Save_version_reports_a_list_over_the_limit_once()
-        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft() with { Experiences = [.. Enumerable.Repeat("", 101)] })))
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), 1, Draft() with { Experiences = [.. Enumerable.Repeat("", 101)] })))
             .Should().Equal(("experiences", "too_large"));
 
     [Fact]
     public async Task Person_refs_need_a_code_and_a_role_and_must_not_repeat()
-        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft() with
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), 1, Draft() with
             {
                 Persons = [new PersonRef("", "boss"), new PersonRef("anna", "author"), new PersonRef("ANNA", "author"), new PersonRef("anna", "reviewer")],
             })))
@@ -89,7 +89,7 @@ public class ValidatorTests
 
     [Fact]
     public async Task Sources_need_a_code_and_text_and_a_repeated_code_is_reported_on_the_code()
-        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft() with
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), 1, Draft() with
             {
                 Sources = [new SourceItem("z1", "Książka", null, null), new SourceItem("Z1", "Inna", null, null), new SourceItem("", "", new string('u', 2001), null)],
             })))
@@ -97,7 +97,7 @@ public class ValidatorTests
 
     [Fact]
     public async Task Follow_ups_are_checked_field_by_field_and_only_a_quiz_may_be_required()
-        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft() with
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), 1, Draft() with
             {
                 FollowUps = [new FollowUpItem("tool", "zły", null, "boss", true), new FollowUpItem("quiz", Quiz, null, null, true), new FollowUpItem("quiz", Quiz, null, null, false)],
             })))
@@ -107,7 +107,7 @@ public class ValidatorTests
 
     [Fact]
     public async Task Required_quiz_codes_must_be_base62()
-        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), [1], Draft() with { RequiredQuizCodes = [Quiz, "zły"] })))
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), 1, Draft() with { RequiredQuizCodes = [Quiz, "zły"] })))
             .Should().Equal(("requiredQuizCodes[1]", "invalid_code"));
 
     [Fact]
@@ -115,10 +115,10 @@ public class ValidatorTests
     {
         var lesson = Guid.NewGuid();
 
-        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), [1], new SaveCourseVersionInput("", null, null, null, null, null, false, ["m", "M"], [],
+        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("", null, null, null, null, null, false, ["m", "M"], [],
                 [new CourseModuleItem("", [lesson]), new CourseModuleItem("M2", [Guid.NewGuid(), lesson])]))))
             .Should().BeEquivalentTo([("title", "required"), ("experiences[1]", "duplicate_value"), ("modules[0].title", "required"), ("modules[1].lessons[1]", "duplicate_lesson")]);
-        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), [1], new SaveCourseVersionInput("K", null, null, null, null, null, false, [], [],
+        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("K", null, null, null, null, null, false, [], [],
                 [.. Enumerable.Range(0, 51).Select(i => new CourseModuleItem($"M{i}", []))]))))
             .Should().Equal(("modules", "too_large"));
     }

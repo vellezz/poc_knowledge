@@ -54,7 +54,7 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
         builder.Property(x => x.MinAppVersion).HasColumnName("covex_min_app_version").HasMaxLength(20);
         builder.Property(x => x.AllowOffline).HasColumnName("covex_allow_offline").HasDefaultValue(false, "DF_covex_covex_allow_offline");
         builder.Property(x => x.OfflineSizeBytes).HasColumnName("covex_offline_size_bytes");
-        builder.Property(x => x.RowVersion).HasColumnName("covex_row_version").IsRowVersion();
+        builder.Property(x => x.RowVersion).HasColumnName("covex_row_version").IsRowVersion().HasConversion<byte[]>();
 
         builder.HasMany(x => x.Experiences).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvexp_covex_id").OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(x => x.Tags).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvtag_covex_id").OnDelete(DeleteBehavior.Cascade);

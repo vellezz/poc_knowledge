@@ -191,7 +191,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         json.GetProperty("isStale").GetBoolean().Should().BeFalse();
         var version = await LoadCourseVersionAsync(fixture, versionId);
         version.Title.Should().Be("Kurs snu");
-        json.GetProperty("rowVersion").GetString().Should().Be(Convert.ToBase64String(version.RowVersion));
+        json.GetProperty("rowVersion").GetString().Should().Be(version.RowVersion);
         var modules = version.Modules.OrderBy(m => m.Order).ToList();
         modules.Select(m => m.Title).Should().Equal("Wstęp", "Praktyka");
         modules[0].Lessons.OrderBy(l => l.Order).Select(l => l.ContentId).Should().Equal(c, a);
@@ -401,7 +401,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var course = await fixture.WithTestDbAsync(db => db.Courses.AsNoTracking().SingleAsync(c => c.Id == CourseId.From(v.CourseId), Ct));
         return JsonSerializer.Serialize(new
         {
-            v.Title, RowVersion = Convert.ToBase64String(v.RowVersion), course.UpdatedAt,
+            v.Title, RowVersion = v.RowVersion, course.UpdatedAt,
             Experiences = v.Experiences.Select(e => e.Code).Order(),
             Modules = v.Modules.OrderBy(m => m.Order).Select(m => new { m.Id, m.Title, Lessons = m.Lessons.OrderBy(l => l.Order).Select(l => $"{l.Id}/{l.ContentId}") }),
         });
