@@ -1,4 +1,4 @@
-using Materials.Domain.Library.Learners;
+using Materials.Infrastructure.Persistence.Locking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

@@ -12,7 +12,6 @@ using Materials.Domain.Library.Checklists;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Enrollments;
 using Materials.Domain.Library.Favorites;
-using Materials.Domain.Library.Learners;
 using Materials.Domain.Library.Progress;
 using Materials.Domain.Library.Quizzes;
 using Materials.Domain.Library.Ratings;
@@ -29,6 +28,7 @@ using Materials.Infrastructure.Markup;
 using Materials.Infrastructure.Messaging;
 using Materials.Infrastructure.Persistence;
 using Materials.Infrastructure.Persistence.Configurations;
+using Materials.Infrastructure.Persistence.Locking;
 using Materials.Infrastructure.Persistence.Repositories;
 using Materials.Infrastructure.Search;
 using Materials.Infrastructure.Search.Indexing;
@@ -68,7 +68,7 @@ public static class DependencyInjection
         services.AddScoped<IContentRatingRepository, ContentRatingRepository>();
         services.AddScoped<IChecklistStateRepository, ChecklistStateRepository>();
         services.AddScoped<IQuizCompletionRepository, QuizCompletionRepository>();
-        services.AddScoped<ILearnerRepository, LearnerRepository>();
+        services.AddScoped<IUserLock, UserLock>();
 
         services.AddScoped<ContentVersionReader>();
         services.AddScoped<ReaderDictionary>();

@@ -131,7 +131,7 @@ public class ClientEventCommandTests
         var enrollment = _app.Enrollments.Items.Should().ContainSingle().Subject;
         (enrollment.CourseVersionId, enrollment.EnrolledAt, enrollment.MovedAt).Should().Be((newer.CourseVersionId, At, (DateTimeOffset?)At.AddDays(1)));
         enrollment.DomainEvents.Should().Equal(new CourseEnrolled(User, course.CourseId, course.CourseVersionId, Lang("pl"), At));
-        _app.Learners.Items.Should().ContainSingle("każdy zapis dotyka wiersza szeregującego użytkownika").Which.LastTouchedAt.Should().Be(FakeClock.T0);
+        _app.UserLock.Items.Should().Equal([User, User], "każdy zapis bierze blokadę użytkownika");
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public class ClientEventCommandTests
         var enrollment = _app.Enrollments.Items.Single();
         enrollment.CompletedAt.Should().Be(At.AddMinutes(2));
         enrollment.DomainEvents.OfType<CourseCompleted>().Should().ContainSingle();
-        _app.Learners.Items.Should().ContainSingle();
+        _app.UserLock.Items.Should().Equal(User, User, User);
     }
 
     [Fact]

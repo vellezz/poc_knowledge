@@ -1,5 +1,5 @@
 using Materials.Domain.Library.Common;
-using Materials.Domain.Library.Learners;
+using Materials.Infrastructure.Persistence.Locking;
 using Materials.Domain.Library.Progress;
 using Materials.Infrastructure.Persistence;
 using Materials.IntegrationTests.Infrastructure;
@@ -179,7 +179,7 @@ public class CompletionConcurrencyTests(MaterialsAppFixture fixture) : IAsyncLif
         var userId = UserId.Create("user-1").Ok();
         await fixture.WithTestDbAsync(db =>
         {
-            var learner = Learner.For(userId);
+            var learner = new Learner(userId);
             learner.Touch(T0);
             db.Set<Learner>().Add(learner);
             return db.SaveChangesAsync(Ct);

@@ -12,7 +12,6 @@ using Materials.Domain.Library.Checklists;
 using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Enrollments;
 using Materials.Domain.Library.Favorites;
-using Materials.Domain.Library.Learners;
 using Materials.Domain.Library.Progress;
 using Materials.Domain.Library.Quizzes;
 using Materials.Domain.Library.Ratings;
@@ -65,16 +64,16 @@ internal sealed class PipelineHarness
 
     public FakeQuizCompletionRepository Quizzes { get; } = new();
 
-    public FakeLearnerRepository Learners { get; } = new();
+    public FakeUserLock UserLock { get; } = new();
 
     public FakeCatalogFacts Catalog { get; } = new();
 
     public PipelineHarness()
     {
         UnitOfWork.Saving.AddRange([Processed.Store.Commit, Progresses.Store.Commit, Enrollments.Store.Commit, Favorites.Store.Commit,
-            Ratings.Store.Commit, Checklists.Store.Commit, Quizzes.Store.Commit, Learners.Store.Commit]);
+            Ratings.Store.Commit, Checklists.Store.Commit, Quizzes.Store.Commit, UserLock.Store.Commit]);
         UnitOfWork.Discarding.AddRange([Processed.Store.Discard, Progresses.Store.Discard, Enrollments.Store.Discard, Favorites.Store.Discard,
-            Ratings.Store.Discard, Checklists.Store.Discard, Quizzes.Store.Discard, Learners.Store.Discard]);
+            Ratings.Store.Discard, Checklists.Store.Discard, Quizzes.Store.Discard, UserLock.Store.Discard]);
     }
 
     public PipelineHarness WithScopes(params string[] scopes)
@@ -110,7 +109,7 @@ internal sealed class PipelineHarness
         services.AddSingleton<IChecklistStateRepository>(Checklists);
         services.AddSingleton<IQuizCompletionRepository>(Quizzes);
         services.AddSingleton<ICatalogFacts>(Catalog);
-        services.AddSingleton<ILearnerRepository>(Learners);
+        services.AddSingleton<IUserLock>(UserLock);
         await using var provider = services.BuildServiceProvider();
         return await provider.GetRequiredService<ISender>().Send(request, TestContext.Current.CancellationToken);
     }

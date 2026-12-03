@@ -42,7 +42,7 @@ public class RecordQuizCompletionTests
         await _app.SendAsync(new RecordQuizCompletionCommand("user-1", Quiz, FakeClock.T0.AddMinutes(-5), Guid.NewGuid()));
 
         progress.DomainEvents.Should().Equal(new ContentCompleted(User, contentId, version.VersionId, Lang("pl"), FakeClock.T0.AddMinutes(-5)));
-        _app.Learners.Items.Should().ContainSingle("zaliczenie dotyka wiersza szeregującego użytkownika");
+        _app.UserLock.Items.Should().Equal([User], "zaliczenie bierze blokadę użytkownika");
     }
 
     [Fact]

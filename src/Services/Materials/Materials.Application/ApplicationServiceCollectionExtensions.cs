@@ -1,5 +1,6 @@
 using FluentValidation;
 using Materials.Application.BuildingBlocks.Pipeline;
+using Materials.Application.Features.Library.ClientEvents;
 using Materials.Application.Features.Library.Completion;
 using Materials.Domain.Common;
 using MediatR;
@@ -15,6 +16,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(MaterialsApplication).Assembly));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ClientEventIdempotencyBehavior<,>));
         services.AddResiliencePipeline(LostRaceRerun.PipelineKey, LostRaceRerun.Configure);
         services.AddValidatorsFromAssembly(typeof(MaterialsApplication).Assembly, includeInternalTypes: true);
 

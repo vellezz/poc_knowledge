@@ -1,14 +1,14 @@
 using Materials.Application.Features.Library.Completion;
+using Materials.Application.Features.Library.Ports;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Library.Common;
-using Materials.Domain.Library.Learners;
 using Materials.Domain.Library.Quizzes;
 using MediatR;
 
 namespace Materials.Application.Features.Library.Quizzes.RecordQuizCompletion;
 
 internal sealed class RecordQuizCompletionHandler(
-    IQuizCompletionRepository quizzes, ILearnerRepository learners, ContentCompletionByQuiz contents, TimeProvider clock)
+    IQuizCompletionRepository quizzes, IUserLock userLock, ContentCompletionByQuiz contents, TimeProvider clock)
     : IRequestHandler<RecordQuizCompletionCommand, Result>
 {
     private static readonly Failure InvalidMessage = Failure.BadRequest(
@@ -27,7 +27,7 @@ internal sealed class RecordQuizCompletionHandler(
             return Result.Success();
         }
 
-        (await learners.GetForUpdateAsync(userId, cancellationToken)).Touch(clock.GetUtcNow());
+        await userLock.TakeAsync(userId, cancellationToken);
         completion = QuizCompletion.Record(userId, command.QuizId, completedAt);
         quizzes.Add(completion);
         await contents.NoteQuizPassedAsync(completion, cancellationToken);

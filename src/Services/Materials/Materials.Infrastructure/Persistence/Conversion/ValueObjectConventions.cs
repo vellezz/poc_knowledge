@@ -12,7 +12,6 @@ using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Enrollments;
 using Materials.Domain.Library.Favorites;
-using Materials.Domain.Library.Learners;
 using Materials.Domain.Library.Progress;
 using Materials.Domain.Library.Quizzes;
 using Materials.Domain.Library.Ratings;
@@ -44,7 +43,6 @@ internal static class ValueObjectConventions
         Id<ChecklistStateId>(builder);
         Id<QuizCompletionId>(builder);
         Id<EnrollmentId>(builder);
-        Id<LearnerId>(builder);
         Id<ContentProgressId>(builder);
 
         builder.Properties<ExperienceCode>().HaveConversion<ExperienceCodeConverter>();
