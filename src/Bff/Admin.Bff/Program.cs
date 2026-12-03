@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Mime;
 using System.Text;
 using Admin.Bff;
 using Admin.Bff.Clients.Materials;
@@ -19,21 +20,20 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddOptions<AuthOptions>().BindConfiguration("Auth")
+    .ValidateDataAnnotations()
+    .Validate<IHostEnvironment>(
+        (auth, environment) => auth.SigningKey is not { Length: > 0 } || environment.IsDevelopment() || environment.IsEnvironment("Testing"),
+        "Auth:SigningKey (klucz testowy) jest dozwolony tylko w środowisku Development albo Testing.");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-    .Configure<IConfiguration, IHostEnvironment>((options, config, environment) =>
+    .Configure<IOptions<AuthOptions>>((options, configured) =>
     {
-        var authority = config["Auth:Authority"] is { Length: > 0 } value
-            ? value
-            : throw new InvalidOperationException("Brak wymaganej konfiguracji 'Auth:Authority'.");
-        var audiences = config.GetSection("Auth:Audiences").Get<string[]>() is { Length: > 0 } list
-            ? list
-            : throw new InvalidOperationException("Brak wymaganej konfiguracji 'Auth:Audiences'.");
-
+        var auth = configured.Value;
         options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidAudiences = audiences,
+            ValidAudiences = auth.Audiences,
             NameClaimType = "sub",
             ValidateIssuer = true,
             ValidateAudience = true,
@@ -41,21 +41,17 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             ValidateLifetime = true,
         };
 
-        if (config["Auth:SigningKey"] is not { Length: > 0 } signingKey)
+        if (auth.SigningKey is not { Length: > 0 } signingKey)
         {
-            options.Authority = authority;
+            options.Authority = auth.Authority;
             return;
         }
 
-        if (!environment.IsDevelopment() && !environment.IsEnvironment("Testing"))
-            throw new InvalidOperationException(
-                $"Auth:SigningKey (klucz testowy) jest dozwolony tylko w środowisku Development albo Testing, nie w {environment.EnvironmentName}.");
-
-        options.TokenValidationParameters.ValidIssuer = authority;
+        options.TokenValidationParameters.ValidIssuer = auth.Authority;
         options.TokenValidationParameters.IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
         options.TokenValidationParameters.ValidAlgorithms = [SecurityAlgorithms.HmacSha256];
     })
-    .ValidateOnStart();
+    .ValidateOnStart(); // built at start, and with it AuthOptions is read and validated
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
@@ -71,6 +67,17 @@ builder.Services.AddControllers(options =>
     {
         options.ModelValidatorProviders.Clear();
         options.Filters.Add<DownstreamExceptionFilter>();
+
+        // What every action can answer is declared once; an action adds only its own statuses.
+        int[] commonProblems =
+        [
+            StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden,
+            StatusCodes.Status503ServiceUnavailable, StatusCodes.Status504GatewayTimeout,
+        ];
+        foreach (var status in commonProblems)
+        {
+            options.Filters.Add(new ProducesResponseTypeAttribute<Microsoft.AspNetCore.Mvc.ProblemDetails>(status, MediaTypeNames.Application.ProblemJson));
+        }
     })
     .ConfigureApiBehaviorOptions(options =>
     {
@@ -111,12 +118,14 @@ builder.Services.AddOpenApi("public", options =>
 });
 
 builder.Services.AddOptions<MaterialsServiceOptions>().BindConfiguration("Downstream:Materials")
-    .Validate(options => options.HasValidBaseAddress, "'BaseAddress' serwisu musi być bezwzględnym adresem http albo https.")
+    .ValidateDataAnnotations()
+    .Validate(options => options.BaseAddress is null or { IsAbsoluteUri: true, Scheme: "http" or "https" },
+        "'BaseAddress' serwisu musi być bezwzględnym adresem http albo https.")
     .ValidateOnStart();
 builder.Services.AddHeaderPropagation(options => options.Headers.Add(HeaderNames.Authorization));
 var materials = builder.Services
     .AddHttpClient("Materials", (provider, http) =>
-        http.BaseAddress = new Uri(provider.GetRequiredService<IOptions<MaterialsServiceOptions>>().Value.BaseAddress!))
+        http.BaseAddress = provider.GetRequiredService<IOptions<MaterialsServiceOptions>>().Value.BaseAddress)
     .AddTypedClient(http => RestService.For<IMaterialsApi>(http));
 materials.AddStandardResilienceHandler().Configure(options =>
 {

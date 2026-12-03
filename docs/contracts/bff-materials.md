@@ -135,8 +135,8 @@ Kolejność pilnuje test `tests/Materials.IntegrationTests/Http/ErrorPrecedenceT
 ## Co musi dodać BFF
 
 - **Stały `experience`** z konfiguracji BFF-a w każdym wywołaniu `/v1/catalog/…` i `/v1/me/…`.
-- **Negocjację języka**: z `Accept-Language` klienta / ustawień użytkownika wybrać jeden kod ze słownika i podać jako
-  `language`.
+- **Język**: jeden kod ze słownika podany jako `language`. BFF-y tego repozytorium biorą go wprost z `Accept-Language`
+  (dokładnie jeden kod, bez negocjacji listy i wag — reguła niżej, w „Język”).
 - **ETag / 304 / `Cache-Control` / `Vary`** odczytów czytelnika, liczone z odpowiedzi BFF-a (wcześniej robił to serwis:
   silny ETag z treści szczegółów materiału i kursu, 304 na pasujące `If-None-Match` także `W/"…"` i `*`,
   `Cache-Control: private, no-cache`, `Vary: Accept-Language, Authorization`).
