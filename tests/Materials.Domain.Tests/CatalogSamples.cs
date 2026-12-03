@@ -75,7 +75,7 @@ internal static class CatalogSamples
                 VersionState.Draft => version.SubmitForReview(Operator, null, T0),
                 VersionState.InReview => version.Approve(Operator, null, T0),
                 VersionState.Approved => ContentLifecycle.Publish(content, version, null, Operator, null, Processed(version.Body.Markdown), [], T0),
-                _ => version.Withdraw(content, Operator, null, T0),
+                _ => version.Withdraw(content.Slug, Operator, null, T0),
             });
         }
 
@@ -92,7 +92,7 @@ internal static class CatalogSamples
                 VersionState.Draft => version.SubmitForReview(Operator, null, T0),
                 VersionState.InReview => version.Approve(Operator, null, T0),
                 VersionState.Approved => CourseLifecycle.Publish(course, version, null, Operator, null, version.LessonContentIds.ToHashSet(), T0),
-                _ => version.Withdraw(course, Operator, null, T0),
+                _ => version.Withdraw(course.Slug, Operator, null, T0),
             });
         }
 

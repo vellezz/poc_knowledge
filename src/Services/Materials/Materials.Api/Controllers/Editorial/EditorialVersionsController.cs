@@ -49,7 +49,7 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
         var result = await sender.Send(new SaveVersionCommand(id, rowVersion, input), cancellationToken);
         if (!result.TryGetValue(out var saved, out var failure)) return Problem(failure);
         Response.Headers.ETag = $"\"{saved.Version.RowVersion}\"";
-        return TypedResults.Ok(new SavedVersionResponse(saved.Version.RowVersion, saved.Version.BodyMarkdown, saved.IsStale));
+        return TypedResults.Ok(new SavedVersionResponse(saved.Version.RowVersion, saved.BodyMarkdown, saved.IsStale));
     }
 
     [HttpPost("{id:guid}/submit")]

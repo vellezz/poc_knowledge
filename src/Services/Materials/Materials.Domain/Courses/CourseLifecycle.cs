@@ -33,7 +33,7 @@ public static class CourseLifecycle
         if (course.Delete(actor, now).TryGetFailure(out var failure)) return failure;
         foreach (var version in publishedVersions.OrderBy(v => v.Language.Value, StringComparer.Ordinal))
         {
-            version.WithdrawWithDeletedCourse(course, actor, now);
+            version.WithdrawWithDeletedSubject(course.Slug, actor, now);
         }
 
         return Result.Success();

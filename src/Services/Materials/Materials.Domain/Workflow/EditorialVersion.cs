@@ -34,7 +34,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     public VersionNo VersionNo { get; private set; }
 
-    public VersionState State { get; protected set; }
+    public VersionState State { get; private set; }
 
     public string Title { get; private set; } = string.Empty;
 
@@ -48,7 +48,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     public string? ReviewComment { get; private set; }
 
-    public DateTimeOffset? PublishedAt { get; protected set; }
+    public DateTimeOffset? PublishedAt { get; private set; }
 
     public DateOnly? ReviewDueAt { get; private set; }
 
@@ -105,7 +105,53 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         return Result.Success();
     }
 
-    protected void MarkWithdrawn(EditorialActor actor, string? comment, DateTimeOffset now)
+    public Result ReturnToDraft(EditorialActor actor, string? comment, DateTimeOffset now)
+        => State == VersionState.InReview ? Reject(actor, comment, now) : SendBackToDraft(actor, comment, now);
+
+    public Result Withdraw(Slug subjectSlug, EditorialActor actor, string? comment, DateTimeOffset now)
+    {
+        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
+        if (State != VersionState.Published) return EditorialVersionErrors.InvalidTransition(State, VersionState.Withdrawn);
+        if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
+        MarkWithdrawn(actor, CommentText(comment), now);
+        Raise(Withdrawn(subjectSlug, now));
+        return Result.Success();
+    }
+
+    internal void WithdrawAsSuperseded(EditorialActor publisher, DateTimeOffset now) => MarkWithdrawn(publisher, WorkflowComments.Superseded, now);
+
+    internal void WithdrawWithDeletedSubject(Slug subjectSlug, EditorialActor actor, DateTimeOffset now)
+    {
+        MarkWithdrawn(actor, WorkflowComments.Deleted, now);
+        Raise(Withdrawn(subjectSlug, now));
+    }
+
+    protected abstract IDomainEvent Withdrawn(Slug subjectSlug, DateTimeOffset now);
+
+    protected Result CheckEditable(EditorialActor actor)
+    {
+        if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
+        if (State != VersionState.Draft) return EditorialVersionErrors.NotEditable;
+        return Result.Success();
+    }
+
+    protected Result CheckPublishable(EditorialActor actor, string? comment, bool hasExperiences)
+    {
+        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
+        if (State != VersionState.Approved) return EditorialVersionErrors.InvalidTransition(State, VersionState.Published);
+        if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
+        if (!hasExperiences) return EditorialVersionErrors.ExperienceRequired;
+        return Result.Success();
+    }
+
+    protected void MarkPublished(EditorialActor actor, string? comment, DateTimeOffset now)
+    {
+        State = VersionState.Published;
+        PublishedAt = now;
+        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Approved, VersionState.Published, actor.UserId, CommentText(comment), now));
+    }
+
+    private void MarkWithdrawn(EditorialActor actor, string? comment, DateTimeOffset now)
     {
         State = VersionState.Withdrawn;
         Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Published, VersionState.Withdrawn, actor.UserId, comment, now));
@@ -129,7 +175,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         IsMajorChange = isMajorChange;
     }
 
-    protected static string? CommentText(string? comment) => string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
+    private static string? CommentText(string? comment) => string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
 
-    protected static bool IsTooLong(string? comment) => comment is not null && comment.Trim().Length > MaxCommentLength;
+    private static bool IsTooLong(string? comment) => comment is not null && comment.Trim().Length > MaxCommentLength;
 }

@@ -18,7 +18,8 @@ internal sealed class ContentVersionReader(MaterialsDbContext db)
             .SingleOrDefaultAsync(v => v.Id == id, ct);
         if (version is null) return null;
 
-        var isStale = await StaleCheck.IsStaleAsync(db, version.ContentId, version.SourceVersionId?.Value, ct);
+        var isStale = await StaleCheck.IsStaleAsync<ContentVersion, ContentVersionId>(
+            db.ContentVersions.Where(v => v.ContentId == version.ContentId), version.SourceVersionId?.Value, ct);
         return VersionDetails.From(version, isStale);
     }
 }

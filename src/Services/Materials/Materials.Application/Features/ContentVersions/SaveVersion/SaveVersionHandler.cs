@@ -6,6 +6,7 @@ using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.Markup;
+using Materials.Domain.Workflow;
 using MediatR;
 
 namespace Materials.Application.Features.ContentVersions.SaveVersion;
@@ -19,15 +20,15 @@ internal sealed class SaveVersionHandler(
     {
         if (!command.Input.ToRevision().TryGetValue(out var revision, out var invalid)) return invalid;
         var version = await versions.GetForRevisionAsync(ContentVersionId.From(command.VersionId), cancellationToken);
-        if (version is null) return ContentVersionErrors.NotFound(command.VersionId);
+        if (version is null) return EditorialVersionErrors.NotFound(command.VersionId);
         var content = await contents.GetAsync(version.ContentId, cancellationToken);
-        if (content is null) return ContentVersionErrors.NotFound(command.VersionId);
+        if (content is null) return EditorialVersionErrors.NotFound(command.VersionId);
         if (version.RowVersion != command.RowVersion) return PersistenceConflicts.ConcurrencyConflict;
         var markup = markupProcessor.Process(command.Input.BodyMarkdown ?? string.Empty);
         var unknownCodes = await references.FindUnknownAsync(version.Language, revision, markup, cancellationToken);
         var revised = ContentLifecycle.Revise(content, version, user.AsEditor(), revision, markup, unknownCodes, clock.GetUtcNow());
         if (revised.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return new SavedVersion(WrittenVersion.From(version), await versions.IsStaleAsync(version, cancellationToken));
+        return new SavedVersion(WrittenVersion.From(version), version.Body.Markdown, await versions.IsStaleAsync(version, cancellationToken));
     }
 }

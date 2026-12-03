@@ -2,20 +2,16 @@ using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Markup;
+using Materials.Domain.Workflow;
 
 namespace Materials.Domain.ContentVersions;
 
 public static class ContentVersionErrors
 {
-    public static readonly Failure ExperienceRequired =
-        Failure.Conflict(CatalogErrorCodes.ExperienceRequired, "Publikacja wymaga co najmniej jednego experience.");
-
     public static readonly Failure CompletionConditionRequired = Failure.Conflict(CatalogErrorCodes.CompletionConditionRequired,
         "Publikacja wymaga warunku ukończenia: progu przewinięcia albo odwołania wymaganego do ukończenia.");
 
-    public static Failure NotFound(Guid versionId) => Failure.NotFound($"Wersja {versionId} nie istnieje.");
-
-    public static Failure OpenVersionExists(LanguageCode language) => Workflow.EditorialVersionErrors.OpenVersionExists("Materiał", language);
+    public static Failure OpenVersionExists(LanguageCode language) => EditorialVersionErrors.OpenVersionExists("Materiał", language);
 
     public static Failure InvalidDraft(MarkupResult markup, IReadOnlyList<ValidationError> broken)
         => Failure.Validation(

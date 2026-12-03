@@ -42,7 +42,7 @@ public class ContentVersionWorkflowTests
             Operation.Reject => version.Reject(actor, "uwaga", T0),
             Operation.SendBack => version.SendBackToDraft(actor, "uwaga", T0),
             Operation.Publish => ContentLifecycle.Publish(content, version, null, actor, "uwaga", Processed(version.Body.Markdown), [], T0),
-            _ => version.Withdraw(content, actor, "uwaga", T0),
+            _ => version.Withdraw(content.Slug, actor, "uwaga", T0),
         };
 
     public static TheoryData<Operation, VersionState, bool> Cases()
@@ -153,10 +153,10 @@ public class ContentVersionWorkflowTests
         var content = NewContent();
         var version = Draft(content).Revised(content, Publishable(), Processed("Treść.")).MoveTo(content, VersionState.Published);
 
-        version.Withdraw(content, Operator, null, T0).IsSuccess.Should().BeTrue();
+        version.Withdraw(content.Slug, Operator, null, T0).IsSuccess.Should().BeTrue();
 
         version.DomainEvents.OfType<ContentVersionWithdrawn>().Should().ContainSingle()
             .Which.Should().Be(new ContentVersionWithdrawn(content.Id, SlugOf("sen"), version.Id, Lang("pl"), T0));
-        version.Withdraw(content, Operator, null, T0).Failure!.Code.Should().Be("invalid_transition", "wycofanie jest stanem końcowym");
+        version.Withdraw(content.Slug, Operator, null, T0).Failure!.Code.Should().Be("invalid_transition", "wycofanie jest stanem końcowym");
     }
 }

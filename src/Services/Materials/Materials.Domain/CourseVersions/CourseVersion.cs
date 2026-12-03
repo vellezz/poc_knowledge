@@ -5,7 +5,6 @@ using Materials.Domain.Contents;
 using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions.Events;
 using Materials.Domain.Workflow;
-using Materials.Domain.Workflow.Events;
 
 namespace Materials.Domain.CourseVersions;
 
@@ -59,8 +58,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
 
     internal Result Revise(EditorialActor actor, CourseRevision revision, IReadOnlyList<ValidationError> unknownCodes)
     {
-        if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
-        if (State != VersionState.Draft) return EditorialVersionErrors.NotEditable;
+        if (CheckEditable(actor).TryGetFailure(out var failure)) return failure;
         if (unknownCodes.Count > 0) return CourseVersionErrors.InvalidDraft(unknownCodes);
         Describe(revision.Title, revision.Summary, revision.DurationSec, revision.Level, revision.AgeBand, revision.ReviewDueAt, revision.IsMajorChange);
         _experiences.Clear();
@@ -73,41 +71,17 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
 
     internal Result Publish(Course course, EditorialActor actor, string? comment, IReadOnlySet<ContentId> publishedLessons, DateTimeOffset now)
     {
-        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
-        if (State != VersionState.Approved) return EditorialVersionErrors.InvalidTransition(State, VersionState.Published);
-        if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
-        if (_experiences.Count == 0) return CourseVersionErrors.ExperienceRequired;
+        if (CheckPublishable(actor, comment, _experiences.Count > 0).TryGetFailure(out var failure)) return failure;
         if (_modules.Count == 0 || _modules.Any(m => m.Lessons.Count == 0)) return CourseVersionErrors.LessonsRequired;
         if (UnpublishedLessons(publishedLessons) is { Count: > 0 } unpublished) return CourseVersionErrors.LessonsNotPublished(Language, unpublished);
-        State = VersionState.Published;
-        PublishedAt = now;
-        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Approved, VersionState.Published, actor.UserId, CommentText(comment), now));
+        MarkPublished(actor, comment, now);
         Raise(new CourseVersionPublished(
             CourseId, course.Slug, Id, Language,
             [.. _experiences.Select(e => e.Code)], [.. _tags.Select(t => t.Code)], IsMajorChange, now));
         return Result.Success();
     }
 
-    public Result Withdraw(Course course, EditorialActor actor, string? comment, DateTimeOffset now)
-    {
-        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
-        if (State != VersionState.Published) return EditorialVersionErrors.InvalidTransition(State, VersionState.Withdrawn);
-        if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
-        MarkWithdrawn(actor, CommentText(comment), now);
-        Raise(new CourseVersionWithdrawn(CourseId, course.Slug, Id, Language, now));
-        return Result.Success();
-    }
-
-    public Result ReturnToDraft(EditorialActor actor, string? comment, DateTimeOffset now)
-        => State == VersionState.InReview ? Reject(actor, comment, now) : SendBackToDraft(actor, comment, now);
-
-    internal void WithdrawAsSuperseded(EditorialActor publisher, DateTimeOffset now) => MarkWithdrawn(publisher, WorkflowComments.Superseded, now);
-
-    internal void WithdrawWithDeletedCourse(Course course, EditorialActor actor, DateTimeOffset now)
-    {
-        MarkWithdrawn(actor, WorkflowComments.Deleted, now);
-        Raise(new CourseVersionWithdrawn(CourseId, course.Slug, Id, Language, now));
-    }
+    protected override IDomainEvent Withdrawn(Slug subjectSlug, DateTimeOffset now) => new CourseVersionWithdrawn(CourseId, subjectSlug, Id, Language, now);
 
     private List<ContentId> UnpublishedLessons(IReadOnlySet<ContentId> publishedLessons)
         => [.. LessonContentIds.Where(id => !publishedLessons.Contains(id))];

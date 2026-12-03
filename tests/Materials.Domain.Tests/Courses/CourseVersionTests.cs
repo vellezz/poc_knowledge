@@ -116,7 +116,7 @@ public class CourseVersionTests
         course.LastPublishedAt.Should().Be(T0);
 
         version.ClearDomainEvents();
-        version.Withdraw(course, Operator, null, T0).IsSuccess.Should().BeTrue();
+        version.Withdraw(course.Slug, Operator, null, T0).IsSuccess.Should().BeTrue();
         version.DomainEvents.OfType<CourseVersionWithdrawn>().Should().ContainSingle()
             .Which.Should().Be(new CourseVersionWithdrawn(course.Id, SlugOf("kurs"), version.Id, Lang("pl"), T0));
     }

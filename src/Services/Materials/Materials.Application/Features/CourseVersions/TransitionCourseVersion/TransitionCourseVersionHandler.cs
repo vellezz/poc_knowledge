@@ -7,21 +7,22 @@ using Materials.Domain.Common;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
+using Materials.Domain.Workflow;
 using MediatR;
 
 namespace Materials.Application.Features.CourseVersions.TransitionCourseVersion;
 
 internal sealed class TransitionCourseVersionHandler(
     ICourseVersionRepository versions, ICourseRepository courses, IContentVersionRepository contentVersions, ICurrentUser user, TimeProvider clock, IUnitOfWork unitOfWork)
-    : IRequestHandler<TransitionCourseVersionCommand, Result<WrittenCourseVersion>>
+    : IRequestHandler<TransitionCourseVersionCommand, Result<WrittenVersion>>
 {
-    public async Task<Result<WrittenCourseVersion>> Handle(TransitionCourseVersionCommand command, CancellationToken cancellationToken)
+    public async Task<Result<WrittenVersion>> Handle(TransitionCourseVersionCommand command, CancellationToken cancellationToken)
     {
-        if (!EnumText.TryParse<VersionState>(command.To, out var target)) return CourseVersionErrors.UnknownTargetState;
+        if (!EnumText.TryParse<VersionState>(command.To, out var target)) return EditorialVersionErrors.UnknownTargetState;
         var version = await versions.GetAsync(CourseVersionId.From(command.VersionId), cancellationToken);
-        if (version is null) return CourseVersionErrors.NotFound(command.VersionId);
+        if (version is null) return EditorialVersionErrors.NotFound(command.VersionId);
         var course = await courses.GetAsync(version.CourseId, cancellationToken);
-        if (course is null) return CourseVersionErrors.NotFound(command.VersionId);
+        if (course is null) return EditorialVersionErrors.NotFound(command.VersionId);
         var editor = user.AsEditor();
         var now = clock.GetUtcNow();
         var transitioned = target switch
@@ -37,11 +38,11 @@ internal sealed class TransitionCourseVersionHandler(
                 command.Comment,
                 await contentVersions.PublishedInAsync(version.LessonContentIds, version.Language, cancellationToken),
                 now),
-            VersionState.Withdrawn => version.Withdraw(course, editor, command.Comment, now),
+            VersionState.Withdrawn => version.Withdraw(course.Slug, editor, command.Comment, now),
             _ => throw new UnreachableException($"Stan docelowy {target} nie ma przejścia."),
         };
         if (transitioned.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return WrittenCourseVersion.From(version);
+        return WrittenVersion.From(version);
     }
 }

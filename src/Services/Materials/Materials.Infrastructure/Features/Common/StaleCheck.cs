@@ -1,8 +1,7 @@
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
-using Materials.Domain.Contents;
-using Materials.Domain.Courses;
-using Materials.Infrastructure.Persistence;
+using Materials.Domain.Workflow;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Common;
@@ -15,15 +14,10 @@ internal static class StaleCheck
         => TranslationStaleness.IsStale(sourceVersionId,
             [.. versionsOfContent.Select(v => new VersionLineFact(v.Id, v.Language, v.VersionNo, v.State, v.IsMajorChange))]);
 
-    public static async Task<bool> IsStaleAsync(MaterialsDbContext db, ContentId contentId, Guid? sourceVersionId, CancellationToken ct)
-        => sourceVersionId is not null && IsStale(sourceVersionId, await db.ContentVersions.AsNoTracking()
-            .Where(v => v.ContentId == contentId)
-            .Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange))
-            .ToListAsync(ct));
-
-    public static async Task<bool> IsCourseStaleAsync(MaterialsDbContext db, CourseId courseId, Guid? sourceVersionId, CancellationToken ct)
-        => sourceVersionId is not null && IsStale(sourceVersionId, await db.CourseVersions.AsNoTracking()
-            .Where(v => v.CourseId == courseId)
+    public static async Task<bool> IsStaleAsync<TVersion, TId>(IQueryable<TVersion> versionsOfSubject, Guid? sourceVersionId, CancellationToken ct)
+        where TVersion : EditorialVersion<TId>
+        where TId : struct, IEquatable<TId>, IStronglyTypedId<TId>
+        => sourceVersionId is not null && IsStale(sourceVersionId, await versionsOfSubject.AsNoTracking()
             .Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange))
             .ToListAsync(ct));
 }

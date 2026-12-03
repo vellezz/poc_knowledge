@@ -20,6 +20,14 @@ public static class EditorialVersionErrors
     public static Failure CommentTooLong(int maxLength)
         => Failure.Validation(ValidationError.ForField("comment", CatalogErrorCodes.TooLong, $"Komentarz może mieć najwyżej {maxLength} znaków."));
 
+    public static readonly Failure ExperienceRequired =
+        Failure.Conflict(CatalogErrorCodes.ExperienceRequired, "Publikacja wymaga co najmniej jednego experience.");
+
+    public static readonly Failure UnknownTargetState = Failure.Validation(
+        ValidationError.ForField("to", CatalogErrorCodes.InvalidValue, "Stan docelowy to draft, in_review, approved, published albo withdrawn."));
+
+    public static Failure NotFound(Guid versionId) => Failure.NotFound($"Wersja {versionId} nie istnieje.");
+
     public static readonly Failure NotEditable = Failure.Conflict(CatalogErrorCodes.VersionNotEditable, "Edytować można tylko szkic.");
 
     public static Failure InvalidTransition(VersionState from, VersionState to)

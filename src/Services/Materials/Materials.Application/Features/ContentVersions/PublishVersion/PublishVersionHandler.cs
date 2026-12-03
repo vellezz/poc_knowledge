@@ -6,6 +6,7 @@ using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.Markup;
+using Materials.Domain.Workflow;
 using MediatR;
 
 namespace Materials.Application.Features.ContentVersions.PublishVersion;
@@ -19,7 +20,7 @@ internal sealed class PublishVersionHandler(
     {
         var version = await versions.GetAsync(ContentVersionId.From(command.VersionId), cancellationToken);
         var content = version is null ? null : await contents.GetAsync(version.ContentId, cancellationToken);
-        if (version is null || content is null) return ContentVersionErrors.NotFound(command.VersionId);
+        if (version is null || content is null) return EditorialVersionErrors.NotFound(command.VersionId);
         var currentPublication = await versions.FindPublishedAsync(version.ContentId, version.Language, cancellationToken);
         var body = markup.Process(version.Body.Markdown);
         var brokenReferences = await references.FindUnknownAsync(version, body, cancellationToken);

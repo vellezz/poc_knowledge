@@ -5,7 +5,6 @@ using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions.Events;
 using Materials.Domain.Markup;
 using Materials.Domain.Workflow;
-using Materials.Domain.Workflow.Events;
 
 namespace Materials.Domain.ContentVersions;
 
@@ -88,8 +87,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
 
     internal Result Revise(EditorialActor actor, ContentRevision revision, MarkupResult markup, IReadOnlyList<ValidationError> unknownCodes)
     {
-        if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
-        if (State != VersionState.Draft) return EditorialVersionErrors.NotEditable;
+        if (CheckEditable(actor).TryGetFailure(out var failure)) return failure;
         IReadOnlyList<ValidationError> broken = [.. unknownCodes, .. revision.ErrorsAgainst(markup)];
         if (!markup.IsValid || broken.Count > 0) return ContentVersionErrors.InvalidDraft(markup, broken);
         Write(revision, markup);
@@ -99,39 +97,18 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
     internal Result Publish(
         Content content, EditorialActor actor, string? comment, MarkupResult body, IReadOnlyList<ValidationError> brokenReferences, DateTimeOffset now)
     {
-        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
-        if (State != VersionState.Approved) return EditorialVersionErrors.InvalidTransition(State, VersionState.Published);
-        if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
-        if (_experiences.Count == 0) return ContentVersionErrors.ExperienceRequired;
+        if (CheckPublishable(actor, comment, _experiences.Count > 0).TryGetFailure(out var failure)) return failure;
         if (!HasCompletionCondition) return ContentVersionErrors.CompletionConditionRequired;
         if (!body.IsValid) return ContentVersionErrors.InvalidBody(body.Errors);
         if (brokenReferences.Count > 0) return ContentVersionErrors.BrokenReferences(brokenReferences);
-        State = VersionState.Published;
-        PublishedAt = now;
-        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Approved, VersionState.Published, actor.UserId, CommentText(comment), now));
+        MarkPublished(actor, comment, now);
         Raise(new ContentVersionPublished(
             ContentId, content.Slug, content.Type, Id, Language,
             [.. _experiences.Select(e => e.Code)], [.. _tags.Select(t => t.Code)], IsMajorChange, now));
         return Result.Success();
     }
 
-    public Result Withdraw(Content content, EditorialActor actor, string? comment, DateTimeOffset now)
-    {
-        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
-        if (State != VersionState.Published) return EditorialVersionErrors.InvalidTransition(State, VersionState.Withdrawn);
-        if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
-        MarkWithdrawn(actor, CommentText(comment), now);
-        Raise(new ContentVersionWithdrawn(ContentId, content.Slug, Id, Language, now));
-        return Result.Success();
-    }
-
-    internal void WithdrawAsSuperseded(EditorialActor publisher, DateTimeOffset now) => MarkWithdrawn(publisher, WorkflowComments.Superseded, now);
-
-    internal void WithdrawWithDeletedContent(Content content, EditorialActor actor, DateTimeOffset now)
-    {
-        MarkWithdrawn(actor, WorkflowComments.Deleted, now);
-        Raise(new ContentVersionWithdrawn(ContentId, content.Slug, Id, Language, now));
-    }
+    protected override IDomainEvent Withdrawn(Slug subjectSlug, DateTimeOffset now) => new ContentVersionWithdrawn(ContentId, subjectSlug, Id, Language, now);
 
     private void Write(ContentRevision revision, MarkupResult markup)
     {

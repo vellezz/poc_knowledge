@@ -45,7 +45,7 @@ internal static class CatalogData
                 VersionState.Draft => version.SubmitForReview(Editor, null, FakeClock.T0),
                 VersionState.InReview => version.Approve(Editor, null, FakeClock.T0),
                 VersionState.Approved => ContentLifecycle.Publish(content, version, null, Editor, null, new FakeMarkupProcessor().Process("x"), [], FakeClock.T0),
-                _ => version.Withdraw(content, Editor, null, FakeClock.T0),
+                _ => version.Withdraw(content.Slug, Editor, null, FakeClock.T0),
             }).Failure.Should().BeNull();
         }
 
