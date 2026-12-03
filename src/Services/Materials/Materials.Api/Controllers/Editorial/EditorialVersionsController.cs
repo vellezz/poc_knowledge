@@ -6,16 +6,11 @@ using Materials.Api.Responses;
 using Materials.Application;
 using Materials.Application.Editorial;
 using Materials.Application.Features;
-using Materials.Application.Features.ContentVersions.ApproveVersion;
 using Materials.Application.Features.ContentVersions.CompareVersions;
 using Materials.Application.Features.ContentVersions.GetVersion;
 using Materials.Application.Features.ContentVersions.GetWorkflowLog;
-using Materials.Application.Features.ContentVersions.PublishVersion;
-using Materials.Application.Features.ContentVersions.RejectVersion;
 using Materials.Application.Features.ContentVersions.SaveVersion;
-using Materials.Application.Features.ContentVersions.SendVersionBackToDraft;
-using Materials.Application.Features.ContentVersions.SubmitVersionForReview;
-using Materials.Application.Features.ContentVersions.WithdrawVersion;
+using Materials.Application.Features.ContentVersions.TransitionVersion;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -52,56 +47,11 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
         return TypedResults.Ok(new SavedVersionResponse(saved.Version.RowVersion, saved.BodyMarkdown, saved.IsStale));
     }
 
-    [HttpPost("{id:guid}/submit")]
+    [HttpPost("{id:guid}/transitions")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Submit(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
+    public async Task<IResult> Transition(Guid id, TransitionRequest body, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new SubmitVersionForReviewCommand(id, body.Comment), cancellationToken);
-        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
-        return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
-    }
-
-    [HttpPost("{id:guid}/approve")]
-    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Approve(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
-    {
-        var result = await sender.Send(new ApproveVersionCommand(id, body.Comment), cancellationToken);
-        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
-        return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
-    }
-
-    [HttpPost("{id:guid}/reject")]
-    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Reject(Guid id, RejectVersionRequest body, CancellationToken cancellationToken)
-    {
-        var result = await sender.Send(new RejectVersionCommand(id, body.Comment), cancellationToken);
-        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
-        return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
-    }
-
-    [HttpPost("{id:guid}/send-back")]
-    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> SendBack(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
-    {
-        var result = await sender.Send(new SendVersionBackToDraftCommand(id, body.Comment), cancellationToken);
-        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
-        return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
-    }
-
-    [HttpPost("{id:guid}/publish")]
-    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Publish(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
-    {
-        var result = await sender.Send(new PublishVersionCommand(id, body.Comment), cancellationToken);
-        if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
-        return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
-    }
-
-    [HttpPost("{id:guid}/withdraw")]
-    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Withdraw(Guid id, WorkflowRequest body, CancellationToken cancellationToken)
-    {
-        var result = await sender.Send(new WithdrawVersionCommand(id, body.Comment), cancellationToken);
+        var result = await sender.Send(new TransitionVersionCommand(id, body.To, body.Comment), cancellationToken);
         if (!result.TryGetValue(out var version, out var failure)) return Problem(failure);
         return TypedResults.Ok(new TransitionResult(version.Id, version.State, version.PublishedAt, version.RowVersion));
     }

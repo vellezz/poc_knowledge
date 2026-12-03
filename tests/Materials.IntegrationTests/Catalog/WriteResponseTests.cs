@@ -57,10 +57,10 @@ public class WriteResponseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await using var host = fixture.WithDbInterceptor(gate);
         using var first = fixture.CreateClient(TestIdentity.Admin("operator", "operator-a"), host);
 
-        var submit = Task.Run(() => VersionWorkflow.PostAsync(first, versionId, Actions.Submit), Ct);
+        var submit = Task.Run(() => VersionWorkflow.TransitionAsync(first, versionId, Actions.Submit), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
         var written = await CurrentRowVersionAsync(versionId);
-        (await VersionWorkflow.PostAsync(_operator, versionId, Actions.Approve)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await VersionWorkflow.TransitionAsync(_operator, versionId, Actions.Approve)).StatusCode.Should().Be(HttpStatusCode.OK);
         gate.Release.SetResult();
 
         var response = await submit.WaitAsync(GateTimeout, Ct);

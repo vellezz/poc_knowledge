@@ -330,53 +330,8 @@ namespace Admin.Bff.Clients.Materials
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json", "Content-Type: application/json")]
-        [Post("/v1/editorial/versions/{id}/submit")]
-        Task<TransitionResult> EditorialVersionsSubmitAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
-
-        /// <param name="id">id parameter</param>
-        /// <param name="body">body parameter</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>OK</returns>
-        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json", "Content-Type: application/json")]
-        [Post("/v1/editorial/versions/{id}/approve")]
-        Task<TransitionResult> EditorialVersionsApproveAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
-
-        /// <param name="id">id parameter</param>
-        /// <param name="body">body parameter</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>OK</returns>
-        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json", "Content-Type: application/json")]
-        [Post("/v1/editorial/versions/{id}/reject")]
-        Task<TransitionResult> EditorialVersionsRejectAsync(System.Guid id, [Body] RejectVersionRequest body, CancellationToken cancellationToken = default);
-
-        /// <param name="id">id parameter</param>
-        /// <param name="body">body parameter</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>OK</returns>
-        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json", "Content-Type: application/json")]
-        [Post("/v1/editorial/versions/{id}/send-back")]
-        Task<TransitionResult> EditorialVersionsSendBackAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
-
-        /// <param name="id">id parameter</param>
-        /// <param name="body">body parameter</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>OK</returns>
-        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json", "Content-Type: application/json")]
-        [Post("/v1/editorial/versions/{id}/publish")]
-        Task<TransitionResult> EditorialVersionsPublishAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
-
-        /// <param name="id">id parameter</param>
-        /// <param name="body">body parameter</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>OK</returns>
-        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json", "Content-Type: application/json")]
-        [Post("/v1/editorial/versions/{id}/withdraw")]
-        Task<TransitionResult> EditorialVersionsWithdrawAsync(System.Guid id, [Body] WorkflowRequest body, CancellationToken cancellationToken = default);
+        [Post("/v1/editorial/versions/{id}/transitions")]
+        Task<TransitionResult> EditorialVersionsTransitionAsync(System.Guid id, [Body] TransitionRequest body, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -1584,30 +1539,6 @@ namespace Admin.Bff.Clients.Materials
 
     }
 
-    /// <summary>
-    /// Ciało odrzucenia wersji w recenzji.
-    /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class RejectVersionRequest
-    {
-
-        /// <summary>
-        /// Uwaga recenzji dla autora (wymagana, do 2000 znaków); trafia też do dziennika obiegu.
-        /// </summary>
-        [JsonPropertyName("comment")]
-        public string Comment { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ReviewDueItem
     {
@@ -1916,20 +1847,21 @@ namespace Admin.Bff.Clients.Materials
     }
 
     /// <summary>
-    /// Ciało przejścia obiegu wersji kursu.
+    /// Ciało przejścia obiegu wersji materiału albo kursu.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TransitionRequest
     {
 
         /// <summary>
-        /// Stan docelowy.
+        /// Stan docelowy: `in_review`, `approved`, `draft`, `published` albo `withdrawn`.
         /// </summary>
         [JsonPropertyName("to")]
         public string To { get; set; }
 
         /// <summary>
-        /// Komentarz (wymagany przy niektórych przejściach).
+        /// Komentarz do dziennika obiegu (do 2000 znaków). Wymagany przy odrzuceniu wersji w recenzji
+        /// <br/>    (`draft` ze stanu `in_review`); jest wtedy także uwagą recenzji dla autora.
         /// </summary>
         [JsonPropertyName("comment")]
         public string Comment { get; set; }
@@ -2294,30 +2226,6 @@ namespace Admin.Bff.Clients.Materials
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.DateTimeOffset At { get; set; }
 
-        [JsonPropertyName("comment")]
-        public string Comment { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    /// <summary>
-    /// Ciało operacji obiegu wersji materiału.
-    /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class WorkflowRequest
-    {
-
-        /// <summary>
-        /// Opcjonalny komentarz do dziennika obiegu (do 2000 znaków).
-        /// </summary>
         [JsonPropertyName("comment")]
         public string Comment { get; set; }
 

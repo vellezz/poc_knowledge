@@ -2487,12 +2487,12 @@
         }
       }
     },
-    "/v1/editorial/versions/{id}/submit": {
+    "/v1/editorial/versions/{id}/transitions": {
       "post": {
         "tags": [
           "EditorialVersions"
         ],
-        "operationId": "EditorialVersions_Submit",
+        "operationId": "EditorialVersions_Transition",
         "parameters": [
           {
             "name": "id",
@@ -2508,272 +2508,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
+                "$ref": "#/components/schemas/TransitionRequest"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
+                "$ref": "#/components/schemas/TransitionRequest"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransitionResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/editorial/versions/{id}/approve": {
-      "post": {
-        "tags": [
-          "EditorialVersions"
-        ],
-        "operationId": "EditorialVersions_Approve",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransitionResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/editorial/versions/{id}/reject": {
-      "post": {
-        "tags": [
-          "EditorialVersions"
-        ],
-        "operationId": "EditorialVersions_Reject",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RejectVersionRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RejectVersionRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RejectVersionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransitionResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/editorial/versions/{id}/send-back": {
-      "post": {
-        "tags": [
-          "EditorialVersions"
-        ],
-        "operationId": "EditorialVersions_SendBack",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransitionResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/editorial/versions/{id}/publish": {
-      "post": {
-        "tags": [
-          "EditorialVersions"
-        ],
-        "operationId": "EditorialVersions_Publish",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransitionResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/editorial/versions/{id}/withdraw": {
-      "post": {
-        "tags": [
-          "EditorialVersions"
-        ],
-        "operationId": "EditorialVersions_Withdraw",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkflowRequest"
+                "$ref": "#/components/schemas/TransitionRequest"
               }
             }
           },
@@ -5060,20 +4805,6 @@
           }
         }
       },
-      "RejectVersionRequest": {
-        "required": [
-          "comment"
-        ],
-        "type": "object",
-        "properties": {
-          "comment": {
-            "type": "string",
-            "description": "Uwaga recenzji dla autora (wymagana, do 2000 znaków); trafia też do dziennika obiegu.",
-            "nullable": true
-          }
-        },
-        "description": "Ciało odrzucenia wersji w recenzji."
-      },
       "ReviewDueItem": {
         "required": [
           "contentId",
@@ -5560,16 +5291,16 @@
         "properties": {
           "to": {
             "type": "string",
-            "description": "Stan docelowy.",
+            "description": "Stan docelowy: `in_review`, `approved`, `draft`, `published` albo `withdrawn`.",
             "nullable": true
           },
           "comment": {
             "type": "string",
-            "description": "Komentarz (wymagany przy niektórych przejściach).",
+            "description": "Komentarz do dziennika obiegu (do 2000 znaków). Wymagany przy odrzuceniu wersji w recenzji\n    (`draft` ze stanu `in_review`); jest wtedy także uwagą recenzji dla autora.",
             "nullable": true
           }
         },
-        "description": "Ciało przejścia obiegu wersji kursu."
+        "description": "Ciało przejścia obiegu wersji materiału albo kursu."
       },
       "TransitionResult": {
         "required": [
@@ -6051,17 +5782,6 @@
             "nullable": true
           }
         }
-      },
-      "WorkflowRequest": {
-        "type": "object",
-        "properties": {
-          "comment": {
-            "type": "string",
-            "description": "Opcjonalny komentarz do dziennika obiegu (do 2000 znaków).",
-            "nullable": true
-          }
-        },
-        "description": "Ciało operacji obiegu wersji materiału."
       }
     }
   },

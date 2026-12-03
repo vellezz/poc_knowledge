@@ -166,7 +166,7 @@ public class EditorialRelayTests
         var problem = """{"status":422,"code":"validation_failed","errors":[{"code":"title_required","message":"m","field":"title"}]}""";
         await using var bff = new BffHost(StubDownstream.Json(HttpStatusCode.UnprocessableEntity, problem, "application/problem+json"));
 
-        var response = await bff.Client().PostAsJsonAsync($"/v1/materials/editorial/versions/{VersionId}/publish", new { }, Ct);
+        var response = await bff.Client().PostAsJsonAsync($"/v1/materials/editorial/versions/{VersionId}/transitions", new { to = "published" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
@@ -179,7 +179,7 @@ public class EditorialRelayTests
         var downstream = new StubDownstream((_, _) => throw new HttpRequestException("Connection refused"));
         await using var bff = new BffHost(downstream);
 
-        var response = await bff.Client().PostAsJsonAsync($"/v1/materials/editorial/versions/{VersionId}/submit", new { }, Ct);
+        var response = await bff.Client().PostAsJsonAsync($"/v1/materials/editorial/versions/{VersionId}/transitions", new { to = "in_review" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"downstream.unavailable\"");

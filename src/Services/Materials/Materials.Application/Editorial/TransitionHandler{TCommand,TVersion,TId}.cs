@@ -1,0 +1,45 @@
+using System.Diagnostics;
+using Materials.Application.BuildingBlocks;
+using Materials.Application.BuildingBlocks.Security;
+using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Common;
+using Materials.Domain.Workflow;
+using MediatR;
+
+namespace Materials.Application.Editorial;
+
+// The workflow is the same for every kind of version. Publishing and withdrawing also involve the subject of the version
+// (a content or a course), so those two steps are supplied per kind.
+internal abstract class TransitionHandler<TCommand, TVersion, TId>(ICurrentUser user, TimeProvider clock, IUnitOfWork unitOfWork)
+    : IRequestHandler<TCommand, Result<WrittenVersion>>
+    where TCommand : TransitionCommand
+    where TVersion : EditorialVersion<TId>
+    where TId : struct, IEquatable<TId>, IStronglyTypedId<TId>
+{
+    public async Task<Result<WrittenVersion>> Handle(TCommand command, CancellationToken cancellationToken)
+    {
+        if (!EnumText.TryParse<VersionState>(command.To, out var target)) return EditorialVersionErrors.UnknownTargetState;
+        var version = await FindVersionAsync(TId.From(command.VersionId), cancellationToken);
+        if (version is null) return EditorialVersionErrors.NotFound(command.VersionId);
+        var editor = user.AsEditor();
+        var now = clock.GetUtcNow();
+        var transitioned = target switch
+        {
+            VersionState.InReview => version.SubmitForReview(editor, command.Comment, now),
+            VersionState.Approved => version.Approve(editor, command.Comment, now),
+            VersionState.Draft => version.ReturnToDraft(editor, command.Comment, now),
+            VersionState.Published => await PublishAsync(version, editor, command.Comment, now, cancellationToken),
+            VersionState.Withdrawn => await WithdrawAsync(version, editor, command.Comment, now, cancellationToken),
+            _ => throw new UnreachableException($"Stan docelowy {target} nie ma przejścia."),
+        };
+        if (transitioned.TryGetFailure(out var failure)) return failure;
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return WrittenVersion.From(version);
+    }
+
+    protected abstract Task<TVersion?> FindVersionAsync(TId versionId, CancellationToken ct);
+
+    protected abstract Task<Result> PublishAsync(TVersion version, EditorialActor editor, string? comment, DateTimeOffset now, CancellationToken ct);
+
+    protected abstract Task<Result> WithdrawAsync(TVersion version, EditorialActor editor, string? comment, DateTimeOffset now, CancellationToken ct);
+}

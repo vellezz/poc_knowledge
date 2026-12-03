@@ -1,13 +1,8 @@
 using Materials.Application.Editorial;
 using Materials.Application.Features.Contents.CreateContent;
 using Materials.Application.Features.ContentVersions;
-using Materials.Application.Features.ContentVersions.ApproveVersion;
-using Materials.Application.Features.ContentVersions.PublishVersion;
-using Materials.Application.Features.ContentVersions.RejectVersion;
 using Materials.Application.Features.ContentVersions.SaveVersion;
-using Materials.Application.Features.ContentVersions.SendVersionBackToDraft;
-using Materials.Application.Features.ContentVersions.SubmitVersionForReview;
-using Materials.Application.Features.ContentVersions.WithdrawVersion;
+using Materials.Application.Features.ContentVersions.TransitionVersion;
 using Materials.Application.Features.Courses.CreateCourse;
 using Materials.Application.Features.CourseVersions.SaveCourseVersion;
 using Materials.Application.Features.CourseVersions.TransitionCourseVersion;
@@ -142,8 +137,9 @@ public class InputRuleTests
         var id = _app.Draft(_app.Content()).Id.Value;
         IRequest<Result<WrittenVersion>>[] commands =
         [
-            new SubmitVersionForReviewCommand(id, tooLong), new ApproveVersionCommand(id, tooLong), new RejectVersionCommand(id, tooLong),
-            new SendVersionBackToDraftCommand(id, tooLong), new PublishVersionCommand(id, tooLong), new WithdrawVersionCommand(id, tooLong),
+            new TransitionVersionCommand(id, "in_review", tooLong), new TransitionVersionCommand(id, "approved", tooLong),
+            new TransitionVersionCommand(id, "draft", tooLong), new TransitionVersionCommand(id, "published", tooLong),
+            new TransitionVersionCommand(id, "withdrawn", tooLong),
         ];
 
         foreach (var command in commands)
@@ -153,8 +149,12 @@ public class InputRuleTests
     }
 
     [Fact]
-    public async Task A_course_transition_needs_a_known_target_state()
-        => (await ErrorsOf(new TransitionCourseVersionCommand(Guid.NewGuid(), "gotowe", null))).Should().Equal(("to", "invalid_value"));
+    public async Task A_transition_needs_a_known_target_state()
+    {
+        (await ErrorsOf(new TransitionVersionCommand(Guid.NewGuid(), "gotowe", null))).Should().Equal(("to", "invalid_value"));
+        (await ErrorsOf(new TransitionVersionCommand(Guid.NewGuid(), null, null))).Should().Equal(("to", "invalid_value"));
+        (await ErrorsOf(new TransitionCourseVersionCommand(Guid.NewGuid(), "gotowe", null))).Should().Equal(("to", "invalid_value"));
+    }
 
     [Fact]
     public async Task Dictionary_upserts_check_codes_names_and_formats()

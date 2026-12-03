@@ -28,7 +28,7 @@ public class OpenApiDocumentTests
 
         ids.Should().NotContainNulls().And.OnlyHaveUniqueItems();
         ids.Should().AllSatisfy(id => id.Should().MatchRegex("^[A-Z][A-Za-z]+_[A-Z][A-Za-z]+$"));
-        ids.Should().Contain(["CatalogContents_List", "EditorialVersions_Publish", "EditorialCourseVersions_Transition", "MeEvents_Ingest"]);
+        ids.Should().Contain(["CatalogContents_List", "EditorialVersions_Transition", "EditorialCourseVersions_Transition", "MeEvents_Ingest"]);
     }
 
     [Fact]

@@ -1,12 +1,7 @@
 using Materials.Application.BuildingBlocks;
-using Materials.Application.Features.ContentVersions.ApproveVersion;
 using Materials.Application.Features.ContentVersions.CreateVersion;
-using Materials.Application.Features.ContentVersions.PublishVersion;
-using Materials.Application.Features.ContentVersions.RejectVersion;
 using Materials.Application.Features.ContentVersions.SaveVersion;
-using Materials.Application.Features.ContentVersions.SendVersionBackToDraft;
-using Materials.Application.Features.ContentVersions.SubmitVersionForReview;
-using Materials.Application.Features.ContentVersions.WithdrawVersion;
+using Materials.Application.Features.ContentVersions.TransitionVersion;
 using Materials.Application.Tests.Fakes;
 using Materials.Domain.Common;
 using Materials.Domain.ContentVersions.Events;
@@ -82,12 +77,11 @@ public class ContentVersionCommandTests
     {
         var id = Guid.NewGuid();
 
-        (await _app.SendAsync(new SubmitVersionForReviewCommand(id, null))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new ApproveVersionCommand(id, null))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new RejectVersionCommand(id, "x"))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new SendVersionBackToDraftCommand(id, null))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new PublishVersionCommand(id, null))).Failure!.Code.Should().Be("not_found");
-        (await _app.SendAsync(new WithdrawVersionCommand(id, null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new TransitionVersionCommand(id, "in_review", null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new TransitionVersionCommand(id, "approved", null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new TransitionVersionCommand(id, "draft", "x"))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new TransitionVersionCommand(id, "published", null))).Failure!.Code.Should().Be("not_found");
+        (await _app.SendAsync(new TransitionVersionCommand(id, "withdrawn", null))).Failure!.Code.Should().Be("not_found");
     }
 
     [Fact]
@@ -98,7 +92,7 @@ public class ContentVersionCommandTests
         _app.User.Subject = "autorka";
         _app.WithScopes(MaterialsScopes.ContentWrite);
 
-        (await _app.SendAsync(new SubmitVersionForReviewCommand(version.Id.Value, " Gotowe. "))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new TransitionVersionCommand(version.Id.Value, "in_review", " Gotowe. "))).IsSuccess.Should().BeTrue();
 
         version.DomainEvents.Should().ContainSingle().Which.Should().Be(
             new VersionStateChanged(SubjectKind.Content, version.Id.Value, VersionState.Draft, VersionState.InReview, "autorka", "Gotowe.", FakeClock.T0));
@@ -124,7 +118,7 @@ public class ContentVersionCommandTests
     {
         var version = _app.Draft(_app.Content());
 
-        (await _app.SendAsync(new SubmitVersionForReviewCommand(version.Id.Value, null))).Failure!.Code.Should().Be("forbidden");
+        (await _app.SendAsync(new TransitionVersionCommand(version.Id.Value, "in_review", null))).Failure!.Code.Should().Be("forbidden");
         version.State.Should().Be(VersionState.Draft);
         _app.UnitOfWork.Log.Should().Equal("begin", "discard", "rollback");
     }
@@ -137,8 +131,8 @@ public class ContentVersionCommandTests
         var approved = _app.Draft(content).In(content, VersionState.InReview);
         var rejected = _app.Draft(_app.Content("drugi")).In(content, VersionState.InReview);
 
-        (await _app.SendAsync(new ApproveVersionCommand(approved.Id.Value, null))).IsSuccess.Should().BeTrue();
-        (await _app.SendAsync(new RejectVersionCommand(rejected.Id.Value, "Popraw."))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new TransitionVersionCommand(approved.Id.Value, "approved", null))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new TransitionVersionCommand(rejected.Id.Value, "draft", "Popraw."))).IsSuccess.Should().BeTrue();
 
         (approved.State, rejected.State, rejected.ReviewComment).Should().Be((VersionState.Approved, VersionState.Draft, "Popraw."));
     }
@@ -150,7 +144,7 @@ public class ContentVersionCommandTests
         var content = _app.Content();
         var version = _app.Draft(content).In(content, VersionState.Approved);
 
-        (await _app.SendAsync(new SendVersionBackToDraftCommand(version.Id.Value, null))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new TransitionVersionCommand(version.Id.Value, "draft", null))).IsSuccess.Should().BeTrue();
         version.State.Should().Be(VersionState.Draft);
     }
 
@@ -162,11 +156,11 @@ public class ContentVersionCommandTests
         var current = _app.Draft(content).In(content, VersionState.Published);
         var next = _app.Draft(content).In(content, VersionState.Approved);
 
-        (await _app.SendAsync(new PublishVersionCommand(next.Id.Value, null))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new TransitionVersionCommand(next.Id.Value, "published", null))).IsSuccess.Should().BeTrue();
         (current.State, next.State, content.LastPublishedAt).Should().Be((VersionState.Withdrawn, VersionState.Published, FakeClock.T0));
         next.DomainEvents.OfType<ContentVersionPublished>().Should().ContainSingle();
 
-        (await _app.SendAsync(new WithdrawVersionCommand(next.Id.Value, null))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new TransitionVersionCommand(next.Id.Value, "withdrawn", null))).IsSuccess.Should().BeTrue();
         next.DomainEvents.OfType<ContentVersionWithdrawn>().Should().ContainSingle();
     }
 }

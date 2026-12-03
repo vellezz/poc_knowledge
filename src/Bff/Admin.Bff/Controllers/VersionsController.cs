@@ -42,58 +42,13 @@ public sealed class VersionsController(IMaterialsApi materials) : ControllerBase
         return Ok(response.Content);
     }
 
-    [HttpPost("{id:guid}/submit")]
+    [HttpPost("{id:guid}/transitions")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
-    public Task<TransitionResult> Submit(Guid id, [FromBody] WorkflowRequest body, CancellationToken cancellationToken)
+    public Task<TransitionResult> Transition(Guid id, [FromBody] TransitionRequest body, CancellationToken cancellationToken)
     {
-        return materials.EditorialVersionsSubmitAsync(id, body, cancellationToken);
-    }
-
-    [HttpPost("{id:guid}/approve")]
-    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
-    public Task<TransitionResult> Approve(Guid id, [FromBody] WorkflowRequest body, CancellationToken cancellationToken)
-    {
-        return materials.EditorialVersionsApproveAsync(id, body, cancellationToken);
-    }
-
-    [HttpPost("{id:guid}/reject")]
-    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
-    public Task<TransitionResult> Reject(Guid id, [FromBody] RejectVersionRequest body, CancellationToken cancellationToken)
-    {
-        return materials.EditorialVersionsRejectAsync(id, body, cancellationToken);
-    }
-
-    [HttpPost("{id:guid}/send-back")]
-    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
-    public Task<TransitionResult> SendBack(Guid id, [FromBody] WorkflowRequest body, CancellationToken cancellationToken)
-    {
-        return materials.EditorialVersionsSendBackAsync(id, body, cancellationToken);
-    }
-
-    [HttpPost("{id:guid}/publish")]
-    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
-    public Task<TransitionResult> Publish(Guid id, [FromBody] WorkflowRequest body, CancellationToken cancellationToken)
-    {
-        return materials.EditorialVersionsPublishAsync(id, body, cancellationToken);
-    }
-
-    [HttpPost("{id:guid}/withdraw")]
-    [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
-    public Task<TransitionResult> Withdraw(Guid id, [FromBody] WorkflowRequest body, CancellationToken cancellationToken)
-    {
-        return materials.EditorialVersionsWithdrawAsync(id, body, cancellationToken);
+        return materials.EditorialVersionsTransitionAsync(id, body, cancellationToken);
     }
 
     [HttpGet("{id:guid}/workflow-log")]
