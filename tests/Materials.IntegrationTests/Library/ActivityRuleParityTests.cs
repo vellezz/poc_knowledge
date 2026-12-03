@@ -49,7 +49,7 @@ public class ActivityRuleParityTests(MaterialsAppFixture fixture)
         foreach (var step in steps)
         {
             var seeded = step.Language == "pl" ? pl : en;
-            var report = new ProgressReport(T0.AddMinutes(step.Minutes), T0, step.Percent, step.Position, step.Seconds);
+            var report = ProgressReport.Create(T0.AddMinutes(step.Minutes), T0, step.Percent, step.Position, step.Seconds).Ok();
             (await client.PostAsync(Progress(seeded, report.At, step.Percent, step.Position, step.Seconds))).Single().Status.Should().Be("applied");
             expected.Report(versions[step.Language], report, PassedQuizzes.Of([]));
         }

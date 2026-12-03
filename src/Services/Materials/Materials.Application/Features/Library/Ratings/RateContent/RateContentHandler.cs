@@ -22,7 +22,8 @@ internal sealed class RateContentHandler(
         processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.GetUtcNow()));
         var rating = await ratings.FindAsync(userId, command.ContentId, cancellationToken);
         if (rating is not null) return rating.Replace(command.Rating, command.OccurredAt);
-        ratings.Add(ContentRating.Submit(userId, command.ContentId, command.Rating, command.OccurredAt));
+        if (!ContentRating.Submit(userId, command.ContentId, command.Rating, command.OccurredAt).TryGetValue(out var submitted, out var invalid)) return invalid;
+        ratings.Add(submitted);
         return Result.Success();
     }
 }

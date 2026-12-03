@@ -291,7 +291,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_person_without_a_row_in_the_request_language_is_omitted()
     {
         await PublishDetailedAsync();
-        await fixture.WithTestDbAsync(db => db.People.Where(p => p.Code == DictionaryCode.FromTrusted("jan")).ExecuteDeleteAsync(Ct));
+        await fixture.WithTestDbAsync(db => db.People.Where(p => p.Code == Dict("jan")).ExecuteDeleteAsync(Ct));
 
         var detail = await _reader.ReadOkAsync($"{Routes.Catalog.Contents}/sen");
         detail.GetProperty("persons").EnumerateArray().Select(p => p.GetProperty("code").GetString()).Should().Equal("anna");

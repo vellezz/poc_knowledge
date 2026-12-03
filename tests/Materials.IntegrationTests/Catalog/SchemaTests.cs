@@ -201,7 +201,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         {
             var pl = await db.Languages.SingleAsync(l => l.Code == Lang("pl"), TestContext.Current.CancellationToken);
             db.Entry(pl).Property(l => l.Name).CurrentValue = "zmieniony";
-            db.Entry(pl).Property(l => l.Collation).CurrentValue = Collation.FromTrusted("Latin1_General_100_CI_AS");
+            db.Entry(pl).Property(l => l.Collation).CurrentValue = Collation.Create("Latin1_General_100_CI_AS").Ok();
             db.Experiences.Remove(await db.Experiences.SingleAsync(e => e.Code == Exp("fizjo"), TestContext.Current.CancellationToken));
             db.Seed<Experience>(new { Code = "extra", Name = "Extra" });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);

@@ -15,15 +15,15 @@ namespace Materials.Domain.Tests;
 internal static class CatalogSamples
 {
     public static readonly DateTimeOffset T0 = new(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
-    public static readonly LanguageCode Pl = LanguageCode.FromTrusted("pl");
-    public static readonly LanguageCode En = LanguageCode.FromTrusted("en");
+    public static readonly LanguageCode Pl = Lang("pl");
+    public static readonly LanguageCode En = Lang("en");
     public static readonly EditorialActor Operator = new("operator-1", [EditorialPermission.Write, EditorialPermission.Review, EditorialPermission.Publish, EditorialPermission.Delete]);
 
     public static readonly Guid Quiz = Guid.Parse("7a38d5f0-c6b1-4e92-93a4-2d5f80e7b19c");
     public static readonly Guid OtherQuiz = Guid.Parse("a81d5e07-2c94-4f3b-8e16-5d0b7a93c4f2");
     public static readonly Guid Media = Guid.Parse("3f2a9c14-7b5e-4d08-9a61-c2e8f0b47d13");
 
-    public static Slug SlugOf(string value) => Slug.FromTrusted(value);
+    public static Slug SlugOf(string value) => Slug.Create(value).Ok();
 
     public static Content NewContent(string slug = "sen") => Content.Create(SlugOf(slug), ContentType.Article, T0);
 
@@ -35,13 +35,17 @@ internal static class CatalogSamples
     public static CourseVersion Draft(Course course, CourseVersion? source = null, LanguageCode? language = null)
         => Succeeded(course.StartVersion(language ?? Pl, new VersionLine(null, false), source, Operator, T0));
 
-    public static ContentRevision Publishable(string title = "Tytuł") => ContentRevision.Empty with
-    {
-        Title = title,
-        Experiences = [Exp("mental")],
-        Tags = [Dict("sen")],
-        Completion = Succeeded(CompletionRule.Create(90, 60)),
-    };
+    public static ContentRevisionInput Input(string title = "Tytuł")
+        => new(title, null, null, null, null, null, false, null, null, null, false, null, [], [], [], [], [], []);
+
+    public static ContentRevisionInput PublishableInput(string title = "Tytuł")
+        => Input(title) with { CompletionPercent = 90, CompletionMinSec = 60, Experiences = ["mental"], Tags = ["sen"] };
+
+    public static ContentRevision Publishable(string title = "Tytuł") => Revision(PublishableInput(title));
+
+    public static ContentRevision Revision(ContentRevisionInput input) => Succeeded(ContentRevision.Create(input));
+
+    public static CourseRevision Revision(CourseRevisionInput input) => Succeeded(CourseRevision.Create(input));
 
     public static MarkupResult Processed(
         string markdown, IReadOnlyList<MarkupReference>? references = null, IReadOnlyList<MarkupCitation>? citations = null, IReadOnlyList<Guid>? media = null)

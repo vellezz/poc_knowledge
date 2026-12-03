@@ -46,17 +46,17 @@ public class ValueObjectTests
     public void Version_numbers_start_at_one_and_follow_the_highest()
     {
         VersionNo.After(null).Should().Be(VersionNo.First);
-        VersionNo.After(VersionNo.FromTrusted(4)).Value.Should().Be(5);
-        var zero = () => VersionNo.FromTrusted(0);
+        VersionNo.After(VersionNo.FromStored(4)).Value.Should().Be(5);
+        var zero = () => VersionNo.FromStored(0);
         zero.Should().Throw<ArgumentOutOfRangeException>();
     }
 
     [Fact]
     public void A_language_code_cannot_be_blank()
     {
-        var blank = () => LanguageCode.FromTrusted(" ");
+        var blank = () => LanguageCode.FromStored("");
         blank.Should().Throw<ArgumentException>();
-        LanguageCode.FromTrusted("pl").Should().Be(LanguageCode.FromTrusted("pl"));
+        Lang("pl").Should().Be(Lang("pl"));
     }
 
     [Fact]

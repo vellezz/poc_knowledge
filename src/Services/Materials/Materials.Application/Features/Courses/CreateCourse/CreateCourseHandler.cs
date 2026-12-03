@@ -9,7 +9,7 @@ internal sealed class CreateCourseHandler(ICourseRepository courses, TimeProvide
 {
     public async Task<Result<Guid>> Handle(CreateCourseCommand command, CancellationToken cancellationToken)
     {
-        var slug = Slug.FromTrusted(command.Slug!);
+        if (!Slug.Create(command.Slug).TryGetValue(out var slug, out var invalid)) return invalid;
         if (await courses.SlugExistsAsync(slug, cancellationToken)) return CourseErrors.SlugTaken(slug);
         var course = Course.Create(slug, clock.GetUtcNow());
         courses.Add(course);

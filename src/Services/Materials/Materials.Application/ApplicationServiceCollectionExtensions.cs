@@ -15,10 +15,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
         services.AddResiliencePipeline(LostRaceRerun.PipelineKey, LostRaceRerun.Configure);
-        services.AddValidatorsFromAssembly(
-            typeof(MaterialsApplication).Assembly,
-            filter: validator => typeof(IBaseRequest).IsAssignableFrom(validator.InterfaceType.GetGenericArguments()[0]),
-            includeInternalTypes: true);
+        services.AddValidatorsFromAssembly(typeof(MaterialsApplication).Assembly, includeInternalTypes: true);
 
         services.AddScoped<CourseCompletion>();
         services.AddScoped<ContentCompletionByQuiz>();

@@ -25,6 +25,9 @@ public static class CourseVersionErrors
 
     public static Failure UnknownLanguage(LanguageCode? language) => Languages.LanguageErrors.Unknown(language);
 
+    public static readonly Failure UnknownTargetState = Failure.Validation(
+        ValidationError.ForField("to", CatalogErrorCodes.InvalidValue, "Stan docelowy to draft, in_review, approved, published albo withdrawn."));
+
     public static Failure UnknownSourceVersion(Guid sourceId)
         => Failure.Validation(ValidationError.ForField("fromVersionId", "unknown_version", $"Wersja {sourceId} nie należy do tego kursu."));
 }

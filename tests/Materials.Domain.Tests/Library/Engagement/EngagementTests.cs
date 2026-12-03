@@ -23,10 +23,24 @@ public class EngagementTests
     [Fact]
     public void A_first_rating_raises_ContentRated()
     {
-        var rating = ContentRating.Submit(User, ContentId, 4, T0);
+        var rating = ContentRating.Submit(User, ContentId, 4, T0).Ok();
 
         (rating.Rating, rating.At).Should().Be((4, T0));
         rating.DomainEvents.Should().Equal(new ContentRated(User, ContentId, 4, T0));
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(5, true)]
+    [InlineData(6, false)]
+    public void A_rating_is_one_to_five(int value, bool valid)
+    {
+        ContentRating.Submit(User, ContentId, value, T0).IsSuccess.Should().Be(valid);
+
+        var rating = ContentRating.Submit(User, ContentId, 3, T0).Ok();
+        rating.Replace(value, T0.AddMinutes(1)).IsSuccess.Should().Be(valid);
+        rating.Rating.Should().Be(valid ? value : 3);
     }
 
     [Theory]
@@ -35,7 +49,7 @@ public class EngagementTests
     [InlineData(1, true)]
     public void A_later_rating_replaces_the_stored_one_and_an_older_one_changes_nothing(int offsetMinutes, bool replaces)
     {
-        var rating = ContentRating.Submit(User, ContentId, 2, T0);
+        var rating = ContentRating.Submit(User, ContentId, 2, T0).Ok();
         rating.ClearDomainEvents();
 
         rating.Replace(5, T0.AddMinutes(offsetMinutes)).IsSuccess.Should().BeTrue();

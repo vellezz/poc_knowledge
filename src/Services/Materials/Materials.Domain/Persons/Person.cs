@@ -1,6 +1,7 @@
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
+using Materials.Domain.Markup;
 
 namespace Materials.Domain.Persons;
 
@@ -34,18 +35,26 @@ public sealed class Person : AggregateRoot<PersonId>
 
     public Guid? PhotoMediaId { get; private set; }
 
-    public static Person Create(DictionaryCode code, LanguageCode language, string name, string? title, string? bio, Guid? photoMediaId)
+    public static Result<Person> Create(DictionaryCode code, LanguageCode language, string? name, string? title, string? bio, string? photoMediaCode)
     {
         var person = new Person(PersonId.New(), code, language);
-        person.Describe(name, title, bio, photoMediaId);
+        if (person.Describe(name, title, bio, photoMediaCode).TryGetFailure(out var failure)) return failure;
         return person;
     }
 
-    public void Describe(string name, string? title, string? bio, Guid? photoMediaId)
+    public Result Describe(string? name, string? title, string? bio, string? photoMediaCode)
     {
-        Name = DictionaryText.Required(name, NameMaxLength);
-        Title = DictionaryText.Optional(title, TitleMaxLength);
+        List<ValidationError> errors =
+        [
+            .. FieldRules.Required("name", name, NameMaxLength),
+            .. FieldRules.MaxLength("title", title, TitleMaxLength),
+            .. photoMediaCode is null ? [] : FieldRules.ExternalCode("photoMediaCode", photoMediaCode),
+        ];
+        if (errors.Count > 0 || name is null) return Failure.Validation(errors);
+        Name = name;
+        Title = title;
         Bio = bio;
-        PhotoMediaId = photoMediaId;
+        PhotoMediaId = ExternalId.TryParse(photoMediaCode, out var photo) ? photo : null;
+        return Result.Success();
     }
 }

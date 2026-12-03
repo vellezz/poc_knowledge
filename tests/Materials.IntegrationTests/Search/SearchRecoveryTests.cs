@@ -231,7 +231,7 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private Task<Guid> IdOfAsync(string slug)
-        => fixture.WithTestDbAsync(db => Task.FromResult(db.Contents.Where(c => c.Slug == Slug.FromTrusted(slug)).Select(c => c.Id).Single().Value));
+        => fixture.WithTestDbAsync(db => Task.FromResult(db.Contents.Where(c => c.Slug == Slug.Create(slug).Ok()).Select(c => c.Id).Single().Value));
 
     private async Task<int> CountAsync(string q)
         => (await _reader.WalkAsync($"{Routes.Catalog.Search}?q={q}&limit=50")).Sum(p => p.Count);

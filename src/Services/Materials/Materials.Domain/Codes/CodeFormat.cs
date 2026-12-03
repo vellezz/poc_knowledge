@@ -15,7 +15,6 @@ public static partial class CodeFormat
     public static bool IsWellFormed(string? value, int maxLength = DefaultMaxLength)
         => !string.IsNullOrEmpty(value) && value.Length <= maxLength && Pattern().IsMatch(value);
 
-    public static ValidationError Violation(string field, int maxLength = DefaultMaxLength)
-        => ValidationError.ForField(field, InvalidValue,
-            $"Kod musi pasować do ^[a-z0-9-]+$ i mieć najwyżej {maxLength} znaków.");
+    public static Failure Invalid(int maxLength = DefaultMaxLength, string field = "code")
+        => Failure.Validation(ValidationError.ForField(field, InvalidValue, $"Kod musi pasować do ^[a-z0-9-]+$ i mieć najwyżej {maxLength} znaków."));
 }

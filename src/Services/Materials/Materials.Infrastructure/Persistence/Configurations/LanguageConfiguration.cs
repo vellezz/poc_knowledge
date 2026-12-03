@@ -26,13 +26,13 @@ internal sealed class LanguageConfiguration : IEntityTypeConfiguration<Language>
         builder.HasData(
             new
             {
-                Id = LanguageId.From(Guid.Parse("00000000-0000-7000-8000-00000000001a")), Code = LanguageCode.FromTrusted("pl"),
-                Name = "polski", Collation = Collation.FromTrusted("Polish_100_CI_AI"),
+                Id = LanguageId.From(Guid.Parse("00000000-0000-7000-8000-00000000001a")), Code = LanguageCode.FromStored("pl"),
+                Name = "polski", Collation = Collation.FromStored("Polish_100_CI_AI"),
             },
             new
             {
-                Id = LanguageId.From(Guid.Parse("00000000-0000-7000-8000-00000000001b")), Code = LanguageCode.FromTrusted("en"),
-                Name = "English", Collation = Collation.FromTrusted("Latin1_General_100_CI_AI"),
+                Id = LanguageId.From(Guid.Parse("00000000-0000-7000-8000-00000000001b")), Code = LanguageCode.FromStored("en"),
+                Name = "English", Collation = Collation.FromStored("Latin1_General_100_CI_AI"),
             });
     }
 }

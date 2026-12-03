@@ -23,7 +23,7 @@ internal sealed class FakeCourseVersionRepository : ICourseVersionRepository
     {
         var line = Items.Where(v => v.CourseId == courseId && v.Language == language).ToList();
         return Task.FromResult(new VersionLine(
-            line.Count == 0 ? null : VersionNo.FromTrusted(line.Max(v => v.VersionNo.Value)),
+            line.Count == 0 ? null : VersionNo.FromStored(line.Max(v => v.VersionNo.Value)),
             line.Any(v => v.State is VersionState.Draft or VersionState.InReview or VersionState.Approved)));
     }
 

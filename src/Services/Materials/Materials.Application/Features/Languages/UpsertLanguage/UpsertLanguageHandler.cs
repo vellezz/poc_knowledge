@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Languages;
 using MediatR;
 
@@ -8,18 +9,17 @@ internal sealed class UpsertLanguageHandler(ILanguageRepository languages) : IRe
 {
     public async Task<Result<Upserted<LanguageDto>>> Handle(UpsertLanguageCommand command, CancellationToken cancellationToken)
     {
-        var collation = Collation.FromTrusted(command.Input.Collation!);
-        if (!await languages.CollationExistsAsync(collation, cancellationToken)) return LanguageErrors.UnknownCollation(command.Input.Collation!);
-        var code = command.Code!.Value;
-        var name = command.Input.Name!;
+        if (command.Code is not { } code) return CodeFormat.Invalid(LanguageCode.MaxLength);
+        if (!Collation.Create(command.Input.Collation).TryGetValue(out var collation, out var invalidCollation)) return invalidCollation;
+        if (!await languages.CollationExistsAsync(collation, cancellationToken)) return LanguageErrors.UnknownCollation(collation);
         var language = await languages.FindAsync(code, cancellationToken);
         if (language is not null)
         {
-            language.Describe(name, collation);
+            if (language.Describe(command.Input.Name, collation).TryGetFailure(out var invalid)) return invalid;
             return new Upserted<LanguageDto>(ToDto(language), Created: false);
         }
 
-        language = Language.Create(code, name, collation);
+        if (!Language.Create(code, command.Input.Name, collation).TryGetValue(out language, out var failure)) return failure;
         languages.Add(language);
         return new Upserted<LanguageDto>(ToDto(language), Created: true);
     }

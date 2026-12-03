@@ -116,7 +116,7 @@ public class ContentVersionWorkflowTests
         var invalidBody = Invalid(":::nieznany\n:::");
 
         Publish(bare, invalidBody, broken).Failure!.Code.Should().Be("experience_required");
-        var withoutCompletion = Draft(NewContent("b")).Revised(content, Publishable() with { Completion = CompletionRule.None }, Processed("x"))
+        var withoutCompletion = Draft(NewContent("b")).Revised(content, Revision(PublishableInput() with { CompletionPercent = null, CompletionMinSec = null }), Processed("x"))
             .MoveTo(content, VersionState.Approved);
         Publish(withoutCompletion, invalidBody, broken).Failure!.Code.Should().Be("completion_condition_required");
         var complete = Draft(NewContent("c")).Revised(content, Publishable(), Processed("x")).MoveTo(content, VersionState.Approved);
@@ -130,7 +130,7 @@ public class ContentVersionWorkflowTests
     {
         var content = NewContent();
         var current = Draft(content).Revised(content, Publishable(), Processed("Stara.")).MoveTo(content, VersionState.Published);
-        var next = Draft(content).Revised(content, Publishable() with { IsMajorChange = true }, Processed("Nowa.")).MoveTo(content, VersionState.Approved);
+        var next = Draft(content).Revised(content, Revision(PublishableInput() with { IsMajorChange = true }), Processed("Nowa.")).MoveTo(content, VersionState.Approved);
 
         next.Publish(content, current, Operator, null, Processed("Nowa."), [], T0.AddHours(1)).IsSuccess.Should().BeTrue();
 

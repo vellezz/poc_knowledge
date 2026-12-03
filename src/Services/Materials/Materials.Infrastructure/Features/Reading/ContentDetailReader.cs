@@ -11,10 +11,10 @@ namespace Materials.Infrastructure.Features.Reading;
 
 internal sealed class ContentDetailReader(MaterialsDbContext db, ContentSummaryReader summaries)
 {
-    public Task<PublishedContentRow?> FindAsync(ReaderContext reader, string slug, CancellationToken ct)
+    public async Task<PublishedContentRow?> FindAsync(ReaderContext reader, string slug, CancellationToken ct)
     {
-        var wanted = Slug.FromTrusted(slug);
-        return (from v in db.VisibleContentVersions(reader)
+        if (!Slug.Create(slug).TryGetValue(out var wanted, out _)) return null;
+        return await (from v in db.VisibleContentVersions(reader)
                 join c in db.Contents on v.ContentId equals c.Id
                 where c.Slug == wanted
                 select new PublishedContentRow(

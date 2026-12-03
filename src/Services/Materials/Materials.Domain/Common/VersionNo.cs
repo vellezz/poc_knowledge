@@ -10,7 +10,7 @@ public readonly record struct VersionNo
 
     public static VersionNo After(VersionNo? highest) => highest is { } h ? new VersionNo(h.Value + 1) : First;
 
-    public static VersionNo FromTrusted(int value)
+    public static VersionNo FromStored(int value)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
         return new VersionNo(value);

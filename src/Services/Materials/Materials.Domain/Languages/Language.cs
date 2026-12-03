@@ -26,16 +26,19 @@ public sealed class Language : AggregateRoot<LanguageId>
 
     public Collation Collation { get; private set; }
 
-    public static Language Create(LanguageCode code, string name, Collation collation)
+    public static Result<Language> Create(LanguageCode code, string? name, Collation collation)
     {
         var language = new Language(LanguageId.New(), code);
-        language.Describe(name, collation);
+        if (language.Describe(name, collation).TryGetFailure(out var failure)) return failure;
         return language;
     }
 
-    public void Describe(string name, Collation collation)
+    public Result Describe(string? name, Collation collation)
     {
-        Name = DictionaryText.Required(name, NameMaxLength);
+        List<ValidationError> errors = [.. FieldRules.Required("name", name, NameMaxLength)];
+        if (errors.Count > 0 || name is null) return Failure.Validation(errors);
+        Name = name;
         Collation = collation;
+        return Result.Success();
     }
 }

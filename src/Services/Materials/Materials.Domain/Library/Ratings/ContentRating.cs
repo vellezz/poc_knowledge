@@ -30,8 +30,9 @@ public sealed class ContentRating : AggregateRoot<ContentRatingId>
 
     public DateTimeOffset At { get; private set; }
 
-    public static ContentRating Submit(UserId userId, Guid contentId, int rating, DateTimeOffset at)
+    public static Result<ContentRating> Submit(UserId userId, Guid contentId, int rating, DateTimeOffset at)
     {
+        if (rating is < MinRating or > MaxRating) return LibraryErrors.RatingOutOfRange;
         var contentRating = new ContentRating(ContentRatingId.New(), userId, contentId, rating, at);
         contentRating.Raise(new ContentRated(userId, contentId, rating, at));
         return contentRating;
@@ -39,6 +40,7 @@ public sealed class ContentRating : AggregateRoot<ContentRatingId>
 
     public Result Replace(int rating, DateTimeOffset at)
     {
+        if (rating is < MinRating or > MaxRating) return LibraryErrors.RatingOutOfRange;
         if (!LatestWins.Overrides(At, at)) return Result.Success();
         Rating = rating;
         At = at;

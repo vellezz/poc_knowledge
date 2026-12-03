@@ -17,6 +17,9 @@ public static class EditorialVersionErrors
     public static readonly Failure CommentRequired =
         Failure.Validation(ValidationError.ForField("comment", CatalogErrorCodes.Required, "Odrzucenie wymaga komentarza."));
 
+    public static Failure CommentTooLong(int maxLength)
+        => Failure.Validation(ValidationError.ForField("comment", CatalogErrorCodes.TooLong, $"Komentarz może mieć najwyżej {maxLength} znaków."));
+
     public static readonly Failure NotEditable = Failure.Conflict(CatalogErrorCodes.VersionNotEditable, "Edytować można tylko szkic.");
 
     public static Failure InvalidTransition(VersionState from, VersionState to)

@@ -15,6 +15,6 @@ public static class LanguageErrors
         => Failure.Validation(ValidationError.ForField("language", "unknown_language",
             code is { } c ? $"Język '{c}' nie istnieje w słowniku." : "Język nie istnieje w słowniku: kod ma zły format."));
 
-    public static Failure UnknownCollation(string collation)
+    public static Failure UnknownCollation(Collation collation)
         => Failure.Validation(ValidationError.ForField("collation", "unknown_collation", $"SQL Server nie zna kolacji '{collation}'."));
 }

@@ -19,6 +19,8 @@ internal sealed class RecordProgressHandler(
     public async Task<Result> Handle(RecordProgressCommand command, CancellationToken cancellationToken)
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
+        var reported = ProgressReport.Create(command.OccurredAt, clock.GetUtcNow(), command.ProgressPercent, command.Position, command.TimeSpentSecDelta);
+        if (!reported.TryGetValue(out var report, out var invalid)) return invalid;
         if (await processed.ExistsAsync(userId, command.ClientEventId, cancellationToken)) return ProcessedClientEventErrors.AlreadyApplied;
         var version = await catalog.GetVersionAsync(command.VersionId, cancellationToken);
         if (version is null) return LibraryErrors.UnknownContent;
@@ -26,7 +28,6 @@ internal sealed class RecordProgressHandler(
         if (!version.Serves(command.Experience)) return LibraryErrors.NotInExperience;
         processed.Add(ProcessedClientEvent.For(userId, command.ClientEventId, clock.GetUtcNow()));
         (await learners.GetForUpdateAsync(userId, cancellationToken)).Touch(clock.GetUtcNow());
-        var report = new ProgressReport(command.OccurredAt, clock.GetUtcNow(), command.ProgressPercent, command.Position, command.TimeSpentSecDelta);
         var progress = await progresses.FindAsync(userId, command.ContentId, cancellationToken) ?? progresses.Add(ContentProgress.NotStarted(userId, command.ContentId));
         var passed = PassedQuizzes.Of(await quizzes.PassedAmongAsync(userId, version.RequiredQuizIds, cancellationToken));
         var result = progress.Report(version, report, passed);

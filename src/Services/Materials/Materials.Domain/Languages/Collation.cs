@@ -24,7 +24,7 @@ public readonly partial record struct Collation
             ? new Collation(value!)
             : Failure.Validation(ValidationError.ForField(field, CatalogErrorCodes.InvalidValue, FormatRule));
 
-    public static Collation FromTrusted(string value)
+    public static Collation FromStored(string value)
     {
         ArgumentException.ThrowIfNullOrEmpty(value);
         return new Collation(value);

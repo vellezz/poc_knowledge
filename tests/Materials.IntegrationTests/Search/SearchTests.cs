@@ -670,7 +670,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         }
     }
     private Task<Guid> IdOfAsync(string slug)
-        => fixture.WithTestDbAsync(async db => (await db.Contents.Where(c => c.Slug == Slug.FromTrusted(slug)).Select(c => c.Id).SingleAsync(Ct)).Value);
+        => fixture.WithTestDbAsync(async db => (await db.Contents.Where(c => c.Slug == Slug.Create(slug).Ok()).Select(c => c.Id).SingleAsync(Ct)).Value);
 
     [Fact]
     public async Task Reindex_restores_a_wiped_index()

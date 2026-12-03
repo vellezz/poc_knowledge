@@ -14,7 +14,24 @@ public class ContentProgressTests
     private static readonly PassedQuizzes NoQuizzes = PassedQuizzes.Of([]);
 
     private static ProgressReport Report(DateTimeOffset at, int? percent = null, int? position = null, int? seconds = null)
-        => new(at, Server, percent, position, seconds);
+        => ProgressReport.Create(at, Server, percent, position, seconds).Ok();
+
+    [Fact]
+    public void A_report_accepts_missing_values_and_the_boundaries()
+    {
+        ProgressReport.Create(T0, Server, null, null, null).IsSuccess.Should().BeTrue();
+        ProgressReport.Create(T0, Server, 0, 0, 0).IsSuccess.Should().BeTrue();
+        ProgressReport.Create(T0, Server, 100, int.MaxValue, 86_400).IsSuccess.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(-1, null, null)]
+    [InlineData(101, null, null)]
+    [InlineData(null, -1, null)]
+    [InlineData(null, null, -1)]
+    [InlineData(null, null, 86_401)]
+    public void A_report_rejects_values_out_of_range(int? percent, int? position, int? seconds)
+        => ProgressReport.Create(T0, Server, percent, position, seconds).Failure!.Code.Should().Be("validation_failed");
 
     private static ContentProgress Started(VersionFacts version, ProgressReport report)
     {

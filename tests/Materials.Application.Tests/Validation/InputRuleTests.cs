@@ -27,7 +27,7 @@ using MediatR;
 
 namespace Materials.Application.Tests.Validation;
 
-public class ValidatorTests
+public class InputRuleTests
 {
     private static readonly string Quiz = ExternalId.Format(Guid.Parse("7a38d5f0-c6b1-4e92-93a4-2d5f80e7b19c"));
 
@@ -38,7 +38,7 @@ public class ValidatorTests
         where T : Result
     {
         var result = await _app.SendAsync(request);
-        _app.UnitOfWork.Log.Should().BeEmpty("walidacja kończy żądanie przed transakcją");
+        _app.UnitOfWork.Log.Should().NotContain(["save", "commit"], "odrzucone żądanie niczego nie zapisuje");
         return [.. result.Failure!.Errors.Select(e => (e.Field, e.Code))];
     }
 
@@ -46,8 +46,11 @@ public class ValidatorTests
         title, null, null, null, null, null, false, 90, null, null, false, null, "Treść.", ["mental"], ["sen"], [], [], [], []);
 
     [Fact]
-    public async Task Create_content_checks_the_slug_and_the_type()
-        => (await ErrorsOf(new CreateContentCommand("Zły Slug", "wideo"))).Should().BeEquivalentTo([("slug", "invalid_value"), ("type", "invalid_value")]);
+    public async Task Create_content_checks_the_slug_and_then_the_type()
+    {
+        (await ErrorsOf(new CreateContentCommand("Zły Slug", "wideo"))).Should().Equal(("slug", "invalid_value"));
+        (await ErrorsOf(new CreateContentCommand("dobry-slug", "wideo"))).Should().Equal(("type", "invalid_value"));
+    }
 
     [Fact]
     public async Task Create_course_checks_the_slug()
@@ -73,6 +76,14 @@ public class ValidatorTests
     public async Task Save_version_codes_must_not_be_empty_or_repeated_ignoring_case()
         => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), 1, Draft() with { Tags = ["sen", "", "SEN"] })))
             .Should().Equal(("tags[1]", "required"), ("tags[2]", "duplicate_value"));
+
+    [Fact]
+    public async Task Save_version_codes_must_have_the_code_format()
+        => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), 1, Draft() with
+            {
+                Experiences = ["Mental"], Tags = ["dobry", "Zły Tag"], Persons = [new PersonRef("Anna Nowak", "author")],
+            })))
+            .Should().Equal(("experiences[0]", "invalid_value"), ("tags[1]", "invalid_value"), ("persons[0].personCode", "invalid_value"));
 
     [Fact]
     public async Task Save_version_reports_a_list_over_the_limit_once()
@@ -127,7 +138,7 @@ public class ValidatorTests
     public async Task Workflow_comments_are_limited_after_trimming()
     {
         var tooLong = new string('x', 2001);
-        var id = Guid.NewGuid();
+        var id = _app.Draft(_app.Content()).Id.Value;
         IRequest<Result<WrittenVersion>>[] commands =
         [
             new SubmitVersionForReviewCommand(id, tooLong), new ApproveVersionCommand(id, tooLong), new RejectVersionCommand(id, tooLong),
@@ -147,7 +158,8 @@ public class ValidatorTests
     [Fact]
     public async Task Dictionary_upserts_check_codes_names_and_formats()
     {
-        (await ErrorsOf(new UpsertTagCommand(DictParam("Zły"), LangParam("pl"), new TagInput(" ")))).Should().BeEquivalentTo([("code", "invalid_value"), ("name", "required")]);
+        (await ErrorsOf(new UpsertTagCommand(DictParam("Zły"), LangParam("pl"), new TagInput(" ")))).Should().Equal(("code", "invalid_value"));
+        (await ErrorsOf(new UpsertTagCommand(DictParam("sen"), LangParam("pl"), new TagInput(" ")))).Should().Equal(("name", "required"));
         (await ErrorsOf(new UpsertPersonCommand(DictParam("anna"), LangParam("pl"), new PersonInput("Anna", new string('t', 201), null, "zły"))))
             .Should().BeEquivalentTo([("title", "too_long"), ("photoMediaCode", "invalid_code")]);
         (await ErrorsOf(new UpsertTermCommand(DictParam("sen"), LangParam("pl"), new TermInput("Sen", "")))).Should().Equal(("definition", "required"));

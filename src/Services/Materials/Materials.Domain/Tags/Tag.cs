@@ -13,12 +13,12 @@ public sealed class Tag : AggregateRoot<TagId>
         Name = string.Empty;
     }
 
-    private Tag(TagId id, DictionaryCode code, LanguageCode language, string name)
+    private Tag(TagId id, DictionaryCode code, LanguageCode language)
         : base(id)
     {
         Code = code;
         Language = language;
-        Name = name;
+        Name = string.Empty;
     }
 
     public DictionaryCode Code { get; private set; }
@@ -27,8 +27,18 @@ public sealed class Tag : AggregateRoot<TagId>
 
     public string Name { get; private set; }
 
-    public static Tag Create(DictionaryCode code, LanguageCode language, string name)
-        => new(TagId.New(), code, language, DictionaryText.Required(name, NameMaxLength));
+    public static Result<Tag> Create(DictionaryCode code, LanguageCode language, string? name)
+    {
+        var tag = new Tag(TagId.New(), code, language);
+        if (tag.Rename(name).TryGetFailure(out var failure)) return failure;
+        return tag;
+    }
 
-    public void Rename(string name) => Name = DictionaryText.Required(name, NameMaxLength);
+    public Result Rename(string? name)
+    {
+        List<ValidationError> errors = [.. FieldRules.Required("name", name, NameMaxLength)];
+        if (errors.Count > 0 || name is null) return Failure.Validation(errors);
+        Name = name;
+        return Result.Success();
+    }
 }

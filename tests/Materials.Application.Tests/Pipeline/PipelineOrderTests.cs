@@ -1,5 +1,6 @@
 using Materials.Application.Features.Contents.CreateContent;
 using Materials.Application.Features.ContentVersions.ApproveVersion;
+using Materials.Application.Features.Library.Checklists.MarkChecklistItem;
 using Materials.Application.Tests.Fakes;
 
 namespace Materials.Application.Tests.Pipeline;
@@ -9,13 +10,25 @@ public class PipelineOrderTests
     private readonly PipelineHarness _app = new();
 
     [Fact]
-    public async Task Invalid_input_is_one_422_with_contract_field_paths_and_opens_no_transaction()
+    public async Task A_request_refused_by_its_validator_is_one_422_with_contract_field_paths_and_opens_no_transaction()
     {
-        var result = await _app.SendAsync(new CreateContentCommand("Zły Slug", "wideo"));
+        var result = await _app.SendAsync(new MarkChecklistItemCommand(
+            Guid.NewGuid(), FakeClock.T0, Exp("mental"), Guid.NewGuid(), Guid.NewGuid(), BlockId: "", ItemId: "", Done: true));
 
         result.Failure!.Code.Should().Be("validation_failed");
-        result.Failure.Errors.Select(e => (e.Field, e.Code)).Should().BeEquivalentTo([("slug", "invalid_value"), ("type", "invalid_value")]);
+        result.Failure.Errors.Select(e => e.Field).Should().Equal("blockId", "itemId");
         _app.UnitOfWork.Log.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Input_refused_by_the_domain_is_a_422_and_nothing_is_saved()
+    {
+        var result = await _app.SendAsync(new CreateContentCommand("Zły Slug", "article"));
+
+        result.Failure!.Code.Should().Be("validation_failed");
+        result.Failure.Errors.Select(e => (e.Field, e.Code)).Should().Equal(("slug", "invalid_value"));
+        _app.Contents.Items.Should().BeEmpty();
+        _app.UnitOfWork.Log.Should().Equal("begin", "discard", "rollback");
     }
 
     [Fact]
@@ -29,10 +42,13 @@ public class PipelineOrderTests
     }
 
     [Fact]
-    public async Task A_too_long_workflow_comment_is_rejected_by_the_validator()
+    public async Task A_too_long_workflow_comment_is_refused_by_the_version()
     {
-        var result = await _app.SendAsync(new ApproveVersionCommand(Guid.NewGuid(), new string('x', 2001)));
+        var version = _app.Draft(_app.Content()).In(_app.Contents.Items.Single(), Domain.Common.VersionState.InReview);
+
+        var result = await _app.WithScopes(MaterialsScopes.ContentReview).SendAsync(new ApproveVersionCommand(version.Id.Value, new string('x', 2001)));
 
         result.Failure!.Errors.Should().ContainSingle(e => e.Field == "comment" && e.Code == "too_long");
+        version.State.Should().Be(Domain.Common.VersionState.InReview);
     }
 }

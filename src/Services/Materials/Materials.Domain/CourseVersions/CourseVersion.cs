@@ -77,6 +77,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         Course course, CourseVersion? currentPublication, EditorialActor actor, string? comment, IReadOnlySet<ContentId> publishedLessons,
         DateTimeOffset now)
     {
+        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
         if (State != VersionState.Approved) return EditorialVersionErrors.InvalidTransition(State, VersionState.Published);
         if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
         if (_experiences.Count == 0) return CourseVersionErrors.ExperienceRequired;
@@ -95,6 +96,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
 
     public Result Withdraw(Course course, EditorialActor actor, string? comment, DateTimeOffset now)
     {
+        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
         if (State != VersionState.Published) return EditorialVersionErrors.InvalidTransition(State, VersionState.Withdrawn);
         if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
         State = VersionState.Withdrawn;

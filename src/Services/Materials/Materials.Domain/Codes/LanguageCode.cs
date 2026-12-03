@@ -13,11 +13,11 @@ public readonly record struct LanguageCode
     public static Result<LanguageCode> Create(string? value, string field = "code")
         => CodeFormat.IsWellFormed(value, MaxLength)
             ? new LanguageCode(value!)
-            : Failure.Validation(CodeFormat.Violation(field, MaxLength));
+            : CodeFormat.Invalid(MaxLength, field);
 
-    public static LanguageCode FromTrusted(string value)
+    public static LanguageCode FromStored(string value)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+        ArgumentException.ThrowIfNullOrEmpty(value);
         return new LanguageCode(value);
     }
 

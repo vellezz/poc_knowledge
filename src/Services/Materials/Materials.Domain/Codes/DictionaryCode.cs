@@ -13,9 +13,9 @@ public readonly record struct DictionaryCode
     public static Result<DictionaryCode> Create(string? value, string field = "code")
         => CodeFormat.IsWellFormed(value, MaxLength)
             ? new DictionaryCode(value!)
-            : Failure.Validation(CodeFormat.Violation(field, MaxLength));
+            : CodeFormat.Invalid(MaxLength, field);
 
-    public static DictionaryCode FromTrusted(string value)
+    public static DictionaryCode FromStored(string value)
     {
         ArgumentException.ThrowIfNullOrEmpty(value);
         return new DictionaryCode(value);

@@ -19,8 +19,10 @@ public class CourseVersionTests
     private static readonly ContentId C = ContentId.New();
     private static readonly ContentId D = ContentId.New();
 
-    private static CourseRevision Plan(params ModulePlan[] modules)
-        => new("Kurs", null, null, null, null, null, false, [Exp("mental")], [Dict("sen")], modules);
+    private static CourseRevisionInput PlanInput(params (string Title, ContentId[] Lessons)[] modules)
+        => new("Kurs", null, null, null, null, null, false, ["mental"], ["sen"], [.. modules.Select(m => new ModuleInput(m.Title, [.. m.Lessons.Select(l => l.Value)]))]);
+
+    private static CourseRevision Plan(params (string Title, ContentId[] Lessons)[] modules) => Revision(PlanInput(modules));
 
     private static Dictionary<ContentId, (int Module, LessonId Id, int Order)> Lessons(CourseVersion version)
         => version.Modules.SelectMany(m => m.Lessons.Select(l => (l.ContentId, Value: (m.Order, l.Id, l.Order)))).ToDictionary(x => x.ContentId, x => x.Value);
@@ -29,11 +31,11 @@ public class CourseVersionTests
     public void A_lesson_that_stays_in_its_module_keeps_its_id_and_a_moved_or_new_lesson_gets_a_new_one()
     {
         var course = NewCourse();
-        var version = Draft(course).Revised(course, Plan(new ModulePlan("M1", [A, B]), new ModulePlan("M2", [C])));
+        var version = Draft(course).Revised(course, Plan(("M1", [A, B]), ("M2", [C])));
         var before = Lessons(version);
         var moduleIds = version.Modules.OrderBy(m => m.Order).Select(m => m.Id).ToList();
 
-        version.Revised(course, Plan(new ModulePlan("M1'", [B, A]), new ModulePlan("M2", [D, C])));
+        version.Revised(course, Plan(("M1'", [B, A]), ("M2", [D, C])));
         var after = Lessons(version);
 
         after[A].Should().Be((0, before[A].Id, 1));
@@ -43,7 +45,7 @@ public class CourseVersionTests
         after[D].Id.Should().NotBe(before[A].Id).And.NotBe(before[B].Id).And.NotBe(before[C].Id);
         version.Modules.OrderBy(m => m.Order).Select(m => (m.Id, m.Title)).Should().Equal((moduleIds[0], "M1'"), (moduleIds[1], "M2"));
 
-        version.Revised(course, Plan(new ModulePlan("M1", [C])));
+        version.Revised(course, Plan(("M1", [C])));
         var moved = Lessons(version);
         moved.Keys.Should().Equal(C);
         moved[C].Id.Should().NotBe(before[C].Id, "lekcja przeniesiona do innego modułu dostaje nowy identyfikator");
@@ -54,7 +56,7 @@ public class CourseVersionTests
     public void A_copy_keeps_positions_with_new_ids_and_does_not_copy_the_major_change_flag()
     {
         var course = NewCourse();
-        var source = Draft(course).Revised(course, Plan(new ModulePlan("M1", [A, B]), new ModulePlan("M2", [C])) with { IsMajorChange = true });
+        var source = Draft(course).Revised(course, Revision(PlanInput(("M1", [A, B]), ("M2", [C])) with { IsMajorChange = true }));
 
         var copy = Draft(course, source, En);
 
@@ -83,7 +85,7 @@ public class CourseVersionTests
             .Publish(other, null, Operator, null, new HashSet<ContentId>(), T0).Failure!.Code.Should().Be("lessons_required");
 
         var lessons = NewCourse("czwarty");
-        var withLessons = Draft(lessons).Revised(lessons, Plan(new ModulePlan("M1", [A, B]), new ModulePlan("M2", [C]))).MoveTo(lessons, VersionState.Approved);
+        var withLessons = Draft(lessons).Revised(lessons, Plan(("M1", [A, B]), ("M2", [C]))).MoveTo(lessons, VersionState.Approved);
         withLessons.LessonContentIds.Should().BeEquivalentTo([A, B, C]);
         var missing = withLessons.Publish(lessons, null, Operator, null, new HashSet<ContentId> { B }, T0);
         missing.Failure!.Code.Should().Be("lesson_not_published");
@@ -96,8 +98,8 @@ public class CourseVersionTests
     public void Publishing_supersedes_the_current_publication_and_withdrawing_raises_course_events_with_the_snapshot()
     {
         var course = NewCourse();
-        var previous = Draft(course).Revised(course, Plan(new ModulePlan("M1", [A]))).MoveTo(course, VersionState.Published);
-        var version = Draft(course).Revised(course, Plan(new ModulePlan("M1", [A])) with { Tags = [Dict("sen"), Dict("noc")] }).MoveTo(course, VersionState.Approved);
+        var previous = Draft(course).Revised(course, Plan(("M1", [A]))).MoveTo(course, VersionState.Published);
+        var version = Draft(course).Revised(course, Revision(PlanInput(("M1", [A])) with { Tags = ["sen", "noc"] })).MoveTo(course, VersionState.Approved);
 
         version.Publish(course, previous, Operator, null, new HashSet<ContentId> { A }, T0).IsSuccess.Should().BeTrue();
 
@@ -138,8 +140,8 @@ public class CourseVersionTests
     public void Deleting_a_course_is_never_blocked_by_lessons_and_withdrawals_are_announced_per_language_in_order()
     {
         var course = NewCourse();
-        var pl = Draft(course).Revised(course, Plan(new ModulePlan("M1", [A]))).MoveTo(course, VersionState.Published);
-        var en = Draft(course, null, En).Revised(course, Plan(new ModulePlan("M1", [A]))).MoveTo(course, VersionState.Published);
+        var pl = Draft(course).Revised(course, Plan(("M1", [A]))).MoveTo(course, VersionState.Published);
+        var en = Draft(course, null, En).Revised(course, Plan(("M1", [A]))).MoveTo(course, VersionState.Published);
 
         course.Delete(Operator, [pl, en], T0).IsSuccess.Should().BeTrue();
 

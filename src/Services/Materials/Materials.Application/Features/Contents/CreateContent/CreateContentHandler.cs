@@ -9,9 +9,10 @@ internal sealed class CreateContentHandler(IContentRepository contents, TimeProv
 {
     public async Task<Result<Guid>> Handle(CreateContentCommand command, CancellationToken cancellationToken)
     {
-        var slug = Slug.FromTrusted(command.Slug!);
+        if (!Slug.Create(command.Slug).TryGetValue(out var slug, out var invalid)) return invalid;
+        if (!EnumText.TryParse<ContentType>(command.Type, out var type)) return ContentErrors.UnknownType;
         if (await contents.SlugExistsAsync(slug, cancellationToken)) return ContentErrors.SlugTaken(slug);
-        var content = Content.Create(slug, EnumText.Parse<ContentType>(command.Type!), clock.GetUtcNow());
+        var content = Content.Create(slug, type, clock.GetUtcNow());
         contents.Add(content);
         return content.Id.Value;
     }

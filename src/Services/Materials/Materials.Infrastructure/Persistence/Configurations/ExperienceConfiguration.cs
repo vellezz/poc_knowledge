@@ -23,7 +23,7 @@ internal sealed class ExperienceConfiguration : IEntityTypeConfiguration<Experie
 
 
         builder.HasData(
-            new { Id = ExperienceId.From(Guid.Parse("00000000-0000-7000-8000-0000000000e1")), Code = ExperienceCode.FromTrusted("mental"), Name = "Mental" },
-            new { Id = ExperienceId.From(Guid.Parse("00000000-0000-7000-8000-0000000000e2")), Code = ExperienceCode.FromTrusted("fizjo"), Name = "Fizjo" });
+            new { Id = ExperienceId.From(Guid.Parse("00000000-0000-7000-8000-0000000000e1")), Code = ExperienceCode.FromStored("mental"), Name = "Mental" },
+            new { Id = ExperienceId.From(Guid.Parse("00000000-0000-7000-8000-0000000000e2")), Code = ExperienceCode.FromStored("fizjo"), Name = "Fizjo" });
     }
 }

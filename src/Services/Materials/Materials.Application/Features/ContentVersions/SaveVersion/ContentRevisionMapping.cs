@@ -1,39 +1,17 @@
-using Materials.Application.Editorial;
-using Materials.Domain.Codes;
-using Materials.Domain.Common;
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.ContentVersions;
-using Materials.Domain.Markup;
 
 namespace Materials.Application.Features.ContentVersions.SaveVersion;
 
 internal static class ContentRevisionMapping
 {
-    public static ContentRevision ToRevision(this SaveVersionInput command)
-    {
-        var followUps = (command.FollowUps ?? []).Select(ToEntry).ToList();
-        var required = (command.RequiredQuizCodes ?? []).Select(ParseExternalId).ToHashSet();
-        required.UnionWith(followUps.Where(f => f.RequiredForCompletion).Select(f => f.ExternalId));
-
-        return new ContentRevision(
-            command.Title.Trim(), command.Summary, command.DurationSec, command.Level, command.AgeBand,
-            command.ReviewDueAt, command.IsMajorChange,
-            CompletionRule.FromValidated(command.CompletionPercent, command.CompletionMinSec),
-            command.MinAppVersion, command.AllowOffline, command.OfflineSizeBytes,
-            DictionaryChecks.WellFormedExperiences(command.Experiences), DictionaryChecks.WellFormedCodes(command.Tags),
-            [.. (command.Persons ?? []).Where(p => DictionaryCode.Create(p.PersonCode).IsSuccess)
-                .Select(p => new PersonCredit(DictionaryCode.FromTrusted(p.PersonCode), EnumText.Parse<PersonRole>(p.Role)))],
-            [.. (command.Sources ?? []).Select(s => new SourceEntry(s.Code, s.Text, s.Url, s.Doi))],
-            [.. followUps.Select(f => f with { RequiredForCompletion = f.RequiredForCompletion || (f.Kind == ReferenceKind.Quiz && required.Contains(f.ExternalId)) })],
-            required);
-    }
-
-    private static FollowUpEntry ToEntry(FollowUpItem item)
-    {
-        var kind = EnumText.Parse<ReferenceKind>(item.Kind);
-        var role = item.Role is null ? ReferenceDefaults.RoleFor(kind) : EnumText.Parse<ReferenceRole>(item.Role);
-        return new FollowUpEntry(kind, ParseExternalId(item.Code), item.Label, role, item.RequiredForCompletion);
-    }
-
-    private static Guid ParseExternalId(string code)
-        => ExternalId.TryParse(code, out var id) ? id : throw new ArgumentException($"Kod '{code}' przeszedł walidację, a nie jest base62.", nameof(code));
+    public static Result<ContentRevision> ToRevision(this SaveVersionInput input)
+        => ContentRevision.Create(new ContentRevisionInput(
+            input.Title, input.Summary, input.DurationSec, input.Level, input.AgeBand, input.ReviewDueAt, input.IsMajorChange,
+            input.CompletionPercent, input.CompletionMinSec, input.MinAppVersion, input.AllowOffline, input.OfflineSizeBytes,
+            input.Experiences, input.Tags,
+            input.Persons?.Select(p => new PersonCreditInput(p?.PersonCode, p?.Role)).ToList(),
+            input.Sources?.Select(s => new SourceInput(s?.Code, s?.Text, s?.Url, s?.Doi)).ToList(),
+            input.FollowUps?.Select(f => new FollowUpInput(f?.Kind, f?.Code, f?.Label, f?.Role, f is { RequiredForCompletion: true })).ToList(),
+            input.RequiredQuizCodes));
 }

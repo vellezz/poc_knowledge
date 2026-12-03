@@ -25,8 +25,8 @@ namespace Materials.Application.Tests.Features.Dictionaries;
 
 public class DictionaryCommandTests
 {
-    private static readonly DictionaryCode Sen = DictionaryCode.FromTrusted("sen");
-    private static readonly LanguageCode Pl = LanguageCode.FromTrusted("pl");
+    private static readonly DictionaryCode Sen = Dict("sen");
+    private static readonly LanguageCode Pl = Lang("pl");
 
     private readonly PipelineHarness _app = new();
 
@@ -42,7 +42,7 @@ public class DictionaryCommandTests
     [Fact]
     public async Task A_tag_in_use_stays_and_an_unused_one_is_removed()
     {
-        var tag = Tag.Create(Sen, Pl, "Sen");
+        var tag = Tag.Create(Sen, Pl, "Sen").Ok();
         _app.Tags.Add(tag);
         _app.Tags.UsedByLiveContent.Add(tag);
 
@@ -67,7 +67,7 @@ public class DictionaryCommandTests
     [Fact]
     public async Task A_person_in_use_stays_and_an_unused_one_is_removed()
     {
-        var person = Person.Create(Sen, Pl, "Anna", null, null, null);
+        var person = Person.Create(Sen, Pl, "Anna", null, null, null).Ok();
         _app.Persons.Add(person);
         _app.Persons.UsedByLiveContent.Add(person);
 
@@ -80,7 +80,7 @@ public class DictionaryCommandTests
     [Fact]
     public async Task A_deleted_term_is_revived_by_an_upsert_and_counts_as_created()
     {
-        var term = Term.Create(Sen, Pl, "Sen", "Stan.", FakeClock.T0);
+        var term = Term.Create(Sen, Pl, "Sen", "Stan.", FakeClock.T0).Ok();
         _app.Terms.Add(term);
 
         (await _app.SendAsync(new DeleteTermCommand(DictParam("sen"), LangParam("pl")))).IsSuccess.Should().BeTrue();
@@ -94,7 +94,7 @@ public class DictionaryCommandTests
     [Fact]
     public async Task A_term_used_by_a_published_version_stays()
     {
-        var term = Term.Create(Sen, Pl, "Sen", "Stan.", FakeClock.T0);
+        var term = Term.Create(Sen, Pl, "Sen", "Stan.", FakeClock.T0).Ok();
         _app.Terms.Add(term);
         _app.Terms.UsedByPublishedVersion.Add(term);
 

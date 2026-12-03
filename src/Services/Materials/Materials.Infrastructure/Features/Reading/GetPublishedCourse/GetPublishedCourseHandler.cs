@@ -15,7 +15,7 @@ internal sealed class GetPublishedCourseHandler(MaterialsDbContext db, ReaderDic
     public async Task<Result<ReadingCourseDetail>> Handle(GetPublishedCourseQuery query, CancellationToken cancellationToken)
     {
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
-        var slug = Slug.FromTrusted(query.Slug);
+        if (!Slug.Create(query.Slug).TryGetValue(out var slug, out _)) return Failure.NotFound($"Kurs '{query.Slug}' nie istnieje.");
         var row = await db.VisibleCourseVersions(reader)
             .Join(db.Courses.Where(c => c.Slug == slug), v => v.CourseId, c => c.Id, CourseSummaryProjection.Projection)
             .SingleOrDefaultAsync(cancellationToken);

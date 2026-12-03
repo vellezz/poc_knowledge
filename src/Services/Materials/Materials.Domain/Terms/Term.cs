@@ -35,19 +35,22 @@ public sealed class Term : AggregateRoot<TermId>
 
     public bool IsDeleted { get; private set; }
 
-    public static Term Create(DictionaryCode code, LanguageCode language, string name, string definition, DateTimeOffset now)
+    public static Result<Term> Create(DictionaryCode code, LanguageCode language, string? name, string? definition, DateTimeOffset now)
     {
         var term = new Term(TermId.New(), code, language);
-        term.Revise(name, definition, now);
+        if (term.Revise(name, definition, now).TryGetFailure(out var failure)) return failure;
         return term;
     }
 
-    public void Revise(string name, string definition, DateTimeOffset now)
+    public Result Revise(string? name, string? definition, DateTimeOffset now)
     {
-        Name = DictionaryText.Required(name, NameMaxLength);
-        Definition = DictionaryText.Required(definition);
+        List<ValidationError> errors = [.. FieldRules.Required("name", name, NameMaxLength), .. FieldRules.Required("definition", definition)];
+        if (errors.Count > 0 || name is null || definition is null) return Failure.Validation(errors);
+        Name = name;
+        Definition = definition;
         IsDeleted = false;
         UpdatedAt = now;
+        return Result.Success();
     }
 
     public Result Delete(bool usedByPublishedVersion, DateTimeOffset now)

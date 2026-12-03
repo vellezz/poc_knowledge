@@ -10,13 +10,13 @@ namespace Materials.Application.Tests.Fakes;
 
 internal static class CatalogData
 {
-    public static readonly LanguageCode Pl = LanguageCode.FromTrusted("pl");
+    public static readonly LanguageCode Pl = Lang("pl");
 
     public static readonly EditorialActor Editor = new("redaktor", Enum.GetValues<EditorialPermission>());
 
     public static Content Content(this PipelineHarness app, string slug = "sen")
     {
-        var content = Domain.Contents.Content.Create(Slug.FromTrusted(slug), ContentType.Article, FakeClock.T0);
+        var content = Domain.Contents.Content.Create(Slug.Create(slug).Ok(), ContentType.Article, FakeClock.T0);
         app.Contents.Add(content);
         return content;
     }
@@ -27,7 +27,8 @@ internal static class CatalogData
             .TryGetValue(out var version, out _).Should().BeTrue();
         if (publishable)
         {
-            var revision = ContentRevision.Empty with { Title = "T", Experiences = [Exp("mental")], Completion = CompletionRule.FromValidated(90, null) };
+            var revision = ContentRevision.Create(new ContentRevisionInput(
+                "T", null, null, null, null, null, false, 90, null, null, false, null, ["mental"], [], [], [], [], [])).Ok();
             version!.Revise(content, Editor, revision, new FakeMarkupProcessor().Process("x"), [], FakeClock.T0).IsSuccess.Should().BeTrue();
         }
 
@@ -55,7 +56,7 @@ internal static class CatalogData
 
     public static Course Course(this PipelineHarness app, string slug = "kurs")
     {
-        var course = Domain.Courses.Course.Create(Slug.FromTrusted(slug), FakeClock.T0);
+        var course = Domain.Courses.Course.Create(Slug.Create(slug).Ok(), FakeClock.T0);
         app.Courses.Add(course);
         return course;
     }
@@ -63,7 +64,8 @@ internal static class CatalogData
     public static CourseVersion CourseDraft(this PipelineHarness app, Course course, Guid lesson)
     {
         course.StartVersion(Pl, new VersionLine(null, false), null, Editor, FakeClock.T0).TryGetValue(out var version, out _).Should().BeTrue();
-        var revision = new CourseRevision("Kurs", null, null, null, null, null, false, [Exp("mental")], [], [new ModulePlan("M1", [ContentId.From(lesson)])]);
+        var revision = CourseRevision.Create(new CourseRevisionInput(
+            "Kurs", null, null, null, null, null, false, ["mental"], [], [new ModuleInput("M1", [lesson])])).Ok();
         version!.Revise(course, Editor, revision, [], FakeClock.T0).IsSuccess.Should().BeTrue();
         app.CourseVersions.Add(version);
         version.ClearDomainEvents();

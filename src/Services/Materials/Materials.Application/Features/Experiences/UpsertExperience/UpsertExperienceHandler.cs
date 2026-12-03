@@ -1,4 +1,5 @@
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Experiences;
 using MediatR;
 
@@ -8,16 +9,15 @@ internal sealed class UpsertExperienceHandler(IExperienceRepository experiences)
 {
     public async Task<Result<Upserted<ExperienceDto>>> Handle(UpsertExperienceCommand command, CancellationToken cancellationToken)
     {
-        var code = command.Code!.Value;
-        var name = command.Input.Name!;
+        if (command.Code is not { } code) return CodeFormat.Invalid(ExperienceCode.MaxLength);
         var experience = await experiences.FindAsync(code, cancellationToken);
         if (experience is not null)
         {
-            experience.Rename(name);
+            if (experience.Rename(command.Input.Name).TryGetFailure(out var invalid)) return invalid;
             return new Upserted<ExperienceDto>(ToDto(experience), Created: false);
         }
 
-        experience = Experience.Create(code, name);
+        if (!Experience.Create(code, command.Input.Name).TryGetValue(out experience, out var failure)) return failure;
         experiences.Add(experience);
         return new Upserted<ExperienceDto>(ToDto(experience), Created: true);
     }

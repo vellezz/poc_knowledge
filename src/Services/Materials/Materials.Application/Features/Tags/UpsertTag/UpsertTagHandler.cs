@@ -1,5 +1,6 @@
 using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Domain.BuildingBlocks;
+using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Languages;
 using Materials.Domain.Tags;
@@ -11,17 +12,16 @@ internal sealed class UpsertTagHandler(ITagRepository tags, IReferenceDirectory 
 {
     public async Task<Result<Upserted<DictionariesTagDto>>> Handle(UpsertTagCommand command, CancellationToken cancellationToken)
     {
+        if (command.Code is not { } code) return CodeFormat.Invalid(DictionaryCode.MaxLength);
         if (command.Language is not { } language || !await directory.LanguageExistsAsync(language, cancellationToken)) return LanguageErrors.Unknown(command.Language);
-        var code = command.Code!.Value;
-        var name = command.Input.Name!;
         var tag = await tags.FindAsync(code, language, cancellationToken);
         if (tag is not null)
         {
-            tag.Rename(name);
+            if (tag.Rename(command.Input.Name).TryGetFailure(out var invalid)) return invalid;
             return new Upserted<DictionariesTagDto>(ToDto(tag), Created: false);
         }
 
-        tag = Tag.Create(code, language, name);
+        if (!Tag.Create(code, language, command.Input.Name).TryGetValue(out tag, out var failure)) return failure;
         tags.Add(tag);
         return new Upserted<DictionariesTagDto>(ToDto(tag), Created: true);
     }

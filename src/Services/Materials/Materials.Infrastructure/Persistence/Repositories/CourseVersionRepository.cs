@@ -32,7 +32,7 @@ internal sealed class CourseVersionRepository(MaterialsDbContext db) : ICourseVe
         var openStates = EditorialVersion<CourseVersionId>.OpenStates;
         var line = await db.CourseVersions.AsNoTracking().Where(v => v.CourseId == courseId && v.Language == language)
             .Select(v => new { v.VersionNo, IsOpen = openStates.Contains(v.State) }).ToListAsync(ct);
-        return new VersionLine(line.Count == 0 ? null : VersionNo.FromTrusted(line.Max(v => v.VersionNo.Value)), line.Any(v => v.IsOpen));
+        return new VersionLine(line.Count == 0 ? null : VersionNo.FromStored(line.Max(v => v.VersionNo.Value)), line.Any(v => v.IsOpen));
     }
 
     public Task<bool> IsStaleAsync(CourseVersion version, CancellationToken ct)

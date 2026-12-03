@@ -292,9 +292,9 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var kind = url[(Routes.Editorial.Root.Length + 1)..].Split('/')[0];
         var rows = await fixture.WithTestDbAsync(db => kind switch
         {
-            "tags" => db.Tags.CountAsync(t => t.Code == DictionaryCode.FromTrusted("rownolegly"), Ct),
-            "persons" => db.People.CountAsync(p => p.Code == DictionaryCode.FromTrusted("rownolegla"), Ct),
-            "terms" => db.Terms.CountAsync(t => t.Code == DictionaryCode.FromTrusted("rownolegle"), Ct),
+            "tags" => db.Tags.CountAsync(t => t.Code == Dict("rownolegly"), Ct),
+            "persons" => db.People.CountAsync(p => p.Code == Dict("rownolegla"), Ct),
+            "terms" => db.Terms.CountAsync(t => t.Code == Dict("rownolegle"), Ct),
             "experiences" => db.Experiences.CountAsync(e => e.Code == Exp("rownolegle"), Ct),
             _ => db.Languages.CountAsync(l => l.Code == Lang("xx"), Ct),
         });

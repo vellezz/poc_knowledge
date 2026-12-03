@@ -21,7 +21,7 @@ public class CodeValueObjectTests
     [Fact]
     public void A_new_language_code_has_at_most_10_characters()
     {
-        LanguageCode.Create("pl").Ok().Should().Be(LanguageCode.FromTrusted("pl"));
+        LanguageCode.Create("pl").Ok().Should().Be(Lang("pl"));
         LanguageCode.Create(new string('a', 11)).Failure!.Errors.Should().ContainSingle(e => e.Field == "code" && e.Message.Contains("10 znaków"));
     }
 

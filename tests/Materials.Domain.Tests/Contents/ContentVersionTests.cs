@@ -55,13 +55,13 @@ public class ContentVersionTests
     {
         var content = NewContent();
         var version = Draft(content);
-        var revision = Publishable() with
+        var revision = Revision(PublishableInput() with
         {
-            Persons = [new PersonCredit(Dict("kowalski"), PersonRole.Author), new PersonCredit(Dict("nowak"), PersonRole.Reviewer)],
-            Sources = [new SourceEntry("z1", "Książka", null, null)],
-            FollowUps = [new FollowUpEntry(ReferenceKind.Quiz, OtherQuiz, "Sprawdź się", ReferenceRole.Checks, true)],
-            RequiredQuizIds = new HashSet<Guid> { Quiz, OtherQuiz },
-        };
+            Persons = [new PersonCreditInput("kowalski", "author"), new PersonCreditInput("nowak", "reviewer")],
+            Sources = [new SourceInput("z1", "Książka", null, null)],
+            FollowUps = [new FollowUpInput("quiz", ExternalId.Format(OtherQuiz), "Sprawdź się", "checks", true)],
+            RequiredQuizCodes = [QuizCode, ExternalId.Format(OtherQuiz)],
+        });
 
         version.Revised(content, revision, ProcessedBody);
 
@@ -81,7 +81,7 @@ public class ContentVersionTests
         version.HasCompletionCondition.Should().BeTrue();
         version.DomainEvents.Should().ContainSingle("zapis szkicu nie zmienia stanu");
 
-        version.Revised(content, ContentRevision.Empty with { Title = "Drugi" }, Processed("Sama treść."));
+        version.Revised(content, Revision(Input("Drugi")), Processed("Sama treść."));
 
         version.Title.Should().Be("Drugi");
         (version.Experiences.Count, version.People.Count, version.Sources.Count, version.FollowUps.Count, version.References.Count, version.Media.Count)
@@ -122,7 +122,7 @@ public class ContentVersionTests
     public void A_copy_in_the_same_language_stays_a_translation_of_the_same_source_and_does_not_copy_the_major_change_flag()
     {
         var content = NewContent();
-        var original = Draft(content).Revised(content, Publishable() with { IsMajorChange = true }, ProcessedBody);
+        var original = Draft(content).Revised(content, Revision(PublishableInput() with { IsMajorChange = true }), ProcessedBody);
         var translation = Succeeded(content.StartVersion(En, new VersionLine(null, false), original, ProcessedBody, Operator, T0));
 
         var copy = Succeeded(content.StartVersion(En, new VersionLine(VersionNo.First, false), translation, ProcessedBody, Operator, T0));
@@ -153,7 +153,7 @@ public class ContentVersionTests
 
         content.StartVersion(Pl, new VersionLine(VersionNo.First, HasOpenVersion: true), null, Processed(string.Empty), Operator, T0)
             .Failure.Should().BeEquivalentTo(new { Code = "open_version_exists", Message = "Materiał ma już otwartą wersję w języku 'pl'." });
-        Succeeded(content.StartVersion(Pl, new VersionLine(VersionNo.FromTrusted(3), false), null, Processed(string.Empty), Operator, T0))
+        Succeeded(content.StartVersion(Pl, new VersionLine(VersionNo.FromStored(3), false), null, Processed(string.Empty), Operator, T0))
             .VersionNo.Value.Should().Be(4);
     }
 }

@@ -25,7 +25,7 @@ internal sealed class GetContentBatchHandler(MaterialsDbContext db, ReaderDictio
         if (ids.Count + slugs.Count == 0) return Result<IReadOnlyList<ContentSummary>>.Success([]);
 
         var wantedIds = ids.Distinct().Select(ContentId.From).ToList();
-        var wantedSlugs = slugs.Where(s => !string.IsNullOrEmpty(s)).Distinct(StringComparer.OrdinalIgnoreCase).Select(Slug.FromTrusted).ToList();
+        var wantedSlugs = slugs.Select(s => Slug.Create(s).TryGetValue(out var slug, out _) ? slug : (Slug?)null).OfType<Slug>().Distinct().ToList();
         var rows = await db.VisibleContentVersions(reader)
             .Join(db.Contents.Where(c => wantedIds.Contains(c.Id) || wantedSlugs.Contains(c.Slug)), v => v.ContentId, c => c.Id, SummaryProjection.Projection)
             .ToListAsync(cancellationToken);

@@ -501,7 +501,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await AddTermAsync(fixture, "melatonina");
         var (_, versionId) = await ApprovedAsync("sen", "pl", Publishable("Za sen odpowiada [melatonina](term:melatonina).\n"));
-        await fixture.WithTestDbAsync(db => db.Terms.Where(t => t.Code == DictionaryCode.FromTrusted("melatonina")).ExecuteDeleteAsync(Ct));
+        await fixture.WithTestDbAsync(db => db.Terms.Where(t => t.Code == Dict("melatonina")).ExecuteDeleteAsync(Ct));
 
         var response = await TransitionAsync(_editor, versionId, "published");
 
@@ -518,7 +518,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, versionId) = await ApprovedAsync("sen", "pl",
             Publishable("Zobacz [drzemki](content:drzemki).\n") with { Tags = ["t1"] });
         await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == ContentId.From(target)).ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
-        await fixture.WithTestDbAsync(db => db.Tags.Where(t => t.Code == DictionaryCode.FromTrusted("t1")).ExecuteDeleteAsync(Ct));
+        await fixture.WithTestDbAsync(db => db.Tags.Where(t => t.Code == Dict("t1")).ExecuteDeleteAsync(Ct));
 
         var response = await TransitionAsync(_editor, versionId, "published");
 

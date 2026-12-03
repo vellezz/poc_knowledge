@@ -1,6 +1,5 @@
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
-using Materials.Domain.Contents;
 
 namespace Materials.Domain.ContentVersions;
 
@@ -24,31 +23,12 @@ public sealed record CompletionRule
 
     public static Result<CompletionRule> Create(int? percent, int? minSec)
     {
-        var errors = new List<ValidationError>();
-        if (percent is < MinPercent or > MaxPercent)
-        {
-            errors.Add(ValidationError.ForField("completionPercent", CatalogErrorCodes.OutOfRange, $"Wartość musi być od {MinPercent} do {MaxPercent}."));
-        }
-
-        if (minSec < MinSeconds)
-        {
-            errors.Add(ValidationError.ForField("completionMinSec", CatalogErrorCodes.OutOfRange, $"Wartość musi być co najmniej {MinSeconds}."));
-        }
-
-        return errors.Count == 0 ? new CompletionRule(percent, minSec) : Failure.Validation(errors);
-    }
-
-    public static bool IsValidPercent(int? percent) => percent is null or (>= MinPercent and <= MaxPercent);
-
-    public static bool IsValidMinSec(int? minSec) => minSec is null or >= MinSeconds;
-
-    public static CompletionRule FromValidated(int? percent, int? minSec)
-    {
-        if (!IsValidPercent(percent) || !IsValidMinSec(minSec))
-        {
-            throw new ArgumentOutOfRangeException(nameof(percent), "Próg ukończenia nie przeszedł walidacji wejścia.");
-        }
-
+        List<ValidationError> errors =
+        [
+            .. FieldRules.Between("completionPercent", percent, MinPercent, MaxPercent),
+            .. FieldRules.AtLeast("completionMinSec", minSec, MinSeconds),
+        ];
+        if (errors.Count > 0) return Failure.Validation(errors);
         return new CompletionRule(percent, minSec);
     }
 }

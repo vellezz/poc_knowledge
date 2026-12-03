@@ -8,6 +8,9 @@ public static class ContentErrors
 {
     public static Failure NotFound(Guid contentId) => Failure.NotFound($"Materiał {contentId} nie istnieje.");
 
+    public static readonly Failure UnknownType = Failure.Validation(
+        ValidationError.ForField("type", CatalogErrorCodes.InvalidValue, "Typ to article, lesson, audio albo video."));
+
     public static Failure SlugTaken(Slug slug) => Failure.Conflict(CatalogErrorCodes.SlugTaken, $"Slug '{slug}' jest już zajęty.");
 
     public static Failure CheckedByQuiz(IReadOnlyCollection<Guid> quizIds)

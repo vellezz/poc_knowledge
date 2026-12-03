@@ -14,9 +14,13 @@ public readonly record struct Slug
     public static Result<Slug> Create(string? value, string field = "slug")
         => CodeFormat.IsWellFormed(value, MaxLength)
             ? new Slug(value!)
-            : Failure.Validation(CodeFormat.Violation(field, MaxLength));
+            : CodeFormat.Invalid(MaxLength, field);
 
-    public static Slug FromTrusted(string value) => new(value);
+    public static Slug FromStored(string value)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(value);
+        return new Slug(value);
+    }
 
     public static explicit operator string(Slug slug) => slug.Value;
 

@@ -14,6 +14,8 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     public const int MaxCommentLength = 2000;
 
+    public const int MaxItems = 100;
+
     public static IReadOnlyList<VersionState> OpenStates { get; } = [VersionState.Draft, VersionState.InReview, VersionState.Approved];
 
     protected EditorialVersion()
@@ -62,6 +64,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     public Result SubmitForReview(EditorialActor actor, string? comment, DateTimeOffset now)
     {
+        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
         if (State != VersionState.Draft) return EditorialVersionErrors.InvalidTransition(State, VersionState.InReview);
         if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
         State = VersionState.InReview;
@@ -72,6 +75,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     public Result Approve(EditorialActor actor, string? comment, DateTimeOffset now)
     {
+        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
         if (State != VersionState.InReview) return EditorialVersionErrors.InvalidTransition(State, VersionState.Approved);
         if (!actor.Can(EditorialPermission.Review)) return EditorialVersionErrors.ReviewRequired;
         State = VersionState.Approved;
@@ -81,6 +85,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     public Result Reject(EditorialActor actor, string? comment, DateTimeOffset now)
     {
+        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
         if (State != VersionState.InReview) return EditorialVersionErrors.InvalidTransition(State, VersionState.Draft);
         if (!actor.Can(EditorialPermission.Review)) return EditorialVersionErrors.ReviewRequired;
         if (string.IsNullOrWhiteSpace(comment)) return EditorialVersionErrors.CommentRequired;
@@ -92,6 +97,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     public Result SendBackToDraft(EditorialActor actor, string? comment, DateTimeOffset now)
     {
+        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
         if (State != VersionState.Approved) return EditorialVersionErrors.InvalidTransition(State, VersionState.Draft);
         if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
         State = VersionState.Draft;
@@ -118,4 +124,6 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
     }
 
     protected static string? CommentText(string? comment) => string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
+
+    protected static bool IsTooLong(string? comment) => comment is not null && comment.Trim().Length > MaxCommentLength;
 }

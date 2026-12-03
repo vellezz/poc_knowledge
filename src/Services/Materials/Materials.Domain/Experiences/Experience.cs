@@ -13,19 +13,29 @@ public sealed class Experience : AggregateRoot<ExperienceId>
         Name = string.Empty;
     }
 
-    private Experience(ExperienceId id, ExperienceCode code, string name)
+    private Experience(ExperienceId id, ExperienceCode code)
         : base(id)
     {
         Code = code;
-        Name = name;
+        Name = string.Empty;
     }
 
     public ExperienceCode Code { get; private set; }
 
     public string Name { get; private set; }
 
-    public static Experience Create(ExperienceCode code, string name)
-        => new(ExperienceId.New(), code, DictionaryText.Required(name, NameMaxLength));
+    public static Result<Experience> Create(ExperienceCode code, string? name)
+    {
+        var experience = new Experience(ExperienceId.New(), code);
+        if (experience.Rename(name).TryGetFailure(out var failure)) return failure;
+        return experience;
+    }
 
-    public void Rename(string name) => Name = DictionaryText.Required(name, NameMaxLength);
+    public Result Rename(string? name)
+    {
+        List<ValidationError> errors = [.. FieldRules.Required("name", name, NameMaxLength)];
+        if (errors.Count > 0 || name is null) return Failure.Validation(errors);
+        Name = name;
+        return Result.Success();
+    }
 }

@@ -8,6 +8,11 @@ public static class CatalogErrorCodes
     public const string Required = "required";
     public const string TooLong = "too_long";
     public const string OutOfRange = "out_of_range";
+    public const string InvalidCode = "invalid_code";
+    public const string DuplicateValue = "duplicate_value";
+    public const string DuplicateLesson = "duplicate_lesson";
+    public const string NotAllowed = "not_allowed";
+    public const string TooLarge = "too_large";
     public const string SlugTaken = "slug_taken";
     public const string VersionNotEditable = "version_not_editable";
     public const string OpenVersionExists = "open_version_exists";

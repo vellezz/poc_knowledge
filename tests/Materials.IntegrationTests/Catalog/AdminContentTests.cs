@@ -259,7 +259,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         foreach (var slug in new[] { "a", "b", "c", "d", "e" })
             ids.Add(await CreateContentAsync(_author, slug));
         var tie = DateTimeOffset.UtcNow.AddMinutes(5);
-        await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Slug == Slug.FromTrusted("b") || c.Slug == Slug.FromTrusted("d"))
+        await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Slug == Slug.Create("b").Ok() || c.Slug == Slug.Create("d").Ok())
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.UpdatedAt, tie), Ct));
 
         var seen = new List<string>();

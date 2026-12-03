@@ -17,12 +17,14 @@ internal sealed class TransitionCourseVersionHandler(
 {
     public async Task<Result<WrittenCourseVersion>> Handle(TransitionCourseVersionCommand command, CancellationToken cancellationToken)
     {
+        if (!EnumText.TryParse<VersionState>(command.To, out var target)) return CourseVersionErrors.UnknownTargetState;
         var version = await versions.GetAsync(CourseVersionId.From(command.VersionId), cancellationToken);
-        var course = version is null ? null : await courses.GetAsync(version.CourseId, cancellationToken);
-        if (version is null || course is null) return CourseVersionErrors.NotFound(command.VersionId);
+        if (version is null) return CourseVersionErrors.NotFound(command.VersionId);
+        var course = await courses.GetAsync(version.CourseId, cancellationToken);
+        if (course is null) return CourseVersionErrors.NotFound(command.VersionId);
         var editor = user.AsEditor();
         var now = clock.GetUtcNow();
-        var transitioned = EnumText.Parse<VersionState>(command.To ?? string.Empty) switch
+        var transitioned = target switch
         {
             VersionState.InReview => version.SubmitForReview(editor, command.Comment, now),
             VersionState.Approved => version.Approve(editor, command.Comment, now),
@@ -35,7 +37,7 @@ internal sealed class TransitionCourseVersionHandler(
                 await contentVersions.PublishedInAsync(version.LessonContentIds, version.Language, cancellationToken),
                 now),
             VersionState.Withdrawn => version.Withdraw(course, editor, command.Comment, now),
-            _ => throw new UnreachableException("Walidator dopuszcza tylko znane stany docelowe."),
+            _ => throw new UnreachableException($"Stan docelowy {target} nie ma przejścia."),
         };
         if (transitioned.TryGetFailure(out var failure)) return failure;
         await unitOfWork.SaveChangesAsync(cancellationToken);

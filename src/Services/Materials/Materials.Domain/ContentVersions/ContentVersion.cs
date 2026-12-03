@@ -17,8 +17,6 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
     public const int DoiMaxLength = 200;
     public const int SourceCodeMaxLength = CodeFormat.DefaultMaxLength;
 
-    public const int MaxItems = 100;
-
     private readonly List<VersionExperience> _experiences = [];
     private readonly List<VersionTag> _tags = [];
     private readonly List<VersionPerson> _people = [];
@@ -104,6 +102,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
         Content content, ContentVersion? currentPublication, EditorialActor actor, string? comment, MarkupResult body,
         IReadOnlyList<ValidationError> brokenReferences, DateTimeOffset now)
     {
+        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
         if (State != VersionState.Approved) return EditorialVersionErrors.InvalidTransition(State, VersionState.Published);
         if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
         if (_experiences.Count == 0) return ContentVersionErrors.ExperienceRequired;
@@ -123,6 +122,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
 
     public Result Withdraw(Content content, EditorialActor actor, string? comment, DateTimeOffset now)
     {
+        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
         if (State != VersionState.Published) return EditorialVersionErrors.InvalidTransition(State, VersionState.Withdrawn);
         if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
         State = VersionState.Withdrawn;
