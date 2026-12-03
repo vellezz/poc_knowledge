@@ -59,7 +59,7 @@ public class IdAssignmentTests
     {
         var sample = ValidationTests.ReadSample();
 
-        var result = MarkupProcessor.Process(sample);
+        var result = TestMarkup.Process(sample);
 
         result.IsValid.Should().BeTrue();
         result.Markdown.Should().Be(sample);
@@ -70,13 +70,13 @@ public class IdAssignmentTests
     {
         var sample = Crlf(ValidationTests.ReadSample());
 
-        MarkupProcessor.Process(sample).Markdown.Should().Be(sample);
+        TestMarkup.Process(sample).Markdown.Should().Be(sample);
     }
 
     [Fact]
     public void Missing_ids_are_added_to_headings_special_blocks_faq_questions_and_checklist_items()
     {
-        var result = MarkupProcessor.Process(Lf(WithoutIds));
+        var result = TestMarkup.Process(Lf(WithoutIds));
 
         result.IsValid.Should().BeTrue();
         result.Markdown.Should().Be(Lf(WithIds));
@@ -85,9 +85,9 @@ public class IdAssignmentTests
     [Fact]
     public void Assigning_ids_is_idempotent_and_gives_the_same_body_json()
     {
-        var first = MarkupProcessor.Process(Lf(WithoutIds));
+        var first = TestMarkup.Process(Lf(WithoutIds));
 
-        var second = MarkupProcessor.Process(first.Markdown);
+        var second = TestMarkup.Process(first.Markdown);
 
         second.IsValid.Should().BeTrue();
         second.Markdown.Should().Be(first.Markdown);
@@ -99,7 +99,7 @@ public class IdAssignmentTests
     [Fact]
     public void Body_json_uses_the_assigned_ids()
     {
-        var result = MarkupProcessor.Process(Lf(WithoutIds));
+        var result = TestMarkup.Process(Lf(WithoutIds));
 
         result.BodyJson.Should().Contain("\"id\":\"h1\"").And.Contain("\"id\":\"b2\"").And.Contain("\"id\":\"i2\"");
         result.ChecklistItems.Should().Equal(new ChecklistItemRef("b3", "i1"), new ChecklistItemRef("b3", "i2"));
@@ -110,7 +110,7 @@ public class IdAssignmentTests
     {
         const string markdown = ":::callout{#b1 variant=info}\nA\n:::\n\n:::callout{variant=tip}\nB\n:::";
 
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
 
         result.Markdown.Should().Be(":::callout{#b1 variant=info}\nA\n:::\n\n:::callout{#b2 variant=tip}\nB\n:::");
     }
@@ -120,7 +120,7 @@ public class IdAssignmentTests
     {
         const string markdown = "## A\n\n## B {#h1}\n\n:::checklist{#h2}\n- [ ] X\n:::\n\n## C {#I1}\n\n:::faq\n### P\nO\n:::";
 
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
 
         result.IsValid.Should().BeTrue();
         result.Markdown.Should().Be(
@@ -145,12 +145,12 @@ public class IdAssignmentTests
     [InlineData(":::checklist{#l}\n- [ ] A\n  +\n:::", ":::checklist{#l}\n- [ ] A\n  \\+ {#i1}\n:::")]
     public void Id_is_written_into_the_source_without_touching_the_rest(string markdown, string expected)
     {
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
 
         result.IsValid.Should().BeTrue();
         result.Markdown.Should().Be(expected);
 
-        var again = MarkupProcessor.Process(result.Markdown);
+        var again = TestMarkup.Process(result.Markdown);
         again.IsValid.Should().BeTrue();
         again.Markdown.Should().Be(result.Markdown);
         again.BodyJson.Should().Be(result.BodyJson);
@@ -159,10 +159,10 @@ public class IdAssignmentTests
     [Fact]
     public void Heading_text_does_not_change_when_the_id_is_added()
     {
-        var before = MarkupProcessor.Process("## Zbiory {a, b} ##\n\nTytuł\n---");
+        var before = TestMarkup.Process("## Zbiory {a, b} ##\n\nTytuł\n---");
 
         before.BodyJson.Should().Contain("\"text\":\"Zbiory {a, b}\"").And.Contain("\"text\":\"Tytuł\"");
-        MarkupProcessor.Process(before.Markdown).BodyJson.Should().Be(before.BodyJson);
+        TestMarkup.Process(before.Markdown).BodyJson.Should().Be(before.BodyJson);
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public class IdAssignmentTests
     {
         var input = Crlf(WithoutIds);
 
-        var output = MarkupProcessor.Process(input).Markdown;
+        var output = TestMarkup.Process(input).Markdown;
 
         output.Should().Be(Crlf(WithIds));
         output.Split("\r\n").Length.Should().Be(input.Split("\r\n").Length);

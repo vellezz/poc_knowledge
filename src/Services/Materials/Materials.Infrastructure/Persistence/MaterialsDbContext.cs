@@ -73,6 +73,8 @@ public sealed class MaterialsDbContext(DbContextOptions<MaterialsDbContext> opti
     Task<TResult> IUnitOfWork.ExecuteWithRetryAsync<TResult>(Func<CancellationToken, Task<TResult>> operation, CancellationToken ct)
         => Database.CreateExecutionStrategy().ExecuteAsync(operation, ct);
 
+    // A unit of work that is run again (transient fault, lost race) uses the same scoped context,
+    // so it must not see what the failed run left tracked.
     async Task<IUnitOfWorkTransaction> IUnitOfWork.BeginTransactionAsync(CancellationToken ct)
     {
         ForgetTrackedChanges();
@@ -83,6 +85,7 @@ public sealed class MaterialsDbContext(DbContextOptions<MaterialsDbContext> opti
     {
         foreach (var domainEvent in TakeDomainEvents())
         {
+            // The workflow log is written from the event, so no path that changes a state can skip it.
             if (domainEvent is VersionStateChanged change) WorkflowLogs.Add(WorkflowLog.Of(change));
             // Resolved per call: MassTransit's scoped publish endpoint itself depends on this context.
             if (IntegrationEventMapper.From(domainEvent) is { } message)
@@ -101,6 +104,7 @@ public sealed class MaterialsDbContext(DbContextOptions<MaterialsDbContext> opti
 
     void IUnitOfWork.DiscardChanges() => ForgetTrackedChanges();
 
+    // The inbox and outbox rows belong to MassTransit's own bookkeeping of the message being consumed and stay tracked.
     private void ForgetTrackedChanges()
     {
         var bookkeeping = ChangeTracker.Entries().Where(e => e.Entity is InboxState or OutboxState).Select(e => (e.Entity, e.State)).ToList();

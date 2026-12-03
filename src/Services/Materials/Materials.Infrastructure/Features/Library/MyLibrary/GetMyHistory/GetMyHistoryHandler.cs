@@ -20,7 +20,7 @@ internal sealed class GetMyHistoryHandler(ICurrentUser user, ReaderDictionary di
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         if (!QueryParameter.OptionalEnum<UserContentStatus>(query.Status, "status").TryGetValue(out var status, out var invalidStatus)) return invalidStatus;
         if (!PageRequest<ActivityKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
-        return await listing.PageAsync(reader, userId, page,
-            (position, take) => activity.HistoryAsync(userId, status, position, take, cancellationToken), cancellationToken);
+        var rows = await activity.HistoryAsync(userId, reader, status, page.After, page.Limit + 1, cancellationToken);
+        return await listing.PageAsync(reader, userId, page, rows, cancellationToken);
     }
 }

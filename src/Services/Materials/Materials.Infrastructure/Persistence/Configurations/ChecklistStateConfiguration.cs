@@ -19,7 +19,7 @@ internal sealed class ChecklistStateConfiguration : IEntityTypeConfiguration<Che
         builder.Property(x => x.ItemId).HasColumnName("blkst_item_id").HasMaxLength(ChecklistState.MaxIdLength);
         builder.Property(x => x.Done).HasColumnName("blkst_done");
         builder.Property(x => x.At).HasColumnName("blkst_at");
-        builder.Property<byte[]>("RowVersion").HasColumnName("blkst_row_version").IsRowVersion().IsRequired();
+        builder.Property<byte[]>(ShadowProperties.RowVersion).HasColumnName("blkst_row_version").IsRowVersion().IsRequired();
 
         builder.HasIndex(x => new { x.UserId, x.ContentId, x.BlockId, x.ItemId }).IsUnique()
             .HasDatabaseName("UQ_blkst_blkst_user_id_blkst_content_id_blkst_block_id_blkst_item_id");

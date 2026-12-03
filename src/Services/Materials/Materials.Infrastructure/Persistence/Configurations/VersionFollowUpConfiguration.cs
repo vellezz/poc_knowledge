@@ -12,11 +12,11 @@ internal sealed class VersionFollowUpConfiguration : IEntityTypeConfiguration<Ve
 {
     public void Configure(EntityTypeBuilder<VersionFollowUp> builder)
     {
-        ContentVersionChildren.Map(builder, "cvfol_content_version_follow_up", "PK_cvfol_content_version_follow_up", "cvfol_id");
+        VersionChildren.Map<VersionFollowUp, ContentVersionId>(builder, "cvfol_content_version_follow_up", "PK_cvfol_content_version_follow_up", "cvfol_id", "covex_id");
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("CK_cvfol_cvfol_kind", "[cvfol_kind] IN ('quiz', 'exercise', 'test', 'tool')");
-            t.HasCheckConstraint("CK_cvfol_cvfol_role", "[cvfol_role] IN ('checks', 'suggests')");
+            t.HasCheckConstraint("CK_cvfol_cvfol_role", EnumCheck.In<ReferenceRole>("cvfol_role"));
         });
         builder.Property(x => x.Order).HasColumnName("cvfol_order");
         builder.Property(x => x.Kind).HasColumnName("cvfol_kind").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ReferenceKind>>();
@@ -25,6 +25,6 @@ internal sealed class VersionFollowUpConfiguration : IEntityTypeConfiguration<Ve
         builder.Property(x => x.Role).HasColumnName("cvfol_role").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ReferenceRole>>();
         builder.Property(x => x.RequiredForCompletion).HasColumnName("cvfol_required_for_completion").HasDefaultValue(false, "DF_cvfol_cvfol_required_for_completion");
 
-        builder.HasIndex(ContentVersionChildren.VersionId).HasDatabaseName("IX_cvfol_covex_id");
+        builder.HasIndex(VersionChildren.VersionId).HasDatabaseName("IX_cvfol_covex_id");
     }
 }

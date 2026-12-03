@@ -15,7 +15,7 @@ public class ReferenceTests
     [Fact]
     public void Sample_references_media_and_checklist_items()
     {
-        var result = MarkupProcessor.Process(ValidationTests.ReadSample());
+        var result = TestMarkup.Process(ValidationTests.ReadSample());
 
         Keys(result).Should().Equal(
             "term:melatonina",
@@ -54,7 +54,7 @@ public class ReferenceTests
             :::
             """;
 
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
 
         Keys(result).Should().Equal(
             "term:sen",
@@ -87,7 +87,7 @@ public class ReferenceTests
             Znów [pojęcie](term:sen).
             """;
 
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
 
         result.Errors.Should().BeEmpty();
         result.References.Select(r => (r.Kind, r.Line)).Should().Equal(
@@ -121,7 +121,7 @@ public class ReferenceTests
             :::
             """;
 
-        MediaCodes(MarkupProcessor.Process(markdown)).Should().Equal(
+        MediaCodes(TestMarkup.Process(markdown)).Should().Equal(
             SampleIds.Sypialnia2, SampleIds.FazySnu, SampleIds.RelaksacjaWieczorna, SampleIds.Oddech478, SampleIds.Sypialnia1);
     }
 
@@ -130,7 +130,7 @@ public class ReferenceTests
     {
         var markdown = $"![a](media:{SampleIds.LowerA})\n\n![b](media:{SampleIds.UpperA})\n\n![c](media:{SampleIds.LowerA})";
 
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
 
         result.IsValid.Should().BeTrue();
         MediaCodes(result).Should().Equal(SampleIds.UpperA, SampleIds.LowerA);
@@ -141,7 +141,7 @@ public class ReferenceTests
     {
         var markdown = $":::embed{{#e1 kind=quiz code={SampleIds.SenQuiz1}}}\n:::\n\n:::embed{{#e2 kind=quiz code={SampleIds.SenQuiz1}}}\n:::";
 
-        Keys(MarkupProcessor.Process(markdown)).Should().Equal($"quiz:{SampleIds.SenQuiz1}");
+        Keys(TestMarkup.Process(markdown)).Should().Equal($"quiz:{SampleIds.SenQuiz1}");
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public class ReferenceTests
     {
         var markdown = $":::embed{{#e1 kind=quiz code={SampleIds.UpperA}}}\n:::\n\n:::embed{{#e2 kind=quiz code={SampleIds.LowerA}}}\n:::";
 
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
 
         result.IsValid.Should().BeTrue();
         Keys(result).Should().Equal($"quiz:{SampleIds.UpperA}", $"quiz:{SampleIds.LowerA}");
@@ -158,7 +158,7 @@ public class ReferenceTests
     [Fact]
     public void Own_codes_are_still_compared_without_regard_to_case()
     {
-        var result = MarkupProcessor.Process("[a](content:Sen) [b](content:sen) [c](term:Sen) [d](cite:Z1) [e](cite:z1)");
+        var result = TestMarkup.Process("[a](content:Sen) [b](content:sen) [c](term:Sen) [d](cite:Z1) [e](cite:z1)");
 
         Keys(result).Should().Equal("content:Sen", "term:Sen");
         result.Citations.Select(c => c.Code).Should().Equal("Z1");
@@ -167,16 +167,16 @@ public class ReferenceTests
     [Fact]
     public void Url_links_are_not_references()
     {
-        MarkupProcessor.Process("[a](https://example.org)")
+        TestMarkup.Process("[a](https://example.org)")
             .References.Should().BeEmpty();
-        MarkupProcessor.Process(":::link{#n url=https://example.org title=T}\n:::")
+        TestMarkup.Process(":::link{#n url=https://example.org title=T}\n:::")
             .References.Should().BeEmpty();
     }
 
     [Fact]
     public void Checklist_items_use_assigned_ids()
     {
-        var result = MarkupProcessor.Process(":::checklist\n- [ ] A\n- [ ] B {#x}\n:::\n\n:::checklist{#l2}\n- [ ] C\n:::");
+        var result = TestMarkup.Process(":::checklist\n- [ ] A\n- [ ] B {#x}\n:::\n\n:::checklist{#l2}\n- [ ] C\n:::");
 
         result.ChecklistItems.Should().Equal(
             new ChecklistItemRef("b1", "i1"),

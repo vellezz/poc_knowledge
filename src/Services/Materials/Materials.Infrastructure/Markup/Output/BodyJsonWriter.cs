@@ -19,7 +19,7 @@ internal static class BodyJsonWriter
     };
 
     public static string Write(IReadOnlyList<Block> blocks) =>
-        JsonSerializer.Serialize(new BodyDocument(MarkupProcessor.SchemaVersion, blocks), Options);
+        JsonSerializer.Serialize(new BodyDocument(MarkupFormat.SchemaVersion, blocks), Options);
 
     private static void AddFallbackText(JsonTypeInfo info)
     {

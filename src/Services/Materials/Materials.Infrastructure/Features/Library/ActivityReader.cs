@@ -3,6 +3,7 @@ using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Progress;
+using Materials.Infrastructure.Features.Reading;
 using Materials.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,9 +11,10 @@ namespace Materials.Infrastructure.Features.Library;
 
 internal sealed class ActivityReader(MaterialsDbContext db)
 {
-    public async Task<IReadOnlyList<ActivityEntry>> FavoritesAsync(UserId userId, ActivityKey? after, int take, CancellationToken ct)
+    public async Task<IReadOnlyList<ActivityEntry>> FavoritesAsync(UserId userId, ReaderContext reader, ActivityKey? after, int take, CancellationToken ct)
     {
-        var rows = db.Favorites.AsNoTracking().Where(f => f.UserId == userId);
+        var visible = db.VisibleContentVersions(reader);
+        var rows = db.Favorites.AsNoTracking().Where(f => f.UserId == userId && visible.Any(v => (Guid)v.ContentId == f.ContentId));
         if (after is { At: var at, ContentId: var id })
             rows = rows.Where(f => f.AddedAt < at || (f.AddedAt == at && f.ContentId.CompareTo(id) < 0));
         return await rows.OrderByDescending(f => f.AddedAt).ThenByDescending(f => f.ContentId)
@@ -20,9 +22,10 @@ internal sealed class ActivityReader(MaterialsDbContext db)
     }
 
     public async Task<IReadOnlyList<ActivityEntry>> HistoryAsync(
-        UserId userId, UserContentStatus? status, ActivityKey? after, int take, CancellationToken ct)
+        UserId userId, ReaderContext reader, UserContentStatus? status, ActivityKey? after, int take, CancellationToken ct)
     {
-        var rows = db.ContentProgresses.AsNoTracking().Where(s => s.UserId == userId);
+        var visible = db.VisibleContentVersions(reader);
+        var rows = db.ContentProgresses.AsNoTracking().Where(s => s.UserId == userId && visible.Any(v => (Guid)v.ContentId == s.ContentId));
         if (status is { } wanted)
             rows = rows.Where(s => s.Status == wanted);
         if (after is { At: var at, ContentId: var id })

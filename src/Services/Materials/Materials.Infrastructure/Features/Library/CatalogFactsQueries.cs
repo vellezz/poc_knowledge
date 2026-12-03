@@ -13,31 +13,34 @@ namespace Materials.Infrastructure.Features.Library;
 
 internal sealed class CatalogFactsQueries(MaterialsDbContext db) : ICatalogFacts
 {
-    private readonly Dictionary<(string Kind, Guid Id), object?> _remembered = [];
+    // One batch of client events asks for the same version, content or course many times within its scope.
+    private readonly Dictionary<Guid, VersionFacts?> _versions = [];
+    private readonly Dictionary<Guid, IReadOnlyList<ChecklistItemRef>> _checklists = [];
+    private readonly Dictionary<Guid, ContentFacts?> _contents = [];
+    private readonly Dictionary<Guid, CourseFacts?> _courses = [];
 
     public Task<VersionFacts?> GetVersionAsync(Guid versionId, CancellationToken ct)
-        => RememberedAsync("version", versionId, async () => (await VersionsAsync([versionId], ct)).GetValueOrDefault(versionId));
+        => RememberedAsync(_versions, versionId, async () => (await VersionsAsync([versionId], ct)).GetValueOrDefault(versionId));
 
     public async Task<IReadOnlyDictionary<Guid, VersionFacts>> GetVersionsAsync(IReadOnlyCollection<Guid> versionIds, CancellationToken ct)
         => await VersionsAsync(versionIds, ct);
 
-    public async Task<IReadOnlyList<ChecklistItemRef>> GetChecklistItemsAsync(Guid versionId, CancellationToken ct)
-        => await RememberedAsync<IReadOnlyList<ChecklistItemRef>>("checklist", versionId, async () => await ChecklistItemsAsync(versionId, ct)) ?? [];
+    public Task<IReadOnlyList<ChecklistItemRef>> GetChecklistItemsAsync(Guid versionId, CancellationToken ct)
+        => RememberedAsync(_checklists, versionId, () => ChecklistItemsAsync(versionId, ct));
 
     public Task<ContentFacts?> GetContentAsync(Guid contentId, CancellationToken ct)
-        => RememberedAsync("content", contentId, () => ContentAsync(contentId, ct));
+        => RememberedAsync(_contents, contentId, () => ContentAsync(contentId, ct));
 
     public Task<CourseFacts?> GetCourseVersionAsync(Guid courseVersionId, CancellationToken ct)
-        => RememberedAsync("course", courseVersionId, async () => (await CourseVersionsAsync([courseVersionId], ct)).GetValueOrDefault(courseVersionId));
+        => RememberedAsync(_courses, courseVersionId, async () => (await CourseVersionsAsync([courseVersionId], ct)).GetValueOrDefault(courseVersionId));
 
     public Task<bool> ExperienceExistsAsync(ExperienceCode code, CancellationToken ct) => db.Experiences.AsNoTracking().AnyAsync(e => e.Code == code, ct);
 
-    private async Task<T?> RememberedAsync<T>(string kind, Guid id, Func<Task<T?>> read)
-        where T : class
+    private static async Task<T> RememberedAsync<T>(Dictionary<Guid, T> remembered, Guid id, Func<Task<T>> read)
     {
-        if (!_remembered.TryGetValue((kind, id), out var fact))
-            _remembered[(kind, id)] = fact = await read();
-        return (T?)fact;
+        if (!remembered.TryGetValue(id, out var fact))
+            remembered[id] = fact = await read();
+        return fact;
     }
 
     private async Task<IReadOnlyList<ChecklistItemRef>> ChecklistItemsAsync(Guid versionId, CancellationToken ct)

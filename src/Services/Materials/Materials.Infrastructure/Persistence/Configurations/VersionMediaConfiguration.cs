@@ -9,9 +9,9 @@ internal sealed class VersionMediaConfiguration : IEntityTypeConfiguration<Versi
 {
     public void Configure(EntityTypeBuilder<VersionMedia> builder)
     {
-        ContentVersionChildren.Map(builder, "cvmed_content_version_media", "PK_cvmed_content_version_media", "cvmed_id");
+        VersionChildren.Map<VersionMedia, ContentVersionId>(builder, "cvmed_content_version_media", "PK_cvmed_content_version_media", "cvmed_id", "covex_id");
         builder.Property(x => x.MediaId).HasColumnName("cvmed_media_id");
 
-        builder.HasIndex(ContentVersionChildren.VersionId, nameof(VersionMedia.MediaId)).IsUnique().HasDatabaseName("UQ_cvmed_covex_id_cvmed_media_id");
+        builder.HasIndex(VersionChildren.VersionId, nameof(VersionMedia.MediaId)).IsUnique().HasDatabaseName("UQ_cvmed_covex_id_cvmed_media_id");
     }
 }

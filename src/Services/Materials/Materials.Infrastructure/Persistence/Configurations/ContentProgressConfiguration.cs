@@ -7,7 +7,6 @@ namespace Materials.Infrastructure.Persistence.Configurations;
 
 internal sealed class ContentProgressConfiguration : IEntityTypeConfiguration<ContentProgress>
 {
-    public const string RowVersion = "RowVersion";
     public const string ProgressId = "ProgressId";
     public const string PositionId = "Id";
 
@@ -15,7 +14,7 @@ internal sealed class ContentProgressConfiguration : IEntityTypeConfiguration<Co
     {
         builder.ToTable("ucsta_user_content_state", t =>
         {
-            t.HasCheckConstraint("CK_ucsta_ucsta_status", "[ucsta_status] IN ('started', 'completed')");
+            t.HasCheckConstraint("CK_ucsta_ucsta_status", EnumCheck.In<UserContentStatus>("ucsta_status"));
             t.HasCheckConstraint("CK_ucsta_ucsta_progress_percent", "[ucsta_progress_percent] BETWEEN 0 AND 100");
             t.HasCheckConstraint("CK_ucsta_ucsta_max_position", "[ucsta_max_position] >= 0");
             t.HasCheckConstraint("CK_ucsta_ucsta_time_spent_sec", "[ucsta_time_spent_sec] >= 0");
@@ -36,7 +35,7 @@ internal sealed class ContentProgressConfiguration : IEntityTypeConfiguration<Co
         builder.Property(x => x.ReadingThresholdMetAt).HasColumnName("ucsta_reading_threshold_met_at");
         builder.Property(x => x.CompletedAt).HasColumnName("ucsta_completed_at");
         builder.Property(x => x.ClientUpdatedAt).HasColumnName("ucsta_client_updated_at");
-        builder.Property<byte[]>(RowVersion).HasColumnName("ucsta_row_version").IsRowVersion().IsRequired();
+        builder.Property<byte[]>(ShadowProperties.RowVersion).HasColumnName("ucsta_row_version").IsRowVersion().IsRequired();
 
         builder.HasIndex(x => new { x.UserId, x.ContentId }).IsUnique().HasDatabaseName("UQ_ucsta_ucsta_user_id_ucsta_content_id");
 

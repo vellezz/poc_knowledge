@@ -16,12 +16,12 @@ internal sealed class CourseModuleConfiguration : IEntityTypeConfiguration<Cours
         builder.HasKey(x => x.Id).HasName("PK_cumod_course_module");
 
         builder.Property(x => x.Id).HasColumnName("cumod_id").ValueGeneratedNever();
-        CourseVersionChildren.MapVersionId(builder);
+        builder.Property<CourseVersionId>(VersionChildren.VersionId).HasColumnName("cuvex_id");
         builder.Property(x => x.Order).HasColumnName("cumod_order");
         builder.Property(x => x.Title).HasColumnName("cumod_title").HasMaxLength(300);
 
         builder.HasMany(x => x.Lessons).WithOne().HasForeignKey(ModuleId).HasConstraintName("FK_lesso_cumod_id").OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(CourseVersionChildren.VersionId).HasDatabaseName("IX_cumod_cuvex_id");
+        builder.HasIndex(VersionChildren.VersionId).HasDatabaseName("IX_cumod_cuvex_id");
     }
 }

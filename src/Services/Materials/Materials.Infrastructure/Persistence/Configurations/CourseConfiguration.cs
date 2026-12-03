@@ -9,8 +9,6 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
 {
     public const string SlugIndex = "UQ_courx_courx_slug";
 
-    public const string RowVersion = "RowVersion";
-
     public void Configure(EntityTypeBuilder<Course> builder)
     {
         builder.ToTable("courx_course");
@@ -23,7 +21,7 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.Property(x => x.UpdatedAt).HasColumnName("courx_updated_at");
         builder.Property(x => x.IsDeleted).HasColumnName("courx_is_deleted").HasDefaultValue(false, "DF_courx_courx_is_deleted");
         builder.Property(x => x.LastPublishedAt).HasColumnName("courx_last_published_at");
-        builder.Property<byte[]>(RowVersion).HasColumnName("courx_row_version").IsRowVersion().IsRequired();
+        builder.Property<byte[]>(ShadowProperties.RowVersion).HasColumnName("courx_row_version").IsRowVersion().IsRequired();
 
         builder.HasQueryFilter(x => !x.IsDeleted);
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);

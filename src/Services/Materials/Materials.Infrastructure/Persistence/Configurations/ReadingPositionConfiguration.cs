@@ -23,7 +23,7 @@ internal sealed class ReadingPositionConfiguration : IEntityTypeConfiguration<Re
         builder.Property(x => x.Language).HasColumnName("ucpos_language").HasMaxLength(10);
         builder.Property(x => x.Position).HasColumnName("ucpos_position");
         builder.Property(x => x.UpdatedAt).HasColumnName("ucpos_updated_at");
-        builder.Property<byte[]>(ContentProgressConfiguration.RowVersion).HasColumnName("ucpos_row_version").IsRowVersion().IsRequired();
+        builder.Property<byte[]>(ShadowProperties.RowVersion).HasColumnName("ucpos_row_version").IsRowVersion().IsRequired();
 
         builder.HasIndex(ContentProgressConfiguration.ProgressId).HasDatabaseName("IX_ucpos_ucsta_id");
         builder.HasIndex(x => new { x.UserId, x.ContentId, x.Language }).IsUnique()

@@ -16,7 +16,7 @@ internal sealed class LearnerConfiguration : IEntityTypeConfiguration<Learner>
         builder.Property(x => x.UserId).HasColumnName("lrner_user_id").HasMaxLength(64);
         builder.Property(x => x.LastTouchedAt).HasColumnName("lrner_last_touched_at");
         builder.Property(x => x.TouchCount).HasColumnName("lrner_touch_count");
-        builder.Property<byte[]>("RowVersion").HasColumnName("lrner_row_version").IsRowVersion().IsRequired();
+        builder.Property<byte[]>(ShadowProperties.RowVersion).HasColumnName("lrner_row_version").IsRowVersion().IsRequired();
 
         builder.HasIndex(x => x.UserId).IsUnique().HasDatabaseName("UQ_lrner_lrner_user_id");
 

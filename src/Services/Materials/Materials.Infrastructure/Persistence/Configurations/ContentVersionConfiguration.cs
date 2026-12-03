@@ -1,10 +1,7 @@
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
-using Materials.Domain.Languages;
-using Materials.Infrastructure.Persistence.Conversion;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using VersionState = Materials.Domain.Common.VersionState;
 
 namespace Materials.Infrastructure.Persistence.Configurations;
 
@@ -16,28 +13,11 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
 
     public void Configure(EntityTypeBuilder<ContentVersion> builder)
     {
-        builder.ToTable("covex_content_version", t =>
-        {
-            t.HasCheckConstraint("CK_covex_covex_state", "[covex_state] IN ('draft', 'in_review', 'approved', 'published', 'withdrawn')");
-        });
-
+        builder.ToTable("covex_content_version");
         builder.HasKey(x => x.Id).HasName("PK_covex_content_version");
+        EditorialVersionColumns.Map<ContentVersion, ContentVersionId>(builder, "covex");
 
-        builder.Property(x => x.Id).HasColumnName("covex_id").ValueGeneratedNever();
         builder.Property(x => x.ContentId).HasColumnName("contx_id");
-        builder.Property(x => x.Language).HasColumnName("covex_language").HasMaxLength(10);
-        builder.Property(x => x.VersionNo).HasColumnName("covex_version_no");
-        builder.Property(x => x.State).HasColumnName("covex_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<VersionState>>();
-        builder.Property(x => x.Title).HasColumnName("covex_title").HasMaxLength(300);
-        builder.Property(x => x.Summary).HasColumnName("covex_summary");
-        builder.Property(x => x.DurationSec).HasColumnName("covex_duration_sec");
-        builder.Property(x => x.Level).HasColumnName("covex_level").HasMaxLength(32);
-        builder.Property(x => x.AgeBand).HasColumnName("covex_age_band").HasMaxLength(32);
-        builder.Property(x => x.ReviewComment).HasColumnName("covex_review_comment");
-        builder.Property(x => x.PublishedAt).HasColumnName("covex_published_at");
-        builder.Property(x => x.ReviewDueAt).HasColumnName("covex_review_due_at");
-        builder.Property(x => x.IsMajorChange).HasColumnName("covex_is_major_change").HasDefaultValue(false, "DF_covex_covex_is_major_change");
-        builder.Property(x => x.SourceVersionId).HasColumnName("covex_id_source");
         builder.ComplexProperty(x => x.Completion, completion =>
         {
             completion.Property(c => c.Percent).HasColumnName("covex_completion_percent");
@@ -54,27 +34,18 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
         builder.Property(x => x.MinAppVersion).HasColumnName("covex_min_app_version").HasMaxLength(20);
         builder.Property(x => x.AllowOffline).HasColumnName("covex_allow_offline").HasDefaultValue(false, "DF_covex_covex_allow_offline");
         builder.Property(x => x.OfflineSizeBytes).HasColumnName("covex_offline_size_bytes");
-        builder.Property(x => x.RowVersion).HasColumnName("covex_row_version").IsRowVersion().HasConversion<byte[]>();
 
-        builder.HasMany(x => x.Experiences).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvexp_covex_id").OnDelete(DeleteBehavior.Cascade);
-        builder.HasMany(x => x.Tags).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvtag_covex_id").OnDelete(DeleteBehavior.Cascade);
-        builder.HasMany(x => x.People).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvper_covex_id").OnDelete(DeleteBehavior.Cascade);
-        builder.HasMany(x => x.Sources).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvsrc_covex_id").OnDelete(DeleteBehavior.Cascade);
-        builder.HasMany(x => x.FollowUps).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvfol_covex_id").OnDelete(DeleteBehavior.Cascade);
-        builder.HasMany(x => x.References).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvref_covex_id").OnDelete(DeleteBehavior.Cascade);
-        builder.HasMany(x => x.Media).WithOne().HasForeignKey(ContentVersionChildren.VersionId).HasConstraintName("FK_cvmed_covex_id").OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(x => x.Experiences).WithOne().HasForeignKey(VersionChildren.VersionId).HasConstraintName("FK_cvexp_covex_id").OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(x => x.Tags).WithOne().HasForeignKey(VersionChildren.VersionId).HasConstraintName("FK_cvtag_covex_id").OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(x => x.People).WithOne().HasForeignKey(VersionChildren.VersionId).HasConstraintName("FK_cvper_covex_id").OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(x => x.Sources).WithOne().HasForeignKey(VersionChildren.VersionId).HasConstraintName("FK_cvsrc_covex_id").OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(x => x.FollowUps).WithOne().HasForeignKey(VersionChildren.VersionId).HasConstraintName("FK_cvfol_covex_id").OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(x => x.References).WithOne().HasForeignKey(VersionChildren.VersionId).HasConstraintName("FK_cvref_covex_id").OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(x => x.Media).WithOne().HasForeignKey(VersionChildren.VersionId).HasConstraintName("FK_cvmed_covex_id").OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).HasConstraintName("FK_covex_contx_id").OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<ContentVersion>().WithMany().HasForeignKey(x => x.SourceVersionId).HasConstraintName("FK_covex_covex_id_source").OnDelete(DeleteBehavior.Restrict);
-
         builder.HasIndex(x => x.ContentId).HasDatabaseName("IX_covex_contx_id");
-        builder.HasIndex(x => x.SourceVersionId).HasDatabaseName("IX_covex_covex_id_source");
-        builder.HasOne<Language>().WithMany().HasForeignKey(x => x.Language).HasPrincipalKey(l => l.Code)
-            .HasConstraintName("FK_covex_langu_code").OnDelete(DeleteBehavior.NoAction);
-        builder.HasIndex(x => x.Language).HasDatabaseName("IX_covex_covex_language");
         builder.HasIndex(x => new { x.ContentId, x.Language, x.VersionNo }).IsUnique().HasDatabaseName(VersionNoIndex);
-
         builder.HasIndex(x => new { x.ContentId, x.Language, x.State }).IsUnique().HasDatabaseName(PublishedIndex).HasFilter("[covex_state] = 'published'");
-
     }
 }

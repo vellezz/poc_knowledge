@@ -17,7 +17,7 @@ internal sealed class GetMyFavoritesHandler(ICurrentUser user, ReaderDictionary 
         if (!user.RequireUserId().TryGetValue(out var userId, out var noUser)) return noUser;
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         if (!PageRequest<ActivityKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
-        return await listing.PageAsync(reader, userId, page,
-            (position, take) => activity.FavoritesAsync(userId, position, take, cancellationToken), cancellationToken);
+        var rows = await activity.FavoritesAsync(userId, reader, page.After, page.Limit + 1, cancellationToken);
+        return await listing.PageAsync(reader, userId, page, rows, cancellationToken);
     }
 }

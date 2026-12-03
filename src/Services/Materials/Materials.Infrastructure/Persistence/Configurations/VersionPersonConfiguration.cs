@@ -11,13 +11,13 @@ internal sealed class VersionPersonConfiguration : IEntityTypeConfiguration<Vers
 {
     public void Configure(EntityTypeBuilder<VersionPerson> builder)
     {
-        ContentVersionChildren.Map(builder, "cvper_content_version_person", "PK_cvper_content_version_person", "cvper_id");
-        builder.ToTable(t => t.HasCheckConstraint("CK_cvper_cvper_role", "[cvper_role] IN ('author', 'reviewer')"));
+        VersionChildren.Map<VersionPerson, ContentVersionId>(builder, "cvper_content_version_person", "PK_cvper_content_version_person", "cvper_id", "covex_id");
+        builder.ToTable(t => t.HasCheckConstraint("CK_cvper_cvper_role", EnumCheck.In<PersonRole>("cvper_role")));
         builder.Property(x => x.Code).HasColumnName("cvper_person_code").HasMaxLength(64);
         builder.Property(x => x.Role).HasColumnName("cvper_role").HasMaxLength(16).HasConversion<LowercaseEnumConverter<PersonRole>>();
         builder.Property(x => x.Order).HasColumnName("cvper_order");
 
-        builder.HasIndex(ContentVersionChildren.VersionId, nameof(VersionPerson.Code), nameof(VersionPerson.Role)).IsUnique()
+        builder.HasIndex(VersionChildren.VersionId, nameof(VersionPerson.Code), nameof(VersionPerson.Role)).IsUnique()
             .HasDatabaseName("UQ_cvper_covex_id_cvper_person_code_cvper_role");
     }
 }

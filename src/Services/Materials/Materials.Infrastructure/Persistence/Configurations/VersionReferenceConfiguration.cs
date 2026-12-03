@@ -13,12 +13,12 @@ internal sealed class VersionReferenceConfiguration : IEntityTypeConfiguration<V
 {
     public void Configure(EntityTypeBuilder<VersionReference> builder)
     {
-        ContentVersionChildren.Map(builder, "cvref_content_version_reference", "PK_cvref_content_version_reference", "cvref_id");
+        VersionChildren.Map<VersionReference, ContentVersionId>(builder, "cvref_content_version_reference", "PK_cvref_content_version_reference", "cvref_id", "covex_id");
         builder.ToTable(t =>
         {
-            t.HasCheckConstraint("CK_cvref_cvref_kind", "[cvref_kind] IN ('quiz', 'exercise', 'test', 'tool', 'content', 'term')");
-            t.HasCheckConstraint("CK_cvref_cvref_placement", "[cvref_placement] IN ('body', 'follow_up')");
-            t.HasCheckConstraint("CK_cvref_cvref_role", "[cvref_role] IN ('checks', 'suggests')");
+            t.HasCheckConstraint("CK_cvref_cvref_kind", EnumCheck.In<ReferenceKind>("cvref_kind"));
+            t.HasCheckConstraint("CK_cvref_cvref_placement", EnumCheck.In<ReferencePlacement>("cvref_placement"));
+            t.HasCheckConstraint("CK_cvref_cvref_role", EnumCheck.In<ReferenceRole>("cvref_role"));
             t.HasCheckConstraint("CK_cvref_cvref_external_id_xor_code", "([cvref_external_id] IS NULL AND [cvref_code] IS NOT NULL) OR ([cvref_external_id] IS NOT NULL AND [cvref_code] IS NULL)");
         });
         builder.Property(x => x.Kind).HasColumnName("cvref_kind").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ReferenceKind>>();
@@ -28,6 +28,6 @@ internal sealed class VersionReferenceConfiguration : IEntityTypeConfiguration<V
         builder.Property(x => x.Role).HasColumnName("cvref_role").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ReferenceRole>>();
         builder.Property(x => x.RequiredForCompletion).HasColumnName("cvref_required_for_completion").HasDefaultValue(false, "DF_cvref_cvref_required_for_completion");
 
-        builder.HasIndex(ContentVersionChildren.VersionId).HasDatabaseName("IX_cvref_covex_id");
+        builder.HasIndex(VersionChildren.VersionId).HasDatabaseName("IX_cvref_covex_id");
     }
 }

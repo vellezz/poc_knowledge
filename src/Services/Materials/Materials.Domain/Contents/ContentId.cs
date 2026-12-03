@@ -11,5 +11,7 @@ public readonly record struct ContentId(Guid Value) : IStronglyTypedId<ContentId
 
     public int CompareTo(ContentId other) => Value.CompareTo(other.Value);
 
+    public static explicit operator Guid(ContentId id) => id.Value;
+
     public override string ToString() => Value.ToString();
 }

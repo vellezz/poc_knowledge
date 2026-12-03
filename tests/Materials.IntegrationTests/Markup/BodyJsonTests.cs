@@ -19,7 +19,7 @@ public class BodyJsonTests
 
     private static JsonNode FirstBlock(string markdown)
     {
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
         result.Errors.Should().BeEmpty();
         return JsonNode.Parse(result.BodyJson)!["blocks"]![0]!;
     }
@@ -27,7 +27,7 @@ public class BodyJsonTests
     [Fact]
     public void Sample_body_json_matches_the_expected_file()
     {
-        var actual = MarkupProcessor.Process(ValidationTests.ReadSample()).BodyJson;
+        var actual = TestMarkup.Process(ValidationTests.ReadSample()).BodyJson;
 
         var expected = ReadExpectedSampleJson();
         JsonNode.DeepEquals(JsonNode.Parse(actual), JsonNode.Parse(expected))
@@ -78,7 +78,7 @@ public class BodyJsonTests
     [Fact]
     public void Json_is_compact_camel_case_with_readable_polish_letters_and_fixed_property_order()
     {
-        var result = MarkupProcessor.Process("## Wstęp {#a}\n\nZażółć **gęślą** jaźń.\n\n:::callout{#c variant=tip}\nX\n:::");
+        var result = TestMarkup.Process("## Wstęp {#a}\n\nZażółć **gęślą** jaźń.\n\n:::callout{#c variant=tip}\nX\n:::");
 
         result.BodyJson.Should().Be(
             "{\"schemaVersion\":1,\"blocks\":["
@@ -97,7 +97,7 @@ public class BodyJsonTests
     [Fact]
     public void Empty_input_gives_an_empty_block_list()
     {
-        var result = MarkupProcessor.Process("");
+        var result = TestMarkup.Process("");
 
         result.IsValid.Should().BeTrue();
         result.BodyJson.Should().Be("{\"schemaVersion\":1,\"blocks\":[]}");
@@ -200,7 +200,7 @@ public class BodyJsonTests
     [Fact]
     public void Body_text_uses_the_real_item_numbers()
     {
-        MarkupProcessor.Process("3. a\n4. b\n\n    2. c").BodyText.Should().Be("3. a\n4. b\n  2. c");
+        TestMarkup.Process("3. a\n4. b\n\n    2. c").BodyText.Should().Be("3. a\n4. b\n  2. c");
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public class BodyJsonTests
     {
         const string markdown = "## Bez id\n\n# Tytuł\n\n[x](term:sen)";
 
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
 
         result.IsValid.Should().BeFalse();
         result.Markdown.Should().Be(markdown);

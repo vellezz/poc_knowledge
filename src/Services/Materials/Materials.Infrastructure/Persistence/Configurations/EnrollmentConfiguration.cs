@@ -20,7 +20,7 @@ internal sealed class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollm
         builder.Property(x => x.EnrolledAt).HasColumnName("enrol_enrolled_at");
         builder.Property(x => x.MovedAt).HasColumnName("enrol_moved_at");
         builder.Property(x => x.CompletedAt).HasColumnName("enrol_completed_at");
-        builder.Property<byte[]>("RowVersion").HasColumnName("enrol_row_version").IsRowVersion().IsRequired();
+        builder.Property<byte[]>(ShadowProperties.RowVersion).HasColumnName("enrol_row_version").IsRowVersion().IsRequired();
 
         builder.HasIndex(x => new { x.UserId, x.CourseId }).IsUnique().HasDatabaseName("UQ_enrol_enrol_user_id_enrol_course_id");
 

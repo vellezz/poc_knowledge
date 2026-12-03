@@ -10,13 +10,11 @@ internal sealed class ContentConfiguration : IEntityTypeConfiguration<Content>
 {
     public const string SlugIndex = "UQ_contx_contx_slug";
 
-    public const string RowVersion = "RowVersion";
-
     public void Configure(EntityTypeBuilder<Content> builder)
     {
         builder.ToTable("contx_content", t =>
         {
-            t.HasCheckConstraint("CK_contx_contx_type", "[contx_type] IN ('article', 'lesson', 'audio', 'video')");
+            t.HasCheckConstraint("CK_contx_contx_type", EnumCheck.In<ContentType>("contx_type"));
         });
 
         builder.HasKey(x => x.Id).HasName("PK_contx_content");
@@ -28,7 +26,7 @@ internal sealed class ContentConfiguration : IEntityTypeConfiguration<Content>
         builder.Property(x => x.UpdatedAt).HasColumnName("contx_updated_at");
         builder.Property(x => x.IsDeleted).HasColumnName("contx_is_deleted").HasDefaultValue(false, "DF_contx_contx_is_deleted");
         builder.Property(x => x.LastPublishedAt).HasColumnName("contx_last_published_at");
-        builder.Property<byte[]>(RowVersion).HasColumnName("contx_row_version").IsRowVersion().IsRequired();
+        builder.Property<byte[]>(ShadowProperties.RowVersion).HasColumnName("contx_row_version").IsRowVersion().IsRequired();
 
         builder.HasQueryFilter(x => !x.IsDeleted);
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);

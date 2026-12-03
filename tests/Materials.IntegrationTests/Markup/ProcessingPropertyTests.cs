@@ -40,7 +40,7 @@ public class ProcessingPropertyTests
         {
             var markdown = Generate(random);
 
-            var result = MarkupProcessor.Process(markdown);
+            var result = TestMarkup.Process(markdown);
 
             result.Errors.Should().NotContain(e => e.Code == "internal_error", Describe(markdown));
             if (!result.IsValid)
@@ -49,7 +49,7 @@ public class ProcessingPropertyTests
             }
 
             valid++;
-            var again = MarkupProcessor.Process(result.Markdown);
+            var again = TestMarkup.Process(result.Markdown);
             again.IsValid.Should().BeTrue(Describe(markdown));
             again.Markdown.Should().Be(result.Markdown, Describe(markdown));
             again.BodyJson.Should().Be(result.BodyJson, Describe(markdown));

@@ -20,7 +20,7 @@ internal sealed class ContentRatingConfiguration : IEntityTypeConfiguration<Cont
         builder.Property(x => x.ContentId).HasColumnName("crate_content_id");
         builder.Property(x => x.Rating).HasColumnName("crate_rating");
         builder.Property(x => x.At).HasColumnName("crate_at");
-        builder.Property<byte[]>("RowVersion").HasColumnName("crate_row_version").IsRowVersion().IsRequired();
+        builder.Property<byte[]>(ShadowProperties.RowVersion).HasColumnName("crate_row_version").IsRowVersion().IsRequired();
 
         builder.HasIndex(x => new { x.UserId, x.ContentId }).IsUnique().HasDatabaseName("UQ_crate_crate_user_id_crate_content_id");
 

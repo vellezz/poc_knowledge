@@ -13,7 +13,7 @@ public class ValidationTests
     [Fact]
     public void Sample_from_spec_is_valid()
     {
-        var result = MarkupProcessor.Process(ReadSample());
+        var result = TestMarkup.Process(ReadSample());
 
         result.Errors.Should().BeEmpty();
         result.IsValid.Should().BeTrue();
@@ -25,7 +25,7 @@ public class ValidationTests
     [InlineData(null)]
     public void Empty_input_is_valid(string? markdown)
     {
-        var result = MarkupProcessor.Process(markdown!);
+        var result = TestMarkup.Process(markdown!);
 
         result.IsValid.Should().BeTrue();
         result.Errors.Should().BeEmpty();
@@ -46,7 +46,7 @@ public class ValidationTests
             :::
             """;
 
-        MarkupProcessor.Process(markdown).Errors.Should().BeEmpty();
+        TestMarkup.Process(markdown).Errors.Should().BeEmpty();
     }
 
     public static TheoryData<string, string, int> SingleErrorCases() => new()
@@ -85,14 +85,14 @@ public class ValidationTests
         { "## A {#ą}", InvalidId, 1 },
         { "Tekst [x](content:Zły Kod) dalej.", InvalidCode, 1 },
         { ":::video{#v media=\"a b\"}\n:::", InvalidCode, 1 },
-        { new string('a', MarkupProcessor.MaxBodyLength + 1), BodyTooLarge, 1 },
+        { new string('a', MarkdigMarkupProcessor.MaxBodyLength + 1), BodyTooLarge, 1 },
     };
 
     [Theory]
     [MemberData(nameof(SingleErrorCases))]
     public void Invalid_construct_gives_exactly_one_error(string markdown, string code, int line)
     {
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().ContainSingle()
@@ -121,7 +121,7 @@ public class ValidationTests
     [InlineData("Tekst[^1].\n\n[^1]: Przypis.")]
     public void Reference_style_links_images_and_footnotes_are_rejected(string markdown)
     {
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.Code == UnknownBlock);
@@ -148,7 +148,7 @@ public class ValidationTests
     [InlineData(":::callout{#c variant=info}\nPrzedział [0, 1) i [a][b].\n:::")]
     public void Allowed_constructs_are_valid(string markdown)
     {
-        MarkupProcessor.Process(markdown).Errors.Should().BeEmpty();
+        TestMarkup.Process(markdown).Errors.Should().BeEmpty();
     }
 
     public static TheoryData<string, string, int> TrailingIdGroupCases() => new()
@@ -183,7 +183,7 @@ public class ValidationTests
     [InlineData(":::steps{#k}\n1. a\n\n   b\n   - c\n:::")]
     public void List_item_with_paragraphs_then_one_nested_list_is_valid(string markdown)
     {
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
 
         result.Errors.Should().BeEmpty();
         result.BodyText.Should().Contain("c");
@@ -212,7 +212,7 @@ public class ValidationTests
     [Fact]
     public void Heading_id_before_the_closing_hashes_is_the_heading_id()
     {
-        var result = MarkupProcessor.Process("## A {#a} ##");
+        var result = TestMarkup.Process("## A {#a} ##");
 
         result.Errors.Should().BeEmpty();
         result.Markdown.Should().Be("## A {#a} ##");
@@ -230,7 +230,7 @@ public class ValidationTests
     [InlineData(":::checklist{#l}\n- [ ] Zbiory {a, b} {#i1}\n:::", "Zbiory {a, b}")]
     public void Braces_that_are_not_an_id_group_are_plain_text(string markdown, string text)
     {
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
 
         result.Errors.Should().BeEmpty();
         result.BodyText.Should().Contain(text);
@@ -239,8 +239,8 @@ public class ValidationTests
     [Fact]
     public void Gallery_with_two_to_ten_images_is_valid()
     {
-        MarkupProcessor.Process(Gallery(2)).Errors.Should().BeEmpty();
-        MarkupProcessor.Process(Gallery(10)).Errors.Should().BeEmpty();
+        TestMarkup.Process(Gallery(2)).Errors.Should().BeEmpty();
+        TestMarkup.Process(Gallery(10)).Errors.Should().BeEmpty();
     }
 
     [Fact]
@@ -262,7 +262,7 @@ public class ValidationTests
             #### Za głęboko {#c}
             """;
 
-        var errors = MarkupProcessor.Process(markdown).Errors;
+        var errors = TestMarkup.Process(markdown).Errors;
 
         errors.Should().ContainSingle()
             .Which.Should().Match<MarkupError>(e => e.Code == HeadingLevelSkipped && e.Line == 13);
@@ -287,7 +287,7 @@ public class ValidationTests
     [Fact]
     public void Multiple_errors_are_returned_together_sorted_by_line()
     {
-        var errors = MarkupProcessor.Process(MultipleErrors).Errors;
+        var errors = TestMarkup.Process(MultipleErrors).Errors;
 
         errors.Select(e => (e.Code, e.Line)).Should().Equal(
             (H1NotAllowed, 1),
@@ -300,8 +300,8 @@ public class ValidationTests
     [Fact]
     public void Crlf_line_endings_give_the_same_errors_and_lines()
     {
-        var lf = MarkupProcessor.Process(MultipleErrors.ReplaceLineEndings("\n")).Errors;
-        var crlf = MarkupProcessor.Process(MultipleErrors.ReplaceLineEndings("\r\n")).Errors;
+        var lf = TestMarkup.Process(MultipleErrors.ReplaceLineEndings("\n")).Errors;
+        var crlf = TestMarkup.Process(MultipleErrors.ReplaceLineEndings("\r\n")).Errors;
 
         crlf.Should().Equal(lf);
         lf.Should().HaveCount(5);
@@ -310,7 +310,7 @@ public class ValidationTests
     [Fact]
     public void Sample_with_crlf_line_endings_is_valid()
     {
-        MarkupProcessor.Process(ReadSample().ReplaceLineEndings("\r\n")).Errors.Should().BeEmpty();
+        TestMarkup.Process(ReadSample().ReplaceLineEndings("\r\n")).Errors.Should().BeEmpty();
     }
 
     [Theory]
@@ -324,7 +324,7 @@ public class ValidationTests
     {
         var markdown = string.Concat(Enumerable.Repeat(fragment, 20_000));
 
-        var act = () => MarkupProcessor.Process(markdown);
+        var act = () => TestMarkup.Process(markdown);
 
         act.Should().NotThrow();
     }
@@ -349,7 +349,7 @@ public class ValidationTests
     [MemberData(nameof(TextCodesAsExternalIdCases))]
     public void Text_code_in_an_external_id_position_gives_exactly_one_invalid_code(string markdown, int line)
     {
-        var result = MarkupProcessor.Process(markdown);
+        var result = TestMarkup.Process(markdown);
 
         result.Errors.Should().ContainSingle()
             .Which.Should().Match<MarkupError>(e => e.Code == InvalidCode && e.Line == line && e.Message.Length > 0);
@@ -366,7 +366,7 @@ public class ValidationTests
     [InlineData($":::steps{{#k}}\n1. Krok\n   ![Obraz](media:{SampleIds.LowerA})\n:::")]
     public void Base62_ids_are_valid_in_external_id_positions(string markdown)
     {
-        MarkupProcessor.Process(markdown).Errors.Should().BeEmpty();
+        TestMarkup.Process(markdown).Errors.Should().BeEmpty();
     }
 
     [Theory]
@@ -378,7 +378,7 @@ public class ValidationTests
     [InlineData($"[x](content:{SampleIds.FazySnu})")]
     public void Own_text_codes_keep_their_rule(string markdown)
     {
-        MarkupProcessor.Process(markdown).Errors.Should().BeEmpty();
+        TestMarkup.Process(markdown).Errors.Should().BeEmpty();
     }
 
     [Fact]

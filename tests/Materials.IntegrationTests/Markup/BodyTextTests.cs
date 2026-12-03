@@ -15,7 +15,7 @@ public class BodyTextTests
     [InlineData("17–19 °C")]
     public void Sample_body_text_contains_the_readable_text(string expected)
     {
-        MarkupProcessor.Process(ValidationTests.ReadSample()).BodyText.Should().Contain(expected);
+        TestMarkup.Process(ValidationTests.ReadSample()).BodyText.Should().Contain(expected);
     }
 
     [Theory]
@@ -35,7 +35,7 @@ public class BodyTextTests
     [InlineData("pull")]
     public void Sample_body_text_has_no_syntax_ids_codes_addresses_or_variants(string unexpected)
     {
-        MarkupProcessor.Process(ValidationTests.ReadSample()).BodyText.Should().NotContain(unexpected);
+        TestMarkup.Process(ValidationTests.ReadSample()).BodyText.Should().NotContain(unexpected);
     }
 
     [Fact]
@@ -43,13 +43,13 @@ public class BodyTextTests
     {
         const string markdown = "## A {#a}\n\nTekst.\n\n:::content{#m code=x}\n:::\n\n---\n\nKoniec.";
 
-        MarkupProcessor.Process(markdown).BodyText.Should().Be("A\nTekst.\nKoniec.");
+        TestMarkup.Process(markdown).BodyText.Should().Be("A\nTekst.\nKoniec.");
     }
 
     [Fact]
     public void Multi_line_checklist_item_keeps_plain_braces_and_no_id_group()
     {
-        var result = MarkupProcessor.Process(":::checklist{#l}\n- [ ] a {x}\n  b {#i1}\n:::");
+        var result = TestMarkup.Process(":::checklist{#l}\n- [ ] a {x}\n  b {#i1}\n:::");
 
         result.Errors.Should().BeEmpty();
         result.BodyText.Should().Be("• a {x} b");
@@ -58,21 +58,21 @@ public class BodyTextTests
     [Fact]
     public void Nested_list_content_is_not_lost_or_reordered()
     {
-        MarkupProcessor.Process("- a\n\n  tekst\n\n  - b\n  - c\n- d")
+        TestMarkup.Process("- a\n\n  tekst\n\n  - b\n  - c\n- d")
             .BodyText.Should().Be("• a\n\ntekst\n  • b\n  • c\n• d");
     }
 
     [Fact]
     public void Inline_links_contribute_their_text_only()
     {
-        MarkupProcessor.Process("Zobacz [poradnik](content:sen-1), [źródło](cite:z1) i [stronę](https://example.org/a).")
+        TestMarkup.Process("Zobacz [poradnik](content:sen-1), [źródło](cite:z1) i [stronę](https://example.org/a).")
             .BodyText.Should().Be("Zobacz poradnik, źródło i stronę.");
     }
 
     [Fact]
     public void Link_block_contributes_title_and_source_without_the_address()
     {
-        MarkupProcessor.Process(":::link{#n url=https://example.org/a title=Strona source=\"Serwis zdrowia\"}\n:::")
+        TestMarkup.Process(":::link{#n url=https://example.org/a title=Strona source=\"Serwis zdrowia\"}\n:::")
             .BodyText.Should().Be("Strona\nSerwis zdrowia");
     }
 
@@ -81,7 +81,7 @@ public class BodyTextTests
     {
         const string markdown = $"![Alt jeden](media:{SampleIds.Id1} \"Podpis\")\n\n![Alt dwa](media:{SampleIds.Id2})\n\n:::gallery{{#g}}\n![Alt 3](media:{SampleIds.Id3} \"Podpis 3\")\n![Alt 4](media:{SampleIds.Id4})\n:::";
 
-        MarkupProcessor.Process(markdown).BodyText.Should().Be("Podpis\nPodpis 3");
+        TestMarkup.Process(markdown).BodyText.Should().Be("Podpis\nPodpis 3");
     }
 
     [Fact]
@@ -89,13 +89,13 @@ public class BodyTextTests
     {
         const string markdown = $":::callout{{#c variant=doctor title=\"Do lekarza\"}}\nGdy boli.\n:::\n\n:::video{{#v media={SampleIds.Id1} title=Film}}\n:::\n\n:::stat{{#s value=\"7 h\" label=snu}}\n:::";
 
-        MarkupProcessor.Process(markdown).BodyText.Should().Be("Do lekarza\nGdy boli.\nFilm\n7 h — snu");
+        TestMarkup.Process(markdown).BodyText.Should().Be("Do lekarza\nGdy boli.\nFilm\n7 h — snu");
     }
 
     [Fact]
     public void Sample_body_text_contains_none_of_the_external_ids()
     {
-        var bodyText = MarkupProcessor.Process(ValidationTests.ReadSample()).BodyText;
+        var bodyText = TestMarkup.Process(ValidationTests.ReadSample()).BodyText;
 
         bodyText.Should().NotBeEmpty();
         bodyText.Should().NotContainAny(
