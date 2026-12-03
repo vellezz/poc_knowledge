@@ -21,8 +21,8 @@ internal sealed class ContentConfiguration : IEntityTypeConfiguration<Content>
 
         builder.HasKey(x => x.Id).HasName("PK_contx_content");
 
-        builder.Property(x => x.Id).HasColumnName("contx_id").HasConversion(IdConversions.ContentId).ValueGeneratedNever();
-        builder.Property(x => x.Slug).HasColumnName("contx_slug").HasMaxLength(200).HasConversion(IdConversions.Slug);
+        builder.Property(x => x.Id).HasColumnName("contx_id").ValueGeneratedNever();
+        builder.Property(x => x.Slug).HasColumnName("contx_slug").HasMaxLength(200);
         builder.Property(x => x.Type).HasColumnName("contx_type").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ContentType>>();
         builder.Property(x => x.CreatedAt).HasColumnName("contx_created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("contx_updated_at");

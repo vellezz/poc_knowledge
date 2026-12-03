@@ -2,7 +2,7 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Domain.Library.Ratings;
 
-public readonly record struct ContentRatingId(Guid Value) : IStronglyTypedId
+public readonly record struct ContentRatingId(Guid Value) : IStronglyTypedId<ContentRatingId>
 {
     public static ContentRatingId New() => new(Guid.CreateVersion7());
 

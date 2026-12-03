@@ -15,7 +15,7 @@ internal sealed class ExperienceConfiguration : IEntityTypeConfiguration<Experie
 
         builder.HasKey(x => x.Id).HasName("PK_exper_experience");
 
-        builder.Property(x => x.Id).HasColumnName("exper_id").HasConversion(IdConversions.ExperienceId).ValueGeneratedNever();
+        builder.Property(x => x.Id).HasColumnName("exper_id").ValueGeneratedNever();
         builder.Property(x => x.Code).HasColumnName("exper_code").HasMaxLength(64);
         builder.Property(x => x.Name).HasColumnName("exper_name").HasMaxLength(200);
 

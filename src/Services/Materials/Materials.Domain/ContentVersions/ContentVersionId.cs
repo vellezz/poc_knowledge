@@ -3,7 +3,7 @@ using Materials.Domain.Contents;
 
 namespace Materials.Domain.ContentVersions;
 
-public readonly record struct ContentVersionId(Guid Value) : IStronglyTypedId
+public readonly record struct ContentVersionId(Guid Value) : IStronglyTypedId<ContentVersionId>
 {
     public static ContentVersionId New() => new(Guid.CreateVersion7());
 

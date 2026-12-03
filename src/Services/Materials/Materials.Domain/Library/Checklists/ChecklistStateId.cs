@@ -2,7 +2,7 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Domain.Library.Checklists;
 
-public readonly record struct ChecklistStateId(Guid Value) : IStronglyTypedId
+public readonly record struct ChecklistStateId(Guid Value) : IStronglyTypedId<ChecklistStateId>
 {
     public static ChecklistStateId New() => new(Guid.CreateVersion7());
 

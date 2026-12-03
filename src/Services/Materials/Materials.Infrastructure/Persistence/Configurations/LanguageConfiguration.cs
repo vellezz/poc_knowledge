@@ -15,10 +15,10 @@ internal sealed class LanguageConfiguration : IEntityTypeConfiguration<Language>
 
         builder.HasKey(x => x.Id).HasName("PK_langu_language");
 
-        builder.Property(x => x.Id).HasColumnName("langu_id").HasConversion(IdConversions.LanguageId).ValueGeneratedNever();
+        builder.Property(x => x.Id).HasColumnName("langu_id").ValueGeneratedNever();
         builder.Property(x => x.Code).HasColumnName("langu_code").HasMaxLength(10);
         builder.Property(x => x.Name).HasColumnName("langu_name").HasMaxLength(100);
-        builder.Property(x => x.Collation).HasColumnName("langu_collation").HasMaxLength(128).HasConversion(IdConversions.Collation);
+        builder.Property(x => x.Collation).HasColumnName("langu_collation").HasMaxLength(128);
 
         builder.HasAlternateKey(x => x.Code).HasName(KeyIndex);
 

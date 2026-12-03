@@ -2,7 +2,7 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Domain.Library.Progress;
 
-public readonly record struct ContentProgressId(Guid Value) : IStronglyTypedId
+public readonly record struct ContentProgressId(Guid Value) : IStronglyTypedId<ContentProgressId>
 {
     public static ContentProgressId New() => new(Guid.CreateVersion7());
 

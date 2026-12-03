@@ -17,9 +17,8 @@ internal sealed class ReadingPositionConfiguration : IEntityTypeConfiguration<Re
         builder.Property<Guid>(ContentProgressConfiguration.PositionId).HasColumnName("ucpos_id");
         builder.HasKey(ContentProgressConfiguration.PositionId).HasName("PK_ucpos_user_content_position");
 
-        builder.Property<ContentProgressId>(ContentProgressConfiguration.ProgressId).HasColumnName("ucsta_id")
-            .HasConversion(IdConversions.ContentProgressId);
-        builder.Property(x => x.UserId).HasColumnName("ucpos_user_id").HasMaxLength(64).HasConversion(IdConversions.UserId);
+        builder.Property<ContentProgressId>(ContentProgressConfiguration.ProgressId).HasColumnName("ucsta_id");
+        builder.Property(x => x.UserId).HasColumnName("ucpos_user_id").HasMaxLength(64);
         builder.Property(x => x.ContentId).HasColumnName("ucpos_content_id");
         builder.Property(x => x.Language).HasColumnName("ucpos_language").HasMaxLength(10);
         builder.Property(x => x.Position).HasColumnName("ucpos_position");

@@ -3,7 +3,7 @@ using Materials.Domain.Courses;
 
 namespace Materials.Domain.CourseVersions;
 
-public readonly record struct LessonId(Guid Value) : IStronglyTypedId
+public readonly record struct LessonId(Guid Value) : IStronglyTypedId<LessonId>
 {
     public static LessonId New() => new(Guid.CreateVersion7());
 

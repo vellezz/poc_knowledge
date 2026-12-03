@@ -23,10 +23,10 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
 
         builder.HasKey(x => x.Id).HasName("PK_covex_content_version");
 
-        builder.Property(x => x.Id).HasColumnName("covex_id").HasConversion(IdConversions.ContentVersionId).ValueGeneratedNever();
-        builder.Property(x => x.ContentId).HasColumnName("contx_id").HasConversion(IdConversions.ContentId);
+        builder.Property(x => x.Id).HasColumnName("covex_id").ValueGeneratedNever();
+        builder.Property(x => x.ContentId).HasColumnName("contx_id");
         builder.Property(x => x.Language).HasColumnName("covex_language").HasMaxLength(10);
-        builder.Property(x => x.VersionNo).HasColumnName("covex_version_no").HasConversion(IdConversions.VersionNo);
+        builder.Property(x => x.VersionNo).HasColumnName("covex_version_no");
         builder.Property(x => x.State).HasColumnName("covex_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<VersionState>>();
         builder.Property(x => x.Title).HasColumnName("covex_title").HasMaxLength(300);
         builder.Property(x => x.Summary).HasColumnName("covex_summary");
@@ -37,7 +37,7 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
         builder.Property(x => x.PublishedAt).HasColumnName("covex_published_at");
         builder.Property(x => x.ReviewDueAt).HasColumnName("covex_review_due_at");
         builder.Property(x => x.IsMajorChange).HasColumnName("covex_is_major_change").HasDefaultValue(false, "DF_covex_covex_is_major_change");
-        builder.Property(x => x.SourceVersionId).HasColumnName("covex_id_source").HasConversion(IdConversions.ContentVersionId);
+        builder.Property(x => x.SourceVersionId).HasColumnName("covex_id_source");
         builder.ComplexProperty(x => x.Completion, completion =>
         {
             completion.Property(c => c.Percent).HasColumnName("covex_completion_percent");

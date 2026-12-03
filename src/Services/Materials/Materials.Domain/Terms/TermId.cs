@@ -2,7 +2,7 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Domain.Terms;
 
-public readonly record struct TermId(Guid Value) : IStronglyTypedId
+public readonly record struct TermId(Guid Value) : IStronglyTypedId<TermId>
 {
     public static TermId New() => new(Guid.CreateVersion7());
 

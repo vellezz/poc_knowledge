@@ -2,7 +2,7 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Domain.Library.Enrollments;
 
-public readonly record struct EnrollmentId(Guid Value) : IStronglyTypedId
+public readonly record struct EnrollmentId(Guid Value) : IStronglyTypedId<EnrollmentId>
 {
     public static EnrollmentId New() => new(Guid.CreateVersion7());
 

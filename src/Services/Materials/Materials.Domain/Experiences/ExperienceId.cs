@@ -2,7 +2,7 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Domain.Experiences;
 
-public readonly record struct ExperienceId(Guid Value) : IStronglyTypedId
+public readonly record struct ExperienceId(Guid Value) : IStronglyTypedId<ExperienceId>
 {
     public static ExperienceId New() => new(Guid.CreateVersion7());
 

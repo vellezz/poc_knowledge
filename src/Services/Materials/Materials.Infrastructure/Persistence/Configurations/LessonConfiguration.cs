@@ -14,10 +14,10 @@ internal sealed class LessonConfiguration : IEntityTypeConfiguration<Lesson>
 
         builder.HasKey(x => x.Id).HasName("PK_lesso_lesson");
 
-        builder.Property(x => x.Id).HasColumnName("lesso_id").HasConversion(IdConversions.LessonId).ValueGeneratedNever();
-        builder.Property<CourseModuleId>(CourseModuleConfiguration.ModuleId).HasColumnName("cumod_id").HasConversion(IdConversions.CourseModuleId);
+        builder.Property(x => x.Id).HasColumnName("lesso_id").ValueGeneratedNever();
+        builder.Property<CourseModuleId>(CourseModuleConfiguration.ModuleId).HasColumnName("cumod_id");
         builder.Property(x => x.Order).HasColumnName("lesso_order");
-        builder.Property(x => x.ContentId).HasColumnName("contx_id").HasConversion(IdConversions.ContentId);
+        builder.Property(x => x.ContentId).HasColumnName("contx_id");
 
         builder.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).HasConstraintName("FK_lesso_contx_id").OnDelete(DeleteBehavior.Restrict);
 

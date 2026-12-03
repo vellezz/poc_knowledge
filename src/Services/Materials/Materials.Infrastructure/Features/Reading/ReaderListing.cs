@@ -102,7 +102,7 @@ internal static partial class ReaderListing
 
     public static IQueryable<TVersion> Ordered<TVersion, TId>(IQueryable<TVersion> versions, ReaderPage page, IQueryable<TitleKey>? titleKeys)
         where TVersion : EditorialVersion<TId>
-        where TId : struct, IEquatable<TId>, IStronglyTypedId
+        where TId : struct, IEquatable<TId>, IStronglyTypedId<TId>
     {
         var after = page.After;
         if (page.Sort == ReaderSort.Newest)

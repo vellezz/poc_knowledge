@@ -2,7 +2,7 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Domain.Library.Favorites;
 
-public readonly record struct FavoriteId(Guid Value) : IStronglyTypedId
+public readonly record struct FavoriteId(Guid Value) : IStronglyTypedId<FavoriteId>
 {
     public static FavoriteId New() => new(Guid.CreateVersion7());
 

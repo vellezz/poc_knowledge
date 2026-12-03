@@ -117,7 +117,7 @@ public sealed class MaterialsDbContext(DbContextOptions<MaterialsDbContext> opti
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>().HaveColumnType("datetime2");
-        DictionaryCodeConventions.Apply(configurationBuilder);
+        ValueObjectConventions.Apply(configurationBuilder);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

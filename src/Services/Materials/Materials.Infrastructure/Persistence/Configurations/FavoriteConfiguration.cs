@@ -12,8 +12,8 @@ internal sealed class FavoriteConfiguration : IEntityTypeConfiguration<Favorite>
 
         builder.HasKey(x => x.Id).HasName("PK_favor_favorite");
 
-        builder.Property(x => x.Id).HasColumnName("favor_id").HasConversion(IdConversions.FavoriteId).ValueGeneratedNever();
-        builder.Property(x => x.UserId).HasColumnName("favor_user_id").HasMaxLength(64).HasConversion(IdConversions.UserId);
+        builder.Property(x => x.Id).HasColumnName("favor_id").ValueGeneratedNever();
+        builder.Property(x => x.UserId).HasColumnName("favor_user_id").HasMaxLength(64);
         builder.Property(x => x.ContentId).HasColumnName("favor_content_id");
         builder.Property(x => x.AddedAt).HasColumnName("favor_added_at");
 

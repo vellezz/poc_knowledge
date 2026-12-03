@@ -16,8 +16,8 @@ internal sealed class TagConfiguration : IEntityTypeConfiguration<Tag>
 
         builder.HasKey(x => x.Id).HasName("PK_tagxx_tag");
 
-        builder.Property(x => x.Id).HasColumnName("tagxx_id").HasConversion(IdConversions.TagId).ValueGeneratedNever();
-        builder.Property(x => x.Code).HasColumnName("tagxx_code").HasMaxLength(64).HasConversion(IdConversions.DictionaryCode);
+        builder.Property(x => x.Id).HasColumnName("tagxx_id").ValueGeneratedNever();
+        builder.Property(x => x.Code).HasColumnName("tagxx_code").HasMaxLength(64);
         builder.Property(x => x.Language).HasColumnName("tagxx_language").HasMaxLength(10);
         builder.Property(x => x.Name).HasColumnName("tagxx_name").HasMaxLength(200);
 

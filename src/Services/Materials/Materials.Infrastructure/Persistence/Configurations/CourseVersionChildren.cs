@@ -21,5 +21,5 @@ internal static class CourseVersionChildren
 
     public static void MapVersionId<T>(EntityTypeBuilder<T> builder)
         where T : class
-        => builder.Property<CourseVersionId>(VersionId).HasColumnName("cuvex_id").HasConversion(IdConversions.CourseVersionId);
+        => builder.Property<CourseVersionId>(VersionId).HasColumnName("cuvex_id");
 }

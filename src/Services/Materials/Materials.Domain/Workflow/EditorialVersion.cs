@@ -6,7 +6,7 @@ using Materials.Domain.Workflow.Events;
 namespace Materials.Domain.Workflow;
 
 public abstract class EditorialVersion<TId> : AggregateRoot<TId>
-    where TId : struct, IEquatable<TId>, IStronglyTypedId
+    where TId : struct, IEquatable<TId>, IStronglyTypedId<TId>
 {
     public const int TitleMaxLength = 300;
 

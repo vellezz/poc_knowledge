@@ -22,8 +22,8 @@ internal sealed class ContentProgressConfiguration : IEntityTypeConfiguration<Co
 
         builder.HasKey(x => x.Id).HasName("PK_ucsta_user_content_state");
 
-        builder.Property(x => x.Id).HasColumnName("ucsta_id").HasConversion(IdConversions.ContentProgressId).ValueGeneratedNever();
-        builder.Property(x => x.UserId).HasColumnName("ucsta_user_id").HasMaxLength(64).HasConversion(IdConversions.UserId);
+        builder.Property(x => x.Id).HasColumnName("ucsta_id").ValueGeneratedNever();
+        builder.Property(x => x.UserId).HasColumnName("ucsta_user_id").HasMaxLength(64);
         builder.Property(x => x.ContentId).HasColumnName("ucsta_content_id");
         builder.Property(x => x.LastVersionId).HasColumnName("ucsta_last_version_id");
         builder.Property(x => x.ProgressPercent).HasColumnName("ucsta_progress_percent");

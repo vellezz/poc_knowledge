@@ -17,8 +17,8 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
 
         builder.HasKey(x => x.Id).HasName("PK_courx_course");
 
-        builder.Property(x => x.Id).HasColumnName("courx_id").HasConversion(IdConversions.CourseId).ValueGeneratedNever();
-        builder.Property(x => x.Slug).HasColumnName("courx_slug").HasMaxLength(200).HasConversion(IdConversions.Slug);
+        builder.Property(x => x.Id).HasColumnName("courx_id").ValueGeneratedNever();
+        builder.Property(x => x.Slug).HasColumnName("courx_slug").HasMaxLength(200);
         builder.Property(x => x.CreatedAt).HasColumnName("courx_created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("courx_updated_at");
         builder.Property(x => x.IsDeleted).HasColumnName("courx_is_deleted").HasDefaultValue(false, "DF_courx_courx_is_deleted");

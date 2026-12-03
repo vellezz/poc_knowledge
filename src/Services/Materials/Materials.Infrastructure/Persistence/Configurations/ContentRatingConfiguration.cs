@@ -15,8 +15,8 @@ internal sealed class ContentRatingConfiguration : IEntityTypeConfiguration<Cont
 
         builder.HasKey(x => x.Id).HasName("PK_crate_content_rating");
 
-        builder.Property(x => x.Id).HasColumnName("crate_id").HasConversion(IdConversions.ContentRatingId).ValueGeneratedNever();
-        builder.Property(x => x.UserId).HasColumnName("crate_user_id").HasMaxLength(64).HasConversion(IdConversions.UserId);
+        builder.Property(x => x.Id).HasColumnName("crate_id").ValueGeneratedNever();
+        builder.Property(x => x.UserId).HasColumnName("crate_user_id").HasMaxLength(64);
         builder.Property(x => x.ContentId).HasColumnName("crate_content_id");
         builder.Property(x => x.Rating).HasColumnName("crate_rating");
         builder.Property(x => x.At).HasColumnName("crate_at");

@@ -12,8 +12,8 @@ internal sealed class QuizCompletionConfiguration : IEntityTypeConfiguration<Qui
 
         builder.HasKey(x => x.Id).HasName("PK_uqcom_user_quiz_completion");
 
-        builder.Property(x => x.Id).HasColumnName("uqcom_id").HasConversion(IdConversions.QuizCompletionId).ValueGeneratedNever();
-        builder.Property(x => x.UserId).HasColumnName("uqcom_user_id").HasMaxLength(64).HasConversion(IdConversions.UserId);
+        builder.Property(x => x.Id).HasColumnName("uqcom_id").ValueGeneratedNever();
+        builder.Property(x => x.UserId).HasColumnName("uqcom_user_id").HasMaxLength(64);
         builder.Property(x => x.QuizId).HasColumnName("uqcom_quiz_id");
         builder.Property(x => x.CompletedAt).HasColumnName("uqcom_completed_at");
         builder.Property<byte[]>("RowVersion").HasColumnName("uqcom_row_version").IsRowVersion().IsRequired();

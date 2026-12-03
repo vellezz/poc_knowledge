@@ -12,8 +12,8 @@ internal sealed class ChecklistStateConfiguration : IEntityTypeConfiguration<Che
 
         builder.HasKey(x => x.Id).HasName("PK_blkst_block_state");
 
-        builder.Property(x => x.Id).HasColumnName("blkst_id").HasConversion(IdConversions.ChecklistStateId).ValueGeneratedNever();
-        builder.Property(x => x.UserId).HasColumnName("blkst_user_id").HasMaxLength(64).HasConversion(IdConversions.UserId);
+        builder.Property(x => x.Id).HasColumnName("blkst_id").ValueGeneratedNever();
+        builder.Property(x => x.UserId).HasColumnName("blkst_user_id").HasMaxLength(64);
         builder.Property(x => x.ContentId).HasColumnName("blkst_content_id");
         builder.Property(x => x.BlockId).HasColumnName("blkst_block_id").HasMaxLength(ChecklistState.MaxIdLength);
         builder.Property(x => x.ItemId).HasColumnName("blkst_item_id").HasMaxLength(ChecklistState.MaxIdLength);

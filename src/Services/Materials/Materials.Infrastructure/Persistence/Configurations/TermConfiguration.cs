@@ -16,8 +16,8 @@ internal sealed class TermConfiguration : IEntityTypeConfiguration<Term>
 
         builder.HasKey(x => x.Id).HasName("PK_termx_term");
 
-        builder.Property(x => x.Id).HasColumnName("termx_id").HasConversion(IdConversions.TermId).ValueGeneratedNever();
-        builder.Property(x => x.Code).HasColumnName("termx_code").HasMaxLength(64).HasConversion(IdConversions.DictionaryCode);
+        builder.Property(x => x.Id).HasColumnName("termx_id").ValueGeneratedNever();
+        builder.Property(x => x.Code).HasColumnName("termx_code").HasMaxLength(64);
         builder.Property(x => x.Name).HasColumnName("termx_name").HasMaxLength(300);
         builder.Property(x => x.Definition).HasColumnName("termx_definition");
         builder.Property(x => x.Language).HasColumnName("termx_language").HasMaxLength(10);

@@ -2,7 +2,7 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Domain.Library.Quizzes;
 
-public readonly record struct QuizCompletionId(Guid Value) : IStronglyTypedId
+public readonly record struct QuizCompletionId(Guid Value) : IStronglyTypedId<QuizCompletionId>
 {
     public static QuizCompletionId New() => new(Guid.CreateVersion7());
 

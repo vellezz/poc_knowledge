@@ -15,7 +15,7 @@ internal sealed class CourseModuleConfiguration : IEntityTypeConfiguration<Cours
 
         builder.HasKey(x => x.Id).HasName("PK_cumod_course_module");
 
-        builder.Property(x => x.Id).HasColumnName("cumod_id").HasConversion(IdConversions.CourseModuleId).ValueGeneratedNever();
+        builder.Property(x => x.Id).HasColumnName("cumod_id").ValueGeneratedNever();
         CourseVersionChildren.MapVersionId(builder);
         builder.Property(x => x.Order).HasColumnName("cumod_order");
         builder.Property(x => x.Title).HasColumnName("cumod_title").HasMaxLength(300);

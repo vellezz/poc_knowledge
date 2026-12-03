@@ -16,6 +16,6 @@ internal static class ContentVersionChildren
         builder.ToTable(table, "materials");
         builder.Property<Guid>(Id).HasColumnName(idColumn);
         builder.HasKey(Id).HasName(primaryKey);
-        builder.Property<ContentVersionId>(VersionId).HasColumnName("covex_id").HasConversion(IdConversions.ContentVersionId);
+        builder.Property<ContentVersionId>(VersionId).HasColumnName("covex_id");
     }
 }

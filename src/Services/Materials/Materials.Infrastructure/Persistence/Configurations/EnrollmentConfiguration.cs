@@ -12,8 +12,8 @@ internal sealed class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollm
 
         builder.HasKey(x => x.Id).HasName("PK_enrol_enrollment");
 
-        builder.Property(x => x.Id).HasColumnName("enrol_id").HasConversion(IdConversions.EnrollmentId).ValueGeneratedNever();
-        builder.Property(x => x.UserId).HasColumnName("enrol_user_id").HasMaxLength(64).HasConversion(IdConversions.UserId);
+        builder.Property(x => x.Id).HasColumnName("enrol_id").ValueGeneratedNever();
+        builder.Property(x => x.UserId).HasColumnName("enrol_user_id").HasMaxLength(64);
         builder.Property(x => x.CourseId).HasColumnName("enrol_course_id");
         builder.Property(x => x.CourseVersionId).HasColumnName("enrol_course_version_id");
         builder.Property(x => x.LastLessonId).HasColumnName("enrol_last_lesson_id");
