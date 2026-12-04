@@ -501,6 +501,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData("q=sen&limit=0", "invalid_parameter")]
     [InlineData("q=sen&limit=51", "invalid_parameter")]
     [InlineData("q=sen&type=podcast", "invalid_parameter")]
+    [InlineData("q=sen&type=lesson", "invalid_parameter")]
     [InlineData("q=sen&cursor=xyz", "invalid_cursor")]
     [InlineData("q=sen&cursor=eyJrIjoibmV3ZXN0fDEyMyIsImlkIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAwIn0", "invalid_cursor")]
     public async Task Bad_parameters_are_400(string query, string code)

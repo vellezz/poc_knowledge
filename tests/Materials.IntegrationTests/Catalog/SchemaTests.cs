@@ -279,6 +279,16 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_content_type_outside_the_enum_is_refused_by_the_table()
+    {
+        var act = () => fixture.WithTestDbAsync(db => db.Database.ExecuteSqlRawAsync(
+            "INSERT INTO materials.contx_content (contx_id, contx_slug, contx_type, contx_created_at, contx_updated_at) "
+            + "VALUES (NEWID(), 'typ-lekcja', 'lesson', SYSUTCDATETIME(), SYSUTCDATETIME())", TestContext.Current.CancellationToken));
+
+        (await act.Should().ThrowAsync<Microsoft.Data.SqlClient.SqlException>()).Which.Message.Should().Contain("CK_contx_contx_type");
+    }
+
+    [Fact]
     public async Task Enums_are_stored_as_lowercase_text()
     {
         var contentId = await SeedContentAsync("enum-text");

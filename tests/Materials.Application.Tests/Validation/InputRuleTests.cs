@@ -46,6 +46,7 @@ public class InputRuleTests
     {
         (await ErrorsOf(new CreateContentCommand("Zły Slug", "wideo"))).Should().Equal(("slug", "invalid_value"));
         (await ErrorsOf(new CreateContentCommand("dobry-slug", "wideo"))).Should().Equal(("type", "invalid_value"));
+        (await ErrorsOf(new CreateContentCommand("dobry-slug", "lesson"))).Should().Equal(("type", "invalid_value"));
     }
 
     [Fact]

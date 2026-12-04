@@ -19,7 +19,7 @@ Dokument opisuje domenę materiałów (bazę wiedzy) aplikacji zdrowotnej: serwi
 
 Domena materiałów to baza wiedzy aplikacji: tworzy, publikuje i dostarcza treści edukacyjne dla dowolnej liczby experience oraz zapisuje, co użytkownik z nimi zrobił.
 
-Materiałem jest artykuł, lekcja, nagranie audio, wideo albo kurs złożony z modułów i lekcji. Każdy materiał ma wersje, przechodzi obieg redakcyjny z recenzją merytoryczną i jest przypisany do jednego lub wielu experience.
+Materiałem jest artykuł, nagranie audio, wideo albo kurs złożony z modułów i lekcji. Lekcja nie jest typem materiału: to miejsce materiału w module kursu. Każdy materiał ma wersje, przechodzi obieg redakcyjny z recenzją merytoryczną i jest przypisany do jednego lub wielu experience.
 
 Experience jest w domenie zwykłym kodem ze słownika, a nie stałą w kodzie ani typem wyliczeniowym. Dodanie nowego experience oznacza nowy wpis w słowniku, nowy BFF i przypisanie materiałów w panelu, bez zmian w modelu i bez wdrożenia serwisu materiałów.
 
@@ -39,7 +39,7 @@ Domena materiałów odpowiada za treść do czytania, słuchania i oglądania or
 
 | Obszar | Gdzie mieszka | Co materiały o nim wiedzą |
 |---|---|---|
-| Artykuły, lekcje, kursy, audio, wideo | Materiały, moduł Katalog | Wszystko |
+| Artykuły, kursy, audio, wideo | Materiały, moduł Katalog | Wszystko |
 | Ulubione, postęp, ukończenia, oceny | Materiały, moduł Aktywność | Wszystko |
 | Quizy i testy | Serwis testów | Tylko rodzaj i kod |
 | Ćwiczenia | Serwis ćwiczeń | Tylko rodzaj i kod |
@@ -158,9 +158,9 @@ Pełna lista funkcjonalności domeny, pogrupowana według modułu i odbiorcy.
 
 ### Katalog: struktura
 
-- Typy materiałów: artykuł, lekcja, audio, wideo.
+- Typy materiałów: artykuł, audio, wideo.
 
-- Kursy: kurs, moduły, lekcje w ustalonej kolejności; lekcja wskazuje materiał.
+- Kursy: kurs, moduły, lekcje w ustalonej kolejności; lekcja to miejsce materiału w module (wskazuje materiał dowolnego typu).
 
 - Przypisanie materiału do jednego lub wielu experience; lista experience jest otwarta.
 

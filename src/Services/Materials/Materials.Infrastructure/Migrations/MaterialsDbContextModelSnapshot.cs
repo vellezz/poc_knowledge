@@ -723,7 +723,7 @@ namespace Materials.Infrastructure.Migrations
 
                     b.ToTable("contx_content", "materials", t =>
                         {
-                            t.HasCheckConstraint("CK_contx_contx_type", "[contx_type] IN ('article', 'lesson', 'audio', 'video')");
+                            t.HasCheckConstraint("CK_contx_contx_type", "[contx_type] IN ('article', 'audio', 'video')");
                         });
                 });
 

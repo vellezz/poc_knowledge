@@ -106,6 +106,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     [Theory]
     [InlineData($"{Routes.Catalog.Contents}?type=podcast", "invalid_parameter")]
+    [InlineData($"{Routes.Catalog.Contents}?type=lesson", "invalid_parameter")]
     [InlineData($"{Routes.Catalog.Contents}?sort=popular", "invalid_parameter")]
     [InlineData($"{Routes.Catalog.Contents}?limit=0", "invalid_parameter")]
     [InlineData($"{Routes.Catalog.Contents}?limit=51", "invalid_parameter")]

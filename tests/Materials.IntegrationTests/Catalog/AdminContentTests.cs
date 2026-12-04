@@ -42,6 +42,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData("sen dobry", "article", "slug")]
     [InlineData("", "article", "slug")]
     [InlineData("sen", "podcast", "type")]
+    [InlineData("sen", "lesson", "type")]
     public async Task Invalid_slug_or_type_is_422(string slug, string type, string field)
     {
         var response = await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { slug, type }, Ct);
