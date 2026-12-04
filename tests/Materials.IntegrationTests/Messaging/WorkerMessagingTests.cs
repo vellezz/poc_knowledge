@@ -208,6 +208,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         await PublishQuizAsync(new QuizCompleted(Guid.NewGuid(), T0, "user-2", validQuiz), Guid.NewGuid());
         await fixture.Quizzes.WaitForAsync(validQuiz, 1, Patience);
         await fixture.Quizzes.WaitForAsync(invalidQuiz, 1, Patience);
+        await Eventually.ThatAsync(async () => await ConsumedAsync() == 2, Patience, "obie wiadomości zatwierdzone przez inbox"); // the probe answers before the consumer commits
 
         fixture.Quizzes.Finished(invalidQuiz).Should().Be(1, "porażka komendy nie jest ponawiana");
         (await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), QuizErrorQueue)).Should().Be(errorsBefore);
