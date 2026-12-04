@@ -188,7 +188,7 @@ Pełna lista funkcjonalności domeny, pogrupowana według modułu i odbiorcy.
 
 - Oznaczenie zmiany istotnej.
 
-- Termin ponownego przeglądu treści i lista materiałów do przeglądu.
+- Termin ponownego przeglądu treści i jedna lista wersji do przeglądu: opublikowane wersje materiałów i kursów, każda pozycja z rodzajem (`content` albo `course`).
 
 - Dziennik obiegu: kto, kiedy, z jakiego stanu do jakiego.
 
@@ -232,23 +232,23 @@ Pełna lista funkcjonalności domeny, pogrupowana według modułu i odbiorcy.
 
 ### Katalog: odczyt dla aplikacji
 
-- Lista materiałów i kursów z filtrami: typ, tag, poziom, grupa wiekowa. Experience nie jest filtrem do wyboru: pochodzi z tokenu BFF i zawęża każdy odczyt.
+- Lista materiałów i kursów z filtrami: typ, tag, poziom, grupa wiekowa. Typ (artykuł, audio, wideo) dotyczy tylko materiałów; kurs nie ma typu. Experience nie jest filtrem do wyboru: pochodzi z tokenu BFF i zawęża każdy odczyt.
 
-- Wyszukiwanie w języku użytkownika z tolerancją literówek, odmianą słów, podpowiedziami w trakcie pisania i fragmentem z trafieniem. Sortowanie list według reguł języka użytkownika.
+- Wyszukiwanie w języku użytkownika z tolerancją literówek, odmianą słów, podpowiedziami w trakcie pisania i fragmentem z trafieniem. Jedno wyszukiwanie obejmuje materiały i kursy: trafienie i podpowiedź niosą rodzaj (`content` albo `course`), a zapytanie można zawęzić do jednego rodzaju. Sortowanie list według reguł języka użytkownika.
 
 - Szczegóły materiału: bloki, podpis autorów, bibliografia, „co dalej” oraz definicje pojęć użytych w treści.
 
-- Szczegóły kursu: moduły i lekcje.
+- Szczegóły kursu: bloki treści kursu, definicje pojęć użytych w treści, moduły i lekcje.
 
 - Pobranie wielu materiałów po kodach, dla innych domen i BFF.
 
-- Stronicowanie kursorem, ETag, synchronizacja różnicowa.
+- Stronicowanie kursorem, ETag, synchronizacja różnicowa. Synchronizacja to jeden strumień „co się zmieniło od”: zmienione i usunięte materiały oraz zmienione i usunięte kursy, z jednym znacznikiem kontynuacji.
 
 - Paczka do użytku offline dla materiałów, które na to pozwalają.
 
 ### Aktywność: działania użytkownika
 
-- Ulubione: dodanie, usunięcie, lista.
+- Ulubione: dodanie, usunięcie, lista. Ulubionym może być materiał albo kurs; lista jest jedna i każda pozycja ma rodzaj.
 
 - Postęp: procent, najdalsza pozycja, czas, stan (rozpoczęty, ukończony).
 
@@ -260,7 +260,7 @@ Pełna lista funkcjonalności domeny, pogrupowana według modułu i odbiorcy.
 
 - Stan list do odhaczania w materiale.
 
-- Ocena materiału.
+- Ocena materiału. Kursów się nie ocenia.
 
 - Przyjmowanie zdarzeń zapisanych offline, bez dublowania.
 
@@ -276,13 +276,13 @@ Pełna lista funkcjonalności domeny, pogrupowana według modułu i odbiorcy.
 
 ### Zdarzenia dla innych domen
 
-- Publikacja i wycofanie materiału.
+- Publikacja i wycofanie materiału oraz kursu.
 
 - Otwarcie i ukończenie materiału.
 
 - Zapis na kurs i ukończenie kursu.
 
-- Dodanie do ulubionych i ocena.
+- Dodanie materiału albo kursu do ulubionych i ocena materiału.
 
 ### Funkcje dla panelu redakcyjnego
 
@@ -314,7 +314,9 @@ Schemat `catalog` trzyma treść i jej wersje. Usuwanie jest miękkie, a między
 | `ContentVersionReference` | VersionId, Kind, Code, Placement, Role, RequiredForCompletion | Spis odwołań wyliczany przy zapisie |
 | `ContentVersionMedia` | VersionId, MediaCode | Kody plików ze wspólnego rejestru mediów; wyliczane przy zapisie |
 | `ContentVersionChecklistItem` | VersionId, BlockId, ItemId | Pozycje list do odhaczania z treści; wyliczane przy zapisie |
-| `Course`, `CourseVersion` | jak materiał i jego wersja | |
+| `Course` | Id, Slug, CreatedAt, UpdatedAt, IsDeleted | Jak `Content`, bez typu |
+| `CourseVersion` | Id, CourseId, Language, VersionNo, State, Title, Summary, BodyMarkdown, BodyFormatVersion, DurationSec, Level, AgeBand, ReviewComment, PublishedAt, ReviewDueAt, IsMajorChange, SourceVersionId, RowVersion | Tytuł, streszczenie i treść jak w wersji materiału (ten sam format i ten sam zapis markdownu). Bez warunków ukończenia, autorów, bibliografii i listy „co dalej” |
+| `CourseVersionExperience`, `CourseVersionTag` | VersionId, ExperienceCode; VersionId, TagCode | |
 | `CourseModule` | CourseVersionId, Order, Title | |
 | `Lesson` | CourseModuleId, Order, ContentId | Lekcja wskazuje materiał |
 | `WorkflowLog` | VersionId, FromState, ToState, UserId, At, Comment | Dziennik obiegu; UserId to konto panelu. Wpisy należą do wersji i powstają razem ze zmianą jej stanu; wersje materiału i kursu mają własne tabele dziennika |
@@ -324,11 +326,11 @@ Pliki należą do wspólnego rejestru mediów, poza schematem `catalog`. Rejestr
 
 ## Model danych: schemat activity
 
-Schemat `activity` trzyma dane użytkownika. Usuwanie jest twarde, bo to dane osobowe, a materiał wskazywany jest przez samo `ContentId`.
+Schemat `activity` trzyma dane użytkownika. Usuwanie jest twarde, bo to dane osobowe, a materiał wskazywany jest przez samo `ContentId` (kurs przez `CourseId`).
 
 | Tabela | Najważniejsze pola | Uwagi |
 |---|---|---|
-| `Favorite` | UserId, ContentId, AddedAt | |
+| `Favorite` | UserId, Kind, SubjectId, AddedAt | `Kind`: `content` albo `course`; `SubjectId` to odpowiednio `ContentId` albo `CourseId`. Unikalne: użytkownik, rodzaj, identyfikator |
 | `UserContentState` | UserId, ContentId, LastVersionId, ProgressPercent, MaxPosition, TimeSpentSec, Status, FirstOpenedAt, LastActivityAt, CompletedAt, ClientUpdatedAt | Zapis typu „tylko wyższa wartość”, bezpieczny przy powtórkach |
 | `Enrollment` | UserId, CourseId, CourseVersionId, LastLessonId, EnrolledAt, CompletedAt | |
 | `BlockState` | UserId, ContentId, BlockId, ItemId, Done, At | Stan pozycji list do odhaczania (blok `checklist`) |
@@ -477,6 +479,16 @@ Parser działa tylko na serwerze. Kandydatem jest biblioteka Markdig, która ma 
 
 Panel ma edytor dokumentowy WYSIWYG, który zapisuje treść jako markdown i odczytuje ją z powrotem bez strat.
 
+### Treść kursu
+
+Wersja kursu ma treść w tym samym formacie co wersja materiału i zapisuje się tak samo: parsowanie i walidacja, nadanie brakujących id, zapis samego markdownu; bloki powstają przy odczycie, czysty tekst przy indeksowaniu.
+
+- Te same sprawdzenia odwołań: `content:kod` i `:::content` muszą wskazywać istniejący materiał, `term:kod` istniejące pojęcie w języku wersji. Przy publikacji treść jest sprawdzana ponownie; wskazanie, które przestało istnieć, blokuje publikację (jak w materiale).
+- Kurs nie ma bibliografii, więc odnośnik `cite:` w treści kursu blokuje zapis (nie ma źródła, które mógłby wskazać).
+- Blok `:::checklist` jest w treści kursu niedozwolony: stan odhaczeń moduł Aktywność prowadzi tylko dla materiału.
+- Osadzenia (`:::embed`) i media są dozwolone; nie tworzą warunków ukończenia (kurs kończą jego lekcje) i nie są zapisywane w spisie odwołań ani w spisie plików: kody plików z treści kursu zwraca odczyt szczegółów kursu, a lista „gdzie użyto” obejmuje tylko wersje materiałów.
+- Nowa wersja i tłumaczenie kursu zaczynają od treści wersji źródłowej.
+
 ## Dozwolone elementy składni
 
 Poniżej komplet elementów, które parser przyjmuje: 6 znaczników w tekście i 21 typów bloków. Wszystko spoza tej listy blokuje zapis wersji.
@@ -605,10 +617,11 @@ O tym, kiedy materiał jest ukończony, decyduje jego definicja: redaktor ustawi
 | Zdarzenie | Źródło | Kto słucha |
 |---|---|---|
 | `ContentPublished`, `ContentWithdrawn` | Katalog | Personalizacja, wyszukiwanie, powiadomienia |
+| `CoursePublished`, `CourseWithdrawn` | Katalog | Personalizacja, wyszukiwanie, powiadomienia |
 | `ContentOpened` | Aktywność | Personalizacja |
 | `ContentCompleted` | Aktywność | Grywalizacja, personalizacja |
 | `CourseEnrolled`, `CourseCompleted` | Aktywność | Grywalizacja, personalizacja |
-| `FavoriteAdded`, `ContentRated` | Aktywność | Personalizacja |
+| `FavoriteAdded` (materiał), `CourseFavoriteAdded` (kurs), `ContentRated` | Aktywność | Personalizacja |
 | `QuizCompleted` | Serwis testów | Grywalizacja |
 | `ExerciseCompleted` | Serwis ćwiczeń | Grywalizacja |
 
@@ -670,11 +683,13 @@ Materiał jest jeden dla wszystkich języków, a każdy język ma własną lini�
 
 - Poza `BodyText` przeszukiwane są tytuł, streszczenie i nazwy tagów w języku żądania. Trafienie w tytule waży więcej niż w treści.
 
-- Wyszukiwanie jest ukryte za własnym interfejsem (szukaj, zaindeksuj wersję, usuń z indeksu). Implementacją jest Meilisearch z indeksem na każdy język, zasilany zdarzeniami publikacji i wycofania wersji. Wymiana silnika nie zmienia reszty serwisu.
+- Opublikowany kurs jest dokumentem tego samego indeksu co materiały, z tymi samymi polami (tytuł, streszczenie, tagi, `BodyText` treści kursu, experience, poziom, grupa wiekowa). Dokument ma pole rodzaju (`content` albo `course`); typ ma tylko materiał. Tytuły modułów i lekcji nie są indeksowane.
+
+- Wyszukiwanie jest ukryte za własnym interfejsem (szukaj, zaindeksuj wersję, usuń z indeksu). Implementacją jest Meilisearch z indeksem na każdy język, zasilany zdarzeniami publikacji i wycofania wersji materiałów i kursów. Wymiana silnika nie zmienia reszty serwisu.
 
 ### Aktywność
 
-- Ulubione, ukończenie i ocena są wspólne dla języków: kto ukończył materiał po polsku, ma go ukończony także po przełączeniu na angielski.
+- Ulubione (materiały i kursy), ukończenie i ocena są wspólne dla języków: kto ukończył materiał po polsku, ma go ukończony także po przełączeniu na angielski.
 
 - Pozycja czytania jest zapisywana z językiem wersji, bo długość tekstu różni się między językami.
 

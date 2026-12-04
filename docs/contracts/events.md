@@ -11,7 +11,7 @@ camelCase).
 | Proces | Rola w zdarzeniach |
 |---|---|
 | `Materials.Api` | Zapisuje zdarzenia do outboxa w tej samej transakcji co zmianę danych. **Nie wysyła ich** na brokera (dostarczanie wyłączone). |
-| `Materials.Worker` | Dostarcza outbox na brokera (usługa dostarczania MassTransit) i hostuje konsumentów z inboxem: indeksowanie wyszukiwania z własnych zdarzeń, `QuizCompleted` z serwisu testów. Komendy konsumentów działają jako tożsamość systemowa (wszystkie zakresy, bez `sub`). |
+| `Materials.Worker` | Dostarcza outbox na brokera (usługa dostarczania MassTransit) i hostuje konsumentów z inboxem: indeksowanie wyszukiwania z własnych zdarzeń publikacji i wycofania materiałów i kursów, `QuizCompleted` z serwisu testów. Komendy konsumentów działają jako tożsamość systemowa (wszystkie zakresy, bez `sub`). |
 
 | Klucz | Znaczenie |
 |---|---|
@@ -53,7 +53,30 @@ Oba zestawy nazw dla każdego kontraktu są zapisane literałami w teście `Cont
 typu (albo nowy kontrakt bez wpisu) łamie testy.
 
 Publikowane typy: `ContentPublished`, `ContentWithdrawn`, `CoursePublished`, `CourseWithdrawn` (katalog); `ContentOpened`,
-`ContentCompleted`, `ContentRated`, `FavoriteAdded`, `CourseEnrolled`, `CourseCompleted` (biblioteka).
+`ContentCompleted`, `ContentRated`, `FavoriteAdded`, `CourseFavoriteAdded`, `CourseEnrolled`, `CourseCompleted` (biblioteka).
+
+### Pola zdarzeń katalogu i ulubionych
+
+Każde zdarzenie ma `EventId` (nowy przy każdej publikacji) i `OccurredAt`.
+
+```text
+ContentPublished(Guid EventId, DateTimeOffset OccurredAt, Guid ContentId, string Slug, Guid VersionId, string Language,
+                 string ContentType, string[] Experiences, string[] Tags, bool IsMajorChange)
+ContentWithdrawn(Guid EventId, DateTimeOffset OccurredAt, Guid ContentId, string Slug, Guid VersionId, string Language)
+CoursePublished(Guid EventId, DateTimeOffset OccurredAt, Guid CourseId, string Slug, Guid CourseVersionId, string Language,
+                string[] Experiences, string[] Tags, bool IsMajorChange)
+CourseWithdrawn(Guid EventId, DateTimeOffset OccurredAt, Guid CourseId, string Slug, Guid CourseVersionId, string Language)
+FavoriteAdded(Guid EventId, DateTimeOffset OccurredAt, string UserId, Guid ContentId)
+CourseFavoriteAdded(Guid EventId, DateTimeOffset OccurredAt, string UserId, Guid CourseId)
+```
+
+- `ContentType` to `article`, `audio` albo `video`. Wartości `lesson` już nie ma: lekcja to miejsce materiału w module kursu, nie typ
+  materiału.
+- `Experiences` i `Tags` to kody posortowane porządkowo; `Language` to język opublikowanej albo wycofanej wersji.
+- `CoursePublished` wychodzi przy publikacji wersji kursu. Wersja wyparta przez nowszą publikację nie daje `CourseWithdrawn`
+  (jak przy materiale); `CourseWithdrawn` wychodzi przy jawnym wycofaniu i, po jednym na język, przy usunięciu kursu.
+- `FavoriteAdded` dotyczy wyłącznie materiału; dodanie kursu do ulubionych to osobny typ `CourseFavoriteAdded`. Usunięcie z ulubionych
+  nie daje zdarzenia.
 
 ## Konsumenci Workera
 
@@ -69,22 +92,25 @@ Wspólne dla wszystkich kolejek Workera:
 - porażka biznesowa komendy (np. wadliwa treść): ostrzeżenie w logu i potwierdzenie wiadomości (bez ponowień, bez `_error`);
 - treść, której nie da się odczytać: MassTransit przenosi ją do `<kolejka>_error`.
 
-### Indeks wyszukiwania: `materials-content-published`, `materials-content-withdrawn`
+### Indeks wyszukiwania: `materials-content-published`, `materials-content-withdrawn`, `materials-course-published`, `materials-course-withdrawn`
 
-Własne zdarzenia `ContentPublished` i `ContentWithdrawn` → komenda `RefreshSearchDocument(contentId, language)`, która
-uzgadnia dokument z obecnym stanem katalogu (wstawia, gdy materiał jest opublikowany w języku, inaczej usuwa). Treść
-zdarzenia służy tylko do wskazania materiału i języka — dokument zawsze powstaje z bieżącego, zatwierdzonego stanu, więc
-komenda jest idempotentna. To zwykli konsumenci, z tą samą konfiguracją co pozostali (ponowienia, inbox, kolejka kworum).
+Własne zdarzenia `ContentPublished`, `ContentWithdrawn`, `CoursePublished` i `CourseWithdrawn` → komenda
+`RefreshSearchDocument(subjectId, language)`, gdzie `subjectId` to `ContentId` albo `CourseId` ze zdarzenia. Komenda
+uzgadnia dokument z obecnym stanem katalogu (wstawia, gdy materiał albo kurs jest opublikowany w języku, inaczej usuwa). Treść
+zdarzenia służy tylko do wskazania materiału albo kursu i języka — dokument zawsze powstaje z bieżącego, zatwierdzonego stanu
+(czysty tekst jest wtedy wyliczany z markdownu wersji), więc komenda jest idempotentna. Dokument ma klucz `id` (identyfikator
+materiału albo kursu) i pole `kind` (`content` albo `course`). To zwykli konsumenci, z tą samą konfiguracją co pozostali (ponowienia, inbox, kolejka kworum).
 
 - **Niedostępny Meilisearch:** klient HTTP silnika ma limity czasu i wyłącznik (Polly), konsument ponawia po 100 ms, 500 ms,
-  1 s i 5 s, potem wiadomość trafia do `materials-content-published_error` lub `materials-content-withdrawn_error`.
+  1 s i 5 s, potem wiadomość trafia do kolejki `_error` swojego konsumenta (`materials-content-published_error`,
+  `materials-content-withdrawn_error`, `materials-course-published_error`, `materials-course-withdrawn_error`).
   Zapis w Api nie zależy od silnika (zdarzenie czeka w outboxie).
 - **Runbook po dłuższej awarii** (publikacje są rzadkie, więc nie ma osobnego mechanizmu odzyskiwania; źródłem prawdy jest SQL):
   1. W czasie awarii wyszukiwanie zwraca 503 `search_unavailable`.
   2. Po powrocie silnika wywołać pełną przebudowę indeksu: `POST /v1/editorial/search/reindex` (zakres
      `materials.search.reindex`).
-  3. Opróżnić (purge) `materials-content-published_error` i `materials-content-withdrawn_error` — przebudowa objęła już
-     zawarte tam zmiany.
+  3. Opróżnić (purge) cztery kolejki `_error` indeksowania (materiałów i kursów) — przebudowa objęła już zawarte tam zmiany
+     (indeksuje opublikowane materiały i kursy języka).
 - Porażka komendy (np. brak zakresu przy źle skonfigurowanej tożsamości) jest logowana (EventId 301/302) i potwierdzana.
 
 ### `QuizCompleted` (serwis testów, D17): `materials-quiz-completed`

@@ -232,6 +232,30 @@ czasu, wynik każdej części `ok`/`forbidden`/`unavailable`/`timeout`). Istniej
 przekazaniem. Klienci kolejnych serwisów: osobny plik `.refitter` w `Clients/<Serwis>/` i osobna rejestracja
 `AddDownstreamApi<I…Api>(…, "<Serwis>").AddUserTokenForwarding()`.
 
+## Kursy: zmiany kontraktu (2026-12-04)
+
+Zestawienie zmian endpointów i treści wprowadzonych z kursami; kształty są w dokumencie OpenAPI, klienci BFF-ów są z niego
+wygenerowani.
+
+| Endpoint serwisu (BFF) | Zmiana |
+|---|---|
+| `POST /v1/editorial/contents` | `type` to `article`, `audio` albo `video`; `lesson` → 422 `validation_failed` (`type`, `invalid_value`) |
+| `GET /v1/catalog/contents`, `GET /v1/catalog/search` (`…/materials/contents`, `…/materials/search`) | filtr `type=lesson` → 400 `invalid_parameter` |
+| `PUT /v1/editorial/course-versions/{id}` | ciało ma wymagane `bodyMarkdown` (jak wersja materiału; limit ciała 2 MiB); odpowiedź ma `bodyMarkdown` z nadanymi identyfikatorami. Treść niepoprawna, wskazująca nieistniejący materiał albo pojęcie, z odnośnikiem `cite:` albo z blokiem `:::checklist` → 422 `validation_failed` (`errors[]` z linią albo polem `bodyMarkdown`) |
+| `GET /v1/editorial/course-versions/{id}` | odpowiedź ma `bodyMarkdown`, `bodyJson`, `bodyText`, `bodyFormatVersion`, `bodySchemaVersion` (jak wersja materiału; `bodyJson` i `bodyText` są wyliczane przy odczycie) |
+| `POST /v1/editorial/course-versions/{id}/transitions` (`publish`) | dodatkowe odmowy 409: `invalid_body`, `broken_reference` (`errors[]`), jak przy materiale |
+| `GET /v1/catalog/courses/{slug}` (`…/materials/courses/{slug}`) | odpowiedź ma `bodySchemaVersion`, `body` (bloki), `terms`, `mediaCodes` obok `summary` i `modules`; ETag BFF-a liczy się z całej odpowiedzi |
+| `GET /v1/catalog/search` (`…/materials/search`) | nowy parametr `kind` (`content` albo `course`; inna wartość → 400 `invalid_parameter`); pozycja ma `kind` oraz `content` albo `course` (podsumowanie kursu jak na liście kursów) i `snippet`. `type` zawęża do materiałów danego typu (kurs nie ma typu) |
+| `GET /v1/catalog/search/suggest` (`…/materials/search/suggest`) | podpowiedź ma `kind` obok `slug` i `title` |
+| `GET /v1/catalog/sync` (`…/materials/sync`) | odpowiedź ma `changedCourses` (podsumowania kursów) i `removedCourses` (identyfikatory kursów) obok `changed` i `removed`; jeden `next` dla obu. Limit 500 zmian na odpowiedź liczy materiały i kursy razem |
+| `GET /v1/editorial/review-due` | lista obejmuje opublikowane wersje kursów; pozycja ma `kind` (`content` albo `course`), `contentId` albo `courseId` (drugie `null`), `slug`, `versionId`, `language`, `title`, `reviewDueAt` |
+| `POST /v1/me/events` (`…/materials/me/events`) | nowe typy zdarzeń `course_favorite_added` i `course_favorite_removed` (wymagają `courseId`); odmowy: `unknown_course`, `not_in_experience`, brak `courseId` → `invalid_value` |
+| `GET /v1/me/favorites` (`…/materials/me/favorites`) | pozycja ma `kind`; materiał: `content` i `state` (jak dotąd), kurs: `course` (podsumowanie kursu). Jedna lista od najnowszego dodania, jeden kursor |
+| `GET /v1/editorial/versions/{id}`, `GET /v1/catalog/contents/{slug}` | bez zmiany kształtu; `bodyJson`/`body` i `bodyText` są wyliczane z markdownu przy odczycie (w bazie jest tylko markdown) |
+
+Poza zakresem: kurs nie ma ocen ani osobnego stanu „ulubiony” w `GET /v1/me/courses/{id}`; lista „gdzie użyto”
+(`/v1/editorial/where-used`) obejmuje tylko wersje materiałów (odwołania i pliki z treści kursu nie są zapisywane).
+
 ## Dokument OpenAPI
 
 - Plik: `src/Services/Materials/Materials.Api/openapi/Materials.Api.json` (OpenAPI 3.0, jeden dokument serwisu). Tworzy go
