@@ -4,3 +4,16 @@ obj/
 .vs/
 *.user
 TestResults/
+
+# .NET
+[Bb]in/
+[Oo]bj/
+*.suo
+*.userprefs
+.idea/
+.vscode/
+*.log
+*.nupkg
+publish/
+*.DotSettings.user
+.env

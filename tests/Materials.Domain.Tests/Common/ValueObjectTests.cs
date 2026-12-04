@@ -1,0 +1,71 @@
+using Materials.Domain.Codes;
+using Materials.Domain.Common;
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions;
+
+namespace Materials.Domain.Tests.Common;
+
+public class ValueObjectTests
+{
+    [Theory]
+    [InlineData("sen", true)]
+    [InlineData("rytm-dobowy-2", true)]
+    [InlineData("Sen", false)]
+    [InlineData("sen dobry", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void A_slug_is_a_lowercase_code(string? value, bool valid)
+    {
+        var slug = Slug.Create(value);
+        slug.IsSuccess.Should().Be(valid);
+        if (valid)
+        {
+            slug.Ok().Value.Should().Be(value);
+        }
+        else
+        {
+            slug.Failure!.Errors.Should().ContainSingle(e => e.Field == "slug" && e.Code == CatalogErrorCodes.InvalidValue);
+        }
+    }
+
+    [Fact]
+    public void A_slug_has_at_most_200_characters()
+    {
+        Slug.Create(new string('a', 200)).IsSuccess.Should().BeTrue();
+        Slug.Create(new string('a', 201)).IsSuccess.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Codes_share_one_format_with_a_default_limit_of_64()
+    {
+        CodeFormat.IsWellFormed(new string('a', 64)).Should().BeTrue();
+        CodeFormat.IsWellFormed(new string('a', 65)).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Version_numbers_start_at_one_and_follow_the_highest()
+    {
+        VersionNo.After(null).Should().Be(VersionNo.First);
+        VersionNo.After(VersionNo.FromStored(4)).Value.Should().Be(5);
+        var zero = () => VersionNo.FromStored(0);
+        zero.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
+    public void A_language_code_cannot_be_blank()
+    {
+        var blank = () => LanguageCode.FromStored("");
+        blank.Should().Throw<ArgumentException>();
+        Lang("pl").Should().Be(Lang("pl"));
+    }
+
+    [Fact]
+    public void Typed_ids_are_version_7_and_compare_by_value()
+    {
+        var id = ContentId.New();
+
+        id.Value.Version.Should().Be(7);
+        ContentId.From(id.Value).Should().Be(id);
+        ContentVersionId.From(id.Value).Value.Should().Be(id.Value);
+    }
+}

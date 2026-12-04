@@ -1,0 +1,10 @@
+using Materials.Infrastructure.Search.Text;
+
+namespace Materials.Infrastructure.Search.Lemmas;
+
+public static class LemmaText
+{
+    public static string Of(string text, ILemmatizer lemmatizer)
+        => string.Join(' ', Words.Split(text)
+            .Select(word => lemmatizer.Lemmas(word) is { Count: > 0 } lemmas ? string.Join(' ', lemmas) : word));
+}

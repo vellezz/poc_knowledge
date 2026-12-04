@@ -1,0 +1,58 @@
+using System.Net.Mime;
+using Materials.Api.Http;
+using Materials.Application;
+using Materials.Application.Features.Persons;
+using Materials.Application.Features.Persons.DeletePerson;
+using Materials.Application.Features.Persons.GetPerson;
+using Materials.Application.Features.Persons.ListPersons;
+using Materials.Application.Features.Persons.UpsertPerson;
+using Materials.Application.Paging;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Materials.Api.Controllers.Editorial;
+
+[Route("v1/editorial/persons")]
+[Authorize(Policy = MaterialsScopes.ContentRead)]
+public sealed class EditorialPersonsController(ISender sender) : ApiControllerBase
+{
+    [HttpGet]
+    [ProducesResponseType<Page<PersonDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IResult> List(string? language, string? cursor, int? limit, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new ListPersonsQuery(language, cursor, limit), cancellationToken);
+        if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
+        return TypedResults.Ok(page);
+    }
+
+    [HttpGet("{code}/{language}")]
+    [ProducesResponseType<PersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IResult> Get(string code, string language, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetPersonQuery(code, language), cancellationToken);
+        if (!result.TryGetValue(out var person, out var failure)) return Problem(failure);
+        return TypedResults.Ok(person);
+    }
+
+    [HttpPut("{code}/{language}")]
+    [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
+    [ProducesResponseType<PersonDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<PersonDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    public async Task<IResult> Upsert(string code, string language, PersonInput input, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new UpsertPersonCommand(code, language, input), cancellationToken);
+        if (!result.TryGetValue(out var upserted, out var failure)) return Problem(failure);
+        return upserted.Created ? TypedResults.Created(Request.Path.Value, upserted.Value) : TypedResults.Ok(upserted.Value);
+    }
+
+    [HttpDelete("{code}/{language}")]
+    [Authorize(Policy = MaterialsScopes.DictionariesWrite)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IResult> Delete(string code, string language, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new DeletePersonCommand(code, language), cancellationToken);
+        if (result.TryGetFailure(out var failure)) return Problem(failure);
+        return TypedResults.NoContent();
+    }
+}

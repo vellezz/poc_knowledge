@@ -1,0 +1,43 @@
+using MassTransit;
+using Materials.Contracts;
+
+namespace Materials.ArchitectureTests;
+
+public class ContractTopologyTests
+{
+    public static TheoryData<string, string, string> Contracts => new()
+    {
+        { "Materials.Contracts.ContentCompleted", "Materials.Contracts:ContentCompleted", "urn:message:Materials.Contracts:ContentCompleted" },
+        { "Materials.Contracts.ContentOpened", "Materials.Contracts:ContentOpened", "urn:message:Materials.Contracts:ContentOpened" },
+        { "Materials.Contracts.ContentPublished", "Materials.Contracts:ContentPublished", "urn:message:Materials.Contracts:ContentPublished" },
+        { "Materials.Contracts.ContentRated", "Materials.Contracts:ContentRated", "urn:message:Materials.Contracts:ContentRated" },
+        { "Materials.Contracts.ContentWithdrawn", "Materials.Contracts:ContentWithdrawn", "urn:message:Materials.Contracts:ContentWithdrawn" },
+        { "Materials.Contracts.CourseCompleted", "Materials.Contracts:CourseCompleted", "urn:message:Materials.Contracts:CourseCompleted" },
+        { "Materials.Contracts.CourseEnrolled", "Materials.Contracts:CourseEnrolled", "urn:message:Materials.Contracts:CourseEnrolled" },
+        { "Materials.Contracts.CoursePublished", "Materials.Contracts:CoursePublished", "urn:message:Materials.Contracts:CoursePublished" },
+        { "Materials.Contracts.CourseWithdrawn", "Materials.Contracts:CourseWithdrawn", "urn:message:Materials.Contracts:CourseWithdrawn" },
+        { "Materials.Contracts.FavoriteAdded", "Materials.Contracts:FavoriteAdded", "urn:message:Materials.Contracts:FavoriteAdded" },
+        { "Materials.Contracts.QuizCompleted", "Materials.Contracts:QuizCompleted", "urn:message:Materials.Contracts:QuizCompleted" },
+    };
+
+    private static Type[] ContractTypes => typeof(ContentPublished).Assembly.GetExportedTypes();
+
+    [Fact]
+    public void Every_contract_type_has_pinned_names()
+        => ContractTypes.Select(t => t.FullName).Should()
+            .BeEquivalentTo(Contracts.Select(row => row.Data.Item1), "nowy kontrakt dostaje tu swoje nazwy topologii");
+
+    [Theory]
+    [MemberData(nameof(Contracts))]
+    public void A_contract_goes_to_its_pinned_exchange_with_its_pinned_message_urn(string type, string exchange, string urn)
+    {
+        var contract = ContractTypes.Single(t => t.FullName == type);
+        var formatter = RabbitMqBusFactory.CreateMessageTopology().EntityNameFormatter;
+
+        var formatted = (string)typeof(IEntityNameFormatter).GetMethod(nameof(IEntityNameFormatter.FormatEntityName))!
+            .MakeGenericMethod(contract).Invoke(formatter, null)!;
+
+        formatted.Should().Be(exchange);
+        MessageUrn.ForTypeString(contract).Should().Be(urn);
+    }
+}

@@ -1,0 +1,38 @@
+using Materials.Domain.Codes;
+using Materials.Domain.Languages;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Materials.Infrastructure.Persistence.Configurations;
+
+internal sealed class LanguageConfiguration : IEntityTypeConfiguration<Language>
+{
+    public const string KeyIndex = "UQ_langu_langu_code";
+
+    public void Configure(EntityTypeBuilder<Language> builder)
+    {
+        builder.ToTable("langu_language");
+
+        builder.HasKey(x => x.Id).HasName("PK_langu_language");
+
+        builder.Property(x => x.Id).HasColumnName("langu_id").ValueGeneratedNever();
+        builder.Property(x => x.Code).HasColumnName("langu_code").HasMaxLength(10);
+        builder.Property(x => x.Name).HasColumnName("langu_name").HasMaxLength(100);
+        builder.Property(x => x.Collation).HasColumnName("langu_collation").HasMaxLength(128);
+
+        builder.HasAlternateKey(x => x.Code).HasName(KeyIndex);
+
+
+        builder.HasData(
+            new
+            {
+                Id = LanguageId.From(Guid.Parse("00000000-0000-7000-8000-00000000001a")), Code = LanguageCode.FromStored("pl"),
+                Name = "polski", Collation = Collation.FromStored("Polish_100_CI_AI"),
+            },
+            new
+            {
+                Id = LanguageId.From(Guid.Parse("00000000-0000-7000-8000-00000000001b")), Code = LanguageCode.FromStored("en"),
+                Name = "English", Collation = Collation.FromStored("Latin1_General_100_CI_AI"),
+            });
+    }
+}

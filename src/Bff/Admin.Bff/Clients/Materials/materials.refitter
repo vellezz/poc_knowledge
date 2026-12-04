@@ -1,0 +1,43 @@
+{
+  "openApiPath": "../../../../Services/Materials/Materials.Api/openapi/Materials.Api.json",
+  "namespace": "Admin.Bff.Clients.Materials",
+  "naming": {
+    "useOpenApiTitle": false,
+    "interfaceName": "MaterialsApi"
+  },
+  "outputFolder": "./Generated",
+  "outputFilename": "IMaterialsApi.cs",
+  "includePathMatches": [
+    "^/v1/editorial/"
+  ],
+  "trimUnusedSchema": true,
+  "operationNameGenerator": "SingleClientFromOperationId",
+  "operationNameTemplate": "{operationName}Async",
+  "returnIApiResponse": false,
+  "responseTypeOverride": {
+    "EditorialContents_AddVersion": "IApiResponse<VersionCreatedResponse>",
+    "EditorialCourses_AddVersion": "IApiResponse<VersionCreatedResponse>",
+    "EditorialCourseVersions_Get": "IApiResponse<CourseVersionDetail>",
+    "EditorialCourseVersions_Save": "IApiResponse<SavedCourseVersionResponse>",
+    "EditorialVersions_Get": "IApiResponse<VersionDetail>",
+    "EditorialVersions_Save": "IApiResponse<SavedVersionResponse>",
+    "EditorialExperiences_Upsert": "IApiResponse<ExperienceDto>",
+    "EditorialLanguages_Upsert": "IApiResponse<LanguageDto>",
+    "EditorialPersons_Upsert": "IApiResponse<PersonDto>",
+    "EditorialTags_Upsert": "IApiResponse<TagDto>",
+    "EditorialTerms_Upsert": "IApiResponse<TermDto>"
+  },
+  "generateContracts": true,
+  "typeAccessibility": "Public",
+  "useCancellationTokens": true,
+  "optionalParameters": true,
+  "generateStatusCodeComments": false,
+  "additionalNamespaces": [
+    "System.Text.Json"
+  ],
+  "codeGeneratorSettings": {
+    "excludedTypeNames": [
+      "JsonElement"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+using System.Net.Mime;
+using Materials.Api.Http;
+using Materials.Application;
+using Materials.Application.Features;
+using Materials.Application.Features.Reading.FindWhereUsed;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Materials.Api.Controllers.Editorial;
+
+[Route("v1/editorial/where-used")]
+[Authorize(Policy = MaterialsScopes.ContentRead)]
+public sealed class EditorialWhereUsedController(ISender sender) : ApiControllerBase
+{
+    [HttpGet]
+    [ProducesResponseType<ItemList<WhereUsedItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IResult> Find(string? kind, string? code, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new FindWhereUsedQuery(kind, code), cancellationToken);
+        if (!result.TryGetValue(out var items, out var failure)) return Problem(failure);
+        return TypedResults.Ok(items);
+    }
+}

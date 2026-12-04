@@ -1,0 +1,23 @@
+using Materials.Domain.Library.Favorites;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Materials.Infrastructure.Persistence.Configurations;
+
+internal sealed class FavoriteConfiguration : IEntityTypeConfiguration<Favorite>
+{
+    public void Configure(EntityTypeBuilder<Favorite> builder)
+    {
+        builder.ToTable("favor_favorite");
+
+        builder.HasKey(x => x.Id).HasName("PK_favor_favorite");
+
+        builder.Property(x => x.Id).HasColumnName("favor_id").ValueGeneratedNever();
+        builder.Property(x => x.UserId).HasColumnName("favor_user_id").HasMaxLength(64);
+        builder.Property(x => x.ContentId).HasColumnName("favor_content_id");
+        builder.Property(x => x.AddedAt).HasColumnName("favor_added_at");
+
+        builder.HasIndex(x => new { x.UserId, x.ContentId }).IsUnique().HasDatabaseName("UQ_favor_favor_user_id_favor_content_id");
+
+    }
+}

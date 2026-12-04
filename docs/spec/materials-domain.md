@@ -1,5 +1,10 @@
 # Domena materiałów: specyfikacja do implementacji
 
+> **Uwaga o stanie wdrożenia.** Dokument opisuje domenę, nie układ techniczny. Podział na moduły Katalog i Aktywność (schematy
+> `catalog` i `activity`, osobne `DbContext`) jest w kodzie obszarami jednego serwisu z jednym kontekstem zapisu, jednym
+> kontekstem odczytu i jednym schematem `materials`; zdarzenia idą przez outbox MassTransit. Aktualny układ: `README.md`,
+> `docs/contracts/`.
+
 ## Jak korzystać z tego dokumentu
 
 Dokument opisuje domenę materiałów (bazę wiedzy) aplikacji zdrowotnej: serwis domenowy, jego model danych i format treści. Jest kompletnym źródłem wymagań dla tej domeny.
@@ -308,11 +313,12 @@ Schemat `catalog` trzyma treść i jej wersje. Usuwanie jest miękkie, a między
 | `ContentVersionFollowUp` | VersionId, Order, Kind, Code, Label, Role, RequiredForCompletion | Lista „co dalej”; role: sprawdza, proponuje |
 | `ContentVersionReference` | VersionId, Kind, Code, Placement, Role, RequiredForCompletion | Spis odwołań wyliczany przy zapisie |
 | `ContentVersionMedia` | VersionId, MediaCode | Kody plików ze wspólnego rejestru mediów; wyliczane przy zapisie |
+| `ContentVersionChecklistItem` | VersionId, BlockId, ItemId | Pozycje list do odhaczania z treści; wyliczane przy zapisie |
 | `Course`, `CourseVersion` | jak materiał i jego wersja | |
 | `CourseModule` | CourseVersionId, Order, Title | |
 | `Lesson` | CourseModuleId, Order, ContentId | Lekcja wskazuje materiał |
-| `WorkflowLog` | VersionId, FromState, ToState, UserId, At, Comment | Dziennik obiegu; UserId to konto panelu |
-| `OutboxMessage` | Id, Type, Payload, CreatedAt, SentAt | Zdarzenia domenowe |
+| `WorkflowLog` | VersionId, FromState, ToState, UserId, At, Comment | Dziennik obiegu; UserId to konto panelu. Wpisy należą do wersji i powstają razem ze zmianą jej stanu; wersje materiału i kursu mają własne tabele dziennika |
+| `OutboxMessage` | Id, Type, Payload, CreatedAt, PublishedAt, HandledAt, SentAt | Zdarzenia domenowe |
 
 Pliki należą do wspólnego rejestru mediów, poza schematem `catalog`. Rejestr zapisuje klucz pliku w magazynie, a adresy do odtwarzania i pobierania generuje interfejs magazynu (wgraj, podaj tymczasowy adres, usuń).
 
@@ -328,7 +334,7 @@ Schemat `activity` trzyma dane użytkownika. Usuwanie jest twarde, bo to dane os
 | `BlockState` | UserId, ContentId, BlockId, ItemId, Done, At | Stan pozycji list do odhaczania (blok `checklist`) |
 | `ContentRating` | UserId, ContentId, Rating, At | |
 | `ProcessedClientEvent` | UserId, ClientEventId, ReceivedAt | Odrzuca powtórnie wysłane zdarzenia offline |
-| `OutboxMessage` | Id, Type, Payload, CreatedAt, SentAt | |
+| `OutboxMessage` | Id, Type, Payload, CreatedAt, PublishedAt, HandledAt, SentAt | |
 
 Oba schematy mają osobny `DbContext` w Entity Framework i mogą zostać później rozdzielone na dwa serwisy bez zmiany modelu.
 
@@ -346,7 +352,7 @@ Dorosły potrzebuje **7–9 godzin snu** na dobę [1](cite:z1). Za zasypianie od
 :::stat{#st1 value="7–9 h" label="snu na dobę zaleca się dorosłym"}
 :::
 
-![Fazy snu w ciągu nocy](media:fazy-snu "Jeden cykl trwa około 90 minut")
+![Fazy snu w ciągu nocy](media:1vBzKnY4HTEUe0WykeWiuJ "Jeden cykl trwa około 90 minut")
 
 > Sen to nie strata czasu, tylko część zdrowia.
 
@@ -387,15 +393,15 @@ Jeśli bezsenność trwa ponad 3 tygodnie, porozmawiaj z lekarzem.
 3. Wydech ustami przez 8 sekund
 :::
 
-:::video{#v1 media=oddech-478 title="Oddech 4-7-8 krok po kroku"}
+:::video{#v1 media=57E8Ajp3mbYxokJpIaVtv0 title="Oddech 4-7-8 krok po kroku"}
 :::
 
-:::audio{#a1 media=relaksacja-wieczorna title="Relaksacja przed snem"}
+:::audio{#a1 media=2oWtZKk4FOd1qicROYSEI3 title="Relaksacja przed snem"}
 :::
 
 :::gallery{#g1}
-![Zaciemniona sypialnia](media:sypialnia-1)
-![Uchylone okno](media:sypialnia-2)
+![Zaciemniona sypialnia](media:6S6bAaG6dtF922BhSz6cFQ)
+![Uchylone okno](media:0ploGG5RVOQtKvxSPK6Iws)
 :::
 
 :::checklist{#l1 title="Przed snem"}
@@ -420,7 +426,7 @@ Ułatwia zaśnięcie, ale pogarsza jakość snu.
 - Chłodna, ciemna sypialnia
 :::
 
-:::attachment{#z1 media=dziennik-snu-pdf label="Pobierz dziennik snu"}
+:::attachment{#z1 media=75zRmz6h4w19gyycOQHL9R label="Pobierz dziennik snu"}
 :::
 
 :::content{#m1 code=drzemki}
@@ -429,7 +435,7 @@ Ułatwia zaśnięcie, ale pogarsza jakość snu.
 :::link{#n1 url="https://example.org/higiena-snu" title="Higiena snu" source="example.org"}
 :::
 
-:::embed{#e1 kind=quiz code=sen-quiz-1}
+:::embed{#e1 kind=quiz code=3id2LcOoG1ViorLJ4Yiby0}
 :::
 ````
 
@@ -443,7 +449,7 @@ Ułatwia zaśnięcie, ale pogarsza jakość snu.
 
 - Blok specjalny: `:::nazwa{pola}`, treść, zamknięcie `:::`. Blok bez treści też jest zamykany.
 
-- Pliki zawsze przez kod z rejestru mediów (`media:kod`), nigdy przez adres.
+- Pliki zawsze przez identyfikator z rejestru mediów (`media:<id>`), nigdy przez adres.
 
 - Bez HTML, kolorów, czcionek i kolumn. O wyglądzie decyduje aplikacja.
 
@@ -496,7 +502,7 @@ Formatowanie działa w akapitach, listach, cytatach, komórkach tabeli i w treś
 | Akapit | tekst oddzielony pustą linią | Podstawowy blok treści |
 | Lista | `- pozycja` lub `1. pozycja` | Punktowana lub numerowana, do 2 poziomów zagnieżdżenia |
 | Cytat | `> tekst` | Prosty cytat bez autora; z autorem: blok `:::quote` |
-| Obraz | `![alt](media:kod "podpis")` | Tekst alternatywny obowiązkowy, podpis opcjonalny. Plik tylko przez kod z rejestru mediów. Powiększanie po dotknięciu |
+| Obraz | `![alt](media:<id> "podpis")` | Tekst alternatywny obowiązkowy, podpis opcjonalny. Plik tylko przez identyfikator z rejestru mediów. Powiększanie po dotknięciu |
 | Linia | `---` | Odstęp między częściami materiału |
 | Tabela | tabela markdown | Do 3 kolumn, pierwszy wiersz jest nagłówkiem, bez scalania komórek |
 
@@ -520,11 +526,13 @@ Zapis: `:::nazwa{#id pole=wartość}`, treść, zamknięcie `:::`. Id jest obowi
 | `:::attachment` | `media` i `label` wymagane | pusta | Plik do pobrania, np. karta pracy |
 | `:::content` | `code` wymagane | pusta | Karta prowadząca do innego materiału |
 | `:::link` | `url` i `title` wymagane; `source` opcjonalne | pusta | Karta linku zewnętrznego |
-| `:::embed` | `kind` wymagane: quiz, exercise, test, tool; `code` wymagane | pusta | Osadzenie elementu z innej domeny; materiał zna tylko rodzaj i kod |
+| `:::embed` | `kind` wymagane: quiz, exercise, test, tool; `code` wymagane (identyfikator) | pusta | Osadzenie elementu z innej domeny; materiał zna tylko rodzaj i identyfikator |
 
 ### Reguły wspólne
 
 - Id to litery, cyfry i myślnik, unikalne w obrębie wersji. Brakujące nadaje serwis przy zapisie.
+
+- Identyfikator pliku (`media:<id>`, pole `media`) i elementu z innej domeny (pole `code` w `:::embed`) to GUID zapisany w base62: zawsze 22 znaki z alfabetu `0-9A-Za-z` (wartości 0–61 w tej kolejności), liczba 128-bitowa z bajtów GUID-a w kolejności big-endian, dopełniona z lewej znakiem `0`. Wielkość liter ma znaczenie. Kody własne (`content:`, `term:`, `cite:`, `:::content`) pozostają tekstem.
 
 - Wartość pola ze spacją zapisuje się w cudzysłowie: `title="Zanim zaczniesz"`.
 

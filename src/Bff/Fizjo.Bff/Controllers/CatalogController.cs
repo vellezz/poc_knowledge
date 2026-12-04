@@ -1,0 +1,129 @@
+using System.Net.Mime;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Fizjo.Bff.Clients.Materials;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
+
+namespace Fizjo.Bff.Controllers;
+
+[ApiController]
+[Route("v1/materials")]
+public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOptions> json) : ControllerBase
+{
+    [HttpGet("contents")]
+    [ProducesResponseType<PageOfContentSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<PageOfContentSummary> ListContents(
+        [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? type, [FromQuery] string? tag,
+        [FromQuery] string? level, [FromQuery] string? ageBand, [FromQuery] string? sort, [FromQuery] string? cursor,
+        [FromQuery] int? limit, CancellationToken cancellationToken)
+    {
+        return materials.CatalogContentsListAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), type, tag, level, ageBand, sort, cursor, limit, cancellationToken);
+    }
+
+    [HttpGet("contents/{slug}")]
+    [ProducesResponseType<ReadingContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType(StatusCodes.Status304NotModified)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+    public async Task<IActionResult> GetContent(
+        string slug, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
+    {
+        var detail = await materials.CatalogContentsGetAsync(slug, FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
+        return JsonWithETag(detail);
+    }
+
+    [HttpPost("contents/batch")]
+    [ProducesResponseType<ICollection<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<ICollection<ContentSummary>> Batch(
+        [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromBody] ContentBatchRequest body,
+        CancellationToken cancellationToken)
+    {
+        return materials.CatalogContentsBatchAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), body, cancellationToken);
+    }
+
+    [HttpGet("contents/{slug}/offline")]
+    [ProducesResponseType<OfflinePackage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+    public Task<OfflinePackage> Offline(
+        string slug, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
+    {
+        return materials.CatalogContentsOfflineAsync(slug, FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
+    }
+
+    [HttpGet("courses")]
+    [ProducesResponseType<PageOfCourseSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<PageOfCourseSummary> ListCourses(
+        [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? tag, [FromQuery] string? level,
+        [FromQuery] string? ageBand, [FromQuery] string? sort, [FromQuery] string? cursor, [FromQuery] int? limit,
+        CancellationToken cancellationToken)
+    {
+        return materials.CatalogCoursesListAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), tag, level, ageBand, sort, cursor, limit, cancellationToken);
+    }
+
+    [HttpGet("courses/{slug}")]
+    [ProducesResponseType<ReadingCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType(StatusCodes.Status304NotModified)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+    public async Task<IActionResult> GetCourse(
+        string slug, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
+    {
+        var detail = await materials.CatalogCoursesGetAsync(slug, FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
+        return JsonWithETag(detail);
+    }
+
+    [HttpGet("references")]
+    [ProducesResponseType<PageOfContentSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<PageOfContentSummary> References(
+        [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? kind, [FromQuery] string? code,
+        [FromQuery] string? role, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
+    {
+        return materials.CatalogReferencesFindAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), kind, code, role, cursor, limit, cancellationToken);
+    }
+
+    [HttpGet("search")]
+    [ProducesResponseType<PageOfSearchItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<PageOfSearchItem> Search(
+        [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? q, [FromQuery] string? type,
+        [FromQuery] string? tag, [FromQuery] string? level, [FromQuery] string? ageBand, [FromQuery] string? cursor,
+        [FromQuery] int? limit, CancellationToken cancellationToken)
+    {
+        return materials.CatalogSearchSearchAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), q, type, tag, level, ageBand, cursor, limit, cancellationToken);
+    }
+
+    [HttpGet("search/suggest")]
+    [ProducesResponseType<ICollection<Suggestion>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<ICollection<Suggestion>> Suggest(
+        [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? q, CancellationToken cancellationToken)
+    {
+        return materials.CatalogSearchSuggestAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), q, cancellationToken);
+    }
+
+    [HttpGet("sync")]
+    [ProducesResponseType<SyncResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<SyncResult> Sync(
+        [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? since, CancellationToken cancellationToken)
+    {
+        return materials.CatalogSyncSyncAsync(FizjoExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), since, cancellationToken);
+    }
+
+    // File() evaluates If-None-Match against the entity tag and answers 304 by itself.
+    private FileContentResult JsonWithETag<T>(T detail)
+    {
+        var body = JsonSerializer.SerializeToUtf8Bytes(detail, json.Value.JsonSerializerOptions);
+        Response.Headers.CacheControl = "private, no-cache";
+        Response.Headers.Vary = "Accept-Language, Authorization";
+        var etag = new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(SHA256.HashData(body).AsSpan(0, 16))}\"");
+        return File(body, "application/json; charset=utf-8", lastModified: null, entityTag: etag);
+    }
+}

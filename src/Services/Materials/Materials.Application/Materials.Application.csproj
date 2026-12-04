@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Materials.Domain\Materials.Domain.csproj" />
+    <ProjectReference Include="..\Materials.Contracts\Materials.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MediatR" />
+    <PackageReference Include="Microsoft.Extensions.Resilience" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Materials.IntegrationTests" />
+    <InternalsVisibleTo Include="Materials.Application.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,94 @@
+using Materials.Domain.Contents;
+using Materials.Domain.ContentVersions.Events;
+using Materials.Domain.Markup;
+using Materials.Domain.Workflow;
+using static Materials.Domain.Tests.CatalogSamples;
+using ContentType = Materials.Domain.Common.ContentType;
+using ReferenceKind = Materials.Domain.Common.ReferenceKind;
+using ReferenceRole = Materials.Domain.Common.ReferenceRole;
+using VersionState = Materials.Domain.Common.VersionState;
+
+namespace Materials.Domain.Tests.Contents;
+
+public class ContentTests
+{
+    [Fact]
+    public void A_new_content_is_alive_and_raises_nothing()
+    {
+        var content = Content.Create(SlugOf("sen"), ContentType.Audio, T0);
+
+        (content.Slug.Value, content.Type, content.CreatedAt, content.UpdatedAt, content.IsDeleted)
+            .Should().Be(("sen", ContentType.Audio, T0, T0, false));
+        content.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Deleting_needs_the_delete_permission()
+    {
+        var content = NewContent();
+
+        ContentLifecycle.Delete(content, new ContentUsage([], []), [], new EditorialActor("redaktor", [EditorialPermission.Publish]), T0)
+            .Failure!.Code.Should().Be("forbidden");
+        content.IsDeleted.Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_checking_quiz_blocks_deletion_first_and_lists_quiz_codes_in_order()
+    {
+        var content = NewContent();
+
+        var result = ContentLifecycle.Delete(content, new ContentUsage([OtherQuiz, Quiz], [Guid.NewGuid()]), [], Operator, T0);
+
+        result.Failure!.Code.Should().Be("quiz_reference_exists");
+        result.Failure.Details!["codes"].Should().BeEquivalentTo(
+            new[] { ExternalId.Format(OtherQuiz), ExternalId.Format(Quiz) }.Order(StringComparer.Ordinal), o => o.WithStrictOrdering());
+        content.IsDeleted.Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_live_course_blocks_deletion_and_lists_course_ids_in_order()
+    {
+        var courses = new[] { Guid.NewGuid(), Guid.NewGuid() };
+
+        var result = ContentLifecycle.Delete(NewContent(), new ContentUsage([], courses), [], Operator, T0);
+
+        result.Failure!.Code.Should().Be("used_in_course");
+        result.Failure.Details!["courseIds"].Should().BeEquivalentTo(courses.Order(), o => o.WithStrictOrdering());
+    }
+
+    [Fact]
+    public void Deleting_withdraws_published_versions_and_each_of_them_logs_and_announces_it()
+    {
+        var content = NewContent();
+        var pl = Draft(content).Revised(content, Publishable(), Processed("Treść.")).MoveTo(content, VersionState.Published);
+        var en = Draft(content, En).Revised(content, Publishable(), Processed("Text.")).MoveTo(content, VersionState.Published);
+
+        ContentLifecycle.Delete(content, new ContentUsage([], []), [pl, en], Operator, T0.AddHours(1)).IsSuccess.Should().BeTrue();
+
+        (content.IsDeleted, content.UpdatedAt).Should().Be((true, T0.AddHours(1)));
+        content.DomainEvents.Should().BeEmpty("wycofanie ogłasza każda wersja sama");
+        (pl.State, en.State).Should().Be((VersionState.Withdrawn, VersionState.Withdrawn));
+        foreach (var version in new[] { pl, en })
+        {
+            version.WorkflowLog.Last().Should().BeEquivalentTo(new
+            {
+                FromState = (VersionState?)VersionState.Published, ToState = VersionState.Withdrawn, Operator.UserId, Comment = WorkflowComments.Deleted,
+                At = T0.AddHours(1),
+            });
+            version.DomainEvents.Should().ContainSingle().Which.Should().Be(
+                new ContentVersionWithdrawn(content.Id, SlugOf("sen"), version.Id, version.Language, T0.AddHours(1)));
+        }
+    }
+
+    [Fact]
+    public void A_quiz_checks_a_content_only_through_a_checks_reference_outside_withdrawn_versions()
+    {
+        (ContentUsage.CheckingKind, ContentUsage.CheckingRole, ContentUsage.IgnoredVersionState)
+            .Should().Be((ReferenceKind.Quiz, ReferenceRole.Checks, VersionState.Withdrawn));
+        ContentUsage.LiveCourseStates.Should().Equal(VersionState.Draft, VersionState.InReview, VersionState.Approved, VersionState.Published);
+    }
+
+    [Fact]
+    public void A_taken_slug_is_a_conflict()
+        => ContentErrors.SlugTaken(SlugOf("sen")).Should().BeEquivalentTo(new { Code = "slug_taken", Message = "Slug 'sen' jest już zajęty." });
+}
