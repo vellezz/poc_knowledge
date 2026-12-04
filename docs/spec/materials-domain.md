@@ -302,7 +302,7 @@ Schemat `catalog` trzyma treść i jej wersje. Usuwanie jest miękkie, a między
 |---|---|---|
 | `Content` | Id, Slug, Type, CreatedAt, UpdatedAt, IsDeleted | Stała tożsamość materiału, wspólna dla wszystkich języków |
 | `ContentVersion` | Id, ContentId, Language, VersionNo, State, Title, Summary, DurationSec, Level, AgeBand, ReviewComment, PublishedAt, ReviewDueAt, IsMajorChange, SourceVersionId, CompletionPercent, CompletionMinSec, RowVersion | Wersja należy do jednego języka. Unikalny indeks filtrowany: jedna opublikowana wersja na materiał i język |
-| `ContentVersion` – treść | BodyMarkdown, BodyJson, BodyText, BodyFormatVersion, BodySchemaVersion | Markdown jest źródłem prawdy, reszta wyliczana przy zapisie |
+| `ContentVersion` – treść | BodyMarkdown, BodyFormatVersion | Zapisany jest tylko markdown (źródło prawdy) i wersja jego formatu. Bloki JSON (`BodyJson`, z `BodySchemaVersion`) serwis wylicza przy każdym odczycie, bez pamięci podręcznej; czysty tekst (`BodyText`) wylicza przy indeksowaniu |
 | `ContentVersion` – mobile | MinAppVersion, AllowOffline, OfflineSizeBytes | |
 | `ContentVersionExperience` | VersionId, ExperienceCode | Jeden lub wiele; kod experience ze słownika |
 | `ContentVersionTag`, `Tag` | VersionId, TagCode; Code, Language, Name | Tag: wiersz na kod i język |
@@ -469,7 +469,7 @@ Ułatwia zaśnięcie, ale pogarsza jakość snu.
 
 2.  Nadanie brakujących id.
 
-3.  Wyliczenie `BodyJson` (bloki z `fallbackText`) i `BodyText` (czysty tekst do wyszukiwania).
+3.  Zapis markdownu z nadanymi id. `BodyJson` (bloki z `fallbackText`) i `BodyText` (czysty tekst do wyszukiwania) nie są zapisywane: bloki powstają z markdownu przy odczycie, tekst przy indeksowaniu.
 
 4.  Odświeżenie spisu odwołań i powiązań z mediami.
 
@@ -662,7 +662,7 @@ Materiał jest jeden dla wszystkich języków, a każdy język ma własną lini�
 
 ### Co trafia do wyszukiwania
 
-- Indeksowany jest czysty tekst `BodyText`, a nie `BodyMarkdown`. Serwis wylicza go przy zapisie wersji z listy bloków, więc znaczniki składni nigdy nie trafiają do indeksu.
+- Indeksowany jest czysty tekst `BodyText`, a nie `BodyMarkdown`. Serwis wylicza go z listy bloków w chwili indeksowania (nie jest zapisywany w bazie), więc znaczniki składni nigdy nie trafiają do indeksu.
 
 - Do `BodyText` wchodzą: nagłówki, akapity, listy, cytaty, komórki tabel, treść bloków specjalnych, podpisy obrazów oraz pola `title` i `label`.
 
@@ -684,7 +684,7 @@ Materiał jest jeden dla wszystkich języków, a każdy język ma własną lini�
 
 Aplikacja jest projektowana w podejściu mobile first i najpewniej będzie wyłącznie mobilna, więc API projektujemy pod telefon ze starszą wersją aplikacji i słabym zasięgiem.
 
-- **Stare wersje aplikacji:** każdy blok ma `fallbackText`, nieznany blok aplikacja zastępuje tym tekstem. Wersja struktury w `BodySchemaVersion`, a materiał może wymagać `MinAppVersion`.
+- **Stare wersje aplikacji:** każdy blok ma `fallbackText`, nieznany blok aplikacja zastępuje tym tekstem. Wersję struktury (`BodySchemaVersion`) podaje odczyt razem z blokami, a materiał może wymagać `MinAppVersion`.
 
 - **Offline:** flaga `AllowOffline` i rozmiar paczki. Postęp i odhaczenia trafiają do kolejki w telefonie i są wysyłane później z identyfikatorem zdarzenia klienta.
 

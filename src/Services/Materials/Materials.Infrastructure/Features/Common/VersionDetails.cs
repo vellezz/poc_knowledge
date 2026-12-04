@@ -11,14 +11,14 @@ namespace Materials.Infrastructure.Features.Common;
 
 internal static class VersionDetails
 {
-    public static VersionDetail From(ContentVersion v, bool isStale)
+    public static VersionDetail From(ContentVersion v, MarkupResult body, bool isStale)
         => new(
             v.Id.Value, v.ContentId.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State),
             v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand,
             v.ReviewComment, v.PublishedAt, v.ReviewDueAt, v.IsMajorChange,
             v.SourceVersionId?.Value, isStale,
             v.Completion.Percent, v.Completion.MinSec,
-            v.Body.Markdown, v.Body.Json, v.Body.Text, v.Body.FormatVersion, v.Body.SchemaVersion,
+            v.Body.Markdown, body.BodyJson, body.BodyText, v.Body.FormatVersion, MarkupFormat.SchemaVersion,
             v.MinAppVersion, v.AllowOffline, v.OfflineSizeBytes,
             RowVersionText.Format(v.RowVersion),
             [.. v.Experiences.Select(e => e.Code.Value).Order(StringComparer.Ordinal)],

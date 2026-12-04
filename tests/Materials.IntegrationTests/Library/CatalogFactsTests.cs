@@ -170,7 +170,7 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
         log.Commands.Should().ContainSingle(sql => sql.Contains("[exper_experience]", StringComparison.Ordinal), "jedno sprawdzenie experience");
         log.Commands.Where(sql => !sql.Contains("[exper_experience]", StringComparison.Ordinal))
             .Should().ContainSingle("jedno zapytanie o fakty wersji na partię");
-        log.Commands.Should().NotContain(sql => sql.Contains("covex_body_json", StringComparison.Ordinal));
+        log.Commands.Should().NotContain(sql => sql.Contains("covex_body_markdown", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -185,6 +185,6 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .Should().OnlyContain(r => r.Status == "applied");
 
         log.Commands.Where(sql => sql.Contains("[cvchk_content_version_checklist_item]", StringComparison.Ordinal)).Should().ContainSingle();
-        log.Commands.Should().NotContain(sql => sql.Contains("covex_body_json", StringComparison.Ordinal));
+        log.Commands.Should().NotContain(sql => sql.Contains("covex_body_markdown", StringComparison.Ordinal));
     }
 }

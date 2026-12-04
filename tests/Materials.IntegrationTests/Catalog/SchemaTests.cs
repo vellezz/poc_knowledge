@@ -289,6 +289,16 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Of_a_body_only_the_markdown_and_its_format_version_are_stored()
+    {
+        var columns = await fixture.WithTestDbAsync(db => db.Database
+            .SqlQueryRaw<string>("SELECT COLUMN_NAME AS Value FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'materials' AND COLUMN_NAME LIKE '%[_]body[_]%'")
+            .ToListAsync(TestContext.Current.CancellationToken));
+
+        columns.Should().BeEquivalentTo("covex_body_markdown", "covex_body_format_version");
+    }
+
+    [Fact]
     public async Task Enums_are_stored_as_lowercase_text()
     {
         var contentId = await SeedContentAsync("enum-text");
@@ -389,6 +399,6 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
             VersionNo = versionNo,
             State = state,
             Title = $"Tytuł {language} {versionNo}",
-            Body = new { Markdown = "# Treść", Json = "{}", Text = "Treść", FormatVersion = 0, SchemaVersion = 0 },
+            Body = new { Markdown = "# Treść", FormatVersion = 0 },
         });
 }

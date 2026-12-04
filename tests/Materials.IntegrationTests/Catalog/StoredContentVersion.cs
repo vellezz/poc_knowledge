@@ -24,10 +24,7 @@ internal sealed class StoredContentVersion(ContentVersion version)
     public int? CompletionPercent => version.Completion.Percent;
     public int? CompletionMinSec => version.Completion.MinSec;
     public string BodyMarkdown => version.Body.Markdown;
-    public string BodyJson => version.Body.Json;
-    public string BodyText => version.Body.Text;
     public int BodyFormatVersion => version.Body.FormatVersion;
-    public int BodySchemaVersion => version.Body.SchemaVersion;
     public string? MinAppVersion => version.MinAppVersion;
     public bool AllowOffline => version.AllowOffline;
     public long? OfflineSizeBytes => version.OfflineSizeBytes;

@@ -32,11 +32,6 @@ internal static class ActivityApi
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public const string ChecklistBody = """
-        {"schemaVersion":1,"blocks":[{"type":"paragraph","id":"a1","spans":[],"fallbackText":""},
-        {"type":"checklist","id":"l1","title":"Przed snem","items":[{"id":"i1","spans":[]},{"id":"i2","spans":[]}],"fallbackText":""}]}
-        """;
-
     public static HttpClient User(this MaterialsAppFixture fixture, string userId = "user-1", string experience = "mental")
         => fixture.CreateClient(TestIdentity.Reader(userId, experience, "pl"));
 
@@ -117,7 +112,7 @@ internal static class ActivityApi
             ContentId = contentId, Language = language, VersionNo = versionNo, State = state, Title = title,
             PublishedAt = everPublished ? T0 : (DateTimeOffset?)null,
             Completion = new { Percent = completionPercent, MinSec = completionMinSec },
-            Body = new { Markdown = string.Empty, Json = ChecklistBody, Text = string.Empty, FormatVersion = 1, SchemaVersion = 1 },
+            Body = new { Markdown = string.Empty, FormatVersion = 1 },
         });
         db.Seed<VersionExperience>(new { VersionId = version.Id, Code = experience });
         foreach (var (blockId, itemId) in checklist ?? [("l1", "i1"), ("l1", "i2")])

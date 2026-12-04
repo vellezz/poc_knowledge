@@ -3,26 +3,18 @@ using Materials.Domain.Markup;
 
 namespace Materials.Domain.ContentVersions;
 
+// Only the markdown is kept. The blocks for the application and the plain text for the search are computed from it when they are needed.
 public sealed record Body
 {
-    private Body(string markdown, string json, string text, int formatVersion, int schemaVersion)
+    private Body(string markdown, int formatVersion)
     {
         Markdown = markdown;
-        Json = json;
-        Text = text;
         FormatVersion = formatVersion;
-        SchemaVersion = schemaVersion;
     }
 
     public string Markdown { get; }
 
-    public string Json { get; }
-
-    public string Text { get; }
-
     public int FormatVersion { get; }
-
-    public int SchemaVersion { get; }
 
     public static Body From(MarkupResult markup)
     {
@@ -31,6 +23,6 @@ public sealed record Body
             throw new ArgumentException("Zapisać można tylko poprawną treść.", nameof(markup));
         }
 
-        return new Body(markup.Markdown, markup.BodyJson, markup.BodyText, MarkupFormat.FormatVersion, MarkupFormat.SchemaVersion);
+        return new Body(markup.Markdown, MarkupFormat.FormatVersion);
     }
 }

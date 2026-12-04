@@ -51,10 +51,11 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var version = await LoadVersionAsync(fixture, versionId);
         version.BodyMarkdown.Should().Be(Sample);
-        version.BodyJson.Should().StartWith("{\"schemaVersion\":1,\"blocks\":[").And.Contain("\"type\":\"heading\"");
-        version.BodyText.Should().Contain("Dorosły potrzebuje");
         version.BodyFormatVersion.Should().Be(1);
-        version.BodySchemaVersion.Should().Be(1);
+        var read = await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{versionId}");
+        read.GetProperty("bodyJson").GetString().Should().StartWith("{\"schemaVersion\":1,\"blocks\":[").And.Contain("\"type\":\"heading\"");
+        read.GetProperty("bodyText").GetString().Should().Contain("Dorosły potrzebuje");
+        read.GetProperty("bodySchemaVersion").GetInt32().Should().Be(1);
         version.Media.Select(m => m.MediaId).Should().BeEquivalentTo([
             SampleIds.FazySnuGuid, SampleIds.Oddech478Guid, SampleIds.RelaksacjaWieczornaGuid,
             SampleIds.Sypialnia1Guid, SampleIds.Sypialnia2Guid, SampleIds.DziennikSnuPdfGuid,

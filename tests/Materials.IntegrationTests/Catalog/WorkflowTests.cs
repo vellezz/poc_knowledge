@@ -109,7 +109,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
             var version = db.Seed<ContentVersion>(new
             {
                 ContentId = contentId, Language = language, VersionNo = versionNo, State = state, Title = $"Wersja {versionNo}",
-                Body = new { Markdown = "Treść.", Json = "{}", Text = "Treść.", FormatVersion = 1, SchemaVersion = 1 },
+                Body = new { Markdown = "Treść.", FormatVersion = 1 },
                 Completion = new { Percent = (int?)100, MinSec = (int?)null }, IsMajorChange = major,
                 ReviewDueAt = reviewDueAt, PublishedAt = state == VersionState.Published ? DateTimeOffset.UtcNow : (DateTimeOffset?)null,
             });

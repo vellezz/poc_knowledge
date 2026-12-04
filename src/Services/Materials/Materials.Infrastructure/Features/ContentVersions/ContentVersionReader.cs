@@ -1,12 +1,13 @@
 using Materials.Application.Features.ContentVersions.GetVersion;
 using Materials.Domain.ContentVersions;
+using Materials.Domain.Markup;
 using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.ContentVersions;
 
-internal sealed class ContentVersionReader(MaterialsDbContext db)
+internal sealed class ContentVersionReader(MaterialsDbContext db, IMarkupProcessor markup)
 {
     public async Task<VersionDetail?> FindAsync(Guid versionId, CancellationToken ct)
     {
@@ -20,6 +21,6 @@ internal sealed class ContentVersionReader(MaterialsDbContext db)
 
         var isStale = await StaleCheck.IsStaleAsync<ContentVersion, ContentVersionId>(
             db.ContentVersions.Where(v => v.ContentId == version.ContentId), version.SourceVersionId?.Value, ct);
-        return VersionDetails.From(version, isStale);
+        return VersionDetails.From(version, markup.Process(version.Body.Markdown), isStale);
     }
 }

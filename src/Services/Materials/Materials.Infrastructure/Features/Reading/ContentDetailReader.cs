@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading;
 
-internal sealed class ContentDetailReader(MaterialsDbContext db, ContentSummaryReader summaries)
+internal sealed class ContentDetailReader(MaterialsDbContext db, ContentSummaryReader summaries, PublishedBody bodies)
 {
     public async Task<PublishedContentRow?> FindAsync(ReaderContext reader, string slug, CancellationToken ct)
     {
@@ -20,7 +20,7 @@ internal sealed class ContentDetailReader(MaterialsDbContext db, ContentSummaryR
                 select new PublishedContentRow(
                     new SummaryProjection(v.ContentId.Value, c.Slug.Value, c.Type, v.Id.Value, v.Language, v.Title, v.Summary, v.DurationSec,
                         v.Level, v.AgeBand, v.PublishedAt!.Value, v.MinAppVersion, v.AllowOffline),
-                    v.Body.SchemaVersion, v.Body.Json, v.Completion.Percent, v.Completion.MinSec, v.OfflineSizeBytes))
+                    v.Body.Markdown, v.Completion.Percent, v.Completion.MinSec, v.OfflineSizeBytes))
             .SingleOrDefaultAsync(ct);
     }
 
@@ -60,11 +60,10 @@ internal sealed class ContentDetailReader(MaterialsDbContext db, ContentSummaryR
             .Select(m => m.MediaId)
             .ToListAsync(ct);
 
-        using var body = JsonDocument.Parse(row.BodyJson);
         var detail = new ReadingContentDetail(
             summary,
-            row.BodySchemaVersion,
-            body.RootElement.Clone(),
+            MarkupFormat.SchemaVersion,
+            JsonElement.Parse(bodies.Process(row.BodyMarkdown).BodyJson),
             [.. persons.Select(p => new ReadingPersonDto(p.Code, p.Name, p.Title, p.Bio,
                 p.PhotoMediaId is { } photo ? ExternalId.Format(photo) : null, EnumText.ToText(p.Role)))],
             sources,

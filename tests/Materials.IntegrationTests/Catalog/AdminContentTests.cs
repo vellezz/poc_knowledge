@@ -172,7 +172,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (copy.CompletionPercent, copy.CompletionMinSec, copy.MinAppVersion, copy.AllowOffline, copy.OfflineSizeBytes)
             .Should().Be((source.CompletionPercent, source.CompletionMinSec, source.MinAppVersion, source.AllowOffline, source.OfflineSizeBytes));
         copy.IsMajorChange.Should().BeFalse("zmiana istotna opisuje konkretną wersję, nie przechodzi na kopię");
-        (copy.BodyMarkdown, copy.BodyJson, copy.BodyText).Should().Be((source.BodyMarkdown, source.BodyJson, source.BodyText));
+        copy.BodyMarkdown.Should().Be(source.BodyMarkdown);
         copy.Experiences.Select(x => x.Code).Should().BeEquivalentTo(source.Experiences.Select(x => x.Code));
         copy.Tags.Select(x => x.Code).Should().BeEquivalentTo(source.Tags.Select(x => x.Code));
         copy.People.Select(x => (x.Code, x.Role, x.Order)).Should().BeEquivalentTo(source.People.Select(x => (x.Code, x.Role, x.Order)));

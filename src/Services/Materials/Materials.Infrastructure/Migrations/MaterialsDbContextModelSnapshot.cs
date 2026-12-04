@@ -296,24 +296,10 @@ namespace Materials.Infrastructure.Migrations
                                 .HasColumnType("int")
                                 .HasColumnName("covex_body_format_version");
 
-                            b1.Property<string>("Json")
-                                .IsRequired()
-                                .HasColumnType("nvarchar(max)")
-                                .HasColumnName("covex_body_json");
-
                             b1.Property<string>("Markdown")
                                 .IsRequired()
                                 .HasColumnType("nvarchar(max)")
                                 .HasColumnName("covex_body_markdown");
-
-                            b1.Property<int>("SchemaVersion")
-                                .HasColumnType("int")
-                                .HasColumnName("covex_body_schema_version");
-
-                            b1.Property<string>("Text")
-                                .IsRequired()
-                                .HasColumnType("nvarchar(max)")
-                                .HasColumnName("covex_body_text");
                         });
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Completion", "Materials.Domain.ContentVersions.ContentVersion.Completion#CompletionRule", b1 =>

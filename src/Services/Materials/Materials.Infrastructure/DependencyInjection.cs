@@ -73,6 +73,7 @@ public static class DependencyInjection
         services.AddScoped<ContentVersionReader>();
         services.AddScoped<ReaderDictionary>();
         services.AddScoped<ContentSummaryReader>();
+        services.AddSingleton<PublishedBody>();
         services.AddScoped<ContentDetailReader>();
         services.AddScoped<CourseSummaryReader>();
         services.AddScoped<ActivityReader>();

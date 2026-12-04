@@ -1,6 +1,7 @@
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
+using Materials.Domain.Markup;
 using Materials.Infrastructure.Features.Reading;
 using Materials.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,7 @@ public sealed record IndexableContent(
     IReadOnlyList<string> TagNames, IReadOnlyList<string> TagCodes, string BodyText,
     IReadOnlyList<ExperienceCode> Experiences, string? Level, string? AgeBand, DateTimeOffset PublishedAt);
 
-public sealed class SearchSourceService(MaterialsDbContext db)
+public sealed class SearchSourceService(MaterialsDbContext db, IMarkupProcessor markup)
 {
     public async Task<IndexableContent?> GetPublishedAsync(Guid contentId, LanguageCode language, CancellationToken ct)
         => (await GetPublishedAsync([contentId], language, ct)).SingleOrDefault();
@@ -31,7 +32,7 @@ public sealed class SearchSourceService(MaterialsDbContext db)
                 join c in db.Contents on v.ContentId equals c.Id
                 select new
                 {
-                    v.Id, v.ContentId, v.Language, c.Slug, c.Type, v.Title, v.Summary, v.Body.Text, v.Level, v.AgeBand,
+                    v.Id, v.ContentId, v.Language, c.Slug, c.Type, v.Title, v.Summary, v.Body.Markdown, v.Level, v.AgeBand,
                     PublishedAt = v.PublishedAt!.Value,
                     Experiences = v.Experiences.Select(e => e.Code).ToList(),
                     TagCodes = v.Tags.Select(t => t.Code).ToList(),
@@ -43,7 +44,7 @@ public sealed class SearchSourceService(MaterialsDbContext db)
             r.ContentId.Value, r.Id.Value, r.Language, r.Slug.Value, EnumText.ToText(r.Type), r.Title, r.Summary,
             [.. (tags.GetValueOrDefault(r.Id.Value) ?? []).Select(t => t.Name)],
             [.. r.TagCodes.Select(t => t.Value).Order(StringComparer.Ordinal)],
-            r.Text,
+            markup.Process(r.Markdown).BodyText,
             [.. r.Experiences.OrderBy(e => e.Value, StringComparer.Ordinal)],
             r.Level, r.AgeBand, r.PublishedAt))];
     }

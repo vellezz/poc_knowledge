@@ -152,7 +152,7 @@ internal static class ReaderApi
             ContentId = content.Id, Language = language, VersionNo = 1, State = VersionState.Published,
             Title = title, Level = level, AgeBand = ageBand, PublishedAt = (DateTimeOffset?)publishedAt,
             Completion = new { Percent = (int?)100, MinSec = (int?)null },
-            Body = new { Markdown = string.Empty, Json = """{"schemaVersion":1,"blocks":[]}""", Text = string.Empty, FormatVersion = 1, SchemaVersion = 1 },
+            Body = new { Markdown = string.Empty, FormatVersion = 1 },
         });
         db.Seed<VersionExperience>(new { VersionId = version.Id, Code = experience });
         foreach (var tag in tags)

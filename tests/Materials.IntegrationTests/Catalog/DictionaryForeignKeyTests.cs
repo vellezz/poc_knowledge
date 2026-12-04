@@ -101,7 +101,7 @@ public class DictionaryForeignKeyTests(MaterialsAppFixture fixture) : IAsyncLife
             var version = db.Seed<ContentVersion>(new
             {
                 ContentId = content.Id, Language = language, VersionNo = 1, State = VersionState.Draft, Title = "FK",
-                Body = new { Markdown = string.Empty, Json = "{}", Text = string.Empty, FormatVersion = 1, SchemaVersion = 1 },
+                Body = new { Markdown = string.Empty, FormatVersion = 1 },
             });
             db.Seed<VersionExperience>(new { VersionId = version.Id, Code = experience });
             await db.SaveChangesAsync(Ct);

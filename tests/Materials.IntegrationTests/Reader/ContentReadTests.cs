@@ -232,7 +232,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Details_carry_the_stored_body_json_and_no_markdown()
+    public async Task Details_carry_the_blocks_computed_from_the_stored_markdown_and_no_markdown()
     {
         var (contentId, versionId) = await PublishDetailedAsync();
 
@@ -242,8 +242,8 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var detail = JsonDocument.Parse(text).RootElement;
 
         var stored = await fixture.WithTestDbAsync(db => db.ContentVersions.AsNoTracking().SingleAsync(v => v.Id == ContentVersionId.From(versionId), Ct));
-        JsonElement.DeepEquals(detail.GetProperty("body"), JsonDocument.Parse(stored.Body.Json).RootElement).Should().BeTrue();
-        detail.GetProperty("bodySchemaVersion").GetInt32().Should().Be(stored.Body.SchemaVersion);
+        JsonElement.DeepEquals(detail.GetProperty("body"), JsonDocument.Parse(Markup.TestMarkup.Process(stored.Body.Markdown).BodyJson).RootElement).Should().BeTrue();
+        detail.GetProperty("bodySchemaVersion").GetInt32().Should().Be(Materials.Domain.Markup.MarkupFormat.SchemaVersion);
         detail.GetProperty("summary").GetProperty("id").GetGuid().Should().Be(contentId);
         detail.GetProperty("summary").GetProperty("versionId").GetGuid().Should().Be(versionId);
 
