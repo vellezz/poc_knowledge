@@ -41,6 +41,8 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     public string? Summary { get; private set; }
 
+    public Body Body { get; private set; } = Body.Empty;
+
     public int? DurationSec { get; private set; }
 
     public string? Level { get; private set; }
@@ -172,6 +174,8 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         ReviewDueAt = reviewDueAt;
         IsMajorChange = isMajorChange;
     }
+
+    protected void WriteBody(Body body) => Body = body;
 
     private void Log(VersionState? from, VersionState to, string userId, string? comment, DateTimeOffset at)
         => _workflowLog.Add(new WorkflowLogEntry(from, to, userId, comment, at));

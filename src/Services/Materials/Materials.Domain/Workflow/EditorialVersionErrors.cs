@@ -1,6 +1,7 @@
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
+using Materials.Domain.Markup;
 
 namespace Materials.Domain.Workflow;
 
@@ -33,6 +34,21 @@ public static class EditorialVersionErrors
     public static Failure InvalidTransition(VersionState from, VersionState to)
         => Failure.Conflict(CatalogErrorCodes.InvalidTransition,
             $"Przejście ze stanu {EnumText.ToText(from)} do {EnumText.ToText(to)} nie jest dozwolone.");
+
+    public static Failure InvalidDraft(MarkupResult markup, IReadOnlyList<ValidationError> broken)
+        => Failure.Validation(
+        [
+            .. markup.Errors.Select(e => ValidationError.ForLine(e.Line, e.Code, e.Message)),
+            .. broken.Where(e => e.Line is not null).OrderBy(e => e.Line),
+            .. broken.Where(e => e.Line is null),
+        ]);
+
+    public static Failure InvalidBody(IReadOnlyList<MarkupError> errors)
+        => Failure.Conflict(CatalogErrorCodes.InvalidBody, "Treść wersji nie jest poprawna.",
+            [.. errors.Select(e => new ValidationError(e.Code, e.Message, e.Line))]);
+
+    public static Failure BrokenReferences(IReadOnlyList<ValidationError> brokenReferences)
+        => Failure.Conflict(CatalogErrorCodes.BrokenReference, "Wersja wskazuje kody, które już nie istnieją.", brokenReferences);
 
     public static Failure OpenVersionExists(string parent, LanguageCode language)
         => Failure.Conflict(CatalogErrorCodes.OpenVersionExists, $"{parent} ma już otwartą wersję w języku '{language}'.");

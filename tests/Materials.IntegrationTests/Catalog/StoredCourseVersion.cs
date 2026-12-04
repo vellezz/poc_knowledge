@@ -13,6 +13,7 @@ internal sealed class StoredCourseVersion(CourseVersion version)
     public VersionState State => version.State;
     public string Title => version.Title;
     public string? Summary => version.Summary;
+    public string BodyMarkdown => version.Body.Markdown;
     public int? DurationSec => version.DurationSec;
     public string? Level => version.Level;
     public string? AgeBand => version.AgeBand;

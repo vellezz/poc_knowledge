@@ -769,6 +769,24 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("isStale")]
         public bool IsStale { get; set; }
 
+        [JsonPropertyName("bodyMarkdown")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string BodyMarkdown { get; set; }
+
+        [JsonPropertyName("bodyJson")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string BodyJson { get; set; }
+
+        [JsonPropertyName("bodyText")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string BodyText { get; set; }
+
+        [JsonPropertyName("bodyFormatVersion")]
+        public int BodyFormatVersion { get; set; }
+
+        [JsonPropertyName("bodySchemaVersion")]
+        public int BodySchemaVersion { get; set; }
+
         [JsonPropertyName("rowVersion")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string RowVersion { get; set; }
@@ -1580,6 +1598,10 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("isMajorChange")]
         public bool IsMajorChange { get; set; }
 
+        [JsonPropertyName("bodyMarkdown")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string BodyMarkdown { get; set; }
+
         [JsonPropertyName("experiences")]
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<string> Experiences { get; set; } = new System.Collections.ObjectModel.Collection<string>();
@@ -1616,6 +1638,13 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("rowVersion")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string RowVersion { get; set; }
+
+        /// <summary>
+        /// Treść po zapisie (z nadanymi identyfikatorami bloków).
+        /// </summary>
+        [JsonPropertyName("bodyMarkdown")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string BodyMarkdown { get; set; }
 
         /// <summary>
         /// Czy tłumaczenie jest nieaktualne względem źródła.

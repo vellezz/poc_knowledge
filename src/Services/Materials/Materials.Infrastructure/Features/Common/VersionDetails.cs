@@ -34,12 +34,14 @@ internal static class VersionDetails
             [.. v.References.Where(r => r is { Kind: ReferenceKind.Quiz, RequiredForCompletion: true, ExternalId: not null })
                 .Select(r => ExternalId.Format(r.ExternalId!.Value)).Distinct().Order(StringComparer.Ordinal)]);
 
-    public static CourseVersionDetail From(CourseVersion v, bool isStale)
+    public static CourseVersionDetail From(CourseVersion v, MarkupResult body, bool isStale)
         => new(
             v.Id.Value, v.CourseId.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State),
             v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand,
             v.ReviewComment, v.PublishedAt, v.ReviewDueAt, v.IsMajorChange,
-            v.SourceVersionId?.Value, isStale, RowVersionText.Format(v.RowVersion),
+            v.SourceVersionId?.Value, isStale,
+            v.Body.Markdown, body.BodyJson, body.BodyText, v.Body.FormatVersion, MarkupFormat.SchemaVersion,
+            RowVersionText.Format(v.RowVersion),
             [.. v.Experiences.Select(e => e.Code.Value).Order(StringComparer.Ordinal)],
             [.. v.Tags.Select(t => t.Code.Value).Order(StringComparer.Ordinal)],
             [.. v.Modules.OrderBy(m => m.Order).Select(m => new CourseModuleDto(

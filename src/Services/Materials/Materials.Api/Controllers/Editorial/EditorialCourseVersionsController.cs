@@ -20,7 +20,7 @@ namespace Materials.Api.Controllers.Editorial;
 [Authorize(Policy = MaterialsScopes.ContentRead)]
 public sealed class EditorialCourseVersionsController(ISender sender) : ApiControllerBase
 {
-    public const long SaveBodyLimit = 256 * 1024;
+    public const long SaveBodyLimit = 2 * 1024 * 1024;
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<CourseVersionDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
@@ -43,7 +43,7 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
         var result = await sender.Send(new SaveCourseVersionCommand(id, rowVersion, input), cancellationToken);
         if (!result.TryGetValue(out var saved, out var failure)) return Problem(failure);
         Response.Headers.ETag = $"\"{saved.Version.RowVersion}\"";
-        return TypedResults.Ok(new SavedCourseVersionResponse(saved.Version.RowVersion, saved.IsStale));
+        return TypedResults.Ok(new SavedCourseVersionResponse(saved.Version.RowVersion, saved.BodyMarkdown, saved.IsStale));
     }
 
     [HttpPost("{id:guid}/transitions")]

@@ -1,7 +1,6 @@
-using Materials.Domain.Contents;
 using Materials.Domain.Markup;
 
-namespace Materials.Domain.ContentVersions;
+namespace Materials.Domain.Workflow;
 
 // Only the markdown is kept. The blocks for the application and the plain text for the search are computed from it when they are needed.
 public sealed record Body
@@ -11,6 +10,8 @@ public sealed record Body
         Markdown = markdown;
         FormatVersion = formatVersion;
     }
+
+    public static Body Empty { get; } = new(string.Empty, MarkupFormat.FormatVersion);
 
     public string Markdown { get; }
 

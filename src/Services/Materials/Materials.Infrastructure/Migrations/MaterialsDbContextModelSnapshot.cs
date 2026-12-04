@@ -878,6 +878,20 @@ namespace Materials.Infrastructure.Migrations
                         .HasColumnType("int")
                         .HasColumnName("cuvex_version_no");
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Body", "Materials.Domain.CourseVersions.CourseVersion.Body#Body", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int>("FormatVersion")
+                                .HasColumnType("int")
+                                .HasColumnName("cuvex_body_format_version");
+
+                            b1.Property<string>("Markdown")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)")
+                                .HasColumnName("cuvex_body_markdown");
+                        });
+
                     b.HasKey("Id")
                         .HasName("PK_cuvex_course_version");
 

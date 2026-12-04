@@ -17,7 +17,7 @@ internal static class CourseApi
 
     public static SaveCourseVersionInput CourseCommand(string title = "Kurs", params CourseModuleItem[] modules) => new(
         Title: title, Summary: null, DurationSec: null, Level: null, AgeBand: null,
-        ReviewDueAt: null, IsMajorChange: false, Experiences: [], Tags: [], Modules: modules);
+        ReviewDueAt: null, IsMajorChange: false, BodyMarkdown: string.Empty, Experiences: [], Tags: [], Modules: modules);
 
     public static SaveCourseVersionInput Publishable(params CourseModuleItem[] modules)
         => CourseCommand("Kurs", modules) with { Experiences = ["mental"] };

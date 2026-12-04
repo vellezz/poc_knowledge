@@ -23,6 +23,11 @@ internal static class EditorialVersionColumns
         builder.Property(x => x.State).HasColumnName($"{prefix}_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<VersionState>>();
         builder.Property(x => x.Title).HasColumnName($"{prefix}_title").HasMaxLength(300);
         builder.Property(x => x.Summary).HasColumnName($"{prefix}_summary");
+        builder.ComplexProperty(x => x.Body, body =>
+        {
+            body.Property(b => b.Markdown).HasColumnName($"{prefix}_body_markdown");
+            body.Property(b => b.FormatVersion).HasColumnName($"{prefix}_body_format_version");
+        });
         builder.Property(x => x.DurationSec).HasColumnName($"{prefix}_duration_sec");
         builder.Property(x => x.Level).HasColumnName($"{prefix}_level").HasMaxLength(32);
         builder.Property(x => x.AgeBand).HasColumnName($"{prefix}_age_band").HasMaxLength(32);

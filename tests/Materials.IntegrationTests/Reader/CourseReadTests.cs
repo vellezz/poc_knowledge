@@ -1,6 +1,7 @@
 using System.Net;
 using Materials.Application.Features.CourseVersions.SaveCourseVersion;
 using Materials.Domain.Common;
+using Materials.Domain.Tests.Markup;
 using Materials.IntegrationTests.Infrastructure;
 using static Materials.IntegrationTests.Catalog.AdminApi;
 using static Materials.IntegrationTests.Catalog.CourseApi;
@@ -29,6 +30,31 @@ public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await SaveCourseOkAsync(_operator, versionId, rowVersion, command);
         await CourseThroughAsync(_operator, versionId);
         return (courseId, versionId);
+    }
+
+    [Fact]
+    public async Task The_course_detail_carries_the_blocks_of_its_body_the_terms_and_media_used_and_no_markdown()
+    {
+        await PutTermAsync(_operator, "melatonina", "pl", "Melatonina", "Hormon snu.");
+        var (lesson, _) = await PublishAsync(_operator, "lekcja", Publishable("Lekcja"));
+        await PublishCourseAsync("kurs", Publishable(Module("Moduł", lesson)) with
+        {
+            BodyMarkdown = $"## O kursie {{#h1}}\n\nPoznasz [melatoninę](term:melatonina).\n\n![Fazy snu](media:{SampleIds.FazySnu})",
+        });
+
+        var response = await _reader.GetAsync($"{Routes.Catalog.Courses}/kurs", Ct);
+        var text = await response.Content.ReadAsStringAsync(Ct);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, text);
+        var course = System.Text.Json.JsonDocument.Parse(text).RootElement;
+
+        course.GetProperty("bodySchemaVersion").GetInt32().Should().Be(1);
+        var blocks = course.GetProperty("body").GetProperty("blocks").EnumerateArray().ToList();
+        blocks.Select(b => b.GetProperty("type").GetString()).Should().Equal("heading", "paragraph", "image");
+        blocks[0].GetProperty("id").GetString().Should().Be("h1");
+        course.GetProperty("terms").EnumerateArray().Select(t => (t.GetProperty("code").GetString(), t.GetProperty("name").GetString(), t.GetProperty("definition").GetString()))
+            .Should().Equal(("melatonina", "Melatonina", "Hormon snu."));
+        course.GetProperty("mediaCodes").EnumerateArray().Select(m => m.GetString()).Should().Equal(SampleIds.FazySnu);
+        text.Should().NotContainEquivalentOf("markdown").And.NotContain("](term:").And.NotContain("{#h1}");
     }
 
     [Fact]

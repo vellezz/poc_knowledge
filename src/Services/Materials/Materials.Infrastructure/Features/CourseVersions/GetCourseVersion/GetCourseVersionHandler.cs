@@ -1,6 +1,7 @@
 using Materials.Application.Features.CourseVersions.GetCourseVersion;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.CourseVersions;
+using Materials.Domain.Markup;
 using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
 using MediatR;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.CourseVersions.GetCourseVersion;
 
-internal sealed class GetCourseVersionHandler(MaterialsDbContext db) : IRequestHandler<GetCourseVersionQuery, Result<CourseVersionDetail>>
+internal sealed class GetCourseVersionHandler(MaterialsDbContext db, IMarkupProcessor markup) : IRequestHandler<GetCourseVersionQuery, Result<CourseVersionDetail>>
 {
     public async Task<Result<CourseVersionDetail>> Handle(GetCourseVersionQuery query, CancellationToken cancellationToken)
     {
@@ -21,6 +22,6 @@ internal sealed class GetCourseVersionHandler(MaterialsDbContext db) : IRequestH
 
         var isStale = await StaleCheck.IsStaleAsync<CourseVersion, CourseVersionId>(
             db.CourseVersions.Where(v => v.CourseId == version.CourseId), version.SourceVersionId?.Value, cancellationToken);
-        return VersionDetails.From(version, isStale);
+        return VersionDetails.From(version, markup.Process(version.Body.Markdown), isStale);
     }
 }

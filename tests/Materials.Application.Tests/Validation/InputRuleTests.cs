@@ -123,10 +123,10 @@ public class InputRuleTests
     {
         var lesson = Guid.NewGuid();
 
-        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("", null, null, null, null, null, false, ["m", "M"], [],
+        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("", null, null, null, null, null, false, "Wstęp.", ["m", "M"], [],
                 [new CourseModuleItem("", [lesson]), new CourseModuleItem("M2", [Guid.NewGuid(), lesson])]))))
             .Should().BeEquivalentTo([("title", "required"), ("experiences[1]", "duplicate_value"), ("modules[0].title", "required"), ("modules[1].lessons[1]", "duplicate_lesson")]);
-        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("K", null, null, null, null, null, false, [], [],
+        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("K", null, null, null, null, null, false, "Wstęp.", [], [],
                 [.. Enumerable.Range(0, 51).Select(i => new CourseModuleItem($"M{i}", []))]))))
             .Should().Equal(("modules", "too_large"));
     }

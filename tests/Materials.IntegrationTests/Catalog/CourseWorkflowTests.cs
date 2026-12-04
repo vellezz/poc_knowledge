@@ -210,6 +210,24 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Publishing_a_course_whose_body_points_to_a_term_deleted_since_the_save_is_409_broken_reference()
+    {
+        var lesson = await LessonContentAsync("lekcja");
+        await AddTermAsync(fixture, "melatonina");
+        var (_, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
+        await SaveCourseOkAsync(_author, versionId, rowVersion, Publishable(Module("Moduł", lesson)) with { BodyMarkdown = "O [melatoninie](term:melatonina)." });
+        await CourseThroughAsync(_operator, versionId, "approved");
+        await fixture.WithTestDbAsync(db => db.Terms.ExecuteDeleteAsync(Ct));
+
+        var refused = await (await CourseTransitionAsync(_editor, versionId, "published")).ShouldBeProblemAsync(HttpStatusCode.Conflict, "broken_reference");
+
+        refused.GetProperty("errors").EnumerateArray().Select(e => (e.GetProperty("code").GetString(), e.GetProperty("line").GetInt32()))
+            .Should().Equal(("unknown_term", 1));
+        (await CourseStateAsync(fixture, versionId)).Should().Be(VersionState.Approved);
+        (await OutboxAsync<CoursePublished>(fixture)).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task A_course_without_lessons_cannot_be_published_neither_with_no_modules_nor_with_an_empty_module()
     {
         var content = await LessonContentAsync("lekcja");

@@ -18,18 +18,23 @@ public sealed class ReferenceCheck(IReferenceDirectory directory)
             [.. version.Experiences.Select(e => e.Code)], [.. version.Tags.Select(t => t.Code)],
             [.. version.People.OrderBy(p => p.Order).Select(p => p.Code)], ct);
 
-    public async Task<IReadOnlyList<ValidationError>> FindUnknownAsync(LanguageCode language, CourseRevision revision, CancellationToken ct)
+    public async Task<IReadOnlyList<ValidationError>> FindUnknownAsync(
+        LanguageCode language, CourseRevision revision, MarkupResult body, CancellationToken ct)
     {
         var lessons = revision.Modules.SelectMany(m => m.Lessons).Distinct().ToList();
         var existing = await directory.ExistingContentsAsync(lessons, ct);
         return
         [
-            .. await UnknownExperiencesAndTagsAsync(language, revision.Experiences, revision.Tags, ct),
+            .. await FindUnknownAsync(language, body, revision.Experiences, revision.Tags, [], ct),
             .. revision.Modules.SelectMany((module, i) => module.Lessons.Select((lesson, j) => (lesson, field: $"modules[{i}].lessons[{j}]")))
                 .Where(x => !existing.Contains(x.lesson))
                 .Select(x => ValidationError.ForField(x.field, CatalogErrorCodes.UnknownContent, $"Materiał {x.lesson} nie istnieje.")),
         ];
     }
+
+    public Task<IReadOnlyList<ValidationError>> FindUnknownAsync(CourseVersion version, MarkupResult body, CancellationToken ct)
+        => FindUnknownAsync(
+            version.Language, body, [.. version.Experiences.Select(e => e.Code)], [.. version.Tags.Select(t => t.Code)], [], ct);
 
     private async Task<IReadOnlyList<ValidationError>> FindUnknownAsync(
         LanguageCode language, MarkupResult body, IReadOnlyList<ExperienceCode> experiences, IReadOnlyList<DictionaryCode> tags,

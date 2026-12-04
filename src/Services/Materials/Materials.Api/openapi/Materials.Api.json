@@ -3440,6 +3440,11 @@
           "isMajorChange",
           "sourceVersionId",
           "isStale",
+          "bodyMarkdown",
+          "bodyJson",
+          "bodyText",
+          "bodyFormatVersion",
+          "bodySchemaVersion",
           "rowVersion",
           "experiences",
           "tags",
@@ -3531,6 +3536,39 @@
           },
           "isStale": {
             "type": "boolean"
+          },
+          "bodyMarkdown": {
+            "type": "string"
+          },
+          "bodyJson": {
+            "type": "string"
+          },
+          "bodyText": {
+            "type": "string"
+          },
+          "bodyFormatVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "bodySchemaVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
           },
           "rowVersion": {
             "type": "string"
@@ -4611,17 +4649,48 @@
       "ReadingCourseDetail": {
         "required": [
           "summary",
-          "modules"
+          "bodySchemaVersion",
+          "body",
+          "modules",
+          "terms",
+          "mediaCodes"
         ],
         "type": "object",
         "properties": {
           "summary": {
             "$ref": "#/components/schemas/CourseSummary"
           },
+          "bodySchemaVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "body": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
           "modules": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ReadingCourseModuleDto"
+            }
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadingTermDto"
+            }
+          },
+          "mediaCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -4832,6 +4901,7 @@
           "ageBand",
           "reviewDueAt",
           "isMajorChange",
+          "bodyMarkdown",
           "experiences",
           "tags",
           "modules"
@@ -4880,6 +4950,9 @@
           "isMajorChange": {
             "type": "boolean"
           },
+          "bodyMarkdown": {
+            "type": "string"
+          },
           "experiences": {
             "type": "array",
             "items": {
@@ -4903,6 +4976,7 @@
       "SavedCourseVersionResponse": {
         "required": [
           "rowVersion",
+          "bodyMarkdown",
           "isStale"
         ],
         "type": "object",
@@ -4910,6 +4984,10 @@
           "rowVersion": {
             "type": "string",
             "description": "Nowy znacznik współbieżności (base64)."
+          },
+          "bodyMarkdown": {
+            "type": "string",
+            "description": "Treść po zapisie (z nadanymi identyfikatorami bloków)."
           },
           "isStale": {
             "type": "boolean",

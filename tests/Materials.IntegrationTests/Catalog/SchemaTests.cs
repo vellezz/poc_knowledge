@@ -295,7 +295,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .SqlQueryRaw<string>("SELECT COLUMN_NAME AS Value FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'materials' AND COLUMN_NAME LIKE '%[_]body[_]%'")
             .ToListAsync(TestContext.Current.CancellationToken));
 
-        columns.Should().BeEquivalentTo("covex_body_markdown", "covex_body_format_version");
+        columns.Should().BeEquivalentTo("covex_body_markdown", "covex_body_format_version", "cuvex_body_markdown", "cuvex_body_format_version");
     }
 
     [Fact]

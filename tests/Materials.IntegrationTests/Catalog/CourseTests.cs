@@ -242,6 +242,57 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Saving_stores_the_body_markdown_with_assigned_ids_and_the_version_is_read_with_computed_blocks_and_text()
+    {
+        await ContentAsync("poradnik");
+        await AddTermAsync(fixture, "melatonina");
+        var (_, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
+        const string body = "## O kursie\n\nPoznasz [melatoninę](term:melatonina) i [poradnik](content:poradnik).";
+
+        var response = await SaveCourseAsync(_author, versionId, rowVersion, CourseCommand("Kurs") with { BodyMarkdown = body });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        var saved = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("bodyMarkdown").GetString()!;
+        saved.Should().StartWith("## O kursie {#").And.Contain("[melatoninę](term:melatonina)");
+        (await LoadCourseVersionAsync(fixture, versionId)).BodyMarkdown.Should().Be(saved);
+        (await fixture.WithTestDbAsync(db => db.Database
+            .SqlQueryRaw<string>("SELECT cuvex_body_markdown AS Value FROM materials.cuvex_course_version").SingleAsync(Ct))).Should().Be(saved);
+
+        var detail = await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{versionId}");
+        detail.GetProperty("bodyMarkdown").GetString().Should().Be(saved);
+        detail.GetProperty("bodyJson").GetString().Should().StartWith("{\"schemaVersion\":1,\"blocks\":[").And.Contain("\"type\":\"heading\"");
+        detail.GetProperty("bodyText").GetString().Should().Be("O kursie\nPoznasz melatoninę i poradnik.");
+        (detail.GetProperty("bodyFormatVersion").GetInt32(), detail.GetProperty("bodySchemaVersion").GetInt32()).Should().Be((1, 1));
+    }
+
+    [Fact]
+    public async Task A_body_that_is_invalid_or_points_to_unknown_codes_or_uses_what_a_course_does_not_have_is_422_and_nothing_is_saved()
+    {
+        var (_, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
+        var before = await SnapshotCourseAsync(versionId);
+        Task<HttpResponseMessage> SaveBody(string body) => SaveCourseAsync(_author, versionId, rowVersion, CourseCommand("K") with { BodyMarkdown = body });
+
+        await (await SaveBody("Wstęp.\n\n:::nieznany{#b1}\n:::")).ShouldBeValidationErrorAsync("unknown_block", line: 3);
+        await (await SaveBody("Zobacz [poradnik](content:nie-ma).")).ShouldBeValidationErrorAsync("unknown_content", line: 1);
+        await (await SaveBody("Akapit.\n\nTo [pojęcie](term:nie-ma).")).ShouldBeValidationErrorAsync("unknown_term", line: 3);
+        await (await SaveBody("Sen jest ważny [1](cite:z1).")).ShouldBeValidationErrorAsync("unknown_source", line: 1);
+        await (await SaveBody(":::checklist{#l1 title=\"Przed snem\"}\n- [ ] Wywietrz {#i1}\n:::")).ShouldBeValidationErrorAsync("not_allowed", field: "bodyMarkdown");
+
+        (await SnapshotCourseAsync(versionId)).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task A_translation_starts_with_the_body_of_its_source()
+    {
+        var (courseId, source, rowVersion) = await CreateCourseDraftAsync(_author);
+        await SaveCourseOkAsync(_author, source, rowVersion, CourseCommand("Kurs") with { BodyMarkdown = "## Wstęp {#h1}\n\nTreść kursu." });
+
+        var (translation, _) = await CreateCourseVersionAsync(_author, courseId, "en", source);
+
+        (await LoadCourseVersionAsync(fixture, translation)).BodyMarkdown.Should().Be("## Wstęp {#h1}\n\nTreść kursu.");
+    }
+
+    [Fact]
     public async Task A_lesson_pointing_to_an_unknown_or_deleted_content_is_422_unknown_content_with_the_field_and_nothing_is_saved()
     {
         var good = await ContentAsync("dobry");
@@ -401,7 +452,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var course = await fixture.WithTestDbAsync(db => db.Courses.AsNoTracking().SingleAsync(c => c.Id == CourseId.From(v.CourseId), Ct));
         return JsonSerializer.Serialize(new
         {
-            v.Title, RowVersion = v.RowVersion, course.UpdatedAt,
+            v.Title, v.BodyMarkdown, RowVersion = v.RowVersion, course.UpdatedAt,
             Experiences = v.Experiences.Select(e => e.Code).Order(),
             Modules = v.Modules.OrderBy(m => m.Order).Select(m => new { m.Id, m.Title, Lessons = m.Lessons.OrderBy(l => l.Order).Select(l => $"{l.Id}/{l.ContentId}") }),
         });

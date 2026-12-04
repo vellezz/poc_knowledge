@@ -998,9 +998,24 @@ namespace Fizjo.Bff.Clients.Materials
         [System.ComponentModel.DataAnnotations.Required]
         public CourseSummary Summary { get; set; } = new CourseSummary();
 
+        [JsonPropertyName("bodySchemaVersion")]
+        public int BodySchemaVersion { get; set; }
+
+        [JsonPropertyName("body")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public JsonElement Body { get; set; }
+
         [JsonPropertyName("modules")]
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<ReadingCourseModuleDto> Modules { get; set; } = new System.Collections.ObjectModel.Collection<ReadingCourseModuleDto>();
+
+        [JsonPropertyName("terms")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<ReadingTermDto> Terms { get; set; } = new System.Collections.ObjectModel.Collection<ReadingTermDto>();
+
+        [JsonPropertyName("mediaCodes")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> MediaCodes { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
         private IDictionary<string, object> _additionalProperties;
 

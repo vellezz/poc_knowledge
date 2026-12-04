@@ -39,8 +39,6 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
 
     public CompletionRule Completion { get; private set; } = CompletionRule.None;
 
-    public Body Body { get; private set; } = null!;
-
     public string? MinAppVersion { get; private set; }
 
     public bool AllowOffline { get; private set; }
@@ -90,7 +88,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
     {
         if (CheckEditable(actor).TryGetFailure(out var failure)) return failure;
         IReadOnlyList<ValidationError> broken = [.. unknownCodes, .. revision.ErrorsAgainst(markup)];
-        if (!markup.IsValid || broken.Count > 0) return ContentVersionErrors.InvalidDraft(markup, broken);
+        if (!markup.IsValid || broken.Count > 0) return EditorialVersionErrors.InvalidDraft(markup, broken);
         Write(revision, markup);
         return Result.Success();
     }
@@ -100,8 +98,8 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
     {
         if (CheckPublishable(actor, comment, _experiences.Count > 0).TryGetFailure(out var failure)) return failure;
         if (!HasCompletionCondition) return ContentVersionErrors.CompletionConditionRequired;
-        if (!body.IsValid) return ContentVersionErrors.InvalidBody(body.Errors);
-        if (brokenReferences.Count > 0) return ContentVersionErrors.BrokenReferences(brokenReferences);
+        if (!body.IsValid) return EditorialVersionErrors.InvalidBody(body.Errors);
+        if (brokenReferences.Count > 0) return EditorialVersionErrors.BrokenReferences(brokenReferences);
         MarkPublished(actor, comment, now);
         Raise(new ContentVersionPublished(
             ContentId, content.Slug, content.Type, Id, Language,
@@ -113,7 +111,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
 
     private void Write(ContentRevision revision, MarkupResult markup)
     {
-        Body = Body.From(markup);
+        WriteBody(Body.From(markup));
         WriteFields(revision);
         Replace(_references, ReferenceList.Build(markup.References, revision.FollowUps, revision.RequiredQuizIds));
         Replace(_media, markup.MediaIds.Select(id => new VersionMedia(id)));
@@ -122,7 +120,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
 
     private void WriteVerbatim(ContentRevision revision, ContentVersion source)
     {
-        Body = source.Body;
+        WriteBody(source.Body);
         WriteFields(revision);
         Replace(_references, source._references.Select(r => r.Copy()));
         Replace(_media, source._media.Select(m => new VersionMedia(m.MediaId)));

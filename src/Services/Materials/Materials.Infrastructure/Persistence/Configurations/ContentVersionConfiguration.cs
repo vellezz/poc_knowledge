@@ -24,11 +24,6 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
             completion.Property(c => c.Percent).HasColumnName("covex_completion_percent");
             completion.Property(c => c.MinSec).HasColumnName("covex_completion_min_sec");
         });
-        builder.ComplexProperty(x => x.Body, body =>
-        {
-            body.Property(b => b.Markdown).HasColumnName("covex_body_markdown");
-            body.Property(b => b.FormatVersion).HasColumnName("covex_body_format_version");
-        });
         builder.Property(x => x.MinAppVersion).HasColumnName("covex_min_app_version").HasMaxLength(20);
         builder.Property(x => x.AllowOffline).HasColumnName("covex_allow_offline").HasDefaultValue(false, "DF_covex_covex_allow_offline");
         builder.Property(x => x.OfflineSizeBytes).HasColumnName("covex_offline_size_bytes");

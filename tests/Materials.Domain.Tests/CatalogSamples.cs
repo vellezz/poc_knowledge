@@ -62,7 +62,7 @@ internal static class CatalogSamples
 
     public static CourseVersion Revised(this CourseVersion version, Course course, CourseRevision revision)
     {
-        ShouldSucceed(CourseLifecycle.Revise(course, version, Operator, revision, [], T0));
+        ShouldSucceed(CourseLifecycle.Revise(course, version, Operator, revision, Processed(string.Empty), [], T0));
         return version;
     }
 
@@ -91,7 +91,7 @@ internal static class CatalogSamples
             {
                 VersionState.Draft => version.SubmitForReview(Operator, null, T0),
                 VersionState.InReview => version.Approve(Operator, null, T0),
-                VersionState.Approved => CourseLifecycle.Publish(course, version, null, Operator, null, version.LessonContentIds.ToHashSet(), T0),
+                VersionState.Approved => CourseLifecycle.Publish(course, version, null, Operator, null, Processed(version.Body.Markdown), [], version.LessonContentIds.ToHashSet(), T0),
                 _ => version.Withdraw(course.Slug, Operator, null, T0),
             });
         }

@@ -1,15 +1,18 @@
+using System.Text.Json;
 using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.GetPublishedCourse;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.CourseVersions;
+using Materials.Domain.Markup;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Reading.GetPublishedCourse;
 
-internal sealed class GetPublishedCourseHandler(MaterialsDbContext db, ReaderDictionary dictionary, ContentSummaryReader contents)
+internal sealed class GetPublishedCourseHandler(
+    MaterialsDbContext db, ReaderDictionary dictionary, ContentSummaryReader contents, PublishedBody bodies)
     : IRequestHandler<GetPublishedCourseQuery, Result<ReadingCourseDetail>>
 {
     public async Task<Result<ReadingCourseDetail>> Handle(GetPublishedCourseQuery query, CancellationToken cancellationToken)
@@ -40,6 +43,20 @@ internal sealed class GetPublishedCourseHandler(MaterialsDbContext db, ReaderDic
                 [.. g.OrderBy(l => l.Order).Select(l => new CourseLessonDto(l.LessonId, lessonContents[l.ContentId]))]))
             .ToList();
         var tags = await ReaderTags.ForCourseVersionsAsync(db, [row.VersionId], reader.Language, cancellationToken);
-        return new ReadingCourseDetail(row.ToSummary(tags.GetValueOrDefault(row.VersionId) ?? [], visibleLessons.Count), modules);
+        var markdown = await db.CourseVersions.AsNoTracking().Where(v => v.Id == versionId).Select(v => v.Body.Markdown).SingleAsync(cancellationToken);
+        var body = bodies.Process(markdown);
+        var termCodes = body.References.Where(r => r.Kind == ReferenceKind.Term).Select(r => r.Code).OfType<string>().Distinct().ToList();
+        var terms = await db.Terms.AsNoTracking()
+            .Where(t => t.Language == reader.Language && termCodes.Contains((string)t.Code))
+            .OrderBy(t => t.Code)
+            .Select(t => new ReadingTermDto(t.Code.Value, t.Name, t.Definition))
+            .ToListAsync(cancellationToken);
+        return new ReadingCourseDetail(
+            row.ToSummary(tags.GetValueOrDefault(row.VersionId) ?? [], visibleLessons.Count),
+            MarkupFormat.SchemaVersion,
+            JsonElement.Parse(body.BodyJson),
+            modules,
+            terms,
+            [.. body.MediaIds.Select(ExternalId.Format).Order(StringComparer.Ordinal)]);
     }
 }

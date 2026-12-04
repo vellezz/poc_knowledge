@@ -4,6 +4,7 @@ using Materials.Domain.Contents;
 using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
 using Materials.Domain.CourseVersions.Events;
+using Materials.Domain.Markup;
 using Materials.Domain.Workflow;
 using static Materials.Domain.Tests.CatalogSamples;
 using VersionState = Materials.Domain.Common.VersionState;
@@ -74,22 +75,71 @@ public class CourseVersionTests
         var course = NewCourse();
         var version = Draft(course).MoveTo(course, VersionState.Approved);
         Result Publish(params ContentId[] published)
-            => CourseLifecycle.Publish(course, version, null, Operator, null, published.ToHashSet(), T0);
+            => CourseLifecycle.Publish(course, version, null, Operator, null, Processed(version.Body.Markdown), [], published.ToHashSet(), T0);
 
         Publish().Failure!.Code.Should().Be("experience_required");
 
         var other = NewCourse("trzeci");
         var withoutLessons = Draft(other).Revised(other, Plan()).MoveTo(other, VersionState.Approved);
-        CourseLifecycle.Publish(other, withoutLessons, null, Operator, null, new HashSet<ContentId>(), T0).Failure!.Code.Should().Be("lessons_required");
+        CourseLifecycle.Publish(other, withoutLessons, null, Operator, null, Processed(withoutLessons.Body.Markdown), [], new HashSet<ContentId>(), T0).Failure!.Code.Should().Be("lessons_required");
 
         var lessons = NewCourse("czwarty");
         var withLessons = Draft(lessons).Revised(lessons, Plan(("M1", [A, B]), ("M2", [C]))).MoveTo(lessons, VersionState.Approved);
         withLessons.LessonContentIds.Should().BeEquivalentTo([A, B, C]);
-        var missing = CourseLifecycle.Publish(lessons, withLessons, null, Operator, null, new HashSet<ContentId> { B }, T0);
+        var missing = CourseLifecycle.Publish(lessons, withLessons, null, Operator, null, Processed(withLessons.Body.Markdown), [], new HashSet<ContentId> { B }, T0);
         missing.Failure!.Code.Should().Be("lesson_not_published");
         missing.Failure.Message.Should().Be("Lekcje nie mają opublikowanej wersji w języku 'pl' albo są usunięte.");
         missing.Failure.Details!["contentIds"].Should().BeEquivalentTo(new[] { A.Value, C.Value }.Order(), o => o.WithStrictOrdering());
-        CourseLifecycle.Publish(lessons, withLessons, null, Operator, null, new HashSet<ContentId> { A, B, C }, T0).IsSuccess.Should().BeTrue();
+        CourseLifecycle.Publish(lessons, withLessons, null, Operator, null, Processed(withLessons.Body.Markdown), [], new HashSet<ContentId> { A, B, C }, T0).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Revising_writes_the_body_and_refuses_an_invalid_one_a_citation_and_a_checklist()
+    {
+        var course = NewCourse();
+        var version = Draft(course);
+        version.Body.Markdown.Should().BeEmpty();
+        Result Revise(MarkupResult body, params ValidationError[] unknownCodes)
+            => CourseLifecycle.Revise(course, version, Operator, Plan(), body, unknownCodes, T0);
+
+        Revise(Processed("Wstęp.")).IsSuccess.Should().BeTrue();
+        version.Body.Markdown.Should().Be("Wstęp.");
+
+        Revise(Invalid(":::nieznany\n:::")).Failure!.Errors.Select(e => (e.Code, e.Line)).Should().Equal(("unknown_block", 1));
+        Revise(Processed("Tekst [1](cite:z1).", citations: [new MarkupCitation("z1", 1)])).Failure!.Errors
+            .Select(e => (e.Code, e.Line)).Should().Equal(("unknown_source", 1));
+        var withChecklist = Processed("x") with { ChecklistItems = [new ChecklistItemRef("l1", "i1"), new ChecklistItemRef("l1", "i2")] };
+        Revise(withChecklist).Failure!.Errors.Select(e => (e.Code, e.Field)).Should().Equal(("not_allowed", "bodyMarkdown"));
+        Revise(Processed("y"), ValidationError.ForField("tags[0]", "unknown_tag", "Tag nie istnieje.")).Failure!.Errors
+            .Select(e => e.Code).Should().Equal("unknown_tag");
+        version.Body.Markdown.Should().Be("Wstęp.", "odrzucony zapis niczego nie zmienia");
+    }
+
+    [Fact]
+    public void A_copy_carries_the_body_of_its_source()
+    {
+        var course = NewCourse();
+        var source = Draft(course);
+        ShouldSucceed(CourseLifecycle.Revise(course, source, Operator, Plan(("M1", [A])), Processed("## Wstęp {#h1}"), [], T0));
+
+        Draft(course, source, En).Body.Should().Be(source.Body);
+    }
+
+    [Fact]
+    public void Publication_is_blocked_by_an_invalid_body_then_by_broken_references_before_the_lessons_are_checked()
+    {
+        var course = NewCourse();
+        var version = Draft(course).Revised(course, Plan(("M1", [A]))).MoveTo(course, VersionState.Approved);
+        var broken = new[] { new ValidationError("unknown_term", "Pojęcie 'sen' nie istnieje.", 1) };
+        Result Publish(MarkupResult body, IReadOnlyList<ValidationError> brokenReferences, params ContentId[] published)
+            => CourseLifecycle.Publish(course, version, null, Operator, null, body, brokenReferences, published.ToHashSet(), T0);
+
+        Publish(Invalid(":::nieznany\n:::"), broken).Failure!.Code.Should().Be("invalid_body");
+        var refused = Publish(Processed("x"), broken);
+        refused.Failure!.Code.Should().Be("broken_reference");
+        refused.Failure.Errors.Should().Equal(broken);
+        Publish(Processed("x"), []).Failure!.Code.Should().Be("lesson_not_published");
+        Publish(Processed("x"), [], A).IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -99,7 +149,7 @@ public class CourseVersionTests
         var previous = Draft(course).Revised(course, Plan(("M1", [A]))).MoveTo(course, VersionState.Published);
         var version = Draft(course).Revised(course, Revision(PlanInput(("M1", [A])) with { Tags = ["sen", "noc"] })).MoveTo(course, VersionState.Approved);
 
-        CourseLifecycle.Publish(course, version, previous, Operator, null, new HashSet<ContentId> { A }, T0).IsSuccess.Should().BeTrue();
+        CourseLifecycle.Publish(course, version, previous, Operator, null, Processed(version.Body.Markdown), [], new HashSet<ContentId> { A }, T0).IsSuccess.Should().BeTrue();
 
         previous.State.Should().Be(VersionState.Withdrawn);
         previous.DomainEvents.Should().BeEmpty();

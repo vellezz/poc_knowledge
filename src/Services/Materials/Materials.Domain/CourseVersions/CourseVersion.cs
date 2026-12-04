@@ -4,6 +4,7 @@ using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions.Events;
+using Materials.Domain.Markup;
 using Materials.Domain.Workflow;
 
 namespace Materials.Domain.CourseVersions;
@@ -44,6 +45,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         var version = new CourseVersion(CourseVersionId.New(), courseId, language, versionNo);
         if (source is not null)
         {
+            version.WriteBody(source.Body);
             version.Describe(source.Title, source.Summary, source.DurationSec, source.Level, source.AgeBand, source.ReviewDueAt, isMajorChange: false);
             version._experiences.AddRange(source._experiences.Select(e => new CourseExperience(e.Code)));
             version._tags.AddRange(source._tags.Select(t => new CourseTag(t.Code)));
@@ -54,10 +56,12 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         return version;
     }
 
-    internal Result Revise(EditorialActor actor, CourseRevision revision, IReadOnlyList<ValidationError> unknownCodes)
+    internal Result Revise(EditorialActor actor, CourseRevision revision, MarkupResult body, IReadOnlyList<ValidationError> unknownCodes)
     {
         if (CheckEditable(actor).TryGetFailure(out var failure)) return failure;
-        if (unknownCodes.Count > 0) return CourseVersionErrors.InvalidDraft(unknownCodes);
+        IReadOnlyList<ValidationError> broken = [.. unknownCodes, .. UnsupportedIn(body)];
+        if (!body.IsValid || broken.Count > 0) return EditorialVersionErrors.InvalidDraft(body, broken);
+        WriteBody(Body.From(body));
         Describe(revision.Title, revision.Summary, revision.DurationSec, revision.Level, revision.AgeBand, revision.ReviewDueAt, revision.IsMajorChange);
         _experiences.Clear();
         _experiences.AddRange(revision.Experiences.Select(code => new CourseExperience(code)));
@@ -67,10 +71,14 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         return Result.Success();
     }
 
-    internal Result Publish(Course course, EditorialActor actor, string? comment, IReadOnlySet<ContentId> publishedLessons, DateTimeOffset now)
+    internal Result Publish(
+        Course course, EditorialActor actor, string? comment, MarkupResult body, IReadOnlyList<ValidationError> brokenReferences,
+        IReadOnlySet<ContentId> publishedLessons, DateTimeOffset now)
     {
         if (CheckPublishable(actor, comment, _experiences.Count > 0).TryGetFailure(out var failure)) return failure;
         if (_modules.Count == 0 || _modules.Any(m => m.Lessons.Count == 0)) return CourseVersionErrors.LessonsRequired;
+        if (!body.IsValid) return EditorialVersionErrors.InvalidBody(body.Errors);
+        if (brokenReferences.Count > 0) return EditorialVersionErrors.BrokenReferences(brokenReferences);
         if (UnpublishedLessons(publishedLessons) is { Count: > 0 } unpublished) return CourseVersionErrors.LessonsNotPublished(Language, unpublished);
         MarkPublished(actor, comment, now);
         Raise(new CourseVersionPublished(
@@ -80,6 +88,15 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
     }
 
     protected override IDomainEvent Withdrawn(Slug subjectSlug, DateTimeOffset now) => new CourseVersionWithdrawn(CourseId, subjectSlug, Id, Language, now);
+
+    // A course has no bibliography and no reader state for a checklist, so its body can use neither.
+    private static IEnumerable<ValidationError> UnsupportedIn(MarkupResult body)
+        =>
+        [
+            .. body.Citations.Select(c => new ValidationError(CatalogErrorCodes.UnknownSource, $"Źródło '{c.Code}' nie istnieje: kurs nie ma bibliografii.", c.Line)),
+            .. body.ChecklistItems.Select(item => item.BlockId).Distinct().Select(blockId => ValidationError.ForField(
+                "bodyMarkdown", CatalogErrorCodes.NotAllowed, $"Lista do odhaczania '{blockId}' nie jest dozwolona w treści kursu.")),
+        ];
 
     private List<ContentId> UnpublishedLessons(IReadOnlySet<ContentId> publishedLessons)
         => [.. LessonContentIds.Where(id => !publishedLessons.Contains(id))];

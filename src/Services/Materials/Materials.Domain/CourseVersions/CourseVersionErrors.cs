@@ -8,8 +8,6 @@ namespace Materials.Domain.CourseVersions;
 
 public static class CourseVersionErrors
 {
-    public static Failure InvalidDraft(IReadOnlyList<ValidationError> unknownCodes) => Failure.Validation(unknownCodes);
-
     public static readonly Failure LessonsRequired =
         Failure.Conflict(CatalogErrorCodes.LessonsRequired, "Publikacja wymaga co najmniej jednej lekcji w każdym module.");
 

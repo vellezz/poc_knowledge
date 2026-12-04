@@ -30,7 +30,7 @@ public class CourseCommandTests
         var published = _app.CourseDraft(course, Guid.NewGuid());
         published.SubmitForReview(CatalogData.Editor, null, FakeClock.T0);
         published.Approve(CatalogData.Editor, null, FakeClock.T0);
-        CourseLifecycle.Publish(course, published, null, CatalogData.Editor, null, published.LessonContentIds.ToHashSet(), FakeClock.T0);
+        CourseLifecycle.Publish(course, published, null, CatalogData.Editor, null, new FakeMarkupProcessor().Process(published.Body.Markdown), [], published.LessonContentIds.ToHashSet(), FakeClock.T0);
 
         (await _app.SendAsync(new DeleteCourseCommand(course.Id.Value))).Failure!.Code.Should().Be("forbidden");
         _app.WithScopes(MaterialsScopes.ContentDelete);
@@ -60,14 +60,14 @@ public class CourseCommandTests
         var lesson = Guid.NewGuid();
 
         var result = await _app.SendAsync(new SaveCourseVersionCommand(version.Id.Value, version.RowVersion,
-            new SaveCourseVersionInput("Nowy", null, null, null, null, null, false, [], [], [new CourseModuleItem("M", [lesson])])));
+            new SaveCourseVersionInput("Nowy", null, null, null, null, null, false, "Wstęp.", [], [], [new CourseModuleItem("M", [lesson])])));
 
-        result.IsSuccess.Should().BeTrue();
-        (version.Title, version.LessonContentIds.Single().Value).Should().Be(("Nowy", lesson));
-        (await _app.SendAsync(new SaveCourseVersionCommand(version.Id.Value, version.RowVersion + 1, new SaveCourseVersionInput("Stary", null, null, null, null, null, false, [], [], []))))
+        result.Ok().BodyMarkdown.Should().Be("Wstęp.");
+        (version.Title, version.Body.Markdown, version.LessonContentIds.Single().Value).Should().Be(("Nowy", "Wstęp.", lesson));
+        (await _app.SendAsync(new SaveCourseVersionCommand(version.Id.Value, version.RowVersion + 1, new SaveCourseVersionInput("Stary", null, null, null, null, null, false, "Wstęp.", [], [], []))))
             .Failure!.Code.Should().Be("concurrency_conflict");
         version.Title.Should().Be("Nowy");
-        (await _app.SendAsync(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("X", null, null, null, null, null, false, [], [], []))))
+        (await _app.SendAsync(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("X", null, null, null, null, null, false, "Wstęp.", [], [], []))))
             .Failure!.Code.Should().Be("not_found");
     }
 
@@ -86,7 +86,7 @@ public class CourseCommandTests
         var version = _app.CourseDraft(course, lessonContent.Id.Value);
         if (from >= VersionState.InReview) version.SubmitForReview(CatalogData.Editor, null, FakeClock.T0);
         if (from >= VersionState.Approved) version.Approve(CatalogData.Editor, null, FakeClock.T0);
-        if (from >= VersionState.Published) CourseLifecycle.Publish(course, version, null, CatalogData.Editor, null, version.LessonContentIds.ToHashSet(), FakeClock.T0);
+        if (from >= VersionState.Published) CourseLifecycle.Publish(course, version, null, CatalogData.Editor, null, new FakeMarkupProcessor().Process(version.Body.Markdown), [], version.LessonContentIds.ToHashSet(), FakeClock.T0);
 
         var result = await _app.SendAsync(new TransitionCourseVersionCommand(version.Id.Value, action, null));
 

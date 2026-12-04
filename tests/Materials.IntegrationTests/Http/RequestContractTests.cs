@@ -85,7 +85,7 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
             return new Prepared(_operator, HttpMethod.Put, $"{Routes.Editorial.CourseVersions}/{versionId}", rowVersion, new JsonObject
             {
                 ["title"] = "Kurs", ["summary"] = "O kursie.", ["durationSec"] = 600, ["level"] = "basic", ["ageBand"] = "adult",
-                ["reviewDueAt"] = "2030-01-01", ["isMajorChange"] = true,
+                ["reviewDueAt"] = "2030-01-01", ["isMajorChange"] = true, ["bodyMarkdown"] = "Wstęp.",
                 ["experiences"] = new JsonArray("mental"), ["tags"] = new JsonArray("sen"),
                 ["modules"] = new JsonArray(new JsonObject { ["title"] = "Moduł", ["lessons"] = new JsonArray(lesson.ToString()) }),
             });
