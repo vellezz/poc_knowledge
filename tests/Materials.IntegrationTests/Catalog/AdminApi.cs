@@ -86,12 +86,17 @@ internal static class AdminApi
         return json;
     }
 
-    public static async Task<JsonElement> ShouldBeProblemAsync(this HttpResponseMessage response, HttpStatusCode status)
-    {
-        var json = await response.ShouldBeProblemWithStatusAsync(status);
-        json.TryGetProperty("code", out _).Should().BeFalse($"problem frameworka nie ma członu code: {json}");
-        return json;
-    }
+    // A problem raised by the framework (authentication, scope, routing, body size, unhandled exception) carries the code of its status.
+    public static Task<JsonElement> ShouldBeProblemAsync(this HttpResponseMessage response, HttpStatusCode status)
+        => response.ShouldBeProblemAsync(status, status switch
+        {
+            HttpStatusCode.Unauthorized => "unauthorized",
+            HttpStatusCode.Forbidden => "forbidden",
+            HttpStatusCode.NotFound => "not_found",
+            HttpStatusCode.RequestEntityTooLarge => "payload_too_large",
+            HttpStatusCode.InternalServerError => "internal_error",
+            _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Nie ma kodu frameworka dla tego statusu."),
+        });
 
     private static async Task<JsonElement> ShouldBeProblemWithStatusAsync(this HttpResponseMessage response, HttpStatusCode status)
     {

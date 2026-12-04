@@ -17,7 +17,7 @@ Klient BFF-a (Refit/Refitter) generuje się z tego pliku. Tu nie powielamy listy
 | Język | wymagany parametr `language` (kod ze słownika); serwis nie czyta `Accept-Language` | ustala język z `Accept-Language` / ustawień użytkownika i podaje go jako `language` |
 | ETag / 304, `Cache-Control`, `Vary` | brak dla odczytów czytelnika | liczy ETag z **własnej** odpowiedzi, odpowiada 304, ustawia `Cache-Control`/`Vary` |
 | `If-Match` przy zapisie redakcyjnym | zostaje: `rowVersion` wersji (ochrona przed równoczesną edycją: nieaktualny odrzucany od razu, zapis równoczesny wychwytuje żeton współbieżności bazy); brak → 428, zły → 400, nieaktualny → 409 | przekazuje `ETag`/`If-Match` panelu bez zmian |
-| Błędy | `application/problem+json`; błędy domeny, nagłówków i wiązania żądania z `code` (422 i 400 `bad_request` także `errors[]`), pozostałe błędy frameworka bez `code` | przekazuje status i treść problemu **bez zmian**; serwis niedostępny → 503, przekroczony czas → 504 |
+| Błędy | `application/problem+json`; każdy błąd ma `code` (422 i 400 `bad_request` także `errors[]`); błędy samego frameworka dostają kod ze statusu | przekazuje status i treść problemu **bez zmian**; serwis niedostępny → 503, przekroczony czas → 504 |
 | Kształty ekranów | nie (API domenowe) | składa odpowiedzi pod ekrany |
 
 ## Uwierzytelnienie
@@ -100,14 +100,16 @@ Zakresy są niezależne, więc da się nadać zestawy, których role nie wyraża
 
 ## Kody błędów i ich kolejność
 
-Każdy błąd to `application/problem+json` (RFC 7807, `ProblemDetails`). Błąd przypadku użycia i nagłówka `If-Match`
-ma człon `code`; 422 `validation_failed` ma też `errors[]` (`code`, `message`, `line`, `field` — dwa ostatnie mogą być
+Każdy błąd to `application/problem+json` (RFC 7807, `ProblemDetails`) i każdy ma człon `code`. Błąd przypadku użycia
+i nagłówka `If-Match` ma kod własny; 422 `validation_failed` ma też `errors[]` (`code`, `message`, `line`, `field` — dwa ostatnie mogą być
 `null`); niektóre 409 niosą `errors[]` i pola dodatkowe. Żądanie, którego nie da się odczytać (wiązanie MVC), to
 400 `bad_request` z `errors[]` w tym samym kształcie (`code` pozycji to `invalid_value`, `field` — nazwa parametru albo
 ścieżka w ciele, np. `events[0].type`; `null`, gdy błąd dotyczy całego ciała; `message` to tekst serwisu po polsku —
 dla ciała JSON jeden stały, bo czytnik JSON podaje przyczynę tylko razem z nazwami typów .NET). Pozostałe
-błędy zgłaszane przez sam framework (uwierzytelnienie, zakres, routing, typ i rozmiar ciała, nieobsłużony wyjątek) to
-zwykły `ProblemDetails` bez `code` — rozpoznaje się je po statusie.
+błędy zgłasza sam framework (uwierzytelnienie, zakres, routing, typ i rozmiar ciała, nieobsłużony wyjątek); ich `code`
+wynika ze statusu: 401 `unauthorized`, 403 `forbidden`, 404 `not_found` (nieznana trasa), 405 `method_not_allowed`,
+413 `payload_too_large`, 415 `unsupported_media_type`, 503 `retry_later`, pozostałe 5xx `internal_error`, inny status
+`http_<status>`. Kod ze statusu dostaje tylko problem, który nie ma własnego (`AddProblemDetails` w `Program.cs`).
 
 Wymagalność ma dwa poziomy i każdy ma jedną odpowiedź: brak pola wymaganego w ciele JSON (pola `required` w OpenAPI)
 odrzuca wiązanie — 400 `bad_request`; pole obecne, ale puste albo `null`, oraz parametry `experience`, `language` i
@@ -116,8 +118,8 @@ nagłówek `If-Match` ocenia przypadek użycia własnym kodem (422 `validation_f
 
 Gdy żądanie ma kilka błędów naraz, odpowiedź opisuje pierwszy z tej listy:
 
-1. uwierzytelnienie i zakres (middleware): 401, 403;
-2. ciało żądania: typ treści inny niż JSON → 415, za duże ciało → 413;
+1. uwierzytelnienie i zakres (middleware): 401 `unauthorized`, 403 `forbidden`;
+2. ciało żądania: typ treści inny niż JSON → 415 `unsupported_media_type`, za duże ciało → 413 `payload_too_large`;
 3. wiązanie MVC (`[ApiController]`): brak wymaganego ciała albo wymaganego pola ciała, nieczytelny JSON albo nieczytelna
    wartość parametru zapytania lub trasy (np. `limit=abc`) → 400 `bad_request`; pusta wartość (`limit=`) to brak
    parametru, a z powtórzonego parametru brana jest pierwsza wartość;
@@ -128,7 +130,7 @@ Gdy żądanie ma kilka błędów naraz, odpowiedź opisuje pierwszy z tej listy:
 8. reguły przypadku użycia: 400 (`invalid_parameter`, `invalid_cursor`, …), 404 `not_found`, 409 (`invalid_transition`,
    `concurrency_conflict`, …), 403 `forbidden` z obiegu, 422 `validation_failed`;
 9. 503 `retry_later` (błąd przejściowy bazy, np. zakleszczenie, którego nie usunęły ponowienia serwisu; `Retry-After: 1`), 503 `search_unavailable` (`Retry-After: 5`),
-   500 (bez `code`).
+   500 `internal_error`.
 
 Kolejność pilnuje test `tests/Materials.IntegrationTests/Http/ErrorPrecedenceTests.cs`.
 
