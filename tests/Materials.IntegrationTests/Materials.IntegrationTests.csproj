@@ -20,6 +20,6 @@
     <ProjectReference Include="..\Materials.Domain.Tests\Materials.Domain.Tests.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\Shared\Repository.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\Repository.cs;..\Shared\TestHost.cs" LinkBase="Shared" />
   </ItemGroup>
 </Project>

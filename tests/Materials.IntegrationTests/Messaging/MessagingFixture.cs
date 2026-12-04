@@ -28,7 +28,7 @@ public sealed class MessagingFixture : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         await App.InitializeAsync();
-        _worker = new WebApplicationFactory<WorkerProgram>().WithWebHostBuilder(builder =>
+        _worker = new TestHost<WorkerProgram>().WithWebHostBuilder(builder =>
         {
             App.UseServiceSettings(builder);
             builder.UseSetting("Meilisearch:RequestTimeout", "00:00:01");

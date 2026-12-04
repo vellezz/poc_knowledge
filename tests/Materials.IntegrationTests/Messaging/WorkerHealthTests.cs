@@ -13,7 +13,7 @@ public class WorkerHealthTests(MessagingFixture fixture)
     [Fact]
     public async Task Without_the_broker_the_worker_is_live_but_not_ready()
     {
-        await using var worker = new WebApplicationFactory<WorkerProgram>().WithWebHostBuilder(builder =>
+        await using var worker = new TestHost<WorkerProgram>().WithWebHostBuilder(builder =>
         {
             fixture.App.UseServiceSettings(builder);
             builder.UseSetting("ConnectionStrings:RabbitMq", "amqp://guest:guest@127.0.0.1:1/");

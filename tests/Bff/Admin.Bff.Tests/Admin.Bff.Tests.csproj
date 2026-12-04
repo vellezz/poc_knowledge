@@ -15,6 +15,6 @@
     <ProjectReference Include="..\..\..\src\Bff\Admin.Bff\Admin.Bff.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\*.cs;..\..\Shared\TestHost.cs" LinkBase="Shared" />
   </ItemGroup>
 </Project>

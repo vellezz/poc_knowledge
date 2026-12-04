@@ -76,7 +76,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         MeilisearchUrl = meilisearchUrl;
         _engine = new MeilisearchClient(meilisearchUrl, MeilisearchKey);
 
-        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        _factory = new TestHost<Program>().WithWebHostBuilder(builder =>
         {
             UseServiceSettings(builder);
             builder.UseSetting("Auth:Authority", TestIdentity.Issuer);

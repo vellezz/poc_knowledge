@@ -1,12 +1,12 @@
 using System.Net.Http.Headers;
+using Materials.Tests;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bff.Tests;
 
-public sealed class BffHost(StubDownstream downstream, params (string Key, string Value)[] settings) : WebApplicationFactory<Program>
+public sealed class BffHost(StubDownstream downstream, params (string Key, string Value)[] settings) : TestHost<Program>
 {
     public const string ServiceAddress = "http://materials.test";
 
@@ -24,6 +24,7 @@ public sealed class BffHost(StubDownstream downstream, params (string Key, strin
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        base.ConfigureWebHost(builder);
         builder.UseEnvironment("Testing");
         builder.UseSetting("Auth:Authority", TestTokens.Issuer);
         builder.UseSetting("Auth:Audiences:0", TestTokens.BffAudience);
