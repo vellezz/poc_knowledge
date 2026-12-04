@@ -56,11 +56,7 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
-builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
-{
-    var status = context.ProblemDetails.Status ?? context.HttpContext.Response.StatusCode;
-    context.ProblemDetails.Extensions.TryAdd("code", ProblemCode(status));
-});
+builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 
 builder.Services.AddControllers(options =>
@@ -163,21 +159,6 @@ static bool IsServiceFailure(Outcome<HttpResponseMessage> outcome) => outcome sw
     { Exception: HttpRequestException or TimeoutRejectedException } => true,
     { Result.StatusCode: HttpStatusCode.InternalServerError or HttpStatusCode.BadGateway or HttpStatusCode.GatewayTimeout } => true,
     _ => false,
-};
-
-static string ProblemCode(int status) => status switch
-{
-    StatusCodes.Status400BadRequest => "bad_request",
-    StatusCodes.Status401Unauthorized => "unauthorized",
-    StatusCodes.Status403Forbidden => "forbidden",
-    StatusCodes.Status404NotFound => "not_found",
-    StatusCodes.Status405MethodNotAllowed => "method_not_allowed",
-    StatusCodes.Status413PayloadTooLarge => "payload_too_large",
-    StatusCodes.Status415UnsupportedMediaType => "unsupported_media_type",
-    StatusCodes.Status503ServiceUnavailable => "downstream.unavailable",
-    StatusCodes.Status504GatewayTimeout => "downstream.timeout",
-    >= 500 => "internal_error",
-    _ => "http_" + status,
 };
 
 public partial class Program;

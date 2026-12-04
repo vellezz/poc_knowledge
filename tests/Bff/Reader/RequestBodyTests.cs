@@ -17,7 +17,6 @@ public class RequestBodyTests
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
-        problem.RootElement.GetProperty("code").GetString().Should().Be("bad_request");
         problem.RootElement.TryGetProperty("errors", out _).Should().BeFalse("errors to w kontrakcie lista błędów 422, nie słownik wiązania");
         downstream.Calls.Should().Be(0);
     }
@@ -87,7 +86,6 @@ public class RequestBodyTests
         var response = await bff.Client().PostAsync("/v1/materials/contents/batch", new StringContent("ids=1", Encoding.UTF8, "text/plain"), Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnsupportedMediaType);
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"unsupported_media_type\"");
         downstream.Calls.Should().Be(0);
     }
 
@@ -105,7 +103,6 @@ public class RequestBodyTests
         var response = await client.PostAsync("/v1/materials/me/events", Json($$"""{"events":[],"padding":"{{padding}}"}"""), Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"payload_too_large\"");
         downstream.Calls.Should().Be(0);
     }
 }

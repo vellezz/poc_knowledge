@@ -19,7 +19,6 @@ public class DownstreamFailureTests
 
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"downstream.unavailable\"");
         downstream.Calls.Should().BeGreaterThan(1, "odczyt jest ponawiany");
     }
 
@@ -72,7 +71,6 @@ public class DownstreamFailureTests
         var response = await client.GetAsync("/v1/materials/contents", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"downstream.unavailable\"");
         downstream.Calls.Should().Be(calls, "otwarty wyłącznik nie woła serwisu");
     }
 
@@ -91,6 +89,5 @@ public class DownstreamFailureTests
         var response = await bff.Client().GetAsync("/v1/materials/contents", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.GatewayTimeout);
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"downstream.timeout\"");
     }
 }

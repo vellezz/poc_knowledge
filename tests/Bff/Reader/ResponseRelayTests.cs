@@ -87,7 +87,6 @@ public class ResponseRelayTests
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"not_found\"");
         downstream.Calls.Should().Be(0);
     }
 }

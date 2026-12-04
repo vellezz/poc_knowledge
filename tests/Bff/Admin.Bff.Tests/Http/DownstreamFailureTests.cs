@@ -22,7 +22,6 @@ public class DownstreamFailureTests
 
         response.StatusCode.Should().Be(HttpStatusCode.GatewayTimeout);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"downstream.timeout\"");
     }
 
     [Fact]
@@ -55,7 +54,6 @@ public class DownstreamFailureTests
         var response = await bff.ClientWithToken(null).GetAsync("/v1/materials/editorial/contents", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"unauthorized\"");
         downstream.Calls.Should().Be(0);
     }
 }

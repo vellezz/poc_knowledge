@@ -150,7 +150,7 @@ Kod: 200 albo 503.
   brak kubełka wyłącza gotowość. Kubełek zakłada wdrożenie (np. Job Kubernetes albo hook Helm), nie serwis.
 - **Worker** bez brokera nie ma czego robić (dostarcza outbox i konsumuje), więc magistrala jest w jego gotowości.
 - **BFF-y** nie sprawdzają serwisu w gotowości: chwilowa niedostępność serwisu wyłączyłaby z rotacji wszystkie pody BFF-a
-  naraz i klient dostałby błąd bramy zamiast 503 `downstream.unavailable`. Awarię serwisu obsługuje wyłącznik klienta serwisu
+  naraz i klient dostałby błąd bramy zamiast 503. Awarię serwisu obsługuje wyłącznik klienta serwisu
   (`docs/contracts/bff-materials.md`).
 
 ## Znane ograniczenia

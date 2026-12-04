@@ -182,7 +182,6 @@ public class EditorialRelayTests
         var response = await bff.Client().PostAsJsonAsync($"/v1/materials/editorial/versions/{VersionId}/transitions", new { action = "submit" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"downstream.unavailable\"");
         downstream.Calls.Should().Be(1);
     }
 

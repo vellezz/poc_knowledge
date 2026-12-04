@@ -29,7 +29,6 @@ public class AuthenticationTests
         var response = await bff.ClientWithToken(token).GetAsync("/v1/materials/contents", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"unauthorized\"");
         downstream.Calls.Should().Be(0, "bez ważnego tokenu BFF nie woła serwisu");
     }
 
