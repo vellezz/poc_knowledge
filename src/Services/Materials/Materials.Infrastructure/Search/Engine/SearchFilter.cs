@@ -8,6 +8,7 @@ internal static class SearchFilter
     public static string For(SearchCriteria query)
     {
         var parts = new List<string> { Equal("experiences", query.Experience.Value) };
+        Add(parts, "kind", query.Kind is { } kind ? EnumText.ToText(kind) : null);
         Add(parts, "type", query.Type is { } type ? EnumText.ToText(type) : null);
         Add(parts, "tagCodes", query.Tag?.Value);
         Add(parts, "level", query.Level);

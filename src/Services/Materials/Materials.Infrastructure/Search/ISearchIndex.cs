@@ -8,5 +8,5 @@ public interface ISearchIndex
 
     Task IndexAsync(SearchDocument document, CancellationToken ct);
 
-    Task RemoveAsync(Guid contentId, LanguageCode language, CancellationToken ct);
+    Task RemoveAsync(Guid id, LanguageCode language, CancellationToken ct);
 }

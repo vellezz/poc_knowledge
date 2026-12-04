@@ -39,10 +39,10 @@ internal sealed class IndexWrites(MeilisearchEngine engine, IndexProvisioning pr
         });
     }
 
-    public async Task RemoveAsync(LanguageCode language, IReadOnlyCollection<Guid> contentIds, CancellationToken ct)
+    public async Task RemoveAsync(LanguageCode language, IReadOnlyCollection<Guid> ids, CancellationToken ct)
     {
         var uid = engine.IndexUid(language);
-        if (contentIds.Count == 0)
+        if (ids.Count == 0)
         {
             return;
         }
@@ -52,7 +52,7 @@ internal sealed class IndexWrites(MeilisearchEngine engine, IndexProvisioning pr
             TaskInfo task;
             try
             {
-                task = await client.Index(uid).DeleteDocumentsAsync(contentIds.Select(id => id.ToString()), ct);
+                task = await client.Index(uid).DeleteDocumentsAsync(ids.Select(id => id.ToString()), ct);
             }
             catch (MeilisearchApiError e) when (e.Code == MeilisearchEngine.IndexNotFound)
             {
@@ -74,7 +74,7 @@ internal sealed class IndexWrites(MeilisearchEngine engine, IndexProvisioning pr
                 var page = await client.Index(uid).GetDocumentsAsync<DocumentId>(
                     new DocumentsQuery { Limit = DocumentPage, Offset = offset, Fields = [IndexSettings.PrimaryKey] }, ct);
                 var results = page.Results?.ToList() ?? [];
-                ids.AddRange(results.Select(d => Guid.TryParse(d.ContentId, out var id) ? id : (Guid?)null).OfType<Guid>());
+                ids.AddRange(results.Select(d => Guid.TryParse(d.Id, out var id) ? id : (Guid?)null).OfType<Guid>());
                 if (results.Count < DocumentPage)
                 {
                     break;
@@ -99,6 +99,6 @@ internal sealed class IndexWrites(MeilisearchEngine engine, IndexProvisioning pr
 
     private sealed class DocumentId
     {
-        [JsonPropertyName("contentId")] public string? ContentId { get; set; }
+        [JsonPropertyName(IndexSettings.PrimaryKey)] public string? Id { get; set; }
     }
 }

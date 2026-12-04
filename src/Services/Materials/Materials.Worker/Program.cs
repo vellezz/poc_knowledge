@@ -18,6 +18,8 @@ builder.Services.AddInfrastructure(builder.Configuration, OutboxDelivery.Enabled
     bus.AddConsumer<QuizCompletedConsumer>();
     bus.AddConsumer<ContentPublishedConsumer>();
     bus.AddConsumer<ContentWithdrawnConsumer>();
+    bus.AddConsumer<CoursePublishedConsumer>();
+    bus.AddConsumer<CourseWithdrawnConsumer>();
 });
 
 var healthChecks = builder.Services.AddHealthChecks()

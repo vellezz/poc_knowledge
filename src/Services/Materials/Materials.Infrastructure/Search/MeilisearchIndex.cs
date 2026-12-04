@@ -11,15 +11,15 @@ internal sealed class MeilisearchIndex(IndexSearch search, IndexWrites writes) :
 
     public Task IndexAsync(SearchDocument document, CancellationToken ct) => writes.AddAsync(document.Language, [document], ct);
 
-    public Task RemoveAsync(Guid contentId, LanguageCode language, CancellationToken ct) => writes.RemoveAsync(language, [contentId], ct);
+    public Task RemoveAsync(Guid id, LanguageCode language, CancellationToken ct) => writes.RemoveAsync(language, [id], ct);
 
     public Task EnsureIndexAsync(LanguageCode language, CancellationToken ct) => writes.EnsureIndexAsync(language, ct);
 
     public Task IndexBatchAsync(LanguageCode language, IReadOnlyList<SearchDocument> documents, CancellationToken ct)
         => writes.AddAsync(language, documents, ct);
 
-    public Task RemoveBatchAsync(LanguageCode language, IReadOnlyCollection<Guid> contentIds, CancellationToken ct)
-        => writes.RemoveAsync(language, contentIds, ct);
+    public Task RemoveBatchAsync(LanguageCode language, IReadOnlyCollection<Guid> ids, CancellationToken ct)
+        => writes.RemoveAsync(language, ids, ct);
 
     public Task<IReadOnlyList<Guid>> ListDocumentIdsAsync(LanguageCode language, CancellationToken ct) => writes.ListIdsAsync(language, ct);
 }

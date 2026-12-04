@@ -29,6 +29,22 @@ public class RequestForwardingTests
         });
     }
 
+    [Fact]
+    public async Task A_search_passes_the_kind_and_the_other_filters_to_the_catalog()
+    {
+        var downstream = StubDownstream.Json(HttpStatusCode.OK, Page);
+        await using var bff = new BffHost(downstream);
+
+        var response = await bff.Client("pl").GetAsync("/v1/materials/search?q=sen&kind=course&tag=sleep&limit=5", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        downstream.Last.Uri.AbsolutePath.Should().Be("/v1/catalog/search");
+        Query(downstream.Last).Should().BeEquivalentTo(new Dictionary<string, string>
+        {
+            ["experience"] = "mental", ["language"] = "pl", ["q"] = "sen", ["kind"] = "course", ["tag"] = "sleep", ["limit"] = "5",
+        });
+    }
+
     [Theory]
     [InlineData("/v1/materials/contents/sen-dziecka", "/v1/catalog/contents/sen-dziecka")]
     [InlineData("/v1/materials/contents/sen-dziecka/offline", "/v1/catalog/contents/sen-dziecka/offline")]

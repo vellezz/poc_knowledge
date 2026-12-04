@@ -91,12 +91,12 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
     [HttpGet("search")]
     [ProducesResponseType<PageOfSearchItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfSearchItem> Search(
-        [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? q, [FromQuery] string? type,
-        [FromQuery] string? tag, [FromQuery] string? level, [FromQuery] string? ageBand, [FromQuery] string? cursor,
-        [FromQuery] int? limit, CancellationToken cancellationToken)
+        [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? q, [FromQuery] string? kind,
+        [FromQuery] string? type, [FromQuery] string? tag, [FromQuery] string? level, [FromQuery] string? ageBand,
+        [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
     {
         return materials.CatalogSearchSearchAsync(FizjoExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), q, type, tag, level, ageBand, cursor, limit, cancellationToken);
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), q, kind, type, tag, level, ageBand, cursor, limit, cancellationToken);
     }
 
     [HttpGet("search/suggest")]

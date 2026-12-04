@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static Materials.IntegrationTests.Catalog.AdminApi;
+using static Materials.IntegrationTests.Catalog.CourseApi;
 using static Materials.IntegrationTests.Reader.ReaderApi;
 using static Materials.IntegrationTests.Search.SearchApi;
 
@@ -155,7 +156,8 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var doc = (await fixture.EngineDocumentAsync("pl", id))!.Value;
 
-        doc.GetProperty("contentId").GetString().Should().Be(id.ToString());
+        doc.GetProperty("id").GetString().Should().Be(id.ToString());
+        doc.GetProperty("kind").GetString().Should().Be("content");
         doc.GetProperty("language").GetString().Should().Be("pl");
         doc.GetProperty("slug").GetString().Should().Be("dobry-sen");
         doc.GetProperty("type").GetString().Should().Be("audio");
@@ -183,7 +185,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         settings.GetProperty("searchableAttributes").EnumerateArray().Select(a => a.GetString())
             .Should().Equal("title", "titleLemmas", "titleFolded", "summary", "tagNames", "bodyText", "bodyLemmas", "bodyFolded");
         settings.GetProperty("filterableAttributes").EnumerateArray().Select(a => a.GetString())
-            .Should().BeEquivalentTo(["experiences", "type", "tagCodes", "level", "ageBand"]);
+            .Should().BeEquivalentTo(["experiences", "kind", "type", "tagCodes", "level", "ageBand"]);
     }
 
     [Fact]
@@ -257,6 +259,8 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var item = (await _reader.SearchOkAsync("melatonina")).Items().Single();
 
         item.TryGetProperty("snippet", out _).Should().BeFalse();
+        item.GetProperty("kind").GetString().Should().Be("content");
+        item.TryGetProperty("course", out _).Should().BeFalse();
         var content = item.GetProperty("content");
         content.GetProperty("slug").GetString().Should().Be("tytul");
         content.GetProperty("title").GetString().Should().Be("Melatonina");
@@ -282,7 +286,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
             suggestion.GetProperty("slug").GetString().Should().StartWith("bez-");
             suggestion.GetProperty("title").GetString()!.Split(' ')
                 .Should().Contain(w => w.StartsWith("bez", StringComparison.OrdinalIgnoreCase));
-            suggestion.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(["slug", "title"]);
+            suggestion.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(["kind", "slug", "title"]);
         }
     }
 
@@ -359,6 +363,101 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await _reader.SearchSlugsAsync("melatonina")).Should().BeEmpty();
         (await fixture.EngineDocumentAsync("pl", contentId)).Should().BeNull();
+    }
+
+    private async Task<(Guid CourseId, Guid VersionId)> PublishCourseIndexedAsync(
+        string slug, string title, string body, string experience = "mental", string? summary = null)
+    {
+        var lesson = await PublishedContentAsync(_operator, $"lekcja-{slug}");
+        var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_operator, slug);
+        await SaveCourseOkAsync(_operator, versionId, rowVersion, CourseCommand(title, Module("Moduł", lesson)) with
+        {
+            Summary = summary, BodyMarkdown = body, Experiences = [experience],
+        });
+        await CourseThroughAsync(_operator, versionId);
+        await IndexPendingAsync();
+        return (courseId, versionId);
+    }
+
+    [Fact]
+    public async Task A_published_course_is_found_next_to_contents_and_the_hit_tells_its_kind()
+    {
+        await PublishIndexedAsync("artykul", Body("Melatonina w artykule", "Treść."));
+        var (courseId, versionId) = await PublishCourseIndexedAsync("kurs", "Kurs o melatoninie", "W kursie poznasz rytm dobowy.", summary: "Krótko o kursie");
+
+        var items = (await _reader.SearchOkAsync("melatonina")).Items();
+        items.Select(i => i.GetProperty("kind").GetString()).Should().BeEquivalentTo("content", "course");
+        var hit = items.Single(i => i.GetProperty("kind").GetString() == "course");
+        hit.TryGetProperty("content", out _).Should().BeFalse();
+        var course = hit.GetProperty("course");
+        (course.GetProperty("id").GetGuid(), course.GetProperty("courseVersionId").GetGuid()).Should().Be((courseId, versionId));
+        (course.GetProperty("slug").GetString(), course.GetProperty("title").GetString(), course.GetProperty("lessonCount").GetInt32())
+            .Should().Be(("kurs", "Kurs o melatoninie", 1));
+
+        var byBody = (await _reader.SearchOkAsync("dobowy")).Items().Single();
+        byBody.GetProperty("course").GetProperty("slug").GetString().Should().Be("kurs");
+        byBody.GetProperty("snippet").GetString().Should().Contain("<em>dobowy</em>");
+
+        var doc = (await fixture.EngineDocumentAsync("pl", courseId))!.Value;
+        (doc.GetProperty("id").GetString(), doc.GetProperty("kind").GetString(), doc.GetProperty("slug").GetString())
+            .Should().Be((courseId.ToString(), "course", "kurs"));
+        (doc.GetProperty("title").GetString(), doc.GetProperty("summary").GetString(), doc.GetProperty("bodyText").GetString())
+            .Should().Be(("Kurs o melatoninie", "Krótko o kursie", "W kursie poznasz rytm dobowy."));
+        doc.TryGetProperty("type", out _).Should().BeFalse("typ ma tylko materiał");
+    }
+
+    [Fact]
+    public async Task The_kind_filter_narrows_to_contents_or_courses_and_a_type_filter_leaves_only_contents()
+    {
+        await PublishIndexedAsync("artykul", Body("Melatonina w artykule", "Treść."));
+        await PublishCourseIndexedAsync("kurs", "Kurs o melatoninie", "Wstęp.");
+
+        (await _reader.SearchSlugsAsync("melatonina")).Should().BeEquivalentTo("artykul", "kurs");
+        (await _reader.SearchSlugsAsync("melatonina", "kind=course")).Should().Equal("kurs");
+        (await _reader.SearchSlugsAsync("melatonina", "kind=content")).Should().Equal("artykul");
+        (await _reader.SearchSlugsAsync("melatonina", "type=article")).Should().Equal("artykul");
+        (await _reader.SearchSlugsAsync("melatonina", "kind=course&type=article")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_course_is_suggested_with_its_kind_and_only_in_its_experience()
+    {
+        await PublishCourseIndexedAsync("kurs", "Kurs o melatoninie", "Wstęp.");
+        await PublishCourseIndexedAsync("kurs-fizjo", "Kurs o melatoninie dla fizjo", "Wstęp.", "fizjo");
+
+        (await _reader.SearchSlugsAsync("melatoninie")).Should().Equal("kurs");
+        (await _reader.SuggestOkAsync("kurs")).Select(s => (s.GetProperty("kind").GetString(), s.GetProperty("slug").GetString()))
+            .Should().Equal(("course", "kurs"));
+    }
+
+    [Fact]
+    public async Task A_withdrawn_or_deleted_course_disappears_after_dispatch()
+    {
+        var (withdrawnId, withdrawnVersion) = await PublishCourseIndexedAsync("wycofany", "Kurs o melatoninie", "Wstęp.");
+        var (deletedId, _) = await PublishCourseIndexedAsync("usuniety", "Drugi kurs o melatoninie", "Wstęp.");
+        (await _reader.SearchSlugsAsync("melatoninie")).Should().BeEquivalentTo("wycofany", "usuniety");
+
+        await CourseTransitionOkAsync(_operator, withdrawnVersion, "withdrawn");
+        (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{deletedId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await IndexPendingAsync();
+
+        (await _reader.SearchSlugsAsync("melatoninie")).Should().BeEmpty();
+        (await fixture.EngineDocumentAsync("pl", withdrawnId)).Should().BeNull();
+        (await fixture.EngineDocumentAsync("pl", deletedId)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Reindex_restores_courses_together_with_contents()
+    {
+        await PublishIndexedAsync("artykul", Body("Melatonina w artykule", "Treść."));
+        await PublishCourseIndexedAsync("kurs", "Kurs o melatoninie", "Wstęp.");
+        await fixture.ClearSearchAsync();
+        (await _reader.SearchSlugsAsync("melatonina")).Should().BeEmpty();
+
+        var response = await _operator.PostAsync($"{Routes.Editorial.Reindex}?language=pl", null, Ct);
+
+        (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("indexed").GetInt32().Should().Be(3, "artykuł, materiał lekcji i kurs");
+        (await _reader.SearchSlugsAsync("melatonina")).Should().BeEquivalentTo("artykul", "kurs");
     }
 
     [Fact]
@@ -502,6 +601,8 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData("q=sen&limit=51", "invalid_parameter")]
     [InlineData("q=sen&type=podcast", "invalid_parameter")]
     [InlineData("q=sen&type=lesson", "invalid_parameter")]
+    [InlineData("q=sen&type=course", "invalid_parameter")]
+    [InlineData("q=sen&kind=lesson", "invalid_parameter")]
     [InlineData("q=sen&cursor=xyz", "invalid_cursor")]
     [InlineData("q=sen&cursor=eyJrIjoibmV3ZXN0fDEyMyIsImlkIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAwIn0", "invalid_cursor")]
     public async Task Bad_parameters_are_400(string query, string code)

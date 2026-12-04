@@ -46,7 +46,7 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var settings = await fixture.EngineSettingsAsync("pl");
         settings.GetProperty("filterableAttributes").EnumerateArray().Select(a => a.GetString())
-            .Should().BeEquivalentTo(["experiences", "type", "tagCodes", "level", "ageBand"]);
+            .Should().BeEquivalentTo(["experiences", "kind", "type", "tagCodes", "level", "ageBand"]);
         settings.GetProperty("searchableAttributes").EnumerateArray().Select(a => a.GetString()).Should().Contain("bodyLemmas");
     }
 
@@ -107,7 +107,7 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var documents = new[] { (await fixture.EngineDocumentAsync("pl", mental))!.Value, (await fixture.EngineDocumentAsync("pl", fizjo))!.Value };
 
         await DeleteIndexAsync();
-        await fixture.EngineChangeAsync(HttpMethod.Post, $"{PlIndex}/documents?primaryKey=contentId", JsonSerializer.Serialize(documents));
+        await fixture.EngineChangeAsync(HttpMethod.Post, $"{PlIndex}/documents?primaryKey=id", JsonSerializer.Serialize(documents));
 
         (await _reader.SearchSlugsAsync("melatonina")).Should().Equal("mental");
         (await _reader.SuggestOkAsync("melatonina")).Select(s => s.GetProperty("slug").GetString()).Should().Equal("mental");
@@ -169,7 +169,7 @@ public class SearchRecoveryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var orphan = Guid.NewGuid();
         await fixture.EngineChangeAsync(HttpMethod.Post, $"{PlIndex}/documents", JsonSerializer.Serialize(new[]
         {
-            new { contentId = orphan.ToString(), language = "pl", slug = "sierota", type = "article", title = "Melatonina",
+            new { id = orphan.ToString(), kind = "content", language = "pl", slug = "sierota", type = "article", title = "Melatonina",
                 tagNames = Array.Empty<string>(), tagCodes = Array.Empty<string>(), bodyText = "", experiences = new[] { "mental" },
                 publishedAt = 0, titleFolded = "melatonina", bodyFolded = "" },
         }));

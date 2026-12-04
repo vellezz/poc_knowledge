@@ -1,3 +1,6 @@
+using Materials.Application.Features;
+using Materials.Application.Features.Search;
+using Materials.Domain.Common;
 using Materials.Infrastructure.Search.Lemmas;
 using Meilisearch;
 using Microsoft.Extensions.Logging;
@@ -15,8 +18,8 @@ internal sealed class IndexSearch(
         "invalid_search_attributes_to_crop", "invalid_search_attributes_to_highlight",
     };
 
-    private static readonly string[] Retrieved = ["contentId", "slug", "title", "bodyText"];
-    private static readonly string[] RetrievedForSuggest = ["contentId", "slug", "title"];
+    private static readonly string[] Retrieved = [IndexSettings.PrimaryKey, "kind", "slug", "title", "bodyText"];
+    private static readonly string[] RetrievedForSuggest = [IndexSettings.PrimaryKey, "kind", "slug", "title"];
     private static readonly string[] Formatted = ["bodyText"];
 
     public async Task<SearchResult> SearchAsync(SearchCriteria query, CancellationToken ct)
@@ -61,10 +64,10 @@ internal sealed class IndexSearch(
         var seen = new HashSet<Guid>();
         foreach (var hit in response.Hits ?? [])
         {
-            if (Guid.TryParse(hit.ContentId, out var id) && seen.Add(id))
+            if (Guid.TryParse(hit.Id, out var id) && EnumText.TryParse<SubjectKind>(hit.Kind, out var kind) && seen.Add(id))
             {
                 var snippet = query.SuggestOnly ? null : Snippet(hit, queryLemmas, lemmatizer);
-                hits.Add(new SearchHit(id, hit.Slug ?? string.Empty, hit.Title ?? string.Empty, snippet));
+                hits.Add(new SearchHit(id, kind, hit.Slug ?? string.Empty, hit.Title ?? string.Empty, snippet));
             }
         }
 

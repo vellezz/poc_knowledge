@@ -502,6 +502,13 @@
             }
           },
           {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "type",
             "in": "query",
             "schema": {
@@ -5192,13 +5199,41 @@
       },
       "SearchItem": {
         "required": [
+          "kind",
           "content",
+          "course",
           "snippet"
         ],
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string"
+          },
           "content": {
-            "$ref": "#/components/schemas/ContentSummary"
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/ContentSummary"
+              }
+            ]
+          },
+          "course": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/CourseSummary"
+              }
+            ]
           },
           "snippet": {
             "type": "string",
@@ -5258,11 +5293,15 @@
       },
       "Suggestion": {
         "required": [
+          "kind",
           "slug",
           "title"
         ],
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string"
+          },
           "slug": {
             "type": "string"
           },

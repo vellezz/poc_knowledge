@@ -4,4 +4,5 @@ using MediatR;
 
 namespace Materials.Application.Features.Search.RefreshSearchDocument;
 
-public sealed record RefreshSearchDocumentCommand(Guid ContentId, LanguageCode Language) : IRequest<Result>;
+// The subject is a content or a course: their identifiers never collide, and the document is rebuilt from whichever is published.
+public sealed record RefreshSearchDocumentCommand(Guid SubjectId, LanguageCode Language) : IRequest<Result>;

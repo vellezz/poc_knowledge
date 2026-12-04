@@ -35,18 +35,18 @@ internal sealed class ReindexSearchHandler(ISearchIndexMaintenance maintenance, 
         return new ReindexResult(indexed);
     }
 
-    private async Task UpsertAsync(LanguageCode language, IReadOnlyList<Guid> contentIds, Dictionary<Guid, Guid> indexedVersions, CancellationToken ct)
+    private async Task UpsertAsync(LanguageCode language, IReadOnlyList<Guid> ids, Dictionary<Guid, Guid> indexedVersions, CancellationToken ct)
     {
-        foreach (var batch in contentIds.Chunk(ReindexBatchSize))
+        foreach (var batch in ids.Chunk(ReindexBatchSize))
         {
-            var contents = await source.GetPublishedAsync(batch, language, ct);
-            await maintenance.IndexBatchAsync(language, [.. contents.Select(SearchDocuments.From)], ct);
-            foreach (var content in contents)
+            var published = await source.GetPublishedAsync(batch, language, ct);
+            await maintenance.IndexBatchAsync(language, [.. published.Select(SearchDocuments.From)], ct);
+            foreach (var subject in published)
             {
-                indexedVersions[content.ContentId] = content.VersionId;
+                indexedVersions[subject.Id] = subject.VersionId;
             }
 
-            await maintenance.RemoveBatchAsync(language, [.. batch.Except(contents.Select(c => c.ContentId))], ct);
+            await maintenance.RemoveBatchAsync(language, [.. batch.Except(published.Select(s => s.Id))], ct);
         }
     }
 }

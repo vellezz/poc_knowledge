@@ -17,8 +17,10 @@ internal static class Visibility
         => db.ContentVersions.AsNoTracking().Where(v => v.State == VersionState.Published && v.Language == language);
 
     public static IQueryable<CourseVersion> VisibleCourseVersions(this MaterialsDbContext db, ReaderContext reader)
-        => db.CourseVersions.AsNoTracking()
-            .Where(v => v.State == VersionState.Published && v.Language == reader.Language && v.Experiences.Any(e => e.Code == reader.Experience));
+        => db.IndexableCourseVersions(reader.Language).Where(v => v.Experiences.Any(e => e.Code == reader.Experience));
+
+    public static IQueryable<CourseVersion> IndexableCourseVersions(this MaterialsDbContext db, LanguageCode language)
+        => db.CourseVersions.AsNoTracking().Where(v => v.State == VersionState.Published && v.Language == language);
 
     // Includes versions of deleted materials: a deletion has to reach the client as a removal.
     public static IQueryable<ContentVersion> OnceVisibleContentVersions(this MaterialsDbContext db, ReaderContext reader)

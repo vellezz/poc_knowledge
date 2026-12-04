@@ -8,7 +8,7 @@ public interface ISearchIndexMaintenance
 
     Task IndexBatchAsync(LanguageCode language, IReadOnlyList<SearchDocument> documents, CancellationToken ct);
 
-    Task RemoveBatchAsync(LanguageCode language, IReadOnlyCollection<Guid> contentIds, CancellationToken ct);
+    Task RemoveBatchAsync(LanguageCode language, IReadOnlyCollection<Guid> ids, CancellationToken ct);
 
     Task<IReadOnlyList<Guid>> ListDocumentIdsAsync(LanguageCode language, CancellationToken ct);
 }

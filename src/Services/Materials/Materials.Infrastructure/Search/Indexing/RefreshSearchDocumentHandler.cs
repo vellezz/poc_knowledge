@@ -9,8 +9,8 @@ internal sealed class RefreshSearchDocumentHandler(SearchSourceService source, I
 {
     public async Task<Result> Handle(RefreshSearchDocumentCommand request, CancellationToken ct)
     {
-        var current = await source.GetPublishedAsync(request.ContentId, request.Language, ct);
-        if (current is null) await index.RemoveAsync(request.ContentId, request.Language, ct);
+        var current = await source.GetPublishedAsync(request.SubjectId, request.Language, ct);
+        if (current is null) await index.RemoveAsync(request.SubjectId, request.Language, ct);
         else await index.IndexAsync(SearchDocuments.From(current), ct);
         return Result.Success();
     }

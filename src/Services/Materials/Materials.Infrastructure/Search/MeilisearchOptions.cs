@@ -12,7 +12,7 @@ public sealed class MeilisearchOptions
     public string? ApiKey { get; set; }
 
     [RegularExpression("^[A-Za-z0-9_-]*$")]
-    public string IndexPrefix { get; set; } = "contents_";
+    public string IndexPrefix { get; set; } = "materials_";
 
     [Range(typeof(TimeSpan), "00:00:01", "00:10:00")]
     public TimeSpan TaskTimeout { get; set; } = TimeSpan.FromSeconds(10);

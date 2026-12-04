@@ -107,6 +107,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <param name="experience">experience parameter</param>
         /// <param name="language">language parameter</param>
         /// <param name="q">q parameter</param>
+        /// <param name="kind">kind parameter</param>
         /// <param name="type">type parameter</param>
         /// <param name="tag">tag parameter</param>
         /// <param name="level">level parameter</param>
@@ -118,7 +119,7 @@ namespace Fizjo.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/catalog/search")]
-        Task<PageOfSearchItem> CatalogSearchSearchAsync([Query] string experience, [Query] string language, [Query] string? q = default, [Query] string? type = default, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfSearchItem> CatalogSearchSearchAsync([Query] string experience, [Query] string language, [Query] string? q = default, [Query] string? kind = default, [Query] string? type = default, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <param name="experience">experience parameter</param>
         /// <param name="language">language parameter</param>
@@ -1175,9 +1176,15 @@ namespace Fizjo.Bff.Clients.Materials
     public partial class SearchItem
     {
 
+        [JsonPropertyName("kind")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Kind { get; set; }
+
         [JsonPropertyName("content")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public ContentSummary Content { get; set; } = new ContentSummary();
+        public ContentSummary Content { get; set; }
+
+        [JsonPropertyName("course")]
+        public CourseSummary Course { get; set; }
 
         [JsonPropertyName("snippet")]
         public string Snippet { get; set; }
@@ -1225,6 +1232,10 @@ namespace Fizjo.Bff.Clients.Materials
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Suggestion
     {
+
+        [JsonPropertyName("kind")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Kind { get; set; }
 
         [JsonPropertyName("slug")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]

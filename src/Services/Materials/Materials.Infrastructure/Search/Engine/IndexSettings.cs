@@ -4,12 +4,12 @@ namespace Materials.Infrastructure.Search.Engine;
 
 internal static class IndexSettings
 {
-    public const string PrimaryKey = "contentId";
+    public const string PrimaryKey = "id";
 
     public static readonly IReadOnlyList<string> Searchable =
         ["title", "titleLemmas", "titleFolded", "summary", "tagNames", "bodyText", "bodyLemmas", "bodyFolded"];
 
-    public static readonly IReadOnlyList<string> Filterable = ["experiences", "type", "tagCodes", "level", "ageBand"];
+    public static readonly IReadOnlyList<string> Filterable = ["experiences", "kind", "type", "tagCodes", "level", "ageBand"];
 
     public static readonly IReadOnlyList<string> TitleAttributes = ["title", "titleLemmas", "titleFolded"];
 

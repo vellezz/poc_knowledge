@@ -20,7 +20,7 @@ internal static class SearchApi
 
     public static async Task<List<string>> SearchSlugsAsync(this HttpClient reader, string q, string? extra = null)
         => [.. (await reader.SearchOkAsync(q, extra)).GetProperty("items").EnumerateArray()
-            .Select(i => i.GetProperty("content").GetProperty("slug").GetString()!)];
+            .Select(i => i.GetProperty(i.GetProperty("kind").GetString()!).GetProperty("slug").GetString()!)];
 
     public static async Task<List<JsonElement>> SuggestOkAsync(this HttpClient reader, string q)
     {
@@ -44,10 +44,10 @@ internal static class SearchApi
         return client;
     }
 
-    public static async Task<JsonElement?> EngineDocumentAsync(this MaterialsAppFixture fixture, string language, Guid contentId)
+    public static async Task<JsonElement?> EngineDocumentAsync(this MaterialsAppFixture fixture, string language, Guid id)
     {
         using var engine = fixture.Engine();
-        var response = await engine.GetAsync($"/indexes/{fixture.IndexPrefix}{language}/documents/{contentId}", Ct);
+        var response = await engine.GetAsync($"/indexes/{fixture.IndexPrefix}{language}/documents/{id}", Ct);
         if (response.StatusCode == HttpStatusCode.NotFound)
             return null;
         response.StatusCode.Should().Be(HttpStatusCode.OK);

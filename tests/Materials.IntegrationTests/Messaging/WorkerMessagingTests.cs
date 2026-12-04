@@ -9,6 +9,7 @@ using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using static Materials.IntegrationTests.Catalog.CourseApi;
 using static Materials.IntegrationTests.Library.ActivityApi;
 using static Materials.IntegrationTests.Library.LibraryApi;
 using static Materials.IntegrationTests.Reader.ReaderApi;
@@ -62,6 +63,21 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         received.Message.GetProperty("versionId").GetGuid().Should().Be(versionId);
         received.Message.GetProperty("language").GetString().Should().Be("pl");
         await Eventually.ThatAsync(async () => (await _reader.SearchSlugsAsync("melatonina")).SequenceEqual(["sen"]), Patience, "materiał w indeksie");
+        await Eventually.ThatAsync(async () => await fixture.App.OutboxCountAsync() == 0, Patience, "outbox opróżniony przez Workera");
+    }
+
+    [Fact]
+    public async Task A_course_publication_and_withdrawal_reach_the_search_index_through_the_worker()
+    {
+        var lesson = await PublishedContentAsync(_operator, "lekcja");
+        var (_, versionId, rowVersion) = await CreateCourseDraftAsync(_operator, "kurs");
+        await SaveCourseOkAsync(_operator, versionId, rowVersion, CourseCommand("Kurs o melatoninie", Module("Moduł", lesson)) with { Experiences = ["mental"] });
+
+        await CourseThroughAsync(_operator, versionId);
+        await Eventually.ThatAsync(async () => (await _reader.SearchSlugsAsync("melatoninie")).SequenceEqual(["kurs"]), Patience, "kurs w indeksie");
+
+        await CourseTransitionOkAsync(_operator, versionId, "withdrawn");
+        await Eventually.ThatAsync(async () => (await _reader.SearchSlugsAsync("melatoninie")).Count == 0, Patience, "kurs usunięty z indeksu");
         await Eventually.ThatAsync(async () => await fixture.App.OutboxCountAsync() == 0, Patience, "outbox opróżniony przez Workera");
     }
 

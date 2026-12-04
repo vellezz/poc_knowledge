@@ -201,8 +201,16 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
             .Where(m => m.SequenceNumber > _indexedThrough).OrderBy(m => m.SequenceNumber).ToListAsync(TestContext.Current.CancellationToken));
         if (rows.Count > 0)
             _indexedThrough = rows[^1].SequenceNumber;
-        var refreshes = rows.Where(row => TypeOf(row) is nameof(ContentPublished) or nameof(ContentWithdrawn)).Select(Body)
-            .Select(body => new RefreshSearchDocumentCommand(body.GetProperty("contentId").GetGuid(), Lang(body.GetProperty("language").GetString()!)))
+        var refreshes = rows
+            .Select(row => (Subject: TypeOf(row) switch
+            {
+                nameof(ContentPublished) or nameof(ContentWithdrawn) => "contentId",
+                nameof(CoursePublished) or nameof(CourseWithdrawn) => "courseId",
+                _ => null,
+            }, Body: Body(row)))
+            .Where(message => message.Subject is not null)
+            .Select(message => new RefreshSearchDocumentCommand(
+                message.Body.GetProperty(message.Subject!).GetGuid(), Lang(message.Body.GetProperty("language").GetString()!)))
             .ToList();
 
         // Sent together, as the worker's consumers do: a refresh writes the current state whatever the order, and the engine batches what waits in its queue.
