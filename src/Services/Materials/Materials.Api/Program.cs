@@ -17,12 +17,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddMaterialsAuth();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
-// Every problem carries `code`: the use case or an exception handler sets its own, any other problem gets the code of its status.
-builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
-{
-    var status = context.ProblemDetails.Status ?? context.HttpContext.Response.StatusCode;
-    context.ProblemDetails.Extensions.TryAdd("code", ProblemCode(status));
-});
+builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DatabaseBusyExceptionHandler>(); // wyczerpane ponowienia EF po błędzie przejściowym (np. zakleszczenie): 503 retry_later
 builder.Services.AddExceptionHandler<SearchUnavailableExceptionHandler>(); // niedostępny silnik wyszukiwania: 503 search_unavailable
 
@@ -76,7 +71,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     StatusCodeSelector = exception => exception is BadHttpRequestException badRequest ? badRequest.StatusCode : StatusCodes.Status500InternalServerError,
 });
-app.UseStatusCodePages(); // pusta odpowiedź 4xx/5xx (401/403 z autoryzacji, 404 i 405 z routingu, 415 z wiązania) dostaje problem+json
+app.UseStatusCodePages(); // pusta odpowiedź 4xx/5xx (401/403 z autoryzacji, 404 z routingu, 415 z wiązania) dostaje problem+json
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -92,22 +87,5 @@ if (app.Configuration.GetValue<bool>("OpenApi:Enabled"))
 app.MapControllers();
 
 app.Run();
-
-static string ProblemCode(int status)
-{
-    return status switch
-    {
-        StatusCodes.Status400BadRequest => "bad_request",
-        StatusCodes.Status401Unauthorized => "unauthorized",
-        StatusCodes.Status403Forbidden => "forbidden",
-        StatusCodes.Status404NotFound => "not_found",
-        StatusCodes.Status405MethodNotAllowed => "method_not_allowed",
-        StatusCodes.Status413PayloadTooLarge => "payload_too_large",
-        StatusCodes.Status415UnsupportedMediaType => "unsupported_media_type",
-        StatusCodes.Status503ServiceUnavailable => "retry_later",
-        >= 500 => "internal_error",
-        _ => "http_" + status,
-    };
-}
 
 public partial class Program;

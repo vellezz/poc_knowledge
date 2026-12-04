@@ -43,19 +43,6 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_problem_the_framework_raises_carries_the_code_of_its_status()
-    {
-        using var anonymous = fixture.CreateAnonymousClient();
-        using var reader = Reader("mental", "pl");
-
-        await (await anonymous.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "unauthorized");
-        await (await reader.GetAsync("/v1/nie-ma-takiej-trasy", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await reader.DeleteAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.MethodNotAllowed, "method_not_allowed");
-        await (await reader.PostAsync(Routes.Me.Events, new StringContent("{}", Encoding.UTF8, "text/plain"), Ct))
-            .ShouldBeProblemAsync(HttpStatusCode.UnsupportedMediaType, "unsupported_media_type");
-    }
-
-    [Fact]
     public async Task A_missing_sub_wins_over_missing_parameters()
     {
         using var client = WithoutSub(null, null);
