@@ -9,7 +9,6 @@ using Materials.Contracts;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Meilisearch;
-using Meilisearch.QueryParameters;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.TestHost;
@@ -268,10 +267,13 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     public async Task ClearSearchAsync()
     {
         var client = _engine ?? throw new InvalidOperationException("Fixture nie została zainicjalizowana.");
-        var indexes = await client.GetAllIndexesAsync(new IndexesQuery { Limit = 1000 });
-        foreach (var index in indexes.Results.Where(i => i.Uid.StartsWith(IndexPrefix, StringComparison.Ordinal)))
+        var stats = await client.GetStatsAsync();
+        foreach (var (uid, index) in stats.Indexes.Where(i => i.Key.StartsWith(IndexPrefix, StringComparison.Ordinal)))
         {
-            var task = await index.DeleteAllDocumentsAsync();
+            // An engine task costs tens of milliseconds even when it has nothing to delete, and most tests leave the indexes empty.
+            if (index.NumberOfDocuments == 0 && !index.IsIndexing)
+                continue;
+            var task = await client.Index(uid).DeleteAllDocumentsAsync();
             var done = await client.WaitForTaskAsync(task.TaskUid, timeoutMs: 10_000);
             done.Status.Should().Be(TaskInfoStatus.Succeeded);
         }
@@ -279,14 +281,14 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     private static async Task ClearAsync(DbContext db)
     {
-        foreach (var entityType in DeletionOrder(db.GetService<IDesignTimeModel>().Model))
+        var deletes = DeletionOrder(db.GetService<IDesignTimeModel>().Model).Select(entityType =>
         {
             var table = entityType.GetTableName()!;
             var schema = entityType.GetSchema();
             var qualified = schema is null ? $"[{table}]" : $"[{schema}].[{table}]";
-            var sql = "DELETE FROM " + qualified + SeedExclusion(entityType);
-            await db.Database.ExecuteSqlRawAsync(sql);
-        }
+            return "DELETE FROM " + qualified + SeedExclusion(entityType);
+        });
+        await db.Database.ExecuteSqlRawAsync(string.Join(";\n", deletes)); // one round trip for all tables
 
         foreach (var entityType in DeletionOrder(db.GetService<IDesignTimeModel>().Model))
             await RestoreSeedAsync(db, entityType);
