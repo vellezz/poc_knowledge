@@ -174,7 +174,7 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Checklist_items_are_read_only_for_checklist_events_and_from_the_stored_items()
+    public async Task Checklist_items_are_read_only_for_checklist_events_and_once_per_version()
     {
         var content = await SeedContentAsync(fixture, "sen");
         var log = new CommandLog(sql => !LibraryTables.Touches(sql));
@@ -184,7 +184,7 @@ public class CatalogFactsTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await user.PostAsync(Check(content, T0, "l1", "i1", true), Check(content, T0.AddSeconds(1), "l1", "i2", true)))
             .Should().OnlyContain(r => r.Status == "applied");
 
-        log.Commands.Should().Contain(sql => sql.Contains("[cvchk_content_version_checklist_item]", StringComparison.Ordinal));
+        log.Commands.Where(sql => sql.Contains("[cvchk_content_version_checklist_item]", StringComparison.Ordinal)).Should().ContainSingle();
         log.Commands.Should().NotContain(sql => sql.Contains("covex_body_json", StringComparison.Ordinal));
     }
 }
