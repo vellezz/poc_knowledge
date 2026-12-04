@@ -96,7 +96,7 @@ public class RequestBodyTests
     {
         var downstream = StubDownstream.Json(HttpStatusCode.OK, """{"results":[]}""");
         await using var bff = new BffHost(downstream);
-        bff.UseKestrel(0); // limit ciała akcji egzekwuje serwer (Kestrel), nie serwer testowy w pamięci
+        bff.UseKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0)); // limit ciała akcji egzekwuje serwer (Kestrel), nie serwer testowy w pamięci
         var padding = new string('x', 1024 * 1024);
 
         var client = bff.Client();

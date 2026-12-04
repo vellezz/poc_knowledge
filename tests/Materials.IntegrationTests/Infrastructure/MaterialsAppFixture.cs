@@ -155,7 +155,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     public WebApplicationFactory<Program> WithKestrel()
     {
         var host = Factory.WithWebHostBuilder(_ => { });
-        host.UseKestrel(FreePort());
+        host.UseKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0)); // a free port; the port of UseKestrel(int) never reached a derived host, it listened on 5000
         host.StartServer();
         return host;
     }

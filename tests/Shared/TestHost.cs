@@ -18,6 +18,8 @@ public class TestHost<TEntryPoint> : WebApplicationFactory<TEntryPoint> where TE
         builder.ConfigureServices(services => services.AddSingleton<IHostLifetime, StartGate>());
     }
 
+    // Replaces the base, which also applies the port of UseKestrel(int) here: a Kestrel test host names its endpoint
+    // with UseKestrel(options => options.Listen(...)) instead.
     protected override IHost CreateHost(IHostBuilder builder)
     {
         var host = builder.Build();
