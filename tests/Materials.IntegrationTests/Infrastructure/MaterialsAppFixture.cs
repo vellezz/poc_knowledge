@@ -199,19 +199,16 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     {
         var rows = await WithTestDbAsync(db => db.Set<OutboxRow>().AsNoTracking()
             .Where(m => m.SequenceNumber > _indexedThrough).OrderBy(m => m.SequenceNumber).ToListAsync(TestContext.Current.CancellationToken));
-        var indexed = 0;
-        foreach (var row in rows)
-        {
-            _indexedThrough = row.SequenceNumber;
-            if (TypeOf(row) is not (nameof(ContentPublished) or nameof(ContentWithdrawn)))
-                continue;
-            var body = Body(row);
-            var refresh = new RefreshSearchDocumentCommand(body.GetProperty("contentId").GetGuid(), Lang(body.GetProperty("language").GetString()!));
-            (await SendAsSystemAsync(refresh)).IsSuccess.Should().BeTrue();
-            indexed++;
-        }
+        if (rows.Count > 0)
+            _indexedThrough = rows[^1].SequenceNumber;
+        var refreshes = rows.Where(row => TypeOf(row) is nameof(ContentPublished) or nameof(ContentWithdrawn)).Select(Body)
+            .Select(body => new RefreshSearchDocumentCommand(body.GetProperty("contentId").GetGuid(), Lang(body.GetProperty("language").GetString()!)))
+            .ToList();
 
-        return indexed;
+        // Sent together, as the worker's consumers do: a refresh writes the current state whatever the order, and the engine batches what waits in its queue.
+        var results = await Task.WhenAll(refreshes.Select(refresh => SendAsSystemAsync(refresh)));
+        results.Should().OnlyContain(result => result.IsSuccess);
+        return refreshes.Count;
     }
 
     public async Task<T> SendAsSystemAsync<T>(IRequest<T> request, WebApplicationFactory<Program>? host = null)
