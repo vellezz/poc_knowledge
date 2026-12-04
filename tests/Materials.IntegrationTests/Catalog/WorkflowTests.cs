@@ -649,6 +649,65 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         json.GetProperty("nextCursor").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
+    private Task<(Guid CourseId, Guid VersionId)> SeedCourseDueAsync(string slug, VersionState state, DateOnly due)
+        => fixture.WithTestDbAsync(async db =>
+        {
+            var now = DateTimeOffset.UtcNow;
+            var course = db.Seed<Course>(new { Slug = slug, CreatedAt = now, UpdatedAt = now });
+            var version = db.Seed<CourseVersion>(new
+            {
+                CourseId = course.Id, Language = "pl", VersionNo = 1, State = state, Title = $"Kurs {slug}", ReviewDueAt = (DateOnly?)due,
+                PublishedAt = state == VersionState.Published ? now : (DateTimeOffset?)null,
+            });
+            await db.SaveChangesAsync(Ct);
+            return (course.Id.Value, version.Id.Value);
+        });
+
+    [Fact]
+    public async Task Review_due_lists_published_course_versions_next_to_content_versions_and_tells_the_kind()
+    {
+        var contentId = await AddContentAsync(fixture, "material");
+        var contentVersion = await InsertVersionAsync(contentId, "pl", 1, VersionState.Published, reviewDueAt: DateOnly.Parse("2026-02-01"));
+        var (courseId, courseVersion) = await SeedCourseDueAsync("kurs", VersionState.Published, DateOnly.Parse("2026-01-15"));
+        await SeedCourseDueAsync("kurs-szkic", VersionState.Draft, DateOnly.Parse("2026-01-01"));
+        await SeedCourseDueAsync("kurs-pozniej", VersionState.Published, DateOnly.Parse("2027-01-01"));
+
+        var items = (await GetJsonAsync(_reviewer, $"{Routes.Editorial.ReviewDue}?before=2026-03-10")).GetProperty("items").EnumerateArray().ToList();
+
+        items.Select(i => (i.GetProperty("kind").GetString(), i.GetProperty("slug").GetString())).Should().Equal(("course", "kurs"), ("content", "material"));
+        (items[0].GetProperty("courseId").GetGuid(), items[0].GetProperty("versionId").GetGuid()).Should().Be((courseId, courseVersion));
+        items[0].GetProperty("contentId").ValueKind.Should().Be(JsonValueKind.Null);
+        (items[0].GetProperty("title").GetString(), items[0].GetProperty("language").GetString(), items[0].GetProperty("reviewDueAt").GetString())
+            .Should().Be(("Kurs kurs", "pl", "2026-01-15"));
+        (items[1].GetProperty("contentId").GetGuid(), items[1].GetProperty("versionId").GetGuid()).Should().Be((contentId, contentVersion));
+        items[1].GetProperty("courseId").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Fact]
+    public async Task Review_due_pages_through_contents_and_courses_due_the_same_day_without_repeats_or_gaps()
+    {
+        var day = DateOnly.Parse("2026-05-05");
+        for (var i = 0; i < 4; i++)
+        {
+            await InsertVersionAsync(await AddContentAsync(fixture, $"material-{i}"), "pl", 1, VersionState.Published, reviewDueAt: day);
+            await SeedCourseDueAsync($"kurs-{i}", VersionState.Published, day);
+        }
+
+        var seen = new List<string?>();
+        string? cursor = null;
+        do
+        {
+            var url = $"{Routes.Editorial.ReviewDue}?before=2026-05-05&limit=3" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}");
+            var page = await GetJsonAsync(_author, url);
+            seen.AddRange(page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()));
+            cursor = page.GetProperty("nextCursor").GetString();
+        }
+        while (cursor is not null);
+
+        seen.Should().OnlyHaveUniqueItems().And.BeEquivalentTo(
+            ["material-0", "material-1", "material-2", "material-3", "kurs-0", "kurs-1", "kurs-2", "kurs-3"]);
+    }
+
     [Fact]
     public async Task Review_due_pages_by_cursor_and_defaults_the_date_to_today()
     {

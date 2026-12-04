@@ -4867,7 +4867,9 @@
       },
       "ReviewDueItem": {
         "required": [
+          "kind",
           "contentId",
+          "courseId",
           "slug",
           "versionId",
           "language",
@@ -4876,9 +4878,18 @@
         ],
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string"
+          },
           "contentId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
+          },
+          "courseId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           },
           "slug": {
             "type": "string"
@@ -5314,6 +5325,8 @@
         "required": [
           "changed",
           "removed",
+          "changedCourses",
+          "removedCourses",
           "next"
         ],
         "type": "object",
@@ -5325,6 +5338,19 @@
             }
           },
           "removed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "changedCourses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseSummary"
+            }
+          },
+          "removedCourses": {
             "type": "array",
             "items": {
               "type": "string",

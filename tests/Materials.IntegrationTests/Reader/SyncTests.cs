@@ -2,7 +2,9 @@ using System.Net;
 using System.Text.Json;
 using Materials.Application.Paging;
 using Materials.IntegrationTests.Infrastructure;
+using Materials.Domain.Common;
 using static Materials.IntegrationTests.Catalog.AdminApi;
+using static Materials.IntegrationTests.Catalog.CourseApi;
 using static Materials.IntegrationTests.Reader.ReaderApi;
 
 namespace Materials.IntegrationTests.Reader;
@@ -30,6 +32,50 @@ public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private static List<Guid> Removed(JsonElement sync) => [.. sync.GetProperty("removed").EnumerateArray().Select(e => e.GetGuid())];
 
     private static string Next(JsonElement sync) => sync.GetProperty("next").GetString()!;
+
+    private static List<Guid> ChangedCourses(JsonElement sync) => sync.GetProperty("changedCourses").EnumerateArray().Ids();
+
+    private static List<Guid> RemovedCourses(JsonElement sync) => [.. sync.GetProperty("removedCourses").EnumerateArray().Select(e => e.GetGuid())];
+
+    private async Task<(Guid CourseId, Guid VersionId)> PublishCourseAsync(string slug, Guid lesson, string experience = "mental")
+    {
+        var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_operator, slug);
+        await SaveCourseOkAsync(_operator, versionId, rowVersion, CourseCommand(slug, Module("Moduł", lesson)) with { Experiences = [experience] });
+        await CourseThroughAsync(_operator, versionId);
+        return (courseId, versionId);
+    }
+
+    [Fact]
+    public async Task Courses_come_in_the_same_feed_changed_when_published_and_removed_when_withdrawn_or_deleted()
+    {
+        var (lesson, _) = await PublishAsync(_operator, "lekcja", Publishable("Lekcja"));
+        var kept = await PublishCourseAsync("zostaje", lesson);
+        var withdrawn = await PublishCourseAsync("wycofany", lesson);
+        var deleted = await PublishCourseAsync("usuniety", lesson);
+        await PublishCourseAsync("fizjo", lesson, "fizjo");
+
+        var first = await SyncAsync();
+
+        Changed(first).Should().Equal(lesson);
+        ChangedCourses(first).Should().BeEquivalentTo([kept.CourseId, withdrawn.CourseId, deleted.CourseId]);
+        RemovedCourses(first).Should().BeEmpty();
+        var summary = first.GetProperty("changedCourses").EnumerateArray().Single(c => c.GetProperty("id").GetGuid() == kept.CourseId);
+        (summary.GetProperty("slug").GetString(), summary.GetProperty("courseVersionId").GetGuid(), summary.GetProperty("lessonCount").GetInt32())
+            .Should().Be(("zostaje", kept.VersionId, 1));
+
+        await CourseTransitionOkAsync(_operator, withdrawn.VersionId, "withdrawn");
+        (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{deleted.CourseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var added = await PublishCourseAsync("nowy", lesson);
+
+        var second = await SyncAsync(Next(first));
+
+        ChangedCourses(second).Should().Equal(added.CourseId);
+        RemovedCourses(second).Should().BeEquivalentTo([withdrawn.CourseId, deleted.CourseId]);
+        (Changed(second), Removed(second)).Should().BeEquivalentTo((new List<Guid>(), new List<Guid>()));
+
+        var third = await SyncAsync(Next(second));
+        ChangedCourses(third).Concat(RemovedCourses(third)).Should().BeEmpty();
+    }
 
     [Fact]
     public async Task Without_since_sync_returns_everything_visible_and_nothing_removed()
@@ -141,22 +187,30 @@ public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var since = Next(await SyncAsync());
         var (removedId, removedVersion) = await PublishAsync(_operator, "wycofany", Publishable("Wycofany"));
         await WithdrawAsync(_operator, removedVersion);
-        var ids = await InsertManyPublishedAsync(fixture, "m", 1203);
+        var ids = await InsertManyPublishedAsync(fixture, "m", 1200);
+        var courseIds = new List<Guid>();
+        foreach (var slug in new[] { "kurs-a", "kurs-b", "kurs-c" })
+        {
+            var courseId = await CreateCourseAsync(_operator, slug);
+            await InsertCourseVersionAsync(fixture, courseId, "pl", 1, VersionState.Published, ids[0]);
+            courseIds.Add(courseId);
+        }
 
         var first = await SyncAsync(since);
-        Changed(first).Should().HaveCount(500);
+        (Changed(first).Count + ChangedCourses(first).Count).Should().Be(500);
         Removed(first).Should().Equal(removedId);
 
         var second = await SyncAsync(Next(first));
-        Changed(second).Should().HaveCount(500);
+        (Changed(second).Count + ChangedCourses(second).Count).Should().Be(500);
         Removed(second).Should().BeEmpty("usunięcia przychodzą w pierwszej części");
 
         var (late, _) = await PublishAsync(_operator, "pozny", Publishable("Późny"));
 
         var third = await SyncAsync(Next(second));
-        Changed(third).Should().HaveCount(203);
+        (Changed(third).Count + ChangedCourses(third).Count).Should().Be(203);
 
         Changed(first).Concat(Changed(second)).Concat(Changed(third)).Should().OnlyHaveUniqueItems().And.BeEquivalentTo(ids);
+        ChangedCourses(first).Concat(ChangedCourses(second)).Concat(ChangedCourses(third)).Should().OnlyHaveUniqueItems().And.BeEquivalentTo(courseIds);
 
         var after = await SyncAsync(Next(third));
         Changed(after).Should().Equal(late);

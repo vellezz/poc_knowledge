@@ -2,6 +2,7 @@ using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
+using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
 using Materials.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,14 @@ internal static class Visibility
         => db.ContentVersions.AsNoTracking().IgnoreQueryFilters()
             .Where(v => v.Language == reader.Language && v.PublishedAt != null && v.Experiences.Any(e => e.Code == reader.Experience));
 
+    // Includes versions of deleted courses, for the same reason.
+    public static IQueryable<CourseVersion> OnceVisibleCourseVersions(this MaterialsDbContext db, ReaderContext reader)
+        => db.CourseVersions.AsNoTracking().IgnoreQueryFilters()
+            .Where(v => v.Language == reader.Language && v.PublishedAt != null && v.Experiences.Any(e => e.Code == reader.Experience));
+
     public static IQueryable<ContentId> VisibleContentIds(this MaterialsDbContext db, ReaderContext reader)
         => db.VisibleContentVersions(reader).Select(v => v.ContentId);
+
+    public static IQueryable<CourseId> VisibleCourseIds(this MaterialsDbContext db, ReaderContext reader)
+        => db.VisibleCourseVersions(reader).Select(v => v.CourseId);
 }

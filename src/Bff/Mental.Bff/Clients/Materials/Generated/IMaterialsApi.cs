@@ -1268,6 +1268,14 @@ namespace Mental.Bff.Clients.Materials
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<System.Guid> Removed { get; set; } = new System.Collections.ObjectModel.Collection<System.Guid>();
 
+        [JsonPropertyName("changedCourses")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<CourseSummary> ChangedCourses { get; set; } = new System.Collections.ObjectModel.Collection<CourseSummary>();
+
+        [JsonPropertyName("removedCourses")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<System.Guid> RemovedCourses { get; set; } = new System.Collections.ObjectModel.Collection<System.Guid>();
+
         [JsonPropertyName("next")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Next { get; set; }
