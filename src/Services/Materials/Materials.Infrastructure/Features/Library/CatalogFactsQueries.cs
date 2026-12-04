@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Materials.Application.Features.Library.Ports;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
@@ -15,7 +14,6 @@ internal sealed class CatalogFactsQueries(MaterialsDbContext db) : ICatalogFacts
 {
     // One batch of client events asks for the same version, content or course many times within its scope.
     private readonly Dictionary<Guid, VersionFacts?> _versions = [];
-    private readonly Dictionary<Guid, IReadOnlyList<ChecklistItemRef>> _checklists = [];
     private readonly Dictionary<Guid, ContentFacts?> _contents = [];
     private readonly Dictionary<Guid, CourseFacts?> _courses = [];
 
@@ -25,8 +23,12 @@ internal sealed class CatalogFactsQueries(MaterialsDbContext db) : ICatalogFacts
     public async Task<IReadOnlyDictionary<Guid, VersionFacts>> GetVersionsAsync(IReadOnlyCollection<Guid> versionIds, CancellationToken ct)
         => await VersionsAsync(versionIds, ct);
 
-    public Task<IReadOnlyList<ChecklistItemRef>> GetChecklistItemsAsync(Guid versionId, CancellationToken ct)
-        => RememberedAsync(_checklists, versionId, () => ChecklistItemsAsync(versionId, ct));
+    public async Task<IReadOnlyList<ChecklistItemRef>> GetChecklistItemsAsync(Guid versionId, CancellationToken ct)
+    {
+        var id = ContentVersionId.From(versionId);
+        return await AvailableContentVersions().Where(v => v.Id == id)
+            .SelectMany(v => v.ChecklistItems).Select(item => new ChecklistItemRef(item.BlockId, item.ItemId)).ToListAsync(ct);
+    }
 
     public Task<ContentFacts?> GetContentAsync(Guid contentId, CancellationToken ct)
         => RememberedAsync(_contents, contentId, () => ContentAsync(contentId, ct));
@@ -41,13 +43,6 @@ internal sealed class CatalogFactsQueries(MaterialsDbContext db) : ICatalogFacts
         if (!remembered.TryGetValue(id, out var fact))
             remembered[id] = fact = await read();
         return fact;
-    }
-
-    private async Task<IReadOnlyList<ChecklistItemRef>> ChecklistItemsAsync(Guid versionId, CancellationToken ct)
-    {
-        var id = ContentVersionId.From(versionId);
-        var body = await AvailableContentVersions().Where(v => v.Id == id).Select(v => v.Body.Json).SingleOrDefaultAsync(ct);
-        return body is null ? [] : ChecklistItems(body);
     }
 
     private async Task<ContentFacts?> ContentAsync(Guid contentId, CancellationToken ct)
@@ -112,51 +107,4 @@ internal sealed class CatalogFactsQueries(MaterialsDbContext db) : ICatalogFacts
     private IQueryable<ContentVersion> AvailableContentVersions()
         => db.ContentVersions.AsNoTracking()
             .Where(v => v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null));
-
-    private static List<ChecklistItemRef> ChecklistItems(string bodyJson)
-    {
-        try
-        {
-            using var document = JsonDocument.Parse(bodyJson);
-            var items = new List<ChecklistItemRef>();
-            Collect(document.RootElement, items);
-            return [.. items.Distinct()];
-        }
-        catch (JsonException)
-        {
-            return [];
-        }
-    }
-
-    private static void Collect(JsonElement element, List<ChecklistItemRef> items)
-    {
-        switch (element.ValueKind)
-        {
-            case JsonValueKind.Object:
-                if (IsString(element, "type", out var type) && type == "checklist"
-                    && IsString(element, "id", out var blockId)
-                    && element.TryGetProperty("items", out var list) && list.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var item in list.EnumerateArray())
-                    {
-                        if (item.ValueKind == JsonValueKind.Object && IsString(item, "id", out var itemId))
-                            items.Add(new ChecklistItemRef(blockId, itemId));
-                    }
-                }
-
-                foreach (var property in element.EnumerateObject())
-                    Collect(property.Value, items);
-                break;
-            case JsonValueKind.Array:
-                foreach (var child in element.EnumerateArray())
-                    Collect(child, items);
-                break;
-        }
-    }
-
-    private static bool IsString(JsonElement element, string name, out string value)
-    {
-        value = element.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.String ? property.GetString()! : string.Empty;
-        return value.Length > 0;
-    }
 }

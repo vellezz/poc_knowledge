@@ -21,6 +21,6 @@ internal sealed class ContentVersionRepository(MaterialsDbContext db)
     protected override IQueryable<ContentVersion> WithCollections(IQueryable<ContentVersion> versions)
         => versions
             .Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.People).Include(v => v.Sources)
-            .Include(v => v.FollowUps).Include(v => v.References).Include(v => v.Media)
+            .Include(v => v.FollowUps).Include(v => v.References).Include(v => v.Media).Include(v => v.ChecklistItems)
             .AsSplitQuery();
 }

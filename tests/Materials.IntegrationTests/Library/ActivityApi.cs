@@ -89,11 +89,11 @@ internal static class ActivityApi
     public static Task<SeededContent> SeedContentAsync(
         MaterialsAppFixture fixture, string slug, string language = "pl", string experience = "mental",
         VersionState state = VersionState.Published, bool everPublished = true, bool deleted = false,
-        string? body = null, params Guid[] requiredQuizzes)
+        (string BlockId, string ItemId)[]? checklist = null, params Guid[] requiredQuizzes)
         => fixture.WithTestDbAsync(async db =>
         {
             var content = db.Seed<Content>(new { Slug = slug, Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0, IsDeleted = deleted });
-            var version = AddVersion(db, content.Id.Value, language, state, everPublished, body, experience, requiredQuizzes);
+            var version = AddVersion(db, content.Id.Value, language, state, everPublished, checklist, experience, requiredQuizzes);
             await db.SaveChangesAsync(Ct);
             return new SeededContent(content.Id.Value, version.Id.Value, language);
         });
@@ -108,7 +108,8 @@ internal static class ActivityApi
         });
 
     internal static ContentVersion AddVersion(
-        MaterialsDbContext db, Guid contentId, string language, VersionState state, bool everPublished, string? body, string experience,
+        MaterialsDbContext db, Guid contentId, string language, VersionState state, bool everPublished,
+        (string BlockId, string ItemId)[]? checklist, string experience,
         Guid[] requiredQuizzes, int? completionPercent = 90, int? completionMinSec = 60, int versionNo = 1, string title = "Materiał")
     {
         var version = db.Seed<ContentVersion>(new
@@ -116,9 +117,12 @@ internal static class ActivityApi
             ContentId = contentId, Language = language, VersionNo = versionNo, State = state, Title = title,
             PublishedAt = everPublished ? T0 : (DateTimeOffset?)null,
             Completion = new { Percent = completionPercent, MinSec = completionMinSec },
-            Body = new { Markdown = string.Empty, Json = body ?? ChecklistBody, Text = string.Empty, FormatVersion = 1, SchemaVersion = 1 },
+            Body = new { Markdown = string.Empty, Json = ChecklistBody, Text = string.Empty, FormatVersion = 1, SchemaVersion = 1 },
         });
         db.Seed<VersionExperience>(new { VersionId = version.Id, Code = experience });
+        foreach (var (blockId, itemId) in checklist ?? [("l1", "i1"), ("l1", "i2")])
+            db.Seed<VersionChecklistItem>(new { VersionId = version.Id, BlockId = blockId, ItemId = itemId });
+
         foreach (var quiz in requiredQuizzes)
         {
             db.Seed<VersionReference>(new

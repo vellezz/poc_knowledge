@@ -23,6 +23,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
     private readonly List<VersionFollowUp> _followUps = [];
     private readonly List<VersionReference> _references = [];
     private readonly List<VersionMedia> _media = [];
+    private readonly List<VersionChecklistItem> _checklistItems = [];
 
     private ContentVersion()
     {
@@ -59,6 +60,8 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
     public IReadOnlyCollection<VersionReference> References => _references;
 
     public IReadOnlyCollection<VersionMedia> Media => _media;
+
+    public IReadOnlyCollection<VersionChecklistItem> ChecklistItems => _checklistItems;
 
     public bool HasCompletionCondition => Completion.Percent is not null || _references.Any(r => r.RequiredForCompletion);
 
@@ -114,6 +117,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
         WriteFields(revision);
         Replace(_references, ReferenceList.Build(markup.References, revision.FollowUps, revision.RequiredQuizIds));
         Replace(_media, markup.MediaIds.Select(id => new VersionMedia(id)));
+        Replace(_checklistItems, markup.ChecklistItems.Select(item => new VersionChecklistItem(item.BlockId, item.ItemId)));
     }
 
     private void WriteVerbatim(ContentRevision revision, ContentVersion source)
@@ -122,6 +126,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
         WriteFields(revision);
         Replace(_references, source._references.Select(r => r.Copy()));
         Replace(_media, source._media.Select(m => new VersionMedia(m.MediaId)));
+        Replace(_checklistItems, source._checklistItems.Select(item => new VersionChecklistItem(item.BlockId, item.ItemId)));
     }
 
     private void WriteFields(ContentRevision revision)

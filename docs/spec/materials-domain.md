@@ -313,6 +313,7 @@ Schemat `catalog` trzyma treść i jej wersje. Usuwanie jest miękkie, a między
 | `ContentVersionFollowUp` | VersionId, Order, Kind, Code, Label, Role, RequiredForCompletion | Lista „co dalej”; role: sprawdza, proponuje |
 | `ContentVersionReference` | VersionId, Kind, Code, Placement, Role, RequiredForCompletion | Spis odwołań wyliczany przy zapisie |
 | `ContentVersionMedia` | VersionId, MediaCode | Kody plików ze wspólnego rejestru mediów; wyliczane przy zapisie |
+| `ContentVersionChecklistItem` | VersionId, BlockId, ItemId | Pozycje list do odhaczania z treści; wyliczane przy zapisie |
 | `Course`, `CourseVersion` | jak materiał i jego wersja | |
 | `CourseModule` | CourseVersionId, Order, Title | |
 | `Lesson` | CourseModuleId, Order, ContentId | Lekcja wskazuje materiał |

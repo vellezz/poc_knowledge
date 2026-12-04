@@ -356,6 +356,36 @@ namespace Materials.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Materials.Domain.ContentVersions.VersionChecklistItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("cvchk_id");
+
+                    b.Property<string>("BlockId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("cvchk_block_id");
+
+                    b.Property<string>("ItemId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("cvchk_item_id");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("covex_id");
+
+                    b.HasKey("Id")
+                        .HasName("PK_cvchk_content_version_checklist_item");
+
+                    b.HasIndex("VersionId")
+                        .HasDatabaseName("IX_cvchk_covex_id");
+
+                    b.ToTable("cvchk_content_version_checklist_item", "materials");
+                });
+
             modelBuilder.Entity("Materials.Domain.ContentVersions.VersionExperience", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1716,6 +1746,16 @@ namespace Materials.Infrastructure.Migrations
                     b.Navigation("WorkflowLog");
                 });
 
+            modelBuilder.Entity("Materials.Domain.ContentVersions.VersionChecklistItem", b =>
+                {
+                    b.HasOne("Materials.Domain.ContentVersions.ContentVersion", null)
+                        .WithMany("ChecklistItems")
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_cvchk_covex_id");
+                });
+
             modelBuilder.Entity("Materials.Domain.ContentVersions.VersionExperience", b =>
                 {
                     b.HasOne("Materials.Domain.Experiences.Experience", null)
@@ -1982,6 +2022,8 @@ namespace Materials.Infrastructure.Migrations
 
             modelBuilder.Entity("Materials.Domain.ContentVersions.ContentVersion", b =>
                 {
+                    b.Navigation("ChecklistItems");
+
                     b.Navigation("Experiences");
 
                     b.Navigation("FollowUps");

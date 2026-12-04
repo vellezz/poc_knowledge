@@ -83,8 +83,7 @@ public class ClientEventValidationTests(MaterialsAppFixture fixture) : IAsyncLif
         var block = new string('b', 200);
         var item = new string('i', 150);
         var tooLong = new string('x', 201);
-        var body = $$"""{"blocks":[{"type":"checklist","id":"{{block}}","items":[{"id":"{{item}}"}]},{"type":"checklist","id":"{{tooLong}}","items":[{"id":"i1"}]}]}""";
-        var content = await SeedContentAsync(fixture, "dlugie-id", body: body);
+        var content = await SeedContentAsync(fixture, "dlugie-id", checklist: [(block, item), (tooLong, "i1")]);
         var ok = Check(content, T0, block, item, true);
         var invalid = Check(content, T0, tooLong, "i1", true);
 

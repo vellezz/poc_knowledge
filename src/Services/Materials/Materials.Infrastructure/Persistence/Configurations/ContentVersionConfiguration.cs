@@ -43,6 +43,7 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
         builder.HasMany(x => x.FollowUps).WithOne().HasForeignKey(VersionChildren.VersionId).HasConstraintName("FK_cvfol_covex_id").OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(x => x.References).WithOne().HasForeignKey(VersionChildren.VersionId).HasConstraintName("FK_cvref_covex_id").OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(x => x.Media).WithOne().HasForeignKey(VersionChildren.VersionId).HasConstraintName("FK_cvmed_covex_id").OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(x => x.ChecklistItems).WithOne().HasForeignKey(VersionChildren.VersionId).HasConstraintName("FK_cvchk_covex_id").OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).HasConstraintName("FK_covex_contx_id").OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => x.ContentId).HasDatabaseName("IX_covex_contx_id");

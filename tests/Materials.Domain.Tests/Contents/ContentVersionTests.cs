@@ -89,6 +89,22 @@ public class ContentVersionTests
     }
 
     [Fact]
+    public void The_checklist_items_of_the_body_are_kept_with_the_version_and_follow_every_save()
+    {
+        var content = NewContent();
+        var version = Draft(content);
+        var withChecklist = Processed("Lista.") with { ChecklistItems = [new ChecklistItemRef("l1", "i1"), new ChecklistItemRef("l1", "i2")] };
+
+        version.Revised(content, Revision(Input()), withChecklist);
+
+        version.ChecklistItems.Select(i => (i.BlockId, i.ItemId)).Should().Equal(("l1", "i1"), ("l1", "i2"));
+
+        version.Revised(content, Revision(Input()), Processed("Bez listy."));
+
+        version.ChecklistItems.Should().BeEmpty();
+    }
+
+    [Fact]
     public void An_invalid_body_or_unknown_codes_are_one_validation_failure_and_change_nothing()
     {
         var content = NewContent();
