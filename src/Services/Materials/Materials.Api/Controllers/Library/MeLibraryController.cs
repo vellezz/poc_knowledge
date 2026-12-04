@@ -23,7 +23,7 @@ namespace Materials.Api.Controllers.Library;
 public sealed class MeLibraryController(ISender sender) : ApiControllerBase
 {
     [HttpGet("favorites")]
-    [ProducesResponseType<Page<MyContentItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<Page<MyFavoriteItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Favorites([Required] string? experience, [Required] string? language, string? cursor, int? limit, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetMyFavoritesQuery(experience, language, cursor, limit), cancellationToken);

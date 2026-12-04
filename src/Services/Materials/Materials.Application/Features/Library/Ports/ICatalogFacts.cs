@@ -13,6 +13,8 @@ public interface ICatalogFacts
 
     Task<ContentFacts?> GetContentAsync(Guid contentId, CancellationToken ct);
 
+    Task<PublishedCourseFacts?> GetCourseAsync(Guid courseId, CancellationToken ct);
+
     Task<CourseFacts?> GetCourseVersionAsync(Guid courseVersionId, CancellationToken ct);
 
     Task<IReadOnlyDictionary<Guid, CourseFacts>> GetCourseVersionsAsync(IReadOnlyCollection<Guid> courseVersionIds, CancellationToken ct);

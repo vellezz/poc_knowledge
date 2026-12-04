@@ -9,6 +9,7 @@ using Materials.Domain.CourseVersions.Events;
 using Materials.Domain.Library.Common;
 using Contract = Materials.Contracts;
 using Enrollments = Materials.Domain.Library.Enrollments.Events;
+using Materials.Domain.Library.Favorites;
 using Favorites = Materials.Domain.Library.Favorites.Events;
 using Progress = Materials.Domain.Library.Progress.Events;
 using Ratings = Materials.Domain.Library.Ratings.Events;
@@ -93,10 +94,16 @@ public class IntegrationEventMapperTests
             {
                 OccurredAt = At, UserId = "user-1", ContentId = contentId, Rating = 4,
             });
-        IntegrationEventMapper.From(new Favorites.FavoriteAdded(User, contentId, At))
+        IntegrationEventMapper.From(new Favorites.FavoriteAdded(User, FavoriteKind.Content, contentId, At))
             .Should().BeOfType<Contract.FavoriteAdded>().Which.Should().BeEquivalentTo(new
             {
                 OccurredAt = At, UserId = "user-1", ContentId = contentId,
+            });
+        var courseId = Guid.NewGuid();
+        IntegrationEventMapper.From(new Favorites.FavoriteAdded(User, FavoriteKind.Course, courseId, At))
+            .Should().BeOfType<Contract.CourseFavoriteAdded>().Which.Should().BeEquivalentTo(new
+            {
+                OccurredAt = At, UserId = "user-1", CourseId = courseId,
             });
     }
 

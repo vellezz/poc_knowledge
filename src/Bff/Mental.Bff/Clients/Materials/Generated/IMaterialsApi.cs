@@ -150,7 +150,7 @@ namespace Mental.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/me/favorites")]
-        Task<PageOfMyContentItem> MeLibraryFavoritesAsync([Query] string experience, [Query] string language, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfMyFavoriteItem> MeLibraryFavoritesAsync([Query] string experience, [Query] string language, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <param name="experience">experience parameter</param>
         /// <param name="language">language parameter</param>
@@ -802,6 +802,34 @@ namespace Mental.Bff.Clients.Materials
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class MyFavoriteItem
+    {
+
+        [JsonPropertyName("kind")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Kind { get; set; }
+
+        [JsonPropertyName("content")]
+        public ContentSummary Content { get; set; }
+
+        [JsonPropertyName("state")]
+        public ContentStateDto State { get; set; }
+
+        [JsonPropertyName("course")]
+        public CourseSummary Course { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class MyLessonDto
     {
 
@@ -904,6 +932,28 @@ namespace Mental.Bff.Clients.Materials
         [JsonPropertyName("items")]
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<MyContentItem> Items { get; set; } = new System.Collections.ObjectModel.Collection<MyContentItem>();
+
+        [JsonPropertyName("nextCursor")]
+        public string NextCursor { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PageOfMyFavoriteItem
+    {
+
+        [JsonPropertyName("items")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<MyFavoriteItem> Items { get; set; } = new System.Collections.ObjectModel.Collection<MyFavoriteItem>();
 
         [JsonPropertyName("nextCursor")]
         public string NextCursor { get; set; }

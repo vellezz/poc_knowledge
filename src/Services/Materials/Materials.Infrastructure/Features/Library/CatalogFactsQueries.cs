@@ -3,6 +3,7 @@ using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
+using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
 using Materials.Domain.Library.CatalogView;
 using Materials.Infrastructure.Persistence;
@@ -29,6 +30,17 @@ internal sealed class CatalogFactsQueries(MaterialsDbContext db) : ICatalogFacts
 
     public Task<ContentFacts?> GetContentAsync(Guid contentId, CancellationToken ct)
         => RememberedAsync(_contents, contentId, () => ContentAsync(contentId, ct));
+
+    public async Task<PublishedCourseFacts?> GetCourseAsync(Guid courseId, CancellationToken ct)
+    {
+        var id = CourseId.From(courseId);
+        var experiences = await AvailableCourseVersions()
+            .Where(v => v.CourseId == id)
+            .Select(v => v.Experiences.Select(e => e.Code).ToList())
+            .ToListAsync(ct);
+
+        return experiences.Count == 0 ? null : new PublishedCourseFacts(courseId, [.. experiences.SelectMany(codes => codes).Distinct()]);
+    }
 
     public Task<CourseFacts?> GetCourseVersionAsync(Guid courseVersionId, CancellationToken ct)
         => RememberedAsync(_courses, courseVersionId, async () => (await CourseVersionsAsync([courseVersionId], ct)).GetValueOrDefault(courseVersionId));
@@ -92,8 +104,8 @@ internal sealed class CatalogFactsQueries(MaterialsDbContext db) : ICatalogFacts
             return [];
 
         var ids = courseVersionIds.Distinct().Select(CourseVersionId.From).ToList();
-        var rows = await db.CourseVersions.AsNoTracking()
-            .Where(v => ids.Contains(v.Id) && (v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null)))
+        var rows = await AvailableCourseVersions()
+            .Where(v => ids.Contains(v.Id))
             .Select(v => new
             {
                 v.CourseId, v.Id, v.Language,
@@ -107,6 +119,10 @@ internal sealed class CatalogFactsQueries(MaterialsDbContext db) : ICatalogFacts
             [.. row.Lessons.OrderBy(l => l.ModuleOrder).ThenBy(l => l.Order).Select(l => new LessonFact(l.Id.Value, l.ContentId.Value))],
             row.Experiences));
     }
+
+    private IQueryable<CourseVersion> AvailableCourseVersions()
+        => db.CourseVersions.AsNoTracking()
+            .Where(v => v.State == VersionState.Published || (v.State == VersionState.Withdrawn && v.PublishedAt != null));
 
     private IQueryable<ContentVersion> AvailableContentVersions()
         => db.ContentVersions.AsNoTracking()

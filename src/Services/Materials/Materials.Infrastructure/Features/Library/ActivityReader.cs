@@ -2,6 +2,7 @@ using Materials.Application.Features.Library.MyLibrary;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Library.Common;
+using Materials.Domain.Library.Favorites;
 using Materials.Domain.Library.Progress;
 using Materials.Infrastructure.Features.Reading;
 using Materials.Infrastructure.Persistence;
@@ -11,14 +12,17 @@ namespace Materials.Infrastructure.Features.Library;
 
 internal sealed class ActivityReader(MaterialsDbContext db)
 {
-    public async Task<IReadOnlyList<ActivityEntry>> FavoritesAsync(UserId userId, ReaderContext reader, ActivityKey? after, int take, CancellationToken ct)
+    public async Task<IReadOnlyList<FavoriteEntry>> FavoritesAsync(UserId userId, ReaderContext reader, ActivityKey? after, int take, CancellationToken ct)
     {
-        var visible = db.VisibleContentVersions(reader);
-        var rows = db.Favorites.AsNoTracking().Where(f => f.UserId == userId && visible.Any(v => (Guid)v.ContentId == f.ContentId));
+        var visibleContents = db.VisibleContentVersions(reader);
+        var visibleCourses = db.VisibleCourseVersions(reader);
+        var rows = db.Favorites.AsNoTracking().Where(f => f.UserId == userId
+            && ((f.Kind == FavoriteKind.Content && visibleContents.Any(v => (Guid)v.ContentId == f.SubjectId))
+                || (f.Kind == FavoriteKind.Course && visibleCourses.Any(v => (Guid)v.CourseId == f.SubjectId))));
         if (after is { At: var at, ContentId: var id })
-            rows = rows.Where(f => f.AddedAt < at || (f.AddedAt == at && f.ContentId.CompareTo(id) < 0));
-        return await rows.OrderByDescending(f => f.AddedAt).ThenByDescending(f => f.ContentId)
-            .Take(take).Select(f => new ActivityEntry(f.ContentId, f.AddedAt)).ToListAsync(ct);
+            rows = rows.Where(f => f.AddedAt < at || (f.AddedAt == at && f.SubjectId.CompareTo(id) < 0));
+        return await rows.OrderByDescending(f => f.AddedAt).ThenByDescending(f => f.SubjectId)
+            .Take(take).Select(f => new FavoriteEntry(f.Kind, f.SubjectId, f.AddedAt)).ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<ActivityEntry>> HistoryAsync(
@@ -49,7 +53,7 @@ internal sealed class ActivityReader(MaterialsDbContext db)
             .Where(p => p.UserId == userId && p.Language == language && ids.Contains(p.ContentId))
             .ToDictionaryAsync(p => p.ContentId, p => p.Position, ct);
         var favorites = (await db.Favorites.AsNoTracking()
-            .Where(f => f.UserId == userId && ids.Contains(f.ContentId)).Select(f => f.ContentId).ToListAsync(ct)).ToHashSet();
+            .Where(f => f.UserId == userId && f.Kind == FavoriteKind.Content && ids.Contains(f.SubjectId)).Select(f => f.SubjectId).ToListAsync(ct)).ToHashSet();
         var ratings = await db.ContentRatings.AsNoTracking()
             .Where(r => r.UserId == userId && ids.Contains(r.ContentId))
             .ToDictionaryAsync(r => r.ContentId, r => r.Rating, ct);

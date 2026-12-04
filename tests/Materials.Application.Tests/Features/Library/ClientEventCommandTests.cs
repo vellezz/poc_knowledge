@@ -2,6 +2,7 @@ using Materials.Application.BuildingBlocks;
 using Materials.Application.Features.Library.Checklists.MarkChecklistItem;
 using Materials.Application.Features.Library.Enrollments.EnrollInCourse;
 using Materials.Application.Features.Library.Enrollments.OpenLesson;
+using Materials.Application.Features.Library.Favorites.AddCourseFavorite;
 using Materials.Application.Features.Library.Favorites.AddFavorite;
 using Materials.Application.Features.Library.Favorites.RemoveFavorite;
 using Materials.Application.Features.Library.Progress.OpenContent;
@@ -14,6 +15,7 @@ using Materials.Domain.Library.ClientEvents;
 using Materials.Domain.Library.Common;
 using Materials.Domain.Library.Enrollments;
 using Materials.Domain.Library.Enrollments.Events;
+using Materials.Domain.Library;
 using Materials.Domain.Library.Favorites;
 using Materials.Domain.Library.Favorites.Events;
 using Materials.Domain.Library.Progress;
@@ -102,6 +104,24 @@ public class ClientEventCommandTests
     }
 
     [Fact]
+    public async Task A_course_is_a_favorite_of_its_own_kind_checked_against_the_catalog()
+    {
+        var course = _app.Catalog.Course(ContentId);
+
+        (await _app.SendAsync(new AddCourseFavoriteCommand(Guid.NewGuid(), At, Exp("mental"), Guid.NewGuid()))).Failure.Should().Be(LibraryErrors.UnknownCourse);
+        (await _app.SendAsync(new AddCourseFavoriteCommand(Guid.NewGuid(), At, Exp("fizjo"), course.CourseId))).Failure.Should().Be(LibraryErrors.NotInExperience);
+        (await _app.SendAsync(new AddCourseFavoriteCommand(Guid.NewGuid(), At, Exp("mental"), course.CourseId))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new AddCourseFavoriteCommand(Guid.NewGuid(), At.AddMinutes(1), Exp("mental"), course.CourseId))).IsSuccess.Should().BeTrue();
+        var favorite = _app.Favorites.Items.Should().ContainSingle().Subject;
+        favorite.DomainEvents.Should().Equal(new FavoriteAdded(User, FavoriteKind.Course, course.CourseId, At));
+
+        (await _app.SendAsync(new RemoveFavoriteCommand(Guid.NewGuid(), FavoriteKind.Content, course.CourseId))).IsSuccess.Should().BeTrue();
+        _app.Favorites.Items.Should().ContainSingle("usunięcie ulubionego materiału nie dotyka kursu o tym samym identyfikatorze");
+        (await _app.SendAsync(new RemoveFavoriteCommand(Guid.NewGuid(), FavoriteKind.Course, course.CourseId))).IsSuccess.Should().BeTrue();
+        _app.Favorites.Items.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task A_favorite_is_added_once_and_removed_even_when_already_gone()
     {
         _app.Catalog.Version(ContentId);
@@ -109,10 +129,10 @@ public class ClientEventCommandTests
         await _app.SendAsync(new AddFavoriteCommand(Guid.NewGuid(), At, Exp("mental"), ContentId));
         (await _app.SendAsync(new AddFavoriteCommand(Guid.NewGuid(), At.AddMinutes(1), Exp("mental"), ContentId))).IsSuccess.Should().BeTrue();
         var favorite = _app.Favorites.Items.Should().ContainSingle().Subject;
-        favorite.DomainEvents.Should().Equal(new FavoriteAdded(User, ContentId, At));
+        favorite.DomainEvents.Should().Equal(new FavoriteAdded(User, FavoriteKind.Content, ContentId, At));
 
-        (await _app.SendAsync(new RemoveFavoriteCommand(Guid.NewGuid(), ContentId))).IsSuccess.Should().BeTrue();
-        (await _app.SendAsync(new RemoveFavoriteCommand(Guid.NewGuid(), ContentId))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new RemoveFavoriteCommand(Guid.NewGuid(), FavoriteKind.Content, ContentId))).IsSuccess.Should().BeTrue();
+        (await _app.SendAsync(new RemoveFavoriteCommand(Guid.NewGuid(), FavoriteKind.Content, ContentId))).IsSuccess.Should().BeTrue();
 
         _app.Favorites.Items.Should().BeEmpty();
         _app.Processed.Items.Should().HaveCount(4);

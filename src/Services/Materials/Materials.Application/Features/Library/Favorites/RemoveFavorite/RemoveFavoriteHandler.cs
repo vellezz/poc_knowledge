@@ -11,7 +11,7 @@ internal sealed class RemoveFavoriteHandler(IFavoriteRepository favorites, ICurr
     public async Task<Result> Handle(RemoveFavoriteCommand command, CancellationToken cancellationToken)
     {
         if (!user.RequireUserId().TryGetValue(out var userId, out var failure)) return failure;
-        var favorite = await favorites.FindAsync(userId, command.ContentId, cancellationToken);
+        var favorite = await favorites.FindAsync(userId, command.Kind, command.SubjectId, cancellationToken);
         if (favorite is null) return Result.Success();
         favorites.Remove(favorite);
         return Result.Success();

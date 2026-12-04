@@ -1,9 +1,12 @@
+using Materials.Domain.Common;
 using Materials.Domain.Library.Common;
+using Materials.Domain.Library.Favorites;
 using Materials.Domain.Library.Progress;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using static Materials.IntegrationTests.Library.ActivityApi;
+using static Materials.IntegrationTests.Library.LibraryApi;
 
 namespace Materials.IntegrationTests.Library;
 
@@ -220,13 +223,41 @@ public class ClientEventTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_course_is_added_to_favorites_once_announced_as_CourseFavoriteAdded_and_removed_by_its_own_event()
+    {
+        var course = await SeedCourseAsync(fixture, "kurs", [_content.ContentId]);
+        var fizjo = await SeedCourseAsync(fixture, "kurs-fizjo", [_content.ContentId], experience: "fizjo");
+        var draft = await SeedCourseAsync(fixture, "kurs-szkic", [_content.ContentId], state: VersionState.Draft, everPublished: false);
+        var (unknown, foreign, unpublished) = (
+            CourseFavorite(new SeededCourse(Guid.NewGuid(), Guid.NewGuid(), []), T0), CourseFavorite(fizjo, T0), CourseFavorite(draft, T0));
+
+        (await _user.PostAsync(unknown, foreign, unpublished)).Should().Equal(
+            EventResult.Ignored(unknown.ClientEventId!.Value, "unknown_course"),
+            EventResult.Ignored(foreign.ClientEventId!.Value, "not_in_experience"),
+            EventResult.Ignored(unpublished.ClientEventId!.Value, "unknown_course"));
+        await _user.PostAsync(CourseFavorite(course, T0));
+        await _user.PostAsync(CourseFavorite(course, T0.AddMinutes(1)), Favorite(_content, T0.AddMinutes(2)));
+
+        var favorites = await fixture.WithTestDbAsync(db => db.Favorites.AsNoTracking().OrderBy(f => f.AddedAt).ToListAsync(Ct));
+        favorites.Select(f => (f.Kind, f.SubjectId, f.AddedAt)).Should().Equal(
+            (FavoriteKind.Course, course.CourseId, T0), (FavoriteKind.Content, _content.ContentId, T0.AddMinutes(2)));
+        var added = (await OutboxAsync(fixture, "CourseFavoriteAdded")).Single();
+        (added.GetProperty("courseId").GetGuid(), added.GetProperty("userId").GetString()).Should().Be((course.CourseId, "user-1"));
+        (await OutboxAsync(fixture, "FavoriteAdded")).Should().ContainSingle("ulubiony materiał ma własne zdarzenie");
+
+        var removed = CourseFavorite(course, T0.AddMinutes(3), added: false);
+        (await _user.PostAsync(removed, new Ev(Guid.NewGuid(), "course_favorite_added", T0))).Select(r => r.Status).Should().Equal("applied", "ignored");
+        (await fixture.WithTestDbAsync(db => db.Favorites.Select(f => f.Kind).ToListAsync(Ct))).Should().Equal(FavoriteKind.Content);
+    }
+
+    [Fact]
     public async Task Favorite_added_twice_keeps_one_row_and_one_event_and_removal_deletes_the_row()
     {
         await _user.PostAsync(Favorite(_content, T0));
         await _user.PostAsync(Favorite(_content, T0.AddMinutes(1)));
 
         var favorite = await fixture.WithTestDbAsync(db => db.Favorites.AsNoTracking().SingleAsync(Ct));
-        (favorite.UserId.Value, favorite.ContentId, favorite.AddedAt).Should().Be(("user-1", _content.ContentId, T0));
+        (favorite.UserId.Value, favorite.Kind, favorite.SubjectId, favorite.AddedAt).Should().Be(("user-1", FavoriteKind.Content, _content.ContentId, T0));
         var added = (await OutboxAsync(fixture, "FavoriteAdded")).Single();
         added.GetProperty("contentId").GetGuid().Should().Be(_content.ContentId);
         added.GetProperty("userId").GetString().Should().Be("user-1");

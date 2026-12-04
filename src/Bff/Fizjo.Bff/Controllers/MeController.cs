@@ -11,8 +11,8 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
     public const long EventsMaxBodyBytes = 1024 * 1024;
 
     [HttpGet("favorites")]
-    [ProducesResponseType<PageOfMyContentItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<PageOfMyContentItem> Favorites(
+    [ProducesResponseType<PageOfMyFavoriteItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<PageOfMyFavoriteItem> Favorites(
         [FromHeader(Name = "Accept-Language")] string? acceptLanguage, [FromQuery] string? cursor, [FromQuery] int? limit,
         CancellationToken cancellationToken)
     {

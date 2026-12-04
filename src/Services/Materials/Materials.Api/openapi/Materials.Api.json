@@ -720,7 +720,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageOfMyContentItem"
+                  "$ref": "#/components/schemas/PageOfMyFavoriteItem"
                 }
               }
             }
@@ -4271,6 +4271,59 @@
           }
         }
       },
+      "MyFavoriteItem": {
+        "required": [
+          "kind",
+          "content",
+          "state",
+          "course"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "content": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/ContentSummary"
+              }
+            ]
+          },
+          "state": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/ContentStateDto"
+              }
+            ]
+          },
+          "course": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/CourseSummary"
+              }
+            ]
+          }
+        }
+      },
       "MyLessonDto": {
         "required": [
           "lessonId",
@@ -4410,6 +4463,25 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MyContentItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PageOfMyFavoriteItem": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyFavoriteItem"
             }
           },
           "nextCursor": {

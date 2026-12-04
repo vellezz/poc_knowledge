@@ -1232,9 +1232,15 @@ namespace Materials.Infrastructure.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("favor_added_at");
 
-                    b.Property<Guid>("ContentId")
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("favor_kind");
+
+                    b.Property<Guid>("SubjectId")
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("favor_content_id");
+                        .HasColumnName("favor_subject_id");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -1245,11 +1251,14 @@ namespace Materials.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("PK_favor_favorite");
 
-                    b.HasIndex("UserId", "ContentId")
+                    b.HasIndex("UserId", "Kind", "SubjectId")
                         .IsUnique()
-                        .HasDatabaseName("UQ_favor_favor_user_id_favor_content_id");
+                        .HasDatabaseName("UQ_favor_favor_user_id_favor_kind_favor_subject_id");
 
-                    b.ToTable("favor_favorite", "materials");
+                    b.ToTable("favor_favorite", "materials", t =>
+                        {
+                            t.HasCheckConstraint("CK_favor_favor_kind", "[favor_kind] IN ('content', 'course')");
+                        });
                 });
 
             modelBuilder.Entity("Materials.Domain.Library.Progress.ContentProgress", b =>

@@ -100,6 +100,9 @@ internal static class LibraryApi
     public static Ev Enroll(SeededCourse course, DateTimeOffset at, Guid? courseVersionId = null, Guid? id = null)
         => new(id ?? Guid.NewGuid(), "course_enrolled", at, CourseId: course.CourseId, CourseVersionId: courseVersionId ?? course.CourseVersionId);
 
+    public static Ev CourseFavorite(SeededCourse course, DateTimeOffset at, bool added = true, Guid? id = null)
+        => new(id ?? Guid.NewGuid(), added ? "course_favorite_added" : "course_favorite_removed", at, CourseId: course.CourseId);
+
     public static Ev LessonOpened(SeededCourse course, Guid lessonId, DateTimeOffset at, Guid? id = null)
         => new(id ?? Guid.NewGuid(), "lesson_opened", at, CourseId: course.CourseId, LessonId: lessonId);
 

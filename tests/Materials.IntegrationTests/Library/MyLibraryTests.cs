@@ -1,8 +1,10 @@
 using System.Net;
 using System.Text.Json;
 using Materials.Domain.Common;
+using Materials.Domain.CourseVersions;
 using Materials.IntegrationTests.Catalog;
 using Materials.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using static Materials.IntegrationTests.Library.ActivityApi;
 using static Materials.IntegrationTests.Library.LibraryApi;
 
@@ -51,6 +53,45 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         untouched.GetProperty("status").ValueKind.Should().Be(JsonValueKind.Null, "ulubiony, ale nieotwarty");
         untouched.GetProperty("progressPercent").GetInt32().Should().Be(0);
         untouched.GetProperty("isFavorite").GetBoolean().Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Favorite_courses_are_listed_with_contents_by_the_time_added_and_each_item_tells_its_kind()
+    {
+        var content = await SeedRuleAsync(fixture, "material", percent: 90, minSec: null);
+        var course = await SeedCourseAsync(fixture, "kurs", [content.ContentId]);
+        var fizjo = await SeedCourseAsync(fixture, "kurs-fizjo", [content.ContentId]);
+        var later = await SeedCourseAsync(fixture, "kurs-pozniej", [content.ContentId]);
+        await _events.PostAsync(CourseFavorite(course, T0), Favorite(content, T0.AddMinutes(1)), CourseFavorite(fizjo, T0.AddMinutes(2)),
+            CourseFavorite(later, T0.AddMinutes(3)));
+        await fixture.WithTestDbAsync(db => db.Set<CourseExperience>()
+            .Where(e => EF.Property<CourseVersionId>(e, "VersionId") == CourseVersionId.From(fizjo.CourseVersionId))
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Code, Exp("fizjo")), Ct));
+
+        var page = await _me.GetOkAsync(Routes.Me.Favorites);
+
+        var items = page.GetProperty("items").EnumerateArray().ToList();
+        items.Select(i => i.GetProperty("kind").GetString()).Should().Equal("course", "content", "course");
+        (items[0].GetProperty("course").GetProperty("id").GetGuid(), items[2].GetProperty("course").GetProperty("id").GetGuid())
+            .Should().Be((later.CourseId, course.CourseId), "kurs spoza experience czytelnika jest pominięty");
+        var listed = items[2].GetProperty("course");
+        (listed.GetProperty("slug").GetString(), listed.GetProperty("courseVersionId").GetGuid(), listed.GetProperty("lessonCount").GetInt32())
+            .Should().Be(("kurs", course.CourseVersionId, 1));
+        items[2].TryGetProperty("content", out _).Should().BeFalse();
+        items[2].TryGetProperty("state", out _).Should().BeFalse();
+        items[1].GetProperty("content").GetProperty("id").GetGuid().Should().Be(content.ContentId);
+        items[1].GetProperty("state").GetProperty("isFavorite").GetBoolean().Should().BeTrue();
+
+        var walked = new List<string?>();
+        var next = $"{Routes.Me.Favorites}?limit=1";
+        while (next is not null)
+        {
+            var one = await _me.GetOkAsync(next);
+            walked.AddRange(one.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("kind").GetString()));
+            next = one.TryGetProperty("nextCursor", out var cursor) ? $"{Routes.Me.Favorites}?limit=1&cursor={Uri.EscapeDataString(cursor.GetString()!)}" : null;
+        }
+
+        walked.Should().Equal("course", "content", "course");
     }
 
     [Fact]

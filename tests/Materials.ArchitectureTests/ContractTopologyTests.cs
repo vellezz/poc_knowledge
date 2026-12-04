@@ -14,6 +14,7 @@ public class ContractTopologyTests
         { "Materials.Contracts.ContentWithdrawn", "Materials.Contracts:ContentWithdrawn", "urn:message:Materials.Contracts:ContentWithdrawn" },
         { "Materials.Contracts.CourseCompleted", "Materials.Contracts:CourseCompleted", "urn:message:Materials.Contracts:CourseCompleted" },
         { "Materials.Contracts.CourseEnrolled", "Materials.Contracts:CourseEnrolled", "urn:message:Materials.Contracts:CourseEnrolled" },
+        { "Materials.Contracts.CourseFavoriteAdded", "Materials.Contracts:CourseFavoriteAdded", "urn:message:Materials.Contracts:CourseFavoriteAdded" },
         { "Materials.Contracts.CoursePublished", "Materials.Contracts:CoursePublished", "urn:message:Materials.Contracts:CoursePublished" },
         { "Materials.Contracts.CourseWithdrawn", "Materials.Contracts:CourseWithdrawn", "urn:message:Materials.Contracts:CourseWithdrawn" },
         { "Materials.Contracts.FavoriteAdded", "Materials.Contracts:FavoriteAdded", "urn:message:Materials.Contracts:FavoriteAdded" },

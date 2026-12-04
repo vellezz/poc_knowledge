@@ -9,8 +9,8 @@ internal sealed class FakeFavoriteRepository : IFavoriteRepository
 
     public List<Favorite> Items => Store.Items;
 
-    public Task<Favorite?> FindAsync(UserId userId, Guid contentId, CancellationToken ct)
-        => Task.FromResult(Items.SingleOrDefault(f => f.UserId == userId && f.ContentId == contentId));
+    public Task<Favorite?> FindAsync(UserId userId, FavoriteKind kind, Guid subjectId, CancellationToken ct)
+        => Task.FromResult(Items.SingleOrDefault(f => f.UserId == userId && f.Kind == kind && f.SubjectId == subjectId));
 
     public void Add(Favorite favorite) => Store.Add(favorite);
 

@@ -15,10 +15,15 @@ public class EngagementTests
     [Fact]
     public void Adding_a_favorite_raises_FavoriteAdded()
     {
-        var favorite = Favorite.Add(User, ContentId, T0);
+        var favorite = Favorite.Add(User, FavoriteKind.Content, ContentId, T0);
 
-        (favorite.UserId, favorite.ContentId, favorite.AddedAt).Should().Be((User, ContentId, T0));
-        favorite.DomainEvents.Should().Equal(new FavoriteAdded(User, ContentId, T0));
+        (favorite.UserId, favorite.Kind, favorite.SubjectId, favorite.AddedAt).Should().Be((User, FavoriteKind.Content, ContentId, T0));
+        favorite.DomainEvents.Should().Equal(new FavoriteAdded(User, FavoriteKind.Content, ContentId, T0));
+
+        var courseId = Guid.NewGuid();
+        var course = Favorite.Add(User, FavoriteKind.Course, courseId, T0);
+        (course.Kind, course.SubjectId).Should().Be((FavoriteKind.Course, courseId));
+        course.DomainEvents.Should().Equal(new FavoriteAdded(User, FavoriteKind.Course, courseId, T0));
     }
 
     [Fact]

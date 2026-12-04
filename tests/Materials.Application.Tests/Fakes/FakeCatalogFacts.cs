@@ -48,6 +48,9 @@ internal sealed class FakeCatalogFacts : ICatalogFacts
 
     public Task<ContentFacts?> GetContentAsync(Guid contentId, CancellationToken ct) => Task.FromResult(Contents.GetValueOrDefault(contentId));
 
+    public Task<PublishedCourseFacts?> GetCourseAsync(Guid courseId, CancellationToken ct)
+        => Task.FromResult(Courses.Values.FirstOrDefault(c => c.CourseId == courseId) is { } course ? new PublishedCourseFacts(courseId, course.Experiences) : null);
+
     public Task<CourseFacts?> GetCourseVersionAsync(Guid courseVersionId, CancellationToken ct) => Task.FromResult(Courses.GetValueOrDefault(courseVersionId));
 
     public Task<IReadOnlyDictionary<Guid, CourseFacts>> GetCourseVersionsAsync(IReadOnlyCollection<Guid> courseVersionIds, CancellationToken ct)

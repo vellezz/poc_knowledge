@@ -2,6 +2,7 @@ using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.ContentVersions.Events;
 using Materials.Domain.CourseVersions.Events;
+using Materials.Domain.Library.Favorites;
 using Contract = Materials.Contracts;
 using Enrollments = Materials.Domain.Library.Enrollments.Events;
 using Favorites = Materials.Domain.Library.Favorites.Events;
@@ -32,7 +33,8 @@ public static class IntegrationEventMapper
             Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.ContentId, e.VersionId, e.Language.Value),
         Progress.ContentCompleted e => new Contract.ContentCompleted(
             Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.ContentId, e.VersionId, e.Language.Value),
-        Favorites.FavoriteAdded e => new Contract.FavoriteAdded(Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.ContentId),
+        Favorites.FavoriteAdded { Kind: FavoriteKind.Course } e => new Contract.CourseFavoriteAdded(Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.SubjectId),
+        Favorites.FavoriteAdded e => new Contract.FavoriteAdded(Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.SubjectId),
         Ratings.ContentRated e => new Contract.ContentRated(Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.ContentId, e.Rating),
         Enrollments.CourseEnrolled e => new Contract.CourseEnrolled(
             Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.CourseId, e.CourseVersionId, e.Language.Value),

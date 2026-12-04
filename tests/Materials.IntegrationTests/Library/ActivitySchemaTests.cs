@@ -20,7 +20,7 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     private static readonly string[] ExpectedUniqueIndexes =
     [
-        "UQ_favor_favor_user_id_favor_content_id",
+        "UQ_favor_favor_user_id_favor_kind_favor_subject_id",
         "UQ_ucsta_ucsta_user_id_ucsta_content_id",
         "UQ_ucpos_ucpos_user_id_ucpos_content_id_ucpos_language",
         "UQ_enrol_enrol_user_id_enrol_course_id",
@@ -93,12 +93,12 @@ public class ActivitySchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
             .SqlQueryRaw<string>("""
                 SELECT COLUMN_NAME + ':' + DATA_TYPE AS Value FROM INFORMATION_SCHEMA.COLUMNS
                 WHERE TABLE_SCHEMA = 'materials' AND COLUMN_NAME IN
-                    ('favor_content_id', 'favor_user_id', 'uqcom_quiz_id', 'ucsta_last_version_id', 'enrol_course_version_id', 'ucsta_first_opened_at')
+                    ('favor_subject_id', 'favor_user_id', 'uqcom_quiz_id', 'ucsta_last_version_id', 'enrol_course_version_id', 'ucsta_first_opened_at')
                 """)
             .ToListAsync(Ct));
 
         columns.Should().BeEquivalentTo(
-            "favor_content_id:uniqueidentifier", "favor_user_id:nvarchar", "uqcom_quiz_id:uniqueidentifier",
+            "favor_subject_id:uniqueidentifier", "favor_user_id:nvarchar", "uqcom_quiz_id:uniqueidentifier",
             "ucsta_last_version_id:uniqueidentifier", "enrol_course_version_id:uniqueidentifier", "ucsta_first_opened_at:datetime2");
     }
 

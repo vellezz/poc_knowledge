@@ -38,7 +38,7 @@ public class MyLibraryVisibilityTests(MaterialsAppFixture fixture) : IAsyncLifet
         (await me.GetOkAsync($"{Routes.Me.History}?status=started")).ContentIds().Should().NotContain(_hidden.ContentId);
         (await me.GetOkAsync(Routes.Me.Continue)).ContentIds().Should().NotContain(_hidden.ContentId);
         await (await me.GetAsync($"{Routes.Me.Contents}/{_hidden.ContentId}/state", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        (await fixture.WithTestDbAsync(db => db.Favorites.CountAsync(f => f.ContentId == _hidden.ContentId, Ct))).Should().Be(1, "wiersz zostaje");
+        (await fixture.WithTestDbAsync(db => db.Favorites.CountAsync(f => f.SubjectId == _hidden.ContentId, Ct))).Should().Be(1, "wiersz zostaje");
         (await fixture.WithTestDbAsync(db => db.ContentProgresses.CountAsync(s => s.ContentId == _hidden.ContentId, Ct))).Should().Be(1, "wiersz zostaje");
     }
 

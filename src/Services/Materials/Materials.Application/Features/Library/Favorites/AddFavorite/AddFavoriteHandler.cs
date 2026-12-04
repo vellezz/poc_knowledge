@@ -17,8 +17,8 @@ internal sealed class AddFavoriteHandler(
         var content = await catalog.GetContentAsync(command.ContentId, cancellationToken);
         if (content is null) return LibraryErrors.UnknownContent;
         if (!content.Serves(command.Experience)) return LibraryErrors.NotInExperience;
-        if (await favorites.FindAsync(userId, command.ContentId, cancellationToken) is not null) return Result.Success();
-        favorites.Add(Favorite.Add(userId, command.ContentId, command.OccurredAt));
+        if (await favorites.FindAsync(userId, FavoriteKind.Content, command.ContentId, cancellationToken) is not null) return Result.Success();
+        favorites.Add(Favorite.Add(userId, FavoriteKind.Content, command.ContentId, command.OccurredAt));
         return Result.Success();
     }
 }
