@@ -48,7 +48,7 @@ public class ResponseRelayTests
         var downstream = new StubDownstream((_, _) =>
         {
             var answer = StubDownstream.Response(HttpStatusCode.ServiceUnavailable, """{"status":503,"code":"search_unavailable"}""", "application/problem+json");
-            answer.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(5));
+            answer.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(1)); // the BFF waits it out before each of its three retries
             return Task.FromResult(answer);
         });
         await using var bff = new BffHost(downstream);
@@ -56,7 +56,7 @@ public class ResponseRelayTests
         var response = await bff.Client().GetAsync("/v1/materials/search?q=sen", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        response.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromSeconds(5));
+        response.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromSeconds(1));
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("search_unavailable");
     }
 
