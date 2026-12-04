@@ -21,7 +21,7 @@ internal sealed class BlockModelBuilder(IdAssignment ids)
     {
         MarkupContainer container => Special(container),
         Md.HeadingBlock heading => new HeadingBlock(heading.Level, SpanBuilder.PlainText(heading.Inline)) { Id = ids.IdOf(heading) },
-        Md.ParagraphBlock paragraph when SyntaxValidator.IsSingleImage(paragraph, out var image) => ImageBlockOf(image),
+        Md.ParagraphBlock paragraph when InlineValidator.IsSingleImage(paragraph, out var image) => ImageBlockOf(image),
         Md.ParagraphBlock paragraph => new ParagraphBlock(SpanBuilder.Build(paragraph.Inline)),
         Md.ListBlock list => new ListBlock(list.IsOrdered, StartOf(list), Items(list)),
         Md.QuoteBlock quote => new QuoteBlock(Paragraphs(quote)),

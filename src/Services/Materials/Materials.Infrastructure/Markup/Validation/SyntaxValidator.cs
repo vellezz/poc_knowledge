@@ -1,6 +1,4 @@
-using System.Text.RegularExpressions;
 using Markdig.Extensions.Tables;
-using Markdig.Extensions.TaskLists;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using Materials.Domain.Markup;
@@ -9,207 +7,63 @@ using static Materials.Infrastructure.Markup.MarkupErrorCodes;
 
 namespace Materials.Infrastructure.Markup.Validation;
 
-internal sealed partial class SyntaxValidator
+// The flow of a document and of its special blocks; the rules of single elements live in the collaborators.
+internal sealed class SyntaxValidator
 {
-    private const int MaxListDepth = 2;
-    private const int MaxTableColumns = 3;
-    private const int FirstHeadingLevel = 2;
-    private const int LastHeadingLevel = 5;
-    private const string MediaPrefix = "media:";
-    private static readonly string[] LinkCodePrefixes = ["content:", "cite:", "term:"];
+    private readonly SyntaxErrors _errors = new();
+    private readonly AttributeValidator _attributes;
+    private readonly InlineValidator _inlines;
+    private readonly BlockValidator _blocks;
 
-    private const string CodeRule = "dozwolone są litery łacińskie bez znaków diakrytycznych, cyfry i myślnik";
-    private const string ExternalIdRule = "identyfikator to GUID zapisany jako 22 znaki base62 (0-9, A-Z, a-z)";
-
-    private readonly List<MarkupError> _errors = [];
-    private readonly HashSet<string> _ids = new(StringComparer.OrdinalIgnoreCase);
-    private int _previousHeadingLevel;
-
-    [GeneratedRegex("^[A-Za-z0-9-]+$")]
-    private static partial Regex CodePattern();
-
-    public static bool IsCode(string value) => CodePattern().IsMatch(value);
+    private SyntaxValidator()
+    {
+        _attributes = new AttributeValidator(_errors);
+        _inlines = new InlineValidator(_errors);
+        _blocks = new BlockValidator(_errors, _attributes, _inlines);
+    }
 
     public static IReadOnlyList<MarkupError> Validate(MarkdownDocument document)
     {
         var validator = new SyntaxValidator();
         validator.ValidateFlow(document, insideSpecial: false);
-        return [.. validator._errors.Distinct().OrderBy(e => e.Line)];
+        return validator._errors.InDocumentOrder();
     }
 
     private void ValidateFlow(ContainerBlock parent, bool insideSpecial)
     {
-        foreach (var block in Allowed(parent))
+        foreach (var block in _errors.Allowed(parent))
         {
             switch (block)
             {
                 case MarkupContainer container when insideSpecial:
-                    Report(NestedBlock, container, $"Bloku :::{container.Name} nie można umieścić w innym bloku specjalnym.");
+                    _errors.Report(NestedBlock, container, $"Bloku :::{container.Name} nie można umieścić w innym bloku specjalnym.");
                     break;
                 case MarkupContainer container:
                     ValidateSpecial(container);
                     break;
                 case HeadingBlock heading:
-                    ValidateHeading(heading);
+                    _blocks.ValidateHeading(heading);
                     break;
-                case ParagraphBlock paragraph when IsSingleImage(paragraph, out var image):
-                    ValidateImage(image);
+                case ParagraphBlock paragraph when InlineValidator.IsSingleImage(paragraph, out var image):
+                    _inlines.ValidateImage(image);
                     break;
                 case ParagraphBlock paragraph:
-                    ValidateInlines(paragraph.Inline, InlineRules.Text);
+                    _inlines.Validate(paragraph.Inline, InlineRules.Text);
                     break;
                 case ListBlock list:
-                    ValidateList(list, depth: 1, ListKind.Plain);
+                    _blocks.ValidateList(list, depth: 1, ListKind.Plain);
                     break;
                 case QuoteBlock quote:
-                    ValidateQuote(quote);
+                    _blocks.ValidateQuote(quote);
                     break;
                 case ThematicBreakBlock:
                     break;
                 case Table table:
-                    ValidateTable(table);
+                    _blocks.ValidateTable(table);
                     break;
                 default:
-                    ReportMisplaced(block, "Ten element nie może stać w tym miejscu.");
+                    _errors.ReportMisplaced(block, "Ten element nie może stać w tym miejscu.");
                     break;
-            }
-        }
-    }
-
-    private void ValidateHeading(HeadingBlock heading, bool isFaqQuestion = false)
-    {
-        ValidateIdOnly(heading.GetMarkupAttributes(), heading, "Nagłówek");
-        ValidateInlines(heading.Inline, InlineRules.Plain("Nagłówek to zwykły tekst — bez formatowania, linków i obrazów."));
-
-        if (isFaqQuestion)
-        {
-            return;
-        }
-
-        var level = heading.Level;
-        if (level == 1)
-        {
-            Report(H1NotAllowed, heading, "Nagłówek # jest niedozwolony: tytuł materiału jest poza treścią. Zacznij od ##.");
-            return;
-        }
-
-        if (level > LastHeadingLevel)
-        {
-            Report(HeadingLevelSkipped, heading, $"Najgłębszy dozwolony nagłówek to {Hashes(LastHeadingLevel)}.");
-            return;
-        }
-
-        if (_previousHeadingLevel == 0 && level > FirstHeadingLevel)
-        {
-            Report(HeadingLevelSkipped, heading, $"Pierwszy nagłówek musi mieć poziom {Hashes(FirstHeadingLevel)}, a ma {Hashes(level)}.");
-        }
-        else if (_previousHeadingLevel > 0 && level > _previousHeadingLevel + 1)
-        {
-            Report(HeadingLevelSkipped, heading,
-                $"Przeskoczony poziom nagłówka: po {Hashes(_previousHeadingLevel)} może być najwyżej {Hashes(_previousHeadingLevel + 1)}, a jest {Hashes(level)}.");
-        }
-
-        _previousHeadingLevel = level;
-    }
-
-    private void ValidateList(ListBlock list, int depth, ListKind kind)
-    {
-        if (depth > MaxListDepth)
-        {
-            Report(ListTooDeep, list, $"Listy można zagnieżdżać najwyżej na {MaxListDepth} poziomy.");
-            return;
-        }
-
-        foreach (var item in Allowed(list))
-        {
-            if (kind == ListKind.Checklist)
-            {
-                ValidateChecklistItem((ListItemBlock)item);
-                continue;
-            }
-
-            if (kind == ListKind.Steps)
-            {
-                ReportExtraStepImages((ListItemBlock)item);
-            }
-
-            ListBlock? nestedList = null;
-            foreach (var child in Allowed((ListItemBlock)item))
-            {
-                switch (child)
-                {
-                    case ParagraphBlock or ListBlock when nestedList is not null:
-                        Report(InvalidBlockContent, child, "Po liście zagnieżdżonej pozycja nie może mieć dalszego tekstu ani drugiej listy.");
-                        break;
-                    case ParagraphBlock paragraph:
-                        ValidateInlines(paragraph.Inline, kind == ListKind.Steps ? InlineRules.TextWithImages : InlineRules.Text);
-                        break;
-                    case ListBlock nested:
-                        nestedList = nested;
-                        ValidateList(nested, depth + 1, kind);
-                        break;
-                    default:
-                        ReportMisplaced(child, "Pozycja listy może zawierać tylko tekst i listę zagnieżdżoną.");
-                        break;
-                }
-            }
-        }
-    }
-
-    private void ReportExtraStepImages(ListItemBlock item)
-    {
-        var second = item.OfType<ParagraphBlock>()
-            .SelectMany(paragraph => paragraph.Inline?.Descendants<LinkInline>() ?? [])
-            .Where(link => link.IsImage)
-            .Skip(1)
-            .FirstOrDefault();
-        if (second is not null)
-        {
-            Report(InvalidBlockContent, second, "Krok może zawierać najwyżej jeden obraz.");
-        }
-    }
-
-    private void ValidateChecklistItem(ListItemBlock item)
-    {
-        if (item.Count != 1 || item[0] is not ParagraphBlock paragraph || paragraph.Inline?.FirstChild is not TaskList task)
-        {
-            Report(InvalidBlockContent, item, "Pozycja listy do odhaczania ma postać „- [ ] tekst {#id}”.");
-            return;
-        }
-
-        if (task.Checked)
-        {
-            Report(InvalidBlockContent, item, "Pozycje zapisuje się jako niezaznaczone „- [ ]”; stan odhaczenia zapisuje aplikacja.");
-        }
-
-        ValidateIdOnly(paragraph.GetMarkupAttributes(), paragraph, "Pozycja listy do odhaczania");
-        ValidateInlines(paragraph.Inline, InlineRules.Text with { TaskListAllowed = true });
-    }
-
-    private void ValidateQuote(QuoteBlock quote)
-    {
-        foreach (var child in Allowed(quote))
-        {
-            ValidateTextParagraphOr(child, "Cytat „>” zawiera tylko tekst; cytat z autorem zapisuje się blokiem :::quote.");
-        }
-    }
-
-    private void ValidateTable(Table table)
-    {
-        var columns = table.OfType<TableRow>().Select(row => row.Count).DefaultIfEmpty(0).Max();
-        if (columns > MaxTableColumns)
-        {
-            Report(TableTooWide, table, $"Tabela może mieć najwyżej {MaxTableColumns} kolumny, a ma {columns}.");
-        }
-
-        foreach (var row in Allowed(table))
-        {
-            foreach (var cell in Allowed((TableRow)row))
-            {
-                foreach (var child in Allowed((TableCell)cell))
-                {
-                    ValidateTextParagraphOr(child, "Komórka tabeli zawiera tylko tekst.");
-                }
             }
         }
     }
@@ -218,18 +72,16 @@ internal sealed partial class SyntaxValidator
     {
         if (!container.IsClosed)
         {
-            Report(UnclosedBlock, container, $"Blok :::{container.Name} nie ma zamknięcia „:::”.");
+            _errors.Report(UnclosedBlock, container, $"Blok :::{container.Name} nie ma zamknięcia „:::”.");
         }
 
         if (!BlockSpecs.All.TryGetValue(container.Name, out var spec))
         {
-            Report(UnknownBlock, container, $"Nieznany blok „:::{container.Name}”. Dozwolone: {string.Join(", ", BlockSpecs.All.Keys.Order())}.");
+            _errors.Report(UnknownBlock, container, $"Nieznany blok „:::{container.Name}”. Dozwolone: {string.Join(", ", BlockSpecs.All.Keys.Order())}.");
             return;
         }
 
-        ReportProblems(container.Attributes, container);
-        RegisterId(container.Attributes.Id, container);
-        ValidateFields(container, spec);
+        _attributes.ValidateContainer(container, spec);
 
         var contentRule = $"Blok :::{spec.Name}";
         switch (spec.Content)
@@ -237,28 +89,28 @@ internal sealed partial class SyntaxValidator
             case BlockContent.Empty:
                 if (container.Count > 0)
                 {
-                    Report(InvalidBlockContent, container[0], $"{contentRule} nie ma treści: po linii otwierającej od razu następuje „:::”.");
+                    _errors.Report(InvalidBlockContent, container[0], $"{contentRule} nie ma treści: po linii otwierającej od razu następuje „:::”.");
                 }
 
                 break;
             case BlockContent.ParagraphsAndLists:
-                foreach (var child in Allowed(container))
+                foreach (var child in _errors.Allowed(container))
                 {
                     if (child is ListBlock list)
                     {
-                        ValidateList(list, depth: 1, ListKind.Plain);
+                        _blocks.ValidateList(list, depth: 1, ListKind.Plain);
                     }
                     else
                     {
-                        ValidateTextParagraphOr(child, $"{contentRule} zawiera tylko akapity i listy.");
+                        _blocks.ValidateTextParagraphOr(child, $"{contentRule} zawiera tylko akapity i listy.");
                     }
                 }
 
                 break;
             case BlockContent.Paragraphs:
-                foreach (var child in Allowed(container))
+                foreach (var child in _errors.Allowed(container))
                 {
-                    ValidateTextParagraphOr(child, $"{contentRule} zawiera tylko akapit tekstu.");
+                    _blocks.ValidateTextParagraphOr(child, $"{contentRule} zawiera tylko akapit tekstu.");
                 }
 
                 break;
@@ -283,65 +135,17 @@ internal sealed partial class SyntaxValidator
         }
     }
 
-    private void ValidateFields(MarkupContainer container, BlockSpec spec)
-    {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (key, value) in container.Attributes.Fields)
-        {
-            var field = spec.Fields.FirstOrDefault(f => f.Name == key);
-            if (field is null)
-            {
-                var allowed = spec.Fields.Length == 0
-                    ? "Ten blok nie ma pól."
-                    : $"Dozwolone pola: {string.Join(", ", spec.Fields.Select(f => f.Name))}.";
-                Report(UnknownField, container, $"Blok :::{spec.Name} nie ma pola „{key}”. {allowed}");
-                continue;
-            }
-
-            if (!seen.Add(key))
-            {
-                Report(InvalidFieldValue, container, $"Pole „{key}” podano więcej niż raz.");
-                continue;
-            }
-
-            switch (field.Kind)
-            {
-                case FieldKind.Text when string.IsNullOrWhiteSpace(value):
-                    Report(InvalidFieldValue, container, $"Pole „{key}” nie może być puste.");
-                    break;
-                case FieldKind.Code when !IsCode(value):
-                    Report(InvalidCode, container, $"Niepoprawny kod „{value}” w polu „{key}”: {CodeRule}.");
-                    break;
-                case FieldKind.ExternalId when !ExternalId.TryParse(value, out _):
-                    Report(InvalidCode, container, $"Niepoprawny identyfikator „{value}” w polu „{key}”: {ExternalIdRule}.");
-                    break;
-                case FieldKind.HttpsUrl when !IsHttpsUrl(value):
-                    Report(InvalidFieldValue, container, $"Pole „{key}” musi być pełnym adresem https://…, a jest „{value}”.");
-                    break;
-                case FieldKind.Choice when !field.AllowedValues.Contains(value, StringComparer.Ordinal):
-                    Report(InvalidFieldValue, container,
-                        $"Pole „{key}” przyjmuje wartości: {string.Join(", ", field.AllowedValues)}; podano „{value}”.");
-                    break;
-            }
-        }
-
-        foreach (var field in spec.Fields.Where(f => f.Required && !seen.Contains(f.Name)))
-        {
-            Report(MissingField, container, $"Blok :::{spec.Name} wymaga pola „{field.Name}”.");
-        }
-    }
-
     private void ValidateSingleListContent(MarkupContainer container, bool ordered, ListKind kind, string rule)
     {
-        foreach (var child in Allowed(container))
+        foreach (var child in _errors.Allowed(container))
         {
             if (child is ListBlock list && list.IsOrdered == ordered)
             {
-                ValidateList(list, depth: 1, kind);
+                _blocks.ValidateList(list, depth: 1, kind);
             }
             else
             {
-                ReportMisplaced(child, rule);
+                _errors.ReportMisplaced(child, rule);
             }
         }
     }
@@ -352,33 +156,33 @@ internal sealed partial class SyntaxValidator
         HeadingBlock? question = null;
         var answers = 0;
 
-        foreach (var child in Allowed(container))
+        foreach (var child in _errors.Allowed(container))
         {
             switch (child)
             {
                 case HeadingBlock { Level: 3 } heading:
                     ReportUnansweredQuestion(question, answers);
-                    ValidateHeading(heading, isFaqQuestion: true);
+                    _blocks.ValidateHeading(heading, isFaqQuestion: true);
                     question = heading;
                     answers = 0;
                     break;
-                case ParagraphBlock paragraph when question is not null && !IsSingleImage(paragraph, out _):
-                    ValidateInlines(paragraph.Inline, InlineRules.Text);
+                case ParagraphBlock paragraph when question is not null && !InlineValidator.IsSingleImage(paragraph, out _):
+                    _inlines.Validate(paragraph.Inline, InlineRules.Text);
                     answers++;
                     break;
                 case ListBlock list when question is not null:
-                    ValidateList(list, depth: 1, ListKind.Plain);
+                    _blocks.ValidateList(list, depth: 1, ListKind.Plain);
                     answers++;
                     break;
                 default:
-                    ReportMisplaced(child, rule);
+                    _errors.ReportMisplaced(child, rule);
                     break;
             }
         }
 
         if (question is null)
         {
-            Report(InvalidBlockContent, container, "Blok :::faq musi zawierać co najmniej jedno pytanie „### Pytanie”.");
+            _errors.Report(InvalidBlockContent, container, "Blok :::faq musi zawierać co najmniej jedno pytanie „### Pytanie”.");
         }
 
         ReportUnansweredQuestion(question, answers);
@@ -388,284 +192,33 @@ internal sealed partial class SyntaxValidator
     {
         if (question is not null && answers == 0)
         {
-            Report(InvalidBlockContent, question, "Pytanie w bloku :::faq nie ma odpowiedzi.");
+            _errors.Report(InvalidBlockContent, question, "Pytanie w bloku :::faq nie ma odpowiedzi.");
         }
     }
 
     private void ValidateGallery(MarkupContainer container)
     {
         var images = 0;
-        foreach (var child in Allowed(container))
+        foreach (var child in _errors.Allowed(container))
         {
-            if (child is ParagraphBlock { Inline: { } inlines } && IsImagesOnly(inlines))
+            if (child is ParagraphBlock { Inline: { } inlines } && InlineValidator.IsImagesOnly(inlines))
             {
                 foreach (var image in inlines.OfType<LinkInline>())
                 {
-                    ValidateImage(image);
+                    _inlines.ValidateImage(image);
                     images++;
                 }
             }
             else
             {
-                ReportMisplaced(child, "Blok :::gallery zawiera tylko obrazy, każdy w osobnej linii.");
+                _errors.ReportMisplaced(child, "Blok :::gallery zawiera tylko obrazy, każdy w osobnej linii.");
             }
         }
 
         if (images is < BlockSpecs.GalleryMinImages or > BlockSpecs.GalleryMaxImages)
         {
-            Report(GallerySize, container,
+            _errors.Report(GallerySize, container,
                 $"Galeria musi mieć od {BlockSpecs.GalleryMinImages} do {BlockSpecs.GalleryMaxImages} obrazów, a ma {images}.");
         }
-    }
-
-    private void ValidateInlines(ContainerInline? container, InlineRules rules)
-    {
-        if (container is null)
-        {
-            return;
-        }
-
-        foreach (var inline in Allowed(container))
-        {
-            switch (inline)
-            {
-                case LiteralInline or LineBreakInline:
-                    break;
-                case TaskList when rules.TaskListAllowed:
-                    break;
-                case TaskList:
-                    Report(InlineNotAllowed, inline, "Pole do odhaczania „[ ]” jest dozwolone tylko w bloku :::checklist.");
-                    break;
-                case LinkDelimiterInline unmatchedBracket:
-                    ValidateInlines(unmatchedBracket, rules);
-                    break;
-                case EmphasisInline or LinkInline or MalformedLinkInline when rules.PlainTextRule is { } plainTextRule:
-                    Report(InlineNotAllowed, inline, plainTextRule);
-                    break;
-                case EmphasisInline { DelimiterChar: '*' } emphasis:
-                    ValidateInlines(emphasis, rules);
-                    break;
-                case EmphasisInline:
-                    Report(InlineNotAllowed, inline, "Dozwolone formatowanie to tylko **pogrubienie** i *kursywa*.");
-                    break;
-                case LinkInline or MalformedLinkInline when rules.InsideLink:
-                    Report(InlineNotAllowed, inline, "Tekst linku nie może zawierać linku ani obrazu.");
-                    break;
-                case LinkInline { IsImage: true } image when rules.ImagesAllowed:
-                    ValidateImage(image);
-                    break;
-                case LinkInline { IsImage: true }:
-                    Report(InlineNotAllowed, inline, "Obraz stoi w osobnym akapicie, nie w środku tekstu.");
-                    break;
-                case LinkInline link:
-                    ValidateLinkTarget(link.Url, link);
-                    ValidateInlines(link, rules with { InsideLink = true });
-                    break;
-                case MalformedLinkInline malformed:
-                    if (ValidateLinkTarget(malformed.Target, malformed))
-                    {
-                        Report(InlineNotAllowed, malformed, $"Niepoprawny zapis linku do „{malformed.Target}”; link zapisuje się jako [tekst](cel).");
-                    }
-
-                    break;
-                default:
-                    var (code, message) = AllowedNodes.Reject(inline);
-                    Report(code, inline, message);
-                    break;
-            }
-        }
-    }
-
-    private bool ValidateLinkTarget(string? target, Inline link)
-    {
-        target ??= "";
-        if (target.StartsWith("https:", StringComparison.OrdinalIgnoreCase))
-        {
-            if (IsHttpsUrl(target))
-            {
-                return true;
-            }
-
-            Report(LinkSchemeNotAllowed, link, $"Niepoprawny adres linku „{target}”.");
-            return false;
-        }
-
-        foreach (var prefix in LinkCodePrefixes)
-        {
-            if (target.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                var code = target[prefix.Length..];
-                if (IsCode(code))
-                {
-                    return true;
-                }
-
-                Report(InvalidCode, link, $"Niepoprawny kod „{code}” w linku {prefix}: {CodeRule}.");
-                return false;
-            }
-        }
-
-        Report(LinkSchemeNotAllowed, link,
-            $"Niedozwolony cel linku „{target}”. Link prowadzi do https:, content:kod, cite:kod albo term:kod.");
-        return false;
-    }
-
-    private void ValidateImage(LinkInline image)
-    {
-        var url = image.Url ?? "";
-        if (!url.StartsWith(MediaPrefix, StringComparison.Ordinal))
-        {
-            Report(ImageUrlNotAllowed, image, $"Obraz wskazuje się identyfikatorem z rejestru mediów: ![opis](media:id), nie adresem „{url}”.");
-        }
-        else if (url[MediaPrefix.Length..] is var id && !ExternalId.TryParse(id, out _))
-        {
-            Report(InvalidCode, image, $"Niepoprawny identyfikator „{id}” w obrazie media:: {ExternalIdRule}.");
-        }
-
-        if (!image.Descendants<LiteralInline>().Any(literal => !literal.Content.IsEmptyOrWhitespace()))
-        {
-            Report(ImageAltMissing, image, "Obraz musi mieć tekst alternatywny: ![opis](media:id).");
-        }
-
-        ValidateInlines(image, InlineRules.Plain("Tekst alternatywny obrazu to zwykły tekst bez formatowania i linków."));
-    }
-
-    private void ValidateIdOnly(MarkupAttributes? attributes, MarkdownObject node, string what)
-    {
-        if (attributes is null)
-        {
-            return;
-        }
-
-        ReportProblems(attributes, node);
-        RegisterId(attributes.Id, node);
-        foreach (var (key, _) in attributes.Fields)
-        {
-            Report(UnknownField, node, $"{what} przyjmuje tylko identyfikator {{#id}}, a nie pole „{key}”.");
-        }
-    }
-
-    private void RegisterId(string? id, MarkdownObject node)
-    {
-        if (id is null)
-        {
-            return;
-        }
-
-        if (!IsCode(id))
-        {
-            Report(InvalidId, node, $"Niepoprawny identyfikator „{id}”: {CodeRule}.");
-        }
-        else if (!_ids.Add(id))
-        {
-            Report(DuplicateId, node, $"Identyfikator „{id}” jest już użyty wcześniej w treści.");
-        }
-    }
-
-    private void ReportProblems(MarkupAttributes attributes, MarkdownObject node)
-    {
-        foreach (var (code, message) in attributes.Problems)
-        {
-            Report(code, node, message);
-        }
-    }
-
-    private void ValidateTextParagraphOr(Block block, string rule)
-    {
-        if (block is ParagraphBlock paragraph && !IsSingleImage(paragraph, out _))
-        {
-            ValidateInlines(paragraph.Inline, InlineRules.Text);
-        }
-        else
-        {
-            ReportMisplaced(block, rule);
-        }
-    }
-
-    private void ReportMisplaced(Block block, string rule)
-    {
-        if (block is MarkupContainer container)
-        {
-            Report(NestedBlock, container, $"Bloku :::{container.Name} nie można umieścić w innym bloku ani liście.");
-        }
-        else
-        {
-            Report(InvalidBlockContent, block, rule);
-        }
-    }
-
-    private IEnumerable<Block> Allowed(ContainerBlock parent)
-    {
-        foreach (var block in parent)
-        {
-            if (AllowedNodes.Blocks.Contains(block.GetType()))
-            {
-                yield return block;
-            }
-            else
-            {
-                var (code, message) = AllowedNodes.Reject(block);
-                Report(code, block, message);
-            }
-        }
-    }
-
-    private IEnumerable<Inline> Allowed(ContainerInline parent)
-    {
-        foreach (var inline in parent)
-        {
-            if (AllowedNodes.Inlines.Contains(inline.GetType()))
-            {
-                yield return inline;
-            }
-            else
-            {
-                var (code, message) = AllowedNodes.Reject(inline);
-                Report(code, inline, message);
-            }
-        }
-    }
-
-    private void Report(string code, MarkdownObject node, string message) => _errors.Add(new(code, node.Line + 1, message));
-
-    internal static bool IsSingleImage(ParagraphBlock paragraph, out LinkInline image)
-    {
-        image = null!;
-        var meaningful = paragraph.Inline?.Where(inline => !IsBlank(inline)).Take(2).ToList();
-        if (meaningful is [LinkInline { IsImage: true } single])
-        {
-            image = single;
-            return true;
-        }
-
-        return false;
-    }
-
-    private static bool IsImagesOnly(ContainerInline inlines) =>
-        inlines.Any(inline => inline is LinkInline { IsImage: true })
-        && inlines.All(inline => inline is LinkInline { IsImage: true } or LineBreakInline || IsBlank(inline));
-
-    private static bool IsBlank(Inline inline) => inline is LiteralInline literal && literal.Content.IsEmptyOrWhitespace();
-
-    private static bool IsHttpsUrl(string value) =>
-        !value.Any(char.IsWhiteSpace)
-        && Uri.TryCreate(value, UriKind.Absolute, out var uri)
-        && uri.Scheme == Uri.UriSchemeHttps
-        && uri.Host.Length > 0;
-
-    private static string Hashes(int level) => new('#', level);
-
-    private enum ListKind
-    {
-        Plain,
-        Steps,
-        Checklist,
-    }
-
-    private readonly record struct InlineRules(string? PlainTextRule, bool ImagesAllowed, bool InsideLink, bool TaskListAllowed)
-    {
-        public static InlineRules Text => new(null, false, false, false);
-        public static InlineRules TextWithImages => Text with { ImagesAllowed = true };
-        public static InlineRules Plain(string rule) => Text with { PlainTextRule = rule };
     }
 }
