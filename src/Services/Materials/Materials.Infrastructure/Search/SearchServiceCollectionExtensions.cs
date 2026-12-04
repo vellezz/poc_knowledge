@@ -22,6 +22,10 @@ public static class SearchServiceCollectionExtensions
         engine.AddResilienceHandler(MeilisearchResilience.PipelineName, MeilisearchResilience.Configure);
         engine.AddHttpMessageHandler(() => new ResponseBufferingHandler());
 
+        services.AddSingleton<MeilisearchEngine>();
+        services.AddSingleton<IndexProvisioning>();
+        services.AddSingleton<IndexWrites>();
+        services.AddSingleton<IndexSearch>();
         services.AddSingleton<MeilisearchIndex>();
         services.AddSingleton<ISearchIndex>(sp => sp.GetRequiredService<MeilisearchIndex>());
         services.AddSingleton<ISearchIndexMaintenance>(sp => sp.GetRequiredService<MeilisearchIndex>());
