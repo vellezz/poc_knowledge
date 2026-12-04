@@ -59,7 +59,6 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 {
     var status = context.ProblemDetails.Status ?? context.HttpContext.Response.StatusCode;
     context.ProblemDetails.Extensions.TryAdd("code", ProblemCode(status));
-    context.ProblemDetails.Extensions.Remove("exception");
 });
 builder.Services.AddHealthChecks();
 
