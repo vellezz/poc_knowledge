@@ -24,9 +24,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     private static readonly TimeSpan Patience = MessagingFixture.Patience;
     private const string QuizExchange = "Materials.Contracts:QuizCompleted";
     private const string QuizErrorQueue = "materials-quiz-completed_error";
-    private const string PublishedQueue = "materials-content-published";
     private const string PublishedErrorQueue = "materials-content-published_error";
-    private const string WithdrawnQueue = "materials-content-withdrawn";
 
     private readonly HttpClient _operator = fixture.App.CreateClient(TestIdentity.Admin("operator", "operator-1"));
     private readonly HttpClient _reader = fixture.App.Reader();
@@ -34,11 +32,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         fixture.Quizzes.Fail = null;
-        await Eventually.ThatAsync(async () => await fixture.App.OutboxCountAsync() == 0
-                                               && await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), PublishedQueue) == 0
-                                               && await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), WithdrawnQueue) == 0
-                                               && await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), "materials-quiz-completed") == 0,
-            Patience, "Worker bezczynny");
+        await Eventually.ThatAsync(fixture.WorkerIsIdleAsync, Patience, "Worker bezczynny");
         await fixture.App.ResetAsync();
     }
 
@@ -53,7 +47,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task An_editorial_publish_reaches_the_contract_exchange_and_the_search_index_through_the_worker()
     {
-        await using var probe = await BrokerProbe.BindAsync(fixture.App.BrokerConnection(), "Materials.Contracts:ContentPublished");
+        await using var probe = await BrokerProbe.BindAsync(await fixture.App.BrokerAsync(), "Materials.Contracts:ContentPublished");
 
         var (contentId, versionId) = await PublishAsync(_operator, "sen", Body("Melatonina", "Treść."));
 
@@ -110,8 +104,8 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task With_meilisearch_down_the_consumer_retries_and_the_event_is_published_once()
     {
-        await using var probe = await BrokerProbe.BindAsync(fixture.App.BrokerConnection(), "Materials.Contracts:ContentPublished");
-        var errorsBefore = await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), PublishedErrorQueue);
+        await using var probe = await BrokerProbe.BindAsync(await fixture.App.BrokerAsync(), "Materials.Contracts:ContentPublished");
+        var errorsBefore = await BrokerProbe.QueueDepthAsync(await fixture.App.BrokerAsync(), PublishedErrorQueue);
 
         await fixture.App.PauseSearchEngineAsync();
         Guid contentId;
@@ -130,7 +124,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         await fixture.Search.WaitForAsync(contentId, fixture.Search.Failures(contentId) + 1, Patience);
         await Task.Delay(TimeSpan.FromSeconds(2), Ct);
         await probe.Invoking(p => p.NextAsync(TimeSpan.FromSeconds(3))).Should().ThrowAsync<TimeoutException>("ponowienia konsumenta nie publikują zdarzenia drugi raz");
-        (await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), PublishedErrorQueue)).Should().Be(errorsBefore);
+        (await BrokerProbe.QueueDepthAsync(await fixture.App.BrokerAsync(), PublishedErrorQueue)).Should().Be(errorsBefore);
         fixture.Search.Attempts(contentId).Should().Be(fixture.Search.Failures(contentId) + 1);
     }
 
@@ -138,14 +132,14 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     public async Task With_meilisearch_down_the_api_write_succeeds_and_exhausted_retries_end_in_the_error_queue()
     {
         var errorQueue = PublishedErrorQueue;
-        var errorsBefore = await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), errorQueue);
+        var errorsBefore = await BrokerProbe.QueueDepthAsync(await fixture.App.BrokerAsync(), errorQueue);
 
         await fixture.App.PauseSearchEngineAsync();
         try
         {
             var (contentId, _) = await PublishAsync(_operator, "sen", Body("Melatonina", "Treść."));
 
-            await Eventually.ThatAsync(async () => await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), errorQueue) > errorsBefore,
+            await Eventually.ThatAsync(async () => await BrokerProbe.QueueDepthAsync(await fixture.App.BrokerAsync(), errorQueue) > errorsBefore,
                 Patience, "wiadomość w kolejce _error po wyczerpaniu ponowień");
             fixture.Search.Failures(contentId).Should().Be(5, "próba i cztery ponowienia (100 ms, 500 ms, 1 s, 5 s)");
         }
@@ -162,7 +156,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         var content = await SeedRuleAsync(fixture.App, "quiz", percent: null, minSec: null, quizzes: [quiz]);
         using var user = fixture.App.User("user-1");
         await user.PostAsync(Opened(content, T0));
-        await using var completed = await BrokerProbe.BindAsync(fixture.App.BrokerConnection(), "Materials.Contracts:ContentCompleted");
+        await using var completed = await BrokerProbe.BindAsync(await fixture.App.BrokerAsync(), "Materials.Contracts:ContentCompleted");
 
         var messageId = Guid.NewGuid();
         await PublishQuizAsync(new QuizCompleted(Guid.NewGuid(), T0.AddMinutes(1), "user-1", quiz), messageId);
@@ -202,7 +196,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     {
         var invalidQuiz = Guid.NewGuid();
         var validQuiz = Guid.NewGuid();
-        var errorsBefore = await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), QuizErrorQueue);
+        var errorsBefore = await BrokerProbe.QueueDepthAsync(await fixture.App.BrokerAsync(), QuizErrorQueue);
 
         await PublishQuizAsync(new { eventId = Guid.NewGuid(), completedAt = T0, userId = "", quizId = invalidQuiz }, Guid.NewGuid());
         await PublishQuizAsync(new QuizCompleted(Guid.NewGuid(), T0, "user-2", validQuiz), Guid.NewGuid());
@@ -211,7 +205,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         await Eventually.ThatAsync(async () => await ConsumedAsync() == 2, Patience, "obie wiadomości zatwierdzone przez inbox"); // the probe answers before the consumer commits
 
         fixture.Quizzes.Finished(invalidQuiz).Should().Be(1, "porażka komendy nie jest ponawiana");
-        (await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), QuizErrorQueue)).Should().Be(errorsBefore);
+        (await BrokerProbe.QueueDepthAsync(await fixture.App.BrokerAsync(), QuizErrorQueue)).Should().Be(errorsBefore);
         (await QuizzesAsync(fixture.App, "user-2")).Should().ContainSingle().Which.QuizId.Should().Be(validQuiz);
     }
 
@@ -219,11 +213,11 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
     public async Task A_technical_failure_is_retried_four_times_and_then_goes_to_the_error_queue()
     {
         var failing = Guid.NewGuid();
-        var errorsBefore = await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), QuizErrorQueue);
+        var errorsBefore = await BrokerProbe.QueueDepthAsync(await fixture.App.BrokerAsync(), QuizErrorQueue);
         fixture.Quizzes.Fail = r => r.QuizId == failing;
 
         await PublishQuizAsync(new QuizCompleted(Guid.NewGuid(), T0, "user-3", failing), Guid.NewGuid());
-        await Eventually.ThatAsync(async () => await BrokerProbe.QueueDepthAsync(fixture.App.BrokerConnection(), QuizErrorQueue) > errorsBefore,
+        await Eventually.ThatAsync(async () => await BrokerProbe.QueueDepthAsync(await fixture.App.BrokerAsync(), QuizErrorQueue) > errorsBefore,
             Patience, "wiadomość w kolejce _error");
 
         fixture.Quizzes.Finished(failing).Should().Be(5, "próba i cztery ponowienia (100 ms, 500 ms, 1 s, 5 s)");
@@ -245,11 +239,11 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         ]);
     }
 
-    private Task PublishQuizAsync(object message, Guid messageId)
+    private async Task PublishQuizAsync(object message, Guid messageId)
     {
         var envelope = new { messageId, messageType = new[] { "urn:message:Materials.Contracts:QuizCompleted" }, message };
         var body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(envelope, JsonSerializerOptions.Web));
-        return BrokerProbe.PublishRawAsync(fixture.App.BrokerConnection(), QuizExchange, body, "application/vnd.masstransit+json");
+        await BrokerProbe.PublishRawAsync(await fixture.App.BrokerAsync(), QuizExchange, body, "application/vnd.masstransit+json");
     }
 
     private Task<int> ConsumedAsync()

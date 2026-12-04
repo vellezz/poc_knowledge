@@ -34,6 +34,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     private readonly int _brokerPort = FreePort();
     private readonly RabbitMqContainer _broker;
     private long _indexedThrough;
+    private RabbitMQ.Client.IConnection? _brokerConnection;
 
     public MaterialsAppFixture()
         => _broker = new RabbitMqBuilder("rabbitmq:4")
@@ -109,19 +110,45 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     {
         if (_factory is not null)
             await _factory.DisposeAsync();
+        await CloseBrokerConnectionAsync();
         await _meilisearch.DisposeAsync();
         await _broker.DisposeAsync();
         await _sql.DisposeAsync();
     }
 
-    public RabbitMQ.Client.ConnectionFactory BrokerConnection() => new()
+    private RabbitMQ.Client.ConnectionFactory BrokerConnection() => new()
     {
         HostName = _broker.Hostname, Port = _brokerPort, UserName = BrokerUser, Password = BrokerPassword,
     };
 
-    public Task StopBrokerAsync() => _broker.StopAsync();
+    // One connection for everything the tests ask of the broker: a poll every 100 ms would otherwise open a new one each time.
+    public async Task<RabbitMQ.Client.IConnection> BrokerAsync()
+        => _brokerConnection ??= await BrokerConnection().CreateConnectionAsync(TestContext.Current.CancellationToken);
+
+    public async Task StopBrokerAsync()
+    {
+        await CloseBrokerConnectionAsync();
+        await _broker.StopAsync();
+    }
+
+    private async Task CloseBrokerConnectionAsync()
+    {
+        if (_brokerConnection is not null)
+            await _brokerConnection.DisposeAsync();
+        _brokerConnection = null;
+    }
 
     public Task StartBrokerAsync() => _broker.StartAsync();
+
+    // Deliveries a consumer holds and has not acknowledged. The channels are asked because they answer for this moment;
+    // the counters of a quorum queue are refreshed only every few seconds, and a passive declare tells the ready messages alone.
+    public async Task<int> UnacknowledgedDeliveriesAsync()
+    {
+        var channels = await _broker.ExecAsync(
+            ["rabbitmqctl", "list_channels", "--quiet", "--no-table-headers", "messages_unacknowledged"], TestContext.Current.CancellationToken);
+        channels.ExitCode.Should().Be(0, channels.Stderr);
+        return channels.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Sum(int.Parse);
+    }
 
     private static int FreePort()
     {

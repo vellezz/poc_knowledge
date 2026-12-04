@@ -15,6 +15,12 @@ public sealed class MessagingFixture : IAsyncLifetime
 {
     public static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);
 
+    private static readonly string[] WorkerQueues =
+    [
+        "materials-quiz-completed", "materials-content-published", "materials-content-withdrawn",
+        "materials-course-published", "materials-course-withdrawn",
+    ];
+
     private WebApplicationFactory<WorkerProgram>? _worker;
 
     public MaterialsAppFixture App { get; } = new();
@@ -39,6 +45,20 @@ public sealed class MessagingFixture : IAsyncLifetime
             });
         });
         await MaterialsAppFixture.WaitUntilHealthyAsync(Worker);
+    }
+
+    // A message goes outbox -> queue -> consumer and nothing new enters between tests, so the three are asked in that order:
+    // what has left one of them is seen in the next. A delivery stays unacknowledged until its consumer is done, retries included.
+    public async Task<bool> WorkerIsIdleAsync()
+        => await App.OutboxCountAsync() == 0 && await ReadyAsync() == 0 && await App.UnacknowledgedDeliveriesAsync() == 0;
+
+    private async Task<uint> ReadyAsync()
+    {
+        var broker = await App.BrokerAsync();
+        uint ready = 0;
+        foreach (var queue in WorkerQueues)
+            ready += await BrokerProbe.QueueDepthAsync(broker, queue);
+        return ready;
     }
 
     public async ValueTask DisposeAsync()

@@ -18,22 +18,16 @@ internal sealed record ReceivedMessage(string? AmqpMessageId, JsonElement Envelo
 
 internal sealed class BrokerProbe : IAsyncDisposable
 {
-    private readonly IConnection _connection;
     private readonly IChannel _channel;
     private readonly Channel<ReceivedMessage> _received = Channel.CreateUnbounded<ReceivedMessage>();
 
-    private BrokerProbe(IConnection connection, IChannel channel)
-    {
-        _connection = connection;
-        _channel = channel;
-    }
+    private BrokerProbe(IChannel channel) => _channel = channel;
 
-    public static async Task<BrokerProbe> BindAsync(ConnectionFactory factory, string exchange)
+    public static async Task<BrokerProbe> BindAsync(IConnection connection, string exchange)
     {
         var ct = TestContext.Current.CancellationToken;
-        var connection = await factory.CreateConnectionAsync(ct);
         var channel = await connection.CreateChannelAsync(cancellationToken: ct);
-        var probe = new BrokerProbe(connection, channel);
+        var probe = new BrokerProbe(channel);
 
         await channel.ExchangeDeclareAsync(exchange, ExchangeType.Fanout, durable: true, autoDelete: false, cancellationToken: ct);
         var queue = await channel.QueueDeclareAsync(string.Empty, durable: false, exclusive: true, autoDelete: true, cancellationToken: ct);
@@ -64,10 +58,9 @@ internal sealed class BrokerProbe : IAsyncDisposable
         }
     }
 
-    public static async Task<uint> QueueDepthAsync(ConnectionFactory factory, string queue)
+    public static async Task<uint> QueueDepthAsync(IConnection connection, string queue)
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var connection = await factory.CreateConnectionAsync(ct);
         await using var channel = await connection.CreateChannelAsync(cancellationToken: ct);
         try
         {
@@ -79,19 +72,14 @@ internal sealed class BrokerProbe : IAsyncDisposable
         }
     }
 
-    public static async Task PublishRawAsync(ConnectionFactory factory, string exchange, byte[] body, string contentType)
+    public static async Task PublishRawAsync(IConnection connection, string exchange, byte[] body, string contentType)
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var connection = await factory.CreateConnectionAsync(ct);
         await using var channel = await connection.CreateChannelAsync(
             new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true), ct);
         var properties = new BasicProperties { ContentType = contentType, MessageId = Guid.NewGuid().ToString(), Persistent = true };
         await channel.BasicPublishAsync(exchange, string.Empty, mandatory: false, properties, body, ct);
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        await _channel.DisposeAsync();
-        await _connection.DisposeAsync();
-    }
+    public ValueTask DisposeAsync() => _channel.DisposeAsync();
 }
