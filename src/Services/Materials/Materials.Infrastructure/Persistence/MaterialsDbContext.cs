@@ -19,8 +19,6 @@ using Materials.Domain.Library.Ratings;
 using Materials.Domain.Persons;
 using Materials.Domain.Tags;
 using Materials.Domain.Terms;
-using Materials.Domain.Workflow;
-using Materials.Domain.Workflow.Events;
 using Materials.Infrastructure.Persistence.Conversion;
 using Materials.Infrastructure.Persistence.Locking;
 using Microsoft.EntityFrameworkCore;
@@ -47,7 +45,6 @@ public sealed class MaterialsDbContext(DbContextOptions<MaterialsDbContext> opti
     internal DbSet<Term> Terms => Set<Term>();
     internal DbSet<Experience> Experiences => Set<Experience>();
     internal DbSet<Language> Languages => Set<Language>();
-    internal DbSet<WorkflowLog> WorkflowLogs => Set<WorkflowLog>();
     internal DbSet<ProcessedClientEvent> ProcessedClientEvents => Set<ProcessedClientEvent>();
     internal DbSet<Favorite> Favorites => Set<Favorite>();
     internal DbSet<ContentRating> ContentRatings => Set<ContentRating>();
@@ -85,8 +82,6 @@ public sealed class MaterialsDbContext(DbContextOptions<MaterialsDbContext> opti
     {
         foreach (var domainEvent in TakeDomainEvents())
         {
-            // The workflow log is written from the event, so no path that changes a state can skip it.
-            if (domainEvent is VersionStateChanged change) WorkflowLogs.Add(WorkflowLog.Of(change));
             // Resolved per call: MassTransit's scoped publish endpoint itself depends on this context.
             if (IntegrationEventMapper.From(domainEvent) is { } message)
                 await services.GetRequiredService<IPublishEndpoint>().Publish(message, ct);

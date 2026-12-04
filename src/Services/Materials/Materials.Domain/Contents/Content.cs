@@ -5,7 +5,6 @@ using Materials.Domain.ContentVersions;
 using Materials.Domain.ContentVersions.Events;
 using Materials.Domain.Markup;
 using Materials.Domain.Workflow;
-using Materials.Domain.Workflow.Events;
 
 namespace Materials.Domain.Contents;
 

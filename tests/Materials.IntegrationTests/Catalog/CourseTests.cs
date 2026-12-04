@@ -69,8 +69,8 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         version.CourseId.Should().Be(courseId);
         (version.Language, version.VersionNo, version.State, version.Title).Should().Be(("pl", 1, VersionState.Draft, string.Empty));
         version.Modules.Should().BeEmpty();
-        var log = await fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking().SingleAsync(l => l.VersionId == versionId, Ct));
-        (log.SubjectKind, log.FromState, log.ToState, log.UserId).Should().Be((SubjectKind.Course, null, VersionState.Draft, "autor-1"));
+        var log = (await fixture.OfCourseVersionAsync(versionId)).Single();
+        (log.FromState, log.ToState, log.UserId).Should().Be((null, VersionState.Draft, "autor-1"));
     }
 
     [Fact]

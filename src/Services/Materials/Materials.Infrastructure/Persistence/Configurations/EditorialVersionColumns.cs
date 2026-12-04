@@ -39,4 +39,30 @@ internal static class EditorialVersionColumns
             .HasConstraintName($"FK_{prefix}_langu_code").OnDelete(DeleteBehavior.NoAction);
         builder.HasIndex(x => x.Language).HasDatabaseName($"IX_{prefix}_{prefix}_language");
     }
+
+    // The log is part of the version: a transition appends its entry and both are saved together.
+    public static void MapWorkflowLog<TVersion, TId>(EntityTypeBuilder<TVersion> builder, string table, string prefix, string versionIdColumn)
+        where TVersion : EditorialVersion<TId>
+        where TId : struct, IEquatable<TId>, IStronglyTypedId<TId>
+    {
+        builder.OwnsMany(x => x.WorkflowLog, log =>
+        {
+            log.ToTable(table, t =>
+            {
+                t.HasCheckConstraint($"CK_{prefix}_{prefix}_from_state", EnumCheck.In<VersionState>($"{prefix}_from_state"));
+                t.HasCheckConstraint($"CK_{prefix}_{prefix}_to_state", EnumCheck.In<VersionState>($"{prefix}_to_state"));
+            });
+            log.Property<Guid>(VersionChildren.Id).HasColumnName($"{prefix}_id");
+            log.HasKey(VersionChildren.Id).HasName($"PK_{table}");
+            log.Property<TId>(VersionChildren.VersionId).HasColumnName(versionIdColumn);
+            log.WithOwner().HasForeignKey(VersionChildren.VersionId).HasConstraintName($"FK_{prefix}_{versionIdColumn}");
+            log.HasIndex(VersionChildren.VersionId).HasDatabaseName($"IX_{prefix}_{versionIdColumn}");
+
+            log.Property(x => x.FromState).HasColumnName($"{prefix}_from_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<VersionState>>();
+            log.Property(x => x.ToState).HasColumnName($"{prefix}_to_state").HasMaxLength(16).HasConversion<LowercaseEnumConverter<VersionState>>();
+            log.Property(x => x.UserId).HasColumnName($"{prefix}_user_id").HasMaxLength(64);
+            log.Property(x => x.At).HasColumnName($"{prefix}_at");
+            log.Property(x => x.Comment).HasColumnName($"{prefix}_comment");
+        });
+    }
 }

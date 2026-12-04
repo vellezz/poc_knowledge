@@ -92,9 +92,8 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         {
             foreach (var i in new[] { 2, 0, 1 })
             {
-                db.Seed<WorkflowLog>(new { Id = contentIds[i], VersionId = contentVersion, SubjectKind = SubjectKind.Content, FromState = VersionState.Draft, ToState = VersionState.InReview, UserId = "u", At = at, Comment = comments[i] });
-                db.Seed<WorkflowLog>(new { Id = courseIds[i], VersionId = courseVersion, SubjectKind = SubjectKind.Course, FromState = VersionState.Draft, ToState = VersionState.InReview, UserId = "u", At = at, Comment = comments[i] });
-                await db.SaveChangesAsync(Ct);
+                await WorkflowLogs.AppendContentEntryAsync(db, contentIds[i], contentVersion, at, comments[i]);
+                await WorkflowLogs.AppendCourseEntryAsync(db, courseIds[i], courseVersion, at, comments[i]);
             }
         });
 

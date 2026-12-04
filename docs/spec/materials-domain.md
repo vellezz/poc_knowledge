@@ -316,7 +316,7 @@ Schemat `catalog` trzyma treść i jej wersje. Usuwanie jest miękkie, a między
 | `Course`, `CourseVersion` | jak materiał i jego wersja | |
 | `CourseModule` | CourseVersionId, Order, Title | |
 | `Lesson` | CourseModuleId, Order, ContentId | Lekcja wskazuje materiał |
-| `WorkflowLog` | VersionId, FromState, ToState, UserId, At, Comment | Dziennik obiegu; UserId to konto panelu |
+| `WorkflowLog` | VersionId, FromState, ToState, UserId, At, Comment | Dziennik obiegu; UserId to konto panelu. Wpisy należą do wersji i powstają razem ze zmianą jej stanu; wersje materiału i kursu mają własne tabele dziennika |
 | `OutboxMessage` | Id, Type, Payload, CreatedAt, PublishedAt, HandledAt, SentAt | Zdarzenia domenowe |
 
 Pliki należą do wspólnego rejestru mediów, poza schematem `catalog`. Rejestr zapisuje klucz pliku w magazynie, a adresy do odtwarzania i pobierania generuje interfejs magazynu (wgraj, podaj tymczasowy adres, usuń).

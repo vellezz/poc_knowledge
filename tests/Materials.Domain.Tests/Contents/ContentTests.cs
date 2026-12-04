@@ -2,12 +2,10 @@ using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions.Events;
 using Materials.Domain.Markup;
 using Materials.Domain.Workflow;
-using Materials.Domain.Workflow.Events;
 using static Materials.Domain.Tests.CatalogSamples;
 using ContentType = Materials.Domain.Common.ContentType;
 using ReferenceKind = Materials.Domain.Common.ReferenceKind;
 using ReferenceRole = Materials.Domain.Common.ReferenceRole;
-using SubjectKind = Materials.Domain.Common.SubjectKind;
 using VersionState = Materials.Domain.Common.VersionState;
 
 namespace Materials.Domain.Tests.Contents;
@@ -72,11 +70,13 @@ public class ContentTests
         (pl.State, en.State).Should().Be((VersionState.Withdrawn, VersionState.Withdrawn));
         foreach (var version in new[] { pl, en })
         {
-            version.DomainEvents.Should().BeEquivalentTo(new object[]
+            version.WorkflowLog.Last().Should().BeEquivalentTo(new
             {
-                new VersionStateChanged(SubjectKind.Content, version.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Deleted, T0.AddHours(1)),
-                new ContentVersionWithdrawn(content.Id, SlugOf("sen"), version.Id, version.Language, T0.AddHours(1)),
-            }, o => o.WithStrictOrdering().PreferringRuntimeMemberTypes());
+                FromState = (VersionState?)VersionState.Published, ToState = VersionState.Withdrawn, Operator.UserId, Comment = WorkflowComments.Deleted,
+                At = T0.AddHours(1),
+            });
+            version.DomainEvents.Should().ContainSingle().Which.Should().Be(
+                new ContentVersionWithdrawn(content.Id, SlugOf("sen"), version.Id, version.Language, T0.AddHours(1)));
         }
     }
 

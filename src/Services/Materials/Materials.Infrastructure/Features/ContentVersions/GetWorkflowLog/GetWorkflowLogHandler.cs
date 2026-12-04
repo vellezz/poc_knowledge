@@ -2,7 +2,6 @@ using Materials.Application.Editorial;
 using Materials.Application.Features;
 using Materials.Application.Features.ContentVersions.GetWorkflowLog;
 using Materials.Domain.BuildingBlocks;
-using Materials.Domain.Common;
 using Materials.Domain.ContentVersions;
 using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
@@ -19,6 +18,7 @@ internal sealed class GetWorkflowLogHandler(MaterialsDbContext db) : IRequestHan
         var exists = await db.ContentVersions.AnyAsync(v => v.Id == versionId, cancellationToken);
         if (!exists) return Failure.NotFound($"Wersja {query.VersionId} nie istnieje.");
 
-        return new ItemList<WorkflowLogItem>(await WorkflowLogReader.ReadAsync(db, query.VersionId, SubjectKind.Content, cancellationToken));
+        return new ItemList<WorkflowLogItem>(await WorkflowLogReader.ReadAsync<ContentVersion, ContentVersionId>(
+            db.ContentVersions.Where(v => v.Id == versionId), cancellationToken));
     }
 }

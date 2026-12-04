@@ -118,9 +118,8 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
             return version.Id.Value;
         });
 
-    private Task<List<WorkflowLog>> TransitionLogsAsync(Guid versionId)
-        => fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking()
-            .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ToListAsync(Ct));
+    private async Task<List<WorkflowLogEntry>> TransitionLogsAsync(Guid versionId)
+        => [.. (await fixture.OfContentVersionAsync(versionId)).Where(l => l.FromState != null)];
 
     private Task<List<T>> OutboxAsync<T>() where T : class => fixture.OutboxAsync<T>();
 
@@ -151,7 +150,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
             (VersionState.Draft, VersionState.InReview, "autor-1"),
             (VersionState.InReview, VersionState.Approved, "recenzent-1"),
             (VersionState.Approved, VersionState.Published, "redaktor-1"));
-        logs.Should().OnlyContain(l => l.SubjectKind == SubjectKind.Content && l.At >= before.AddSeconds(-1) && l.At <= DateTimeOffset.UtcNow);
+        logs.Should().OnlyContain(l => l.At >= before.AddSeconds(-1) && l.At <= DateTimeOffset.UtcNow);
         var version = await LoadVersionAsync(fixture, versionId);
         version.State.Should().Be(VersionState.Published);
         version.PublishedAt.Should().NotBeNull();

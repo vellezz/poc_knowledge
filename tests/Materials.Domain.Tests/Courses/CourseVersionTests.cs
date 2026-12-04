@@ -5,9 +5,7 @@ using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
 using Materials.Domain.CourseVersions.Events;
 using Materials.Domain.Workflow;
-using Materials.Domain.Workflow.Events;
 using static Materials.Domain.Tests.CatalogSamples;
-using SubjectKind = Materials.Domain.Common.SubjectKind;
 using VersionState = Materials.Domain.Common.VersionState;
 
 namespace Materials.Domain.Tests.Courses;
@@ -104,15 +102,17 @@ public class CourseVersionTests
         CourseLifecycle.Publish(course, version, previous, Operator, null, new HashSet<ContentId> { A }, T0).IsSuccess.Should().BeTrue();
 
         previous.State.Should().Be(VersionState.Withdrawn);
-        previous.DomainEvents.Should().BeEquivalentTo(new object[]
+        previous.DomainEvents.Should().BeEmpty();
+        previous.WorkflowLog.Last().Should().BeEquivalentTo(new
         {
-            new VersionStateChanged(SubjectKind.Course, previous.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Superseded, T0),
-        }, o => o.PreferringRuntimeMemberTypes());
-        version.DomainEvents.Should().BeEquivalentTo(new object[]
+            FromState = (VersionState?)VersionState.Published, ToState = VersionState.Withdrawn, Operator.UserId, Comment = WorkflowComments.Superseded, At = T0,
+        });
+        version.WorkflowLog.Last().Should().BeEquivalentTo(new
         {
-            new VersionStateChanged(SubjectKind.Course, version.Id.Value, VersionState.Approved, VersionState.Published, Operator.UserId, null, T0),
-            new CourseVersionPublished(course.Id, SlugOf("kurs"), version.Id, Lang("pl"), [Exp("mental")], [Dict("sen"), Dict("noc")], false, T0),
-        }, o => o.WithStrictOrdering().PreferringRuntimeMemberTypes());
+            FromState = (VersionState?)VersionState.Approved, ToState = VersionState.Published, Operator.UserId, Comment = (string?)null, At = T0,
+        });
+        version.DomainEvents.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new CourseVersionPublished(course.Id, SlugOf("kurs"), version.Id, Lang("pl"), [Exp("mental")], [Dict("sen"), Dict("noc")], false, T0));
         course.LastPublishedAt.Should().Be(T0);
 
         version.ClearDomainEvents();
@@ -151,11 +151,12 @@ public class CourseVersionTests
         (pl.State, en.State).Should().Be((VersionState.Withdrawn, VersionState.Withdrawn));
         foreach (var version in new[] { pl, en })
         {
-            version.DomainEvents.Should().BeEquivalentTo(new object[]
+            version.WorkflowLog.Last().Should().BeEquivalentTo(new
             {
-                new VersionStateChanged(SubjectKind.Course, version.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Deleted, T0),
-                new CourseVersionWithdrawn(course.Id, SlugOf("kurs"), version.Id, version.Language, T0),
-            }, o => o.WithStrictOrdering().PreferringRuntimeMemberTypes());
+                FromState = (VersionState?)VersionState.Published, ToState = VersionState.Withdrawn, Operator.UserId, Comment = WorkflowComments.Deleted, At = T0,
+            });
+            version.DomainEvents.Should().ContainSingle().Which.Should().Be(
+                new CourseVersionWithdrawn(course.Id, SlugOf("kurs"), version.Id, version.Language, T0));
         }
     }
 
@@ -166,7 +167,8 @@ public class CourseVersionTests
         var version = Draft(course);
 
         version.State.Should().Be(VersionState.Draft);
-        version.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<VersionStateChanged>().Which.Subject.Should().Be(SubjectKind.Course);
+        version.WorkflowLog.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new { FromState = (VersionState?)null, ToState = VersionState.Draft, Operator.UserId, At = T0 });
         course.StartVersion(Pl, new VersionLine(VersionNo.First, true), null, Operator, T0).Failure!.Message
             .Should().Be("Kurs ma już otwartą wersję w języku 'pl'.");
     }

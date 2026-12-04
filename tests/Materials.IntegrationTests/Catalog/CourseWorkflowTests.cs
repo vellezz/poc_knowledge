@@ -80,7 +80,6 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
             (VersionState.Draft, VersionState.InReview, "autor-1"),
             (VersionState.InReview, VersionState.Approved, "recenzent-1"),
             (VersionState.Approved, VersionState.Published, "redaktor-1"));
-        logs.Should().OnlyContain(l => l.SubjectKind == SubjectKind.Course);
         logs[2].Comment.Should().Be("gotowe");
         var version = await LoadCourseVersionAsync(fixture, versionId);
         version.State.Should().Be(VersionState.Published);
@@ -284,7 +283,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await CourseStateAsync(fixture, second)).Should().Be(VersionState.Published);
         (await CourseStateAsync(fixture, english)).Should().Be(VersionState.Published, "inny język nietknięty");
         var firstLogs = await CourseLogsAsync(fixture, first);
-        firstLogs.Last().Should().Match<WorkflowLog>(l => l.FromState == VersionState.Published && l.ToState == VersionState.Withdrawn && l.Comment == "superseded");
+        firstLogs.Last().Should().Match<WorkflowLogEntry>(l => l.FromState == VersionState.Published && l.ToState == VersionState.Withdrawn && l.Comment == "superseded");
         (await OutboxAsync<CourseWithdrawn>(fixture)).Should().BeEmpty();
         (await OutboxAsync<CoursePublished>(fixture)).Select(e => e.CourseVersionId).Should().Equal(first, second);
     }

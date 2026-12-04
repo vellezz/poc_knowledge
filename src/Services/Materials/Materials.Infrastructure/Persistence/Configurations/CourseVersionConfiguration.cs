@@ -16,6 +16,7 @@ internal sealed class CourseVersionConfiguration : IEntityTypeConfiguration<Cour
         builder.ToTable("cuvex_course_version");
         builder.HasKey(x => x.Id).HasName("PK_cuvex_course_version");
         EditorialVersionColumns.Map<CourseVersion, CourseVersionId>(builder, "cuvex");
+        EditorialVersionColumns.MapWorkflowLog<CourseVersion, CourseVersionId>(builder, "culog_course_version_workflow_log", "culog", "cuvex_id");
 
         builder.Property(x => x.CourseId).HasColumnName("courx_id");
 

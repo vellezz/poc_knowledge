@@ -4,10 +4,8 @@ using Materials.Domain.ContentVersions.Events;
 using Materials.Domain.Contents;
 using Materials.Domain.Markup;
 using Materials.Domain.Workflow;
-using Materials.Domain.Workflow.Events;
 using static Materials.Domain.Tests.CatalogSamples;
 using EnumText = Materials.Domain.Common.EnumText;
-using SubjectKind = Materials.Domain.Common.SubjectKind;
 using VersionState = Materials.Domain.Common.VersionState;
 
 namespace Materials.Domain.Tests.Contents;
@@ -67,6 +65,8 @@ public class ContentVersionWorkflowTests
         var (from, to, permission) = RuleOf(operation);
         var actor = new EditorialActor("u", permitted ? [permission] : Enum.GetValues<EditorialPermission>().Where(p => p != permission));
 
+        var logged = version.WorkflowLog.Count;
+
         var result = Perform(operation, version, content, actor);
 
         if (state != from)
@@ -83,13 +83,14 @@ public class ContentVersionWorkflowTests
         {
             version.State.Should().Be(state);
             version.DomainEvents.Should().BeEmpty();
+            version.WorkflowLog.Should().HaveCount(logged);
             return;
         }
 
         result.IsSuccess.Should().BeTrue();
         version.State.Should().Be(to);
-        version.DomainEvents.OfType<VersionStateChanged>().Should().ContainSingle()
-            .Which.Should().Be(new VersionStateChanged(SubjectKind.Content, version.Id.Value, from, to, "u", "uwaga", T0));
+        version.WorkflowLog.Should().HaveCount(logged + 1);
+        version.WorkflowLog.Last().Should().BeEquivalentTo(new { FromState = (VersionState?)from, ToState = to, UserId = "u", Comment = "uwaga", At = T0 });
     }
 
     [Fact]
@@ -137,8 +138,12 @@ public class ContentVersionWorkflowTests
 
         (current.State, next.State, next.PublishedAt, content.LastPublishedAt).Should().Be(
             (VersionState.Withdrawn, VersionState.Published, T0.AddHours(1), T0.AddHours(1)));
-        current.DomainEvents.Should().ContainSingle().Which.Should().Be(new VersionStateChanged(
-            SubjectKind.Content, current.Id.Value, VersionState.Published, VersionState.Withdrawn, Operator.UserId, WorkflowComments.Superseded, T0.AddHours(1)));
+        current.DomainEvents.Should().BeEmpty("wersję zastąpioną ogłasza tylko dziennik");
+        current.WorkflowLog.Last().Should().BeEquivalentTo(new
+        {
+            FromState = (VersionState?)VersionState.Published, ToState = VersionState.Withdrawn, Operator.UserId, Comment = WorkflowComments.Superseded,
+            At = T0.AddHours(1),
+        });
         next.DomainEvents.OfType<ContentVersionPublished>().Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
             ContentId = content.Id, Slug = SlugOf("sen"), VersionId = next.Id, Language = Lang("pl"), Experiences = new[] { Exp("mental") }, Tags = new[] { Dict("sen") }, IsMajorChange = true,

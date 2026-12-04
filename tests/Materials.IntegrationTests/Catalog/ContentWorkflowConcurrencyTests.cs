@@ -73,9 +73,8 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
             .Where(v => v.ContentId == ContentId.From(contentId) && v.State == VersionState.Published).Select(v => v.Id).ToListAsync(Ct))
             .Select(id => id.Value).ToList());
 
-    private Task<List<WorkflowLog>> LogsAsync(Guid versionId)
-        => fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking()
-            .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ThenBy(l => l.Id).ToListAsync(Ct));
+    private async Task<List<WorkflowLogEntry>> LogsAsync(Guid versionId)
+        => [.. (await fixture.OfContentVersionAsync(versionId)).Where(l => l.FromState != null)];
 
     private Task<List<T>> OutboxAsync<T>() where T : class => fixture.OutboxAsync<T>();
 

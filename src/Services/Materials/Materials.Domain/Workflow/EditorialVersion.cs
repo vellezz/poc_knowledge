@@ -1,7 +1,6 @@
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
-using Materials.Domain.Workflow.Events;
 
 namespace Materials.Domain.Workflow;
 
@@ -17,6 +16,8 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
     public const int MaxItems = 100;
 
     public static IReadOnlyList<VersionState> OpenStates { get; } = [VersionState.Draft, VersionState.InReview, VersionState.Approved];
+
+    private readonly List<WorkflowLogEntry> _workflowLog = [];
 
     protected EditorialVersion()
     {
@@ -58,7 +59,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     public long RowVersion { get; private set; }
 
-    protected abstract SubjectKind Subject { get; }
+    public IReadOnlyCollection<WorkflowLogEntry> WorkflowLog => _workflowLog;
 
     public TId? SourceForCopyIn(LanguageCode language) => Language == language ? SourceVersionId : Id;
 
@@ -69,7 +70,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
         State = VersionState.InReview;
         ReviewComment = null;
-        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Draft, VersionState.InReview, actor.UserId, CommentText(comment), now));
+        Log(VersionState.Draft, VersionState.InReview, actor.UserId, CommentText(comment), now);
         return Result.Success();
     }
 
@@ -79,7 +80,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         if (State != VersionState.InReview) return EditorialVersionErrors.InvalidTransition(State, VersionState.Approved);
         if (!actor.Can(EditorialPermission.Review)) return EditorialVersionErrors.ReviewRequired;
         State = VersionState.Approved;
-        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.InReview, VersionState.Approved, actor.UserId, CommentText(comment), now));
+        Log(VersionState.InReview, VersionState.Approved, actor.UserId, CommentText(comment), now);
         return Result.Success();
     }
 
@@ -91,7 +92,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         if (string.IsNullOrWhiteSpace(comment)) return EditorialVersionErrors.CommentRequired;
         State = VersionState.Draft;
         ReviewComment = comment.Trim();
-        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.InReview, VersionState.Draft, actor.UserId, ReviewComment, now));
+        Log(VersionState.InReview, VersionState.Draft, actor.UserId, ReviewComment, now);
         return Result.Success();
     }
 
@@ -101,7 +102,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         if (State != VersionState.Approved) return EditorialVersionErrors.InvalidTransition(State, VersionState.Draft);
         if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
         State = VersionState.Draft;
-        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Approved, VersionState.Draft, actor.UserId, CommentText(comment), now));
+        Log(VersionState.Approved, VersionState.Draft, actor.UserId, CommentText(comment), now);
         return Result.Success();
     }
 
@@ -145,19 +146,19 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
     {
         State = VersionState.Published;
         PublishedAt = now;
-        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Approved, VersionState.Published, actor.UserId, CommentText(comment), now));
+        Log(VersionState.Approved, VersionState.Published, actor.UserId, CommentText(comment), now);
     }
 
     private void MarkWithdrawn(EditorialActor actor, string? comment, DateTimeOffset now)
     {
         State = VersionState.Withdrawn;
-        Raise(new VersionStateChanged(Subject, Id.Value, VersionState.Published, VersionState.Withdrawn, actor.UserId, comment, now));
+        Log(VersionState.Published, VersionState.Withdrawn, actor.UserId, comment, now);
     }
 
     protected void StartedAsDraft(TId? sourceVersionId, string userId, DateTimeOffset now)
     {
         SourceVersionId = sourceVersionId;
-        Raise(new VersionStateChanged(Subject, Id.Value, null, VersionState.Draft, userId, null, now));
+        Log(null, VersionState.Draft, userId, null, now);
     }
 
     protected void Describe(
@@ -171,6 +172,9 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         ReviewDueAt = reviewDueAt;
         IsMajorChange = isMajorChange;
     }
+
+    private void Log(VersionState? from, VersionState to, string userId, string? comment, DateTimeOffset at)
+        => _workflowLog.Add(new WorkflowLogEntry(from, to, userId, comment, at));
 
     private static string? CommentText(string? comment) => string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
 

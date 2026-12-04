@@ -1222,43 +1222,6 @@ namespace Materials.Infrastructure.Migrations
                     b.ToTable("favor_favorite", "materials");
                 });
 
-            modelBuilder.Entity("Materials.Domain.Library.Learners.Learner", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("lrner_id");
-
-                    b.Property<DateTime>("LastTouchedAt")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("lrner_last_touched_at");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion")
-                        .HasColumnName("lrner_row_version");
-
-                    b.Property<int>("TouchCount")
-                        .HasColumnType("int")
-                        .HasColumnName("lrner_touch_count");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)")
-                        .HasColumnName("lrner_user_id");
-
-                    b.HasKey("Id")
-                        .HasName("PK_lrner_learner");
-
-                    b.HasIndex("UserId")
-                        .IsUnique()
-                        .HasDatabaseName("UQ_lrner_lrner_user_id");
-
-                    b.ToTable("lrner_learner", "materials");
-                });
-
             modelBuilder.Entity("Materials.Domain.Library.Progress.ContentProgress", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1624,61 +1587,41 @@ namespace Materials.Infrastructure.Migrations
                     b.ToTable("termx_term", "materials");
                 });
 
-            modelBuilder.Entity("Materials.Domain.Workflow.WorkflowLog", b =>
+            modelBuilder.Entity("Materials.Infrastructure.Persistence.Locking.Learner", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("wflog_id");
+                        .HasColumnName("lrner_id");
 
-                    b.Property<DateTime>("At")
+                    b.Property<DateTime>("LastTouchedAt")
                         .HasColumnType("datetime2")
-                        .HasColumnName("wflog_at");
+                        .HasColumnName("lrner_last_touched_at");
 
-                    b.Property<string>("Comment")
-                        .HasColumnType("nvarchar(max)")
-                        .HasColumnName("wflog_comment");
-
-                    b.Property<string>("FromState")
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)")
-                        .HasColumnName("wflog_from_state");
-
-                    b.Property<string>("SubjectKind")
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
                         .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)")
-                        .HasColumnName("wflog_subject_kind");
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("lrner_row_version");
 
-                    b.Property<string>("ToState")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)")
-                        .HasColumnName("wflog_to_state");
+                    b.Property<int>("TouchCount")
+                        .HasColumnType("int")
+                        .HasColumnName("lrner_touch_count");
 
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)")
-                        .HasColumnName("wflog_user_id");
-
-                    b.Property<Guid>("VersionId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("wflog_version_id");
+                        .HasColumnName("lrner_user_id");
 
                     b.HasKey("Id")
-                        .HasName("PK_wflog_workflow_log");
+                        .HasName("PK_lrner_learner");
 
-                    b.HasIndex("VersionId", "SubjectKind")
-                        .HasDatabaseName("IX_wflog_wflog_version_id_wflog_subject_kind");
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_lrner_lrner_user_id");
 
-                    b.ToTable("wflog_workflow_log", "materials", t =>
-                        {
-                            t.HasCheckConstraint("CK_wflog_wflog_from_state", "[wflog_from_state] IN ('draft', 'in_review', 'approved', 'published', 'withdrawn')");
-
-                            t.HasCheckConstraint("CK_wflog_wflog_subject_kind", "[wflog_subject_kind] IN ('content', 'course')");
-
-                            t.HasCheckConstraint("CK_wflog_wflog_to_state", "[wflog_to_state] IN ('draft', 'in_review', 'approved', 'published', 'withdrawn')");
-                        });
+                    b.ToTable("lrner_learner", "materials");
                 });
 
             modelBuilder.Entity("MassTransit.EntityFrameworkCoreIntegration.OutboxMessage", b =>
@@ -1715,6 +1658,62 @@ namespace Materials.Infrastructure.Migrations
                         .HasForeignKey("SourceVersionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_covex_covex_id_source");
+
+                    b.OwnsMany("Materials.Domain.Workflow.WorkflowLogEntry", "WorkflowLog", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("cvlog_id");
+
+                            b1.Property<DateTime>("At")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("cvlog_at");
+
+                            b1.Property<string>("Comment")
+                                .HasColumnType("nvarchar(max)")
+                                .HasColumnName("cvlog_comment");
+
+                            b1.Property<string>("FromState")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)")
+                                .HasColumnName("cvlog_from_state");
+
+                            b1.Property<string>("ToState")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)")
+                                .HasColumnName("cvlog_to_state");
+
+                            b1.Property<string>("UserId")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("nvarchar(64)")
+                                .HasColumnName("cvlog_user_id");
+
+                            b1.Property<Guid>("VersionId")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("covex_id");
+
+                            b1.HasKey("Id")
+                                .HasName("PK_cvlog_content_version_workflow_log");
+
+                            b1.HasIndex("VersionId")
+                                .HasDatabaseName("IX_cvlog_covex_id");
+
+                            b1.ToTable("cvlog_content_version_workflow_log", "materials", t =>
+                                {
+                                    t.HasCheckConstraint("CK_cvlog_cvlog_from_state", "[cvlog_from_state] IN ('draft', 'in_review', 'approved', 'published', 'withdrawn')");
+
+                                    t.HasCheckConstraint("CK_cvlog_cvlog_to_state", "[cvlog_to_state] IN ('draft', 'in_review', 'approved', 'published', 'withdrawn')");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("VersionId")
+                                .HasConstraintName("FK_cvlog_covex_id");
+                        });
+
+                    b.Navigation("WorkflowLog");
                 });
 
             modelBuilder.Entity("Materials.Domain.ContentVersions.VersionExperience", b =>
@@ -1855,6 +1854,62 @@ namespace Materials.Infrastructure.Migrations
                         .HasForeignKey("SourceVersionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_cuvex_cuvex_id_source");
+
+                    b.OwnsMany("Materials.Domain.Workflow.WorkflowLogEntry", "WorkflowLog", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("culog_id");
+
+                            b1.Property<DateTime>("At")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("culog_at");
+
+                            b1.Property<string>("Comment")
+                                .HasColumnType("nvarchar(max)")
+                                .HasColumnName("culog_comment");
+
+                            b1.Property<string>("FromState")
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)")
+                                .HasColumnName("culog_from_state");
+
+                            b1.Property<string>("ToState")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)")
+                                .HasColumnName("culog_to_state");
+
+                            b1.Property<string>("UserId")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("nvarchar(64)")
+                                .HasColumnName("culog_user_id");
+
+                            b1.Property<Guid>("VersionId")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("cuvex_id");
+
+                            b1.HasKey("Id")
+                                .HasName("PK_culog_course_version_workflow_log");
+
+                            b1.HasIndex("VersionId")
+                                .HasDatabaseName("IX_culog_cuvex_id");
+
+                            b1.ToTable("culog_course_version_workflow_log", "materials", t =>
+                                {
+                                    t.HasCheckConstraint("CK_culog_culog_from_state", "[culog_from_state] IN ('draft', 'in_review', 'approved', 'published', 'withdrawn')");
+
+                                    t.HasCheckConstraint("CK_culog_culog_to_state", "[culog_to_state] IN ('draft', 'in_review', 'approved', 'published', 'withdrawn')");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("VersionId")
+                                .HasConstraintName("FK_culog_cuvex_id");
+                        });
+
+                    b.Navigation("WorkflowLog");
                 });
 
             modelBuilder.Entity("Materials.Domain.CourseVersions.Lesson", b =>

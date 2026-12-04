@@ -38,8 +38,6 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
 
     public IReadOnlyList<ContentId> LessonContentIds => [.. _modules.SelectMany(m => m.Lessons).Select(l => l.ContentId).Distinct()];
 
-    protected override SubjectKind Subject => SubjectKind.Course;
-
     internal static CourseVersion StartDraft(
         CourseId courseId, LanguageCode language, VersionNo versionNo, CourseVersion? source, string userId, DateTimeOffset now)
     {

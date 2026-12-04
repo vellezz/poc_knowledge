@@ -4,7 +4,6 @@ using Materials.Domain.Common;
 using Materials.Domain.CourseVersions;
 using Materials.Domain.CourseVersions.Events;
 using Materials.Domain.Workflow;
-using Materials.Domain.Workflow.Events;
 
 namespace Materials.Domain.Courses;
 

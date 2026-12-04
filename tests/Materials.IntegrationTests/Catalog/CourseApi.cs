@@ -117,9 +117,8 @@ internal static class CourseApi
         => fixture.WithTestDbAsync(db => db.CourseVersions.Where(v => v.Id == CourseVersionId.From(versionId))
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state).SetProperty(v => v.IsMajorChange, isMajorChange), Ct));
 
-    public static Task<List<WorkflowLog>> CourseLogsAsync(MaterialsAppFixture fixture, Guid versionId)
-        => fixture.WithTestDbAsync(db => db.WorkflowLogs.AsNoTracking()
-            .Where(l => l.VersionId == versionId && l.FromState != null).OrderBy(l => l.At).ThenBy(l => l.Id).ToListAsync(Ct));
+    public static async Task<List<WorkflowLogEntry>> CourseLogsAsync(MaterialsAppFixture fixture, Guid versionId)
+        => [.. (await fixture.OfCourseVersionAsync(versionId)).Where(l => l.FromState != null)];
 
     public static Task<List<T>> OutboxAsync<T>(MaterialsAppFixture fixture) where T : class => fixture.OutboxAsync<T>();
 

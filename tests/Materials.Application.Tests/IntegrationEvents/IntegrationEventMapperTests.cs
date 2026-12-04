@@ -7,7 +7,6 @@ using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
 using Materials.Domain.CourseVersions.Events;
 using Materials.Domain.Library.Common;
-using Materials.Domain.Workflow.Events;
 using Contract = Materials.Contracts;
 using Enrollments = Materials.Domain.Library.Enrollments.Events;
 using Favorites = Materials.Domain.Library.Favorites.Events;
@@ -117,9 +116,4 @@ public class IntegrationEventMapperTests
                 OccurredAt = At, UserId = "user-1", CourseId = courseId, CourseVersionId = versionId, Language = "pl",
             });
     }
-
-    [Fact]
-    public void A_workflow_step_stays_inside_the_service()
-        => IntegrationEventMapper.From(new VersionStateChanged(SubjectKind.Content, Guid.NewGuid(), VersionState.Draft, VersionState.InReview, "autorka", null, At))
-            .Should().BeNull();
 }

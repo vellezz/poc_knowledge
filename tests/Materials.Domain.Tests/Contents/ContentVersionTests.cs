@@ -5,13 +5,11 @@ using Materials.Domain.ContentVersions;
 using Materials.Domain.ContentVersions.Events;
 using Materials.Domain.Markup;
 using Materials.Domain.Workflow;
-using Materials.Domain.Workflow.Events;
 using static Materials.Domain.Tests.CatalogSamples;
 using PersonRole = Materials.Domain.Common.PersonRole;
 using ReferenceKind = Materials.Domain.Common.ReferenceKind;
 using ReferencePlacement = Materials.Domain.Common.ReferencePlacement;
 using ReferenceRole = Materials.Domain.Common.ReferenceRole;
-using SubjectKind = Materials.Domain.Common.SubjectKind;
 using VersionState = Materials.Domain.Common.VersionState;
 
 namespace Materials.Domain.Tests.Contents;
@@ -46,8 +44,9 @@ public class ContentVersionTests
         (version.Language, version.VersionNo, version.SourceVersionId).Should().Be((Pl, VersionNo.First, (ContentVersionId?)null));
         version.Body.Markdown.Should().BeEmpty();
         version.Body.FormatVersion.Should().Be(MarkupFormat.FormatVersion);
-        version.DomainEvents.Should().ContainSingle().Which.Should().BeEquivalentTo(
-            new VersionStateChanged(SubjectKind.Content, version.Id.Value, null, VersionState.Draft, Operator.UserId, null, T0));
+        version.DomainEvents.Should().BeEmpty();
+        version.WorkflowLog.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new { FromState = (VersionState?)null, ToState = VersionState.Draft, Operator.UserId, Comment = (string?)null, At = T0 });
     }
 
     [Fact]
@@ -79,7 +78,7 @@ public class ContentVersionTests
         ]);
         version.Media.Select(m => m.MediaId).Should().Equal(Media);
         version.HasCompletionCondition.Should().BeTrue();
-        version.DomainEvents.Should().ContainSingle("zapis szkicu nie zmienia stanu");
+        version.WorkflowLog.Should().ContainSingle("zapis szkicu nie zmienia stanu");
 
         version.Revised(content, Revision(Input("Drugi")), Processed("Sama treść."));
 

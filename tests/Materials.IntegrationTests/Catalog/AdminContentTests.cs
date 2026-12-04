@@ -83,8 +83,8 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         version.BodyFormatVersion.Should().Be(1);
         version.Experiences.Should().BeEmpty();
         version.References.Should().BeEmpty();
-        var log = await fixture.WithTestDbAsync(db => db.WorkflowLogs.SingleAsync(Ct));
-        (log.VersionId, log.SubjectKind, log.FromState, log.ToState, log.UserId).Should().Be((versionId, SubjectKind.Content, null, VersionState.Draft, "autor-7"));
+        var log = (await fixture.OfContentVersionAsync(versionId)).Single();
+        (log.FromState, log.ToState, log.UserId).Should().Be((null, VersionState.Draft, "autor-7"));
 
         var (enId, _) = await CreateVersionAsync(_author, contentId, "en");
         (await LoadVersionAsync(fixture, enId)).VersionNo.Should().Be(1);

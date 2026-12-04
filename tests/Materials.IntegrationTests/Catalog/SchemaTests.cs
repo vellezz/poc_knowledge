@@ -21,7 +21,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         "tagxx_tag", "termx_term", "persx_person", "cvper_content_version_person", "cvsrc_content_version_source",
         "cvfol_content_version_follow_up", "cvref_content_version_reference", "cvmed_content_version_media",
         "courx_course", "cuvex_course_version", "cuexp_course_version_experience", "cutag_course_version_tag",
-        "cumod_course_module", "lesso_lesson", "wflog_workflow_log",
+        "cumod_course_module", "lesso_lesson", "cvlog_content_version_workflow_log", "culog_course_version_workflow_log",
         "exper_experience", "langu_language",
     ];
 

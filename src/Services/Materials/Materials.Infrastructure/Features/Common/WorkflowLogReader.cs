@@ -1,18 +1,21 @@
 using Materials.Application.Editorial;
+using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
-using Materials.Infrastructure.Persistence;
+using Materials.Domain.Workflow;
+using Materials.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Common;
 
 internal static class WorkflowLogReader
 {
-    public static async Task<IReadOnlyList<WorkflowLogItem>> ReadAsync(
-        MaterialsDbContext db, Guid versionId, SubjectKind kind, CancellationToken ct)
+    public static async Task<IReadOnlyList<WorkflowLogItem>> ReadAsync<TVersion, TId>(IQueryable<TVersion> version, CancellationToken ct)
+        where TVersion : EditorialVersion<TId>
+        where TId : struct, IEquatable<TId>, IStronglyTypedId<TId>
     {
-        var rows = await db.WorkflowLogs.AsNoTracking()
-            .Where(l => l.VersionId == versionId && l.SubjectKind == kind)
-            .OrderBy(l => l.At).ThenBy(l => l.Id)
+        var rows = await version.AsNoTracking()
+            .SelectMany(v => v.WorkflowLog)
+            .OrderBy(l => l.At).ThenBy(l => EF.Property<Guid>(l, VersionChildren.Id))
             .Select(l => new { l.FromState, l.ToState, l.UserId, l.At, l.Comment })
             .ToListAsync(ct);
         return [.. rows.Select(l => new WorkflowLogItem(

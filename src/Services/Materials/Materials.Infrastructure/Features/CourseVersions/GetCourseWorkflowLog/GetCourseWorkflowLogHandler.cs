@@ -2,7 +2,6 @@ using Materials.Application.Editorial;
 using Materials.Application.Features;
 using Materials.Application.Features.CourseVersions.GetCourseWorkflowLog;
 using Materials.Domain.BuildingBlocks;
-using Materials.Domain.Common;
 using Materials.Domain.CourseVersions;
 using Materials.Infrastructure.Features.Common;
 using Materials.Infrastructure.Persistence;
@@ -20,6 +19,7 @@ internal sealed class GetCourseWorkflowLogHandler(MaterialsDbContext db)
         var exists = await db.CourseVersions.AnyAsync(v => v.Id == versionId, cancellationToken);
         if (!exists) return Failure.NotFound($"Wersja {query.VersionId} nie istnieje.");
 
-        return new ItemList<WorkflowLogItem>(await WorkflowLogReader.ReadAsync(db, query.VersionId, SubjectKind.Course, cancellationToken));
+        return new ItemList<WorkflowLogItem>(await WorkflowLogReader.ReadAsync<CourseVersion, CourseVersionId>(
+            db.CourseVersions.Where(v => v.Id == versionId), cancellationToken));
     }
 }

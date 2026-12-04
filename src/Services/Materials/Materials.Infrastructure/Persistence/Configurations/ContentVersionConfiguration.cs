@@ -16,6 +16,7 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
         builder.ToTable("covex_content_version");
         builder.HasKey(x => x.Id).HasName("PK_covex_content_version");
         EditorialVersionColumns.Map<ContentVersion, ContentVersionId>(builder, "covex");
+        EditorialVersionColumns.MapWorkflowLog<ContentVersion, ContentVersionId>(builder, "cvlog_content_version_workflow_log", "cvlog", "covex_id");
 
         builder.Property(x => x.ContentId).HasColumnName("contx_id");
         builder.ComplexProperty(x => x.Completion, completion =>

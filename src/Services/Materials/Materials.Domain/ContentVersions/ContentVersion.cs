@@ -62,8 +62,6 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
 
     public bool HasCompletionCondition => Completion.Percent is not null || _references.Any(r => r.RequiredForCompletion);
 
-    protected override SubjectKind Subject => SubjectKind.Content;
-
     internal static ContentVersion StartDraft(
         ContentId contentId, LanguageCode language, VersionNo versionNo, ContentVersion? source, MarkupResult body, string userId, DateTimeOffset now)
     {

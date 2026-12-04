@@ -5,7 +5,6 @@ using Materials.Application.Features.ContentVersions.TransitionVersion;
 using Materials.Application.Tests.Fakes;
 using Materials.Domain.Common;
 using Materials.Domain.ContentVersions.Events;
-using Materials.Domain.Workflow.Events;
 
 namespace Materials.Application.Tests.Features.ContentVersions;
 
@@ -95,8 +94,8 @@ public class ContentVersionCommandTests
 
         (await _app.SendAsync(new TransitionVersionCommand(version.Id.Value, "submit", " Gotowe. "))).IsSuccess.Should().BeTrue();
 
-        version.DomainEvents.Should().ContainSingle().Which.Should().Be(
-            new VersionStateChanged(SubjectKind.Content, version.Id.Value, VersionState.Draft, VersionState.InReview, "autorka", "Gotowe.", FakeClock.T0));
+        version.WorkflowLog.Last().Should().BeEquivalentTo(
+            new { FromState = (VersionState?)VersionState.Draft, ToState = VersionState.InReview, UserId = "autorka", Comment = "Gotowe.", At = FakeClock.T0 });
         _app.UnitOfWork.Log.Should().Equal("begin", "save", "save", "commit");
     }
 
