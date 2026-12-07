@@ -42,9 +42,13 @@ Zależności między projektami pilnują testy architektury (`tests/Materials.Ar
 
 ## Docker
 
-Całe rozwiązanie w kontenerach (infrastruktura, migrator, oba serwisy, Worker i trzy BFF-y):
+Całe rozwiązanie w kontenerach (infrastruktura, oba serwisy, Worker i trzy BFF-y). Migracji nic nie stosuje
+automatycznie: przy pierwszym uruchomieniu i po każdej nowej migracji stosuje się je ręcznie, zanim ruszą serwisy:
 
 ```
+docker compose up -d mssql rabbitmq meilisearch seaweedfs seaweedfs-init
+dotnet ef database update --project src/Services/Materials/Materials.Infrastructure --connection "Server=localhost,1433;Database=materials;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True"
+dotnet ef database update --project src/Services/Media/Media.Infrastructure --connection "Server=localhost,1433;Database=media;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True"
 docker compose up -d --build
 curl "http://localhost:18112/dev/token?sub=redaktor-1"         # token redakcji z Admin BFF
 curl "http://localhost:18110/dev/token?sub=czytelnik-1"        # token czytelnika z Mental BFF
@@ -59,8 +63,8 @@ curl "http://localhost:18110/dev/token?sub=czytelnik-1"        # token czytelnik
 - Każdy host ma `Dockerfile` w swoim katalogu (budowany z katalogu głównego repozytorium, np.
   `docker build -f src/Bff/Admin.Bff/Dockerfile -t admin-bff .`). Obraz uruchomieniowy to chiseled `aspnet:10.0-noble-chiseled-extra`
   (bez powłoki, użytkownik nie-root, port 8080), jak we wzorcu organizacji.
-- `Materials.Migrator` (`src/Migrator`) stosuje migracje baz `materials` i `media` i kończy się; serwisy startują dopiero po
-  jego sukcesie i same nie migrują. W Kubernetes to Job przed wdrożeniem (`ConnectionStrings__Materials`, `ConnectionStrings__Media`).
+- Serwisy same nie migrują baz i nie ma kontenera z migracjami; w każdym środowisku migracje stosuje się ręcznie
+  (`dotnet ef database update` albo skrypt SQL z `dotnet ef migrations script --idempotent`).
 - Kubełek `media` zakłada jednorazowy kontener `seaweedfs-init`.
 - Uwierzytelnianie: środowisko `Development` z kluczem testowym (`Auth:SigningKey`) i wystawcą `http://dev-auth.local`
   zamiast CIAM; token wystawia BFF (sekcja „Token bez CIAM”), a `tools/dev-token.cs` robi to samo z linii poleceń

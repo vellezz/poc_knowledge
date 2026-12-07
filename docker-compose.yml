@@ -1,5 +1,6 @@
 # Całe rozwiązanie lokalnie: `docker compose up -d --build` (adresy i token: README, sekcja „Docker”).
 # Sama infrastruktura do pracy z IDE: `docker compose up -d mssql rabbitmq meilisearch seaweedfs seaweedfs-init`.
+# Migracji nie stosuje żaden kontener ani serwis: robi się to ręcznie przez `dotnet ef database update` (README, „Docker”).
 # Tylko do pracy lokalnej: domyślne hasła, klucz testowy tokenów, SeaweedFS bez uwierzytelniania.
 # Testy integracyjne używają własnych kontenerów (Testcontainers).
 
@@ -79,15 +80,6 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command: ["aws --endpoint-url http://seaweedfs:8333 s3api head-bucket --bucket media 2>/dev/null || aws --endpoint-url http://seaweedfs:8333 s3 mb s3://media"]
 
-  # Stosuje migracje obu baz i kończy się; serwisy startują dopiero po jego sukcesie (same nie migrują).
-  migrator:
-    build: { context: ., dockerfile: src/Migrator/Materials.Migrator/Dockerfile }
-    environment:
-      <<: *sql
-      DOTNET_ENVIRONMENT: Development
-    depends_on:
-      mssql: { condition: service_healthy }
-
   materials-api:
     build: { context: ., dockerfile: src/Services/Materials/Materials.Api/Dockerfile }
     environment:
@@ -96,7 +88,7 @@ services:
       Auth__Audiences__0: materials-api
     ports: ["18100:8080"]
     depends_on:
-      migrator: { condition: service_completed_successfully }
+      mssql: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
       meilisearch: { condition: service_started }
 
@@ -107,7 +99,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Materials: Server=mssql,1433;Database=materials;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True
     depends_on:
-      migrator: { condition: service_completed_successfully }
+      mssql: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
       meilisearch: { condition: service_started }
 
@@ -125,7 +117,7 @@ services:
       Storage__SecretKey: dev
     ports: ["18101:8080"]
     depends_on:
-      migrator: { condition: service_completed_successfully }
+      mssql: { condition: service_healthy }
       seaweedfs-init: { condition: service_completed_successfully }
 
   mental-bff:
