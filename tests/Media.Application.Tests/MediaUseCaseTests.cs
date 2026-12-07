@@ -80,7 +80,7 @@ public sealed class MediaUseCaseTests
         var file = _files.Seed("audio/mpeg");
         (await new PutMediaTextsHandler(_files).Handle(new PutMediaTextsCommand(file.Code.Value, "pl", null, "podpis", "transkrypcja"), CancellationToken.None)).Ok();
         (await new PutSubtitlesHandler(_files, _storage).Handle(
-            new PutSubtitlesCommand(file.Code.Value, "en", new MemoryStream("WEBVTT"u8.ToArray()), 6), CancellationToken.None)).Ok();
+            new PutSubtitlesCommand(file.Code.Value, "en", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt", 6), CancellationToken.None)).Ok();
 
         var detail = (await new GetMediaHandler(_files).Handle(new GetMediaQuery(file.Code.Value), CancellationToken.None)).Ok();
 
@@ -92,10 +92,22 @@ public sealed class MediaUseCaseTests
     }
 
     [Fact]
+    public async Task Subtitles_of_another_type_are_unsupported()
+    {
+        var file = _files.Seed("audio/mpeg");
+
+        var failure = (await new PutSubtitlesHandler(_files, _storage).Handle(
+            new PutSubtitlesCommand(file.Code.Value, "pl", new MemoryStream("x"u8.ToArray()), "text/plain", 1), CancellationToken.None)).Failed();
+
+        failure.Code.Should().Be(MediaErrorCodes.UnsupportedMediaType);
+        _storage.Objects.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Deleting_texts_removes_the_subtitles_object_of_that_language()
     {
         var file = _files.Seed("audio/mpeg");
-        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(file.Code.Value, "pl", new MemoryStream("WEBVTT"u8.ToArray()), 6), CancellationToken.None);
+        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(file.Code.Value, "pl", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt", 6), CancellationToken.None);
 
         (await new DeleteMediaTextsHandler(_files, _storage).Handle(new DeleteMediaTextsCommand(file.Code.Value, "pl"), CancellationToken.None)).Ok();
 
@@ -107,7 +119,7 @@ public sealed class MediaUseCaseTests
     public async Task Deleting_subtitles_removes_their_object()
     {
         var file = _files.Seed("audio/mpeg");
-        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(file.Code.Value, "pl", new MemoryStream("WEBVTT"u8.ToArray()), 6), CancellationToken.None);
+        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(file.Code.Value, "pl", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt", 6), CancellationToken.None);
 
         (await new DeleteSubtitlesHandler(_files, _storage).Handle(new DeleteSubtitlesCommand(file.Code.Value, "pl"), CancellationToken.None)).Ok();
 
@@ -118,7 +130,7 @@ public sealed class MediaUseCaseTests
     public async Task Deleting_a_file_hides_it_and_removes_its_objects()
     {
         var summary = (await UploadAsync("audio/mpeg")).Ok();
-        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(summary.Code, "pl", new MemoryStream("WEBVTT"u8.ToArray()), 6), CancellationToken.None);
+        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(summary.Code, "pl", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt", 6), CancellationToken.None);
 
         (await new DeleteMediaHandler(_files, _storage, _clock).Handle(new DeleteMediaCommand(summary.Code), CancellationToken.None)).Ok();
 

@@ -15,6 +15,10 @@ public static class MediaErrors
     public static Failure SubtitlesTooLarge()
         => Failure.TooLarge(MediaErrorCodes.MediaTooLarge, $"Napisy mogą mieć najwyżej {MediaLimits.SubtitlesMaxBytes} bajtów.");
 
+    public static Failure SubtitlesNotWebVtt(string? declared)
+        => Failure.Validation(ValidationError.ForField("file", MediaErrorCodes.UnsupportedMediaType, $"Napisy muszą mieć typ text/vtt, a mają '{declared}'."))
+            with { Code = MediaErrorCodes.UnsupportedMediaType };
+
     public static Failure SubtitlesNotAllowed()
         => Failure.Validation(ValidationError.ForField("subtitles", MediaErrorCodes.SubtitlesNotAllowed, "Napisy można dodać tylko do audio."))
             with { Code = MediaErrorCodes.SubtitlesNotAllowed };

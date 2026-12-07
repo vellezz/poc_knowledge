@@ -5,7 +5,7 @@ using MediatR;
 
 namespace Media.Application.Features;
 
-public sealed record PutSubtitlesCommand(string Code, string Language, Stream Content, long SizeBytes) : IRequest<Result>;
+public sealed record PutSubtitlesCommand(string Code, string Language, Stream Content, string? ContentType, long SizeBytes) : IRequest<Result>;
 
 public sealed record DeleteSubtitlesCommand(string Code, string Language) : IRequest<Result>;
 
@@ -17,6 +17,7 @@ internal sealed class PutSubtitlesHandler(IMediaFileRepository files, IMediaStor
     {
         if (!LanguageCode.Create(command.Language).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
         if (await files.FindByTextAsync(command.Code, cancellationToken) is not { } file) return MediaErrors.NotFound(command.Code);
+        if (command.ContentType?.Split(';')[0].Trim().ToLowerInvariant() != WebVtt) return MediaErrors.SubtitlesNotWebVtt(command.ContentType);
         if (file.SetSubtitles(language, command.SizeBytes).TryGetFailure(out var invalid)) return invalid;
 
         // The key of a language is fixed, so a new upload replaces the object; a row that is not saved leaves the previous row valid.

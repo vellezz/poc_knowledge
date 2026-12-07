@@ -314,7 +314,7 @@
         "tags": [
           "MediaTexts"
         ],
-        "summary": "Zapisuje napisy WebVTT pliku audio w języku (ciało `text/vtt`, do 2 MB).",
+        "summary": "Zapisuje napisy WebVTT pliku audio w języku (część `file` formularza multipart, typ `text/vtt`, do 2 MB).",
         "operationId": "MediaTexts_PutSubtitles",
         "parameters": [
           {
@@ -334,6 +334,21 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "204": {
             "description": "No Content"

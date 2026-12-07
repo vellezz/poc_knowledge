@@ -129,8 +129,9 @@ public sealed class MediaApiTests(MediaAppFixture app)
         using var client = app.Client(Editor);
         (await client.PutAsJsonAsync($"/v1/media/{code}/texts/pl", new { caption = "Oddech", transcript = "Wdech, wydech." }, Ct))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
-        using var vtt = new StringContent("WEBVTT\n\n00:00.000 --> 00:01.000\nWdech", Encoding.UTF8, "text/vtt");
-        (await client.PutAsync($"/v1/media/{code}/texts/pl/subtitles", vtt, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var vtt = Form(Encoding.UTF8.GetBytes("WEBVTT\n\n00:00.000 --> 00:01.000\nWdech"), "text/vtt", "pl.vtt");
+        using var subtitles = await client.PutAsync($"/v1/media/{code}/texts/pl/subtitles", vtt, Ct);
+        subtitles.StatusCode.Should().Be(HttpStatusCode.NoContent, await subtitles.Content.ReadAsStringAsync(Ct));
 
         var item = (await ResolveAsync(code)).GetProperty("items")[0];
 

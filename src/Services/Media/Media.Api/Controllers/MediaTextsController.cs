@@ -13,8 +13,6 @@ namespace Media.Api.Controllers;
 [Authorize(Policy = MediaScopes.Write)]
 public sealed class MediaTextsController(ISender sender) : ApiControllerBase
 {
-    private const string WebVtt = "text/vtt";
-
     /// <summary>Zapisuje teksty pliku w języku (zastępuje poprzednie).</summary>
     [HttpPut]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -35,17 +33,13 @@ public sealed class MediaTextsController(ISender sender) : ApiControllerBase
         return TypedResults.NoContent();
     }
 
-    /// <summary>Zapisuje napisy WebVTT pliku audio w języku (ciało <c>text/vtt</c>, do 2 MB).</summary>
+    /// <summary>Zapisuje napisy WebVTT pliku audio w języku (część <c>file</c> formularza multipart, typ <c>text/vtt</c>, do 2 MB).</summary>
     [HttpPut("subtitles")]
-    [Consumes(WebVtt)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IResult> PutSubtitles(string code, string language, CancellationToken cancellationToken)
+    public async Task<IResult> PutSubtitles(string code, string language, IFormFile file, CancellationToken cancellationToken)
     {
-        // Read up to one byte over the limit: enough to know the size without holding an unlimited body.
-        using var content = new MemoryStream();
-        await CopyAtMostAsync(Request.Body, content, MediaLimits.SubtitlesMaxBytes + 1, cancellationToken);
-        content.Position = 0;
-        var result = await sender.Send(new PutSubtitlesCommand(code, language, content, content.Length), cancellationToken);
+        await using var content = file.OpenReadStream();
+        var result = await sender.Send(new PutSubtitlesCommand(code, language, content, file.ContentType, file.Length), cancellationToken);
         if (result.TryGetFailure(out var failure)) return Problem(failure);
         return TypedResults.NoContent();
     }
@@ -58,16 +52,5 @@ public sealed class MediaTextsController(ISender sender) : ApiControllerBase
         var result = await sender.Send(new DeleteSubtitlesCommand(code, language), cancellationToken);
         if (result.TryGetFailure(out var failure)) return Problem(failure);
         return TypedResults.NoContent();
-    }
-
-    private static async Task CopyAtMostAsync(Stream source, Stream target, long limit, CancellationToken cancellationToken)
-    {
-        var buffer = new byte[81920];
-        int read;
-        while (target.Length < limit
-               && (read = await source.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, limit - target.Length)), cancellationToken)) > 0)
-        {
-            await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
-        }
     }
 }
