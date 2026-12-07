@@ -20,8 +20,11 @@ sensu. Rejestr mediów to osobny serwis opisany w `docs/spec/materials-domain.md
 
 ## Poza zakresem
 
-- Warianty rozmiaru obrazów (zakres B) i transkodowanie wideo do streamingu (zakres C). Kontrakt z BFF-ami ma pozwolić
-  dołożyć je później bez zmiany tego, co dostaje aplikacja (pole adresu zostaje, dochodzą pola wariantów).
+- Wideo. Docelowo rejestr obsłuży je przez zewnętrznego dostawcę (np. Vimeo) zamiast S3, jako kolejny rodzaj pliku z
+  własnym magazynem; teraz tego nie robimy i rejestr nie przyjmuje wideo. Kod z bloku `:::video{media=…}` pozostaje kodem
+  rejestru i jest w `mediaCodes`, więc do czasu dodania dostawcy wersja z blokiem `:::video` nie przejdzie sprawdzenia
+  przed publikacją (409 `missing_media`).
+- Warianty rozmiaru obrazów (zakres B). Kontrakt z BFF-ami ma pozwolić dołożyć je później bez zmiany tego, co dostaje aplikacja (pole adresu zostaje, dochodzą pola wariantów).
 - Wgrywanie przez podpisany adres PUT prosto do magazynu (wybrano wgrywanie przez serwis).
 - Liczenie rozmiaru paczki offline z rozmiarów plików (`OfflineSizeBytes` zostaje wpisywany przez redakcję).
 - Pliki użytkowników i kontrola dostępu przy każdym pobraniu (`:133`).
@@ -30,7 +33,7 @@ sensu. Rejestr mediów to osobny serwis opisany w `docs/spec/materials-domain.md
 
 ## Antycele
 
-- Bajty plików przy odczycie przez BFF albo serwis (wideo przez BFF trzyma połączenie przez całe odtwarzanie, `:99-111`).
+- Bajty plików przy odczycie przez BFF albo serwis (audio przez BFF trzyma połączenie przez całe odtwarzanie, `:99-111`).
 - Serwisy domenowe wołające się nawzajem; wszystko, co wymaga materiałów i rejestru naraz, spina BFF.
 - Serwis materiałów znający adresy plików; zna wyłącznie kody.
 - Wspólna biblioteka kodu między serwisami albo BFF-ami.
@@ -62,7 +65,7 @@ można przejść później bez zmiany odczytu.
 ## Model
 
 **`MediaFile`** (agregat): `Id` (GUID v7; kod pliku to ten GUID w base62, 22 znaki, reguła z `materials-domain.md:549`),
-`Kind` (`image`, `video`, `audio`, `attachment`), `ContentType`, `SizeBytes`, `StorageKey`, `OriginalFileName`,
+`Kind` (`image`, `audio`, `attachment`), `ContentType`, `SizeBytes`, `StorageKey`, `OriginalFileName`,
 `CreatedAt`, `CreatedBy` (`sub` redaktora), `DeletedAt` (miękkie usunięcie, filtr zapytań jak w materiałach),
 `RowVersion`.
 
@@ -70,14 +73,14 @@ można przejść później bez zmiany odczytu.
 `SubtitlesStorageKey` (opcjonalny plik WebVTT).
 
 Reguły w domenie:
-- `Kind` wynika z typu treści z listy dozwolonych (moja propozycja: obrazy `image/jpeg|png|webp|gif|svg+xml`, wideo
-  `video/mp4|webm`, audio `audio/mpeg|mp4|aac|ogg|wav`, załączniki `application/pdf` i typy biurowe OOXML); inny typ → 422.
-- Limity rozmiaru per rodzaj (propozycja: obraz 20 MB, załącznik 50 MB, audio 300 MB, wideo 2 GB); przekroczenie → 413.
+- `Kind` wynika z typu treści z listy dozwolonych (moja propozycja: obrazy `image/jpeg|png|webp|gif|svg+xml`,
+  audio `audio/mpeg|mp4|aac|ogg|wav`, załączniki `application/pdf` i typy biurowe OOXML); inny typ → 422.
+- Limity rozmiaru per rodzaj (propozycja: obraz 20 MB, załącznik 50 MB, audio 300 MB); przekroczenie → 413.
 - Tekst alternatywny jest wymagany dla obrazu w każdym języku, dla którego plik ma teksty; długości pól jak dla pól
   materiału (alt 300, podpis 500, transkrypcja 100 000 znaków — propozycja). *(moja decyzja)* Publikacja nie sprawdza
   obecności tekstów w języku wersji (obraz w treści ma własny alt w markdownie, `materials-domain.md:519`); teksty da się
   usuwać także dla pliku w użyciu.
-- Napisy tylko dla wideo i audio, typ `text/vtt`, limit 2 MB.
+- Napisy tylko dla audio, typ `text/vtt`, limit 2 MB.
 - Język to kod w formacie języka (ten sam value object co w materiałach, skopiowany); rejestr nie sprawdza słownika
   języków materiałów, bo serwisy się nie wołają.
 
@@ -106,7 +109,7 @@ Redakcja:
 Czytelnik (wołane przez BFF w imieniu użytkownika):
 - `POST /v1/media/resolve` — `{ codes, language, purpose: view|download }` →
   `{ items: [{ code, kind, contentType, sizeBytes, url, expiresAt, alt, caption, transcript, subtitlesUrl }], missing: [code] }`.
-  Ważność adresu: `view` — obraz i załącznik 15 min, audio i wideo 4 h; `download` (paczka offline) — 4 h dla każdego
+  Ważność adresu: `view` — obraz i załącznik 15 min, audio 4 h; `download` (paczka offline) — 4 h dla każdego
   rodzaju, żeby zdążyć pobrać całą paczkę (propozycja; spec: „minuty dla obrazów, dłużej dla długich nagrań”). `download`
   ustawia `Content-Disposition: attachment`. Teksty w żądanym języku; gdy ich brak — `null`. Plik usunięty → w `missing`.
 - *(moja decyzja)* BFF-y wołają rejestr z tokenem użytkownika przekazanym dalej (`HeaderPropagation`, jak do materiałów);
