@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The single migrator of the repository: a console app that applies the EF Core migrations of the materials service and
+    of the media registry. It references the Infrastructure projects only to reach their contexts and Migrations folders;
+    it has no logic and no other project references it. Runs as a one-shot container (compose) or a Kubernetes Job before
+    the services start; the services never migrate.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Services\Materials\Materials.Infrastructure\Materials.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Services\Media\Media.Infrastructure\Media.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

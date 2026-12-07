@@ -1,4 +1,23 @@
-# Tylko do pracy lokalnej. Testy integracyjne używają własnych kontenerów (Testcontainers).
+# Całe rozwiązanie lokalnie: `docker compose up -d --build` (adresy i token: README, sekcja „Docker”).
+# Sama infrastruktura do pracy z IDE: `docker compose up -d mssql rabbitmq meilisearch seaweedfs seaweedfs-init`.
+# Tylko do pracy lokalnej: domyślne hasła, klucz testowy tokenów, SeaweedFS bez uwierzytelniania.
+# Testy integracyjne używają własnych kontenerów (Testcontainers).
+
+x-dotnet: &dotnet
+  ASPNETCORE_ENVIRONMENT: Development
+  # Token deweloperski (HS256) zamiast CIAM: `dotnet run tools/dev-token.cs`; wystawca i klucz muszą się zgadzać.
+  Auth__Authority: http://dev-auth.local
+  Auth__SigningKey: materials-dev-signing-key-at-least-32-bytes-long
+
+x-sql: &sql
+  ConnectionStrings__Materials: Server=mssql,1433;Database=materials;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True
+  ConnectionStrings__Media: Server=mssql,1433;Database=media;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True
+
+x-materials: &materials
+  ConnectionStrings__RabbitMq: amqp://materials:materials-dev@rabbitmq:5672/
+  Meilisearch__Url: http://meilisearch:7700
+  Meilisearch__ApiKey: materials-dev-master-key
+
 services:
   mssql:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -7,11 +26,26 @@ services:
       MSSQL_SA_PASSWORD: "Materials_Dev_1!"
     ports: ["1433:1433"]
     volumes: [mssql-data:/var/opt/mssql]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
 
   rabbitmq:
     image: rabbitmq:4-management
+    environment:
+      # Użytkownik guest łączy się tylko z localhost kontenera, więc serwisy z innych kontenerów mają własnego.
+      RABBITMQ_DEFAULT_USER: materials
+      RABBITMQ_DEFAULT_PASS: materials-dev
     ports: ["5672:5672", "15672:15672"]
     volumes: [rabbitmq-data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
 
   meilisearch:
     image: getmeili/meilisearch:v1.12
@@ -27,6 +61,98 @@ services:
     command: "server -s3 -dir=/data"
     ports: ["8333:8333", "9333:9333"]
     volumes: [seaweed-data:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Kubełek rejestru mediów zakłada wdrożenie, nigdy serwis; lokalnie robi to ten jednorazowy kontener.
+  seaweedfs-init:
+    image: amazon/aws-cli:2.27.0
+    depends_on:
+      seaweedfs: { condition: service_healthy }
+    environment:
+      AWS_ACCESS_KEY_ID: dev
+      AWS_SECRET_ACCESS_KEY: dev
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["aws --endpoint-url http://seaweedfs:8333 s3api head-bucket --bucket media 2>/dev/null || aws --endpoint-url http://seaweedfs:8333 s3 mb s3://media"]
+
+  # Stosuje migracje obu baz i kończy się; serwisy startują dopiero po jego sukcesie (same nie migrują).
+  migrator:
+    build: { context: ., dockerfile: src/Migrator/Materials.Migrator/Dockerfile }
+    environment:
+      <<: *sql
+      DOTNET_ENVIRONMENT: Development
+    depends_on:
+      mssql: { condition: service_healthy }
+
+  materials-api:
+    build: { context: ., dockerfile: src/Services/Materials/Materials.Api/Dockerfile }
+    environment:
+      <<: [*dotnet, *materials]
+      ConnectionStrings__Materials: Server=mssql,1433;Database=materials;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True
+      Auth__Audiences__0: materials-api
+    ports: ["18100:8080"]
+    depends_on:
+      migrator: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+      meilisearch: { condition: service_started }
+
+  materials-worker:
+    build: { context: ., dockerfile: src/Services/Materials/Materials.Worker/Dockerfile }
+    environment:
+      <<: *materials
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Materials: Server=mssql,1433;Database=materials;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True
+    depends_on:
+      migrator: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+      meilisearch: { condition: service_started }
+
+  media-api:
+    build: { context: ., dockerfile: src/Services/Media/Media.Api/Dockerfile }
+    environment:
+      <<: *dotnet
+      ConnectionStrings__Media: Server=mssql,1433;Database=media;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True
+      Auth__Audiences__0: media-api
+      Storage__ServiceUrl: http://seaweedfs:8333
+      # Adresy tymczasowe są podpisywane na adres widoczny z komputera, z którego aplikacja je pobiera.
+      Storage__PublicEndpoint: http://localhost:8333
+      Storage__Bucket: media
+      Storage__AccessKey: dev
+      Storage__SecretKey: dev
+    ports: ["18101:8080"]
+    depends_on:
+      migrator: { condition: service_completed_successfully }
+      seaweedfs-init: { condition: service_completed_successfully }
+
+  mental-bff:
+    build: { context: ., dockerfile: src/Bff/Mental.Bff/Dockerfile }
+    environment: &bff
+      <<: *dotnet
+      Auth__Audiences__0: mental-bff
+      Downstream__Materials__BaseAddress: http://materials-api:8080
+      Downstream__Media__BaseAddress: http://media-api:8080
+    ports: ["18110:8080"]
+    depends_on: [materials-api, media-api]
+
+  fizjo-bff:
+    build: { context: ., dockerfile: src/Bff/Fizjo.Bff/Dockerfile }
+    environment:
+      <<: *bff
+      Auth__Audiences__0: fizjo-bff
+    ports: ["18111:8080"]
+    depends_on: [materials-api, media-api]
+
+  admin-bff:
+    build: { context: ., dockerfile: src/Bff/Admin.Bff/Dockerfile }
+    environment:
+      <<: *bff
+      Auth__Audiences__0: admin-bff
+    ports: ["18112:8080"]
+    depends_on: [materials-api, media-api]
 
 volumes:
   mssql-data:

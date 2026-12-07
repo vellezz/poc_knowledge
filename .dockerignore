@@ -1,0 +1,13 @@
+# Kontekst budowania obrazów to katalog główny repozytorium; bez artefaktów builda, wyników testów i plików lokalnych.
+**/bin/
+**/obj/
+**/TestResults/
+.git/
+.vs/
+.idea/
+.claude/
+.superpowers/
+*.user
+docs/
+tests/
+tools/

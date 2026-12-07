@@ -40,12 +40,40 @@ docs/
 
 Zależności między projektami pilnują testy architektury (`tests/Materials.ArchitectureTests`, `BoundaryTests` w testach BFF-ów).
 
+## Docker
+
+Całe rozwiązanie w kontenerach (infrastruktura, migrator, oba serwisy, Worker i trzy BFF-y):
+
+```
+docker compose up -d --build
+dotnet run tools/dev-token.cs                       # token deweloperski: wszyscy odbiorcy i zakresy
+dotnet run tools/dev-token.cs -- --sub czytelnik-1 --scope "materials.catalog.read materials.activity media.access"
+```
+
+| Host | Adres na komputerze |
+|---|---|
+| `Materials.Api` | `http://localhost:18100` |
+| `Media.Api` | `http://localhost:18101` |
+| `Mental.Bff`, `Fizjo.Bff`, `Admin.Bff` | `http://localhost:18110`, `18111`, `18112` |
+
+- Każdy host ma `Dockerfile` w swoim katalogu (budowany z katalogu głównego repozytorium, np.
+  `docker build -f src/Bff/Admin.Bff/Dockerfile -t admin-bff .`). Obraz uruchomieniowy to chiseled `aspnet:10.0-noble-chiseled-extra`
+  (bez powłoki, użytkownik nie-root, port 8080), jak we wzorcu organizacji.
+- `Materials.Migrator` (`src/Migrator`) stosuje migracje baz `materials` i `media` i kończy się; serwisy startują dopiero po
+  jego sukcesie i same nie migrują. W Kubernetes to Job przed wdrożeniem (`ConnectionStrings__Materials`, `ConnectionStrings__Media`).
+- Kubełek `media` zakłada jednorazowy kontener `seaweedfs-init`.
+- Uwierzytelnianie: środowisko `Development` z kluczem testowym (`Auth:SigningKey`) i wystawcą `http://dev-auth.local`
+  zamiast CIAM; `tools/dev-token.cs` podpisuje token tym samym kluczem. Tylko lokalnie.
+- Adresy tymczasowe plików wskazują `http://localhost:8333` (`Storage__PublicEndpoint`), więc pobiera się je z komputera.
+- Żaden host nie zapisuje plików lokalnie: wgranie idzie strumieniem z Admin BFF przez rejestr do S3
+  (`docs/contracts/bff-media.md`).
+
 ## Uruchomienie lokalne
 
 Wymagane: .NET SDK z `global.json`, Docker. Narzędzia lokalne (`dotnet-ef`, `refitter`): `dotnet tool restore`.
 
 ```
-docker compose up -d                # SQL Server, RabbitMQ, Meilisearch, SeaweedFS (S3 na 8333)
+docker compose up -d mssql rabbitmq meilisearch seaweedfs seaweedfs-init   # sama infrastruktura (S3 na 8333)
 dotnet tool restore
 dotnet ef database update --project src/Services/Materials/Materials.Infrastructure --connection "<ConnectionStrings:Materials>"
 dotnet run --project src/Services/Materials/Materials.Api
@@ -56,11 +84,10 @@ dotnet run --project src/Bff/Mental.Bff      # i/lub Fizjo.Bff, Admin.Bff
 ```
 
 Serwis nie migruje bazy przy starcie. Compose jest tylko do pracy lokalnej (domyślne hasła, SeaweedFS bez ograniczeń dostępu).
-Domyślne dane z compose: SQL Server `sa` / `Materials_Dev_1!` na `localhost,1433`, RabbitMQ `guest` / `guest`, klucz główny
+Domyślne dane z compose: SQL Server `sa` / `Materials_Dev_1!` na `localhost,1433`, RabbitMQ `materials` / `materials-dev`, klucz główny
 Meilisearch `materials-dev-master-key`. Rejestr mediów używa tego samego SQL Servera (własna baza, schemat `media`) i
-SeaweedFS z compose. Kubełek (domyślnie `media`) trzeba założyć ręcznie, rejestr go nie zakłada, np.
-`aws --endpoint-url http://localhost:8333 s3 mb s3://media`. SeaweedFS z compose nie sprawdza kluczy, ale rejestr ich
-wymaga: lokalnie dowolne, np. `Storage__AccessKey=dev`, `Storage__SecretKey=dev`.
+SeaweedFS z compose; kubełek `media` zakłada `seaweedfs-init` (rejestr go nie zakłada). SeaweedFS z compose nie sprawdza
+kluczy, ale rejestr ich wymaga: lokalnie dowolne, np. `Storage__AccessKey=dev`, `Storage__SecretKey=dev`.
 
 ## Konfiguracja hostów
 

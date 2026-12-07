@@ -20,7 +20,7 @@ camelCase).
 | `Meilisearch:*` | Worker potrzebuje silnika do indeksowania (te same klucze co Api) |
 
 Start procesu nie czeka na brokera. Lokalnie: `docker compose up -d mssql rabbitmq meilisearch`, potem
-`ConnectionStrings__RabbitMq=amqp://guest:guest@localhost:5672/` dla Api i Workera.
+`ConnectionStrings__RabbitMq=amqp://materials:materials-dev@localhost:5672/` dla Api i Workera.
 
 ## Publikacja (outbox → broker)
 
