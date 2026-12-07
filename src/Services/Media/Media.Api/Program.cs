@@ -34,6 +34,10 @@ builder.Services.AddOpenApi("v1", options => options.AddOperationTransformer((op
     if (context.Description.ActionDescriptor is ControllerActionDescriptor action)
     {
         operation.OperationId = $"{action.ControllerName}_{action.ActionName}";
+        if (action.MethodInfo.IsDefined(typeof(DisableFormValueModelBindingAttribute), inherit: false))
+        {
+            operation.RequestBody = MultipartFile.OpenApiBody();
+        }
     }
 
     return Task.CompletedTask;

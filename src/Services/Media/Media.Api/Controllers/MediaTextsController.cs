@@ -35,11 +35,15 @@ public sealed class MediaTextsController(ISender sender) : ApiControllerBase
 
     /// <summary>Zapisuje napisy WebVTT pliku audio w języku (część <c>file</c> formularza multipart, typ <c>text/vtt</c>, do 2 MB).</summary>
     [HttpPut("subtitles")]
+    [Consumes("multipart/form-data")]
+    [DisableFormValueModelBinding]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IResult> PutSubtitles(string code, string language, IFormFile file, CancellationToken cancellationToken)
+    public async Task<IResult> PutSubtitles(string code, string language, CancellationToken cancellationToken)
     {
-        await using var content = file.OpenReadStream();
-        var result = await sender.Send(new PutSubtitlesCommand(code, language, content, file.ContentType, file.Length), cancellationToken);
+        // The reader stops a part a byte past the limit; the use case tells that apart as too large.
+        if (await MultipartFile.OpenAsync(Request, MediaLimits.SubtitlesMaxBytes + 1, cancellationToken) is not { } file)
+            return Problem(MediaErrors.FilePartMissing());
+        var result = await sender.Send(new PutSubtitlesCommand(code, language, file.Content, file.ContentType), cancellationToken);
         if (result.TryGetFailure(out var failure)) return Problem(failure);
         return TypedResults.NoContent();
     }

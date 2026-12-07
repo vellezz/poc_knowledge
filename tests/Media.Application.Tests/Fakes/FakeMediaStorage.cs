@@ -9,7 +9,7 @@ internal sealed class FakeMediaStorage : IMediaStorage
     public async Task UploadAsync(string key, Stream content, string contentType, CancellationToken ct)
     {
         using var buffer = new MemoryStream();
-        await content.CopyToAsync(buffer, ct);
+        await content.CopyToAsync(buffer, ct); // a failed read stores nothing, like an aborted upload
         Objects[key] = (buffer.ToArray(), contentType);
     }
 

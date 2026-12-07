@@ -5,7 +5,7 @@ using MediatR;
 
 namespace Media.Application.Features;
 
-public sealed record PutSubtitlesCommand(string Code, string Language, Stream Content, string? ContentType, long SizeBytes) : IRequest<Result>;
+public sealed record PutSubtitlesCommand(string Code, string Language, Stream Content, string? ContentType) : IRequest<Result>;
 
 public sealed record DeleteSubtitlesCommand(string Code, string Language) : IRequest<Result>;
 
@@ -18,10 +18,24 @@ internal sealed class PutSubtitlesHandler(IMediaFileRepository files, IMediaStor
         if (!LanguageCode.Create(command.Language).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
         if (await files.FindByTextAsync(command.Code, cancellationToken) is not { } file) return MediaErrors.NotFound(command.Code);
         if (command.ContentType?.Split(';')[0].Trim().ToLowerInvariant() != WebVtt) return MediaErrors.SubtitlesNotWebVtt(command.ContentType);
-        if (file.SetSubtitles(language, command.SizeBytes).TryGetFailure(out var invalid)) return invalid;
+
+        // Subtitles are small (2 MB at most), so they are read into memory to learn their size before anything is stored.
+        using var subtitles = new MemoryStream();
+        var content = new SizeLimitedStream(command.Content, MediaLimits.SubtitlesMaxBytes);
+        try
+        {
+            await content.CopyToAsync(subtitles, cancellationToken);
+        }
+        catch when (content.Exceeded)
+        {
+            return MediaErrors.SubtitlesTooLarge();
+        }
+
+        if (file.SetSubtitles(language, subtitles.Length).TryGetFailure(out var invalid)) return invalid;
 
         // The key of a language is fixed, so a new upload replaces the object; a row that is not saved leaves the previous row valid.
-        await storage.UploadAsync(MediaFile.SubtitlesKey(file.Code, language), command.Content, WebVtt, cancellationToken);
+        subtitles.Position = 0;
+        await storage.UploadAsync(MediaFile.SubtitlesKey(file.Code, language), subtitles, WebVtt, cancellationToken);
         return await files.SaveChangesAsync(cancellationToken);
     }
 }

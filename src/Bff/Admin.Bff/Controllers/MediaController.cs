@@ -1,8 +1,8 @@
+using System.Net.Http.Headers;
 using System.Net.Mime;
 using Admin.Bff.Clients.Materials;
 using Admin.Bff.Clients.Media;
 using Microsoft.AspNetCore.Mvc;
-using Refit;
 using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
 namespace Admin.Bff.Controllers;
@@ -19,15 +19,14 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
 
     [HttpPost]
     [RequestSizeLimit(UploadBodyLimit)]
-    [RequestFormLimits(MultipartBodyLengthLimit = UploadBodyLimit)]
+    [Consumes("multipart/form-data")]
+    [DisableFormValueModelBinding]
     [ProducesResponseType<MediaSummary>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
-    public async Task<IActionResult> Upload(IFormFile file, [FromKeyedServices(UploadClient)] IMediaApi upload, CancellationToken cancellationToken)
+    public async Task<IActionResult> Upload([FromServices] IHttpClientFactory clients, CancellationToken cancellationToken)
     {
-        await using var content = file.OpenReadStream();
-        var summary = await upload.MediaUploadAsync(new StreamPart(content, file.FileName, file.ContentType), cancellationToken);
-        return Created($"/v1/media/{summary.Code}", summary);
+        return await RelayBodyAsync(clients, HttpMethod.Post, "v1/media", cancellationToken);
     }
 
     [HttpGet]
@@ -76,14 +75,16 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
     }
 
     [HttpPut("{code}/texts/{language}/subtitles")]
+    [Consumes("multipart/form-data")]
+    [DisableFormValueModelBinding]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
-    public async Task<IActionResult> PutSubtitles(string code, string language, IFormFile file, CancellationToken cancellationToken)
+    public async Task<IActionResult> PutSubtitles(
+        string code, string language, [FromServices] IHttpClientFactory clients, CancellationToken cancellationToken)
     {
-        await using var content = file.OpenReadStream();
-        await media.MediaTextsPutSubtitlesAsync(code, language, new StreamPart(content, file.FileName, file.ContentType), cancellationToken);
-        return NoContent();
+        var path = $"v1/media/{Uri.EscapeDataString(code)}/texts/{Uri.EscapeDataString(language)}/subtitles";
+        return await RelayBodyAsync(clients, HttpMethod.Put, path, cancellationToken);
     }
 
     [HttpDelete("{code}/texts/{language}/subtitles")]
@@ -92,5 +93,23 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
     {
         await media.MediaTextsDeleteSubtitlesAsync(code, language, cancellationToken);
         return NoContent();
+    }
+
+    // The multipart body goes on to the registry untouched, as it arrives: the BFF keeps no copy of the file in memory or on
+    // disk. The registry's answer (status, Location, body) comes back as it is.
+    private async Task<IActionResult> RelayBodyAsync(IHttpClientFactory clients, HttpMethod method, string path, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(method, path) { Content = new StreamContent(Request.Body) };
+        request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(Request.ContentType!); // [Consumes] lets only multipart in
+        request.Content.Headers.ContentLength = Request.ContentLength;
+        using var response = await clients.CreateClient(UploadClient).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        if (response.Headers.Location is { } location)
+            Response.Headers.Location = location.ToString();
+        return new ContentResult
+        {
+            StatusCode = (int)response.StatusCode,
+            Content = await response.Content.ReadAsStringAsync(cancellationToken),
+            ContentType = response.Content.Headers.ContentType?.ToString(),
+        };
     }
 }

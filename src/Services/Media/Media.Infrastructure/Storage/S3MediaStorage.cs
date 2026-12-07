@@ -2,6 +2,7 @@ using Media.Application.Ports;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
+using Amazon.S3.Transfer;
 using Microsoft.Extensions.Options;
 
 namespace Media.Infrastructure.Storage;
@@ -14,7 +15,10 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
 
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(60);
 
+    private const long PartSizeBytes = 8 * 1024 * 1024;
+
     private readonly AmazonS3Client _client;
+    private readonly TransferUtility _transfer;
     private readonly AmazonS3Client _publicClient;
     private readonly Protocol _publicProtocol;
     private static readonly TimeSpan MaxValidity = TimeSpan.FromDays(7);
@@ -28,15 +32,25 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
         _clock = clock;
         _bucket = value.Bucket;
         _client = CreateClient(value, value.ServiceUrl);
+        _transfer = new TransferUtility(_client);
         var publicEndpoint = string.IsNullOrWhiteSpace(value.PublicEndpoint) ? value.ServiceUrl : value.PublicEndpoint;
         _publicClient = CreateClient(value, publicEndpoint);
         _publicProtocol = new Uri(publicEndpoint).Scheme == Uri.UriSchemeHttps ? Protocol.HTTPS : Protocol.HTTP;
     }
 
+    // The request body cannot be rewound and its length is unknown, so the SDK sends it as a multipart upload, holding
+    // one part in memory at a time (nothing on disk); a failed read aborts the upload.
     public async Task UploadAsync(string key, Stream content, string contentType, CancellationToken ct)
     {
-        await _client.PutObjectAsync(
-            new PutObjectRequest { BucketName = _bucket, Key = key, InputStream = content, ContentType = contentType }, ct);
+        await _transfer.UploadAsync(new TransferUtilityUploadRequest
+        {
+            BucketName = _bucket,
+            Key = key,
+            InputStream = content,
+            ContentType = contentType,
+            PartSize = PartSizeBytes,
+            AutoCloseStream = false,
+        }, ct);
     }
 
     public async Task<Uri> GetTemporaryUrlAsync(string key, TimeSpan validFor, UrlPurpose purpose, CancellationToken ct)
@@ -63,6 +77,7 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
 
     public void Dispose()
     {
+        _transfer.Dispose();
         _client.Dispose();
         _publicClient.Dispose();
     }

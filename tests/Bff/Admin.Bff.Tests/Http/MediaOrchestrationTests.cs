@@ -119,8 +119,12 @@ public class MediaOrchestrationTests
     [Fact]
     public async Task An_upload_passes_the_file_and_its_type_to_the_registry_and_answers_201()
     {
-        var stub = Services(_ => StubDownstream.Response(HttpStatusCode.Created,
-            $$"""{"code":"{{Present}}","kind":"image","contentType":"image/png","sizeBytes":3}"""), _ => null);
+        var stub = Services(_ =>
+        {
+            var created = StubDownstream.Response(HttpStatusCode.Created, $$"""{"code":"{{Present}}","kind":"image","contentType":"image/png","sizeBytes":3}""");
+            created.Headers.Location = new Uri($"/v1/media/{Present}", UriKind.Relative);
+            return created;
+        }, _ => null);
         await using var bff = new BffHost(stub);
         var file = new ByteArrayContent("PNG"u8.ToArray());
         file.Headers.ContentType = MediaTypeHeaderValue.Parse("image/png");
@@ -132,6 +136,33 @@ public class MediaOrchestrationTests
         stub.Last.Uri.ToString().Should().Be("http://media.test/v1/media");
         stub.Last.Body.Should().Contain("sen.png").And.Contain("Content-Type: image/png").And.Contain("PNG");
         stub.Last.Authorization.Should().StartWith("Bearer ");
+    }
+
+    [Fact]
+    public async Task Subtitles_go_to_the_registry_as_the_same_multipart_body()
+    {
+        var stub = Services(_ => StubDownstream.Response(HttpStatusCode.NoContent, ""), _ => null);
+        await using var bff = new BffHost(stub);
+        var file = new StringContent("WEBVTT");
+        file.Headers.ContentType = MediaTypeHeaderValue.Parse("text/vtt");
+
+        var response = await bff.Client().PutAsync($"/v1/media/{Present}/texts/pl/subtitles", new MultipartFormDataContent { { file, "file", "pl.vtt" } }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        stub.Last.Method.Should().Be(HttpMethod.Put);
+        stub.Last.Uri.ToString().Should().Be($"http://media.test/v1/media/{Present}/texts/pl/subtitles");
+        stub.Last.Body.Should().Contain("name=file").And.Contain("Content-Type: text/vtt").And.Contain("WEBVTT");
+    }
+
+    [Fact]
+    public async Task A_registry_lost_during_an_upload_is_503()
+    {
+        var stub = new StubDownstream((_, _) => throw new HttpRequestException("brak połączenia"));
+        await using var bff = new BffHost(stub);
+
+        var response = await bff.Client().PostAsync("/v1/media", new MultipartFormDataContent { { new ByteArrayContent([1]), "file", "a.png" } }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
     }
 
     [Fact]

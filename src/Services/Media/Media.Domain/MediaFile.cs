@@ -17,7 +17,7 @@ public sealed class MediaFile : Entity<Guid>
         Kind = type.Kind;
         ContentType = type;
         SizeBytes = sizeBytes;
-        StorageKey = $"files/{code.Value}";
+        StorageKey = FileKey(code);
         OriginalFileName = originalFileName;
         CreatedBy = createdBy;
         CreatedAt = now;
@@ -42,6 +42,8 @@ public sealed class MediaFile : Entity<Guid>
     public DateTimeOffset? DeletedAt { get; private set; }
 
     public IReadOnlyList<MediaFileText> Texts => _texts;
+
+    public static string FileKey(MediaCode code) => $"files/{code.Value}";
 
     public static Result<MediaFile> Upload(
         MediaCode code, MediaContentType type, long sizeBytes, string? originalFileName, string createdBy, DateTimeOffset now)

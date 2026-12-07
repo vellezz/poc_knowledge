@@ -22,12 +22,13 @@ public sealed class MediaController(ISender sender) : ApiControllerBase
     [HttpPost]
     [Authorize(Policy = MediaScopes.Write)]
     [RequestSizeLimit(UploadBodyLimit)]
-    [RequestFormLimits(MultipartBodyLengthLimit = UploadBodyLimit)]
+    [Consumes("multipart/form-data")]
+    [DisableFormValueModelBinding]
     [ProducesResponseType<MediaSummary>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Upload(IFormFile file, CancellationToken cancellationToken)
+    public async Task<IResult> Upload(CancellationToken cancellationToken)
     {
-        await using var content = file.OpenReadStream();
-        var result = await sender.Send(new UploadMediaCommand(content, file.ContentType, file.Length, file.FileName), cancellationToken);
+        if (await MultipartFile.OpenAsync(Request, UploadBodyLimit, cancellationToken) is not { } file) return Problem(MediaErrors.FilePartMissing());
+        var result = await sender.Send(new UploadMediaCommand(file.Content, file.ContentType, file.FileName), cancellationToken);
         if (!result.TryGetValue(out var summary, out var failure)) return Problem(failure);
         return TypedResults.Created($"/v1/media/{summary.Code}", summary);
     }

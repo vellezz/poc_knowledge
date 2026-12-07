@@ -63,6 +63,12 @@ Trasy rejestru pod tą samą ścieżką: `/v1/media/…` (wgranie, lista, szczeg
 przechodzą bez zmian (`DownstreamExceptionFilter`). Wgranie: limit ciała 301 MB; osobny klient bez całkowitego limitu
 czasu potoku odporności (przerwanie żądania przez panel je anuluje).
 
+Wgranie pliku i napisów jest strumieniowe na całej drodze, bo kontenery nie mają lokalnego miejsca na pliki: Admin BFF
+przekazuje ciało multipart do rejestru bez parsowania, a rejestr czyta część `file` wprost z żądania (`MultipartReader`,
+bez wiązania formularza) i wysyła ją do S3 wgraniem wieloczęściowym (w pamięci jedna część, 8 MB). Rozmiar rejestr liczy
+w trakcie; po przekroczeniu limitu rodzaju przerywa wgranie i odpowiada 413. Napisy (do 2 MB) rejestr czyta do pamięci,
+żeby poznać rozmiar przed zapisem. Brak części `file` → 422 `validation_failed`.
+
 Sprawdzenia spinające materiały i rejestr:
 
 | Akcja | Sprawdzenie | Odmowa |

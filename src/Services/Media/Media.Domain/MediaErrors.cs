@@ -19,6 +19,9 @@ public static class MediaErrors
         => Failure.Validation(ValidationError.ForField("file", MediaErrorCodes.UnsupportedMediaType, $"Napisy muszą mieć typ text/vtt, a mają '{declared}'."))
             with { Code = MediaErrorCodes.UnsupportedMediaType };
 
+    public static Failure FilePartMissing()
+        => Failure.Validation(ValidationError.ForField("file", MediaErrorCodes.InvalidValue, "Żądanie multipart musi mieć część 'file' z plikiem."));
+
     public static Failure SubtitlesNotAllowed()
         => Failure.Validation(ValidationError.ForField("subtitles", MediaErrorCodes.SubtitlesNotAllowed, "Napisy można dodać tylko do audio."))
             with { Code = MediaErrorCodes.SubtitlesNotAllowed };

@@ -157,8 +157,6 @@ builder.Services
         http.Timeout = Timeout.InfiniteTimeSpan;
     })
     .AddHeaderPropagation();
-builder.Services.AddKeyedTransient(MediaController.UploadClient, (provider, _) =>
-    RestService.For<IMediaApi>(provider.GetRequiredService<IHttpClientFactory>().CreateClient(MediaController.UploadClient)));
 builder.Services.AddScoped<MediaChecks>();
 
 var app = builder.Build();

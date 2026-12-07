@@ -14,7 +14,63 @@ public sealed class MediaUseCaseTests
     {
         var bytes = Encoding.UTF8.GetBytes(text);
         return new UploadMediaHandler(_files, _storage, _user, _clock)
-            .Handle(new UploadMediaCommand(new MemoryStream(bytes), contentType, bytes.Length, fileName), CancellationToken.None);
+            .Handle(new UploadMediaCommand(new MemoryStream(bytes), contentType, fileName), CancellationToken.None);
+    }
+
+    // The request body: it can only be read forward and its length is not known up front.
+    private sealed class ForwardOnlyStream(long length) : Stream
+    {
+        private long _left = length;
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var read = (int)Math.Min(count, _left);
+            _left -= read;
+            return read;
+        }
+    }
+
+    [Fact]
+    public async Task An_upload_counts_its_size_while_it_streams()
+    {
+        var summary = (await new UploadMediaHandler(_files, _storage, _user, _clock)
+            .Handle(new UploadMediaCommand(new ForwardOnlyStream(3 * 1024 * 1024), "audio/mpeg", "oddech.mp3"), CancellationToken.None)).Ok();
+
+        summary.SizeBytes.Should().Be(3 * 1024 * 1024);
+        _storage.Objects[$"files/{summary.Code}"].Bytes.Should().HaveCount(3 * 1024 * 1024);
+    }
+
+    [Fact]
+    public async Task An_image_over_its_limit_is_refused_while_it_streams_and_leaves_nothing()
+    {
+        var failure = (await new UploadMediaHandler(_files, _storage, _user, _clock)
+            .Handle(new UploadMediaCommand(new ForwardOnlyStream(20 * 1024 * 1024 + 1), "image/png", "duzy.png"), CancellationToken.None)).Failed();
+
+        failure.Code.Should().Be(MediaErrorCodes.MediaTooLarge);
+        _storage.Objects.Should().BeEmpty();
+        _files.Saved.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Subtitles_over_2_MB_are_refused_while_they_stream()
+    {
+        var file = _files.Seed("audio/mpeg");
+
+        var failure = (await new PutSubtitlesHandler(_files, _storage).Handle(
+            new PutSubtitlesCommand(file.Code.Value, "pl", new ForwardOnlyStream(2 * 1024 * 1024 + 1), "text/vtt"), CancellationToken.None)).Failed();
+
+        failure.Code.Should().Be(MediaErrorCodes.MediaTooLarge);
+        _storage.Objects.Should().BeEmpty();
     }
 
     [Fact]
@@ -80,7 +136,7 @@ public sealed class MediaUseCaseTests
         var file = _files.Seed("audio/mpeg");
         (await new PutMediaTextsHandler(_files).Handle(new PutMediaTextsCommand(file.Code.Value, "pl", null, "podpis", "transkrypcja"), CancellationToken.None)).Ok();
         (await new PutSubtitlesHandler(_files, _storage).Handle(
-            new PutSubtitlesCommand(file.Code.Value, "en", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt", 6), CancellationToken.None)).Ok();
+            new PutSubtitlesCommand(file.Code.Value, "en", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt"), CancellationToken.None)).Ok();
 
         var detail = (await new GetMediaHandler(_files).Handle(new GetMediaQuery(file.Code.Value), CancellationToken.None)).Ok();
 
@@ -97,7 +153,7 @@ public sealed class MediaUseCaseTests
         var file = _files.Seed("audio/mpeg");
 
         var failure = (await new PutSubtitlesHandler(_files, _storage).Handle(
-            new PutSubtitlesCommand(file.Code.Value, "pl", new MemoryStream("x"u8.ToArray()), "text/plain", 1), CancellationToken.None)).Failed();
+            new PutSubtitlesCommand(file.Code.Value, "pl", new MemoryStream("x"u8.ToArray()), "text/plain"), CancellationToken.None)).Failed();
 
         failure.Code.Should().Be(MediaErrorCodes.UnsupportedMediaType);
         _storage.Objects.Should().BeEmpty();
@@ -107,7 +163,7 @@ public sealed class MediaUseCaseTests
     public async Task Deleting_texts_removes_the_subtitles_object_of_that_language()
     {
         var file = _files.Seed("audio/mpeg");
-        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(file.Code.Value, "pl", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt", 6), CancellationToken.None);
+        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(file.Code.Value, "pl", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt"), CancellationToken.None);
 
         (await new DeleteMediaTextsHandler(_files, _storage).Handle(new DeleteMediaTextsCommand(file.Code.Value, "pl"), CancellationToken.None)).Ok();
 
@@ -119,7 +175,7 @@ public sealed class MediaUseCaseTests
     public async Task Deleting_subtitles_removes_their_object()
     {
         var file = _files.Seed("audio/mpeg");
-        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(file.Code.Value, "pl", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt", 6), CancellationToken.None);
+        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(file.Code.Value, "pl", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt"), CancellationToken.None);
 
         (await new DeleteSubtitlesHandler(_files, _storage).Handle(new DeleteSubtitlesCommand(file.Code.Value, "pl"), CancellationToken.None)).Ok();
 
@@ -130,7 +186,7 @@ public sealed class MediaUseCaseTests
     public async Task Deleting_a_file_hides_it_and_removes_its_objects()
     {
         var summary = (await UploadAsync("audio/mpeg")).Ok();
-        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(summary.Code, "pl", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt", 6), CancellationToken.None);
+        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(summary.Code, "pl", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt"), CancellationToken.None);
 
         (await new DeleteMediaHandler(_files, _storage, _clock).Handle(new DeleteMediaCommand(summary.Code), CancellationToken.None)).Ok();
 

@@ -111,6 +111,31 @@ public sealed class MediaApiTests(MediaAppFixture app)
     }
 
     [Fact]
+    public async Task A_file_larger_than_one_upload_part_streams_to_the_storage_whole()
+    {
+        var bytes = new byte[19 * 1024 * 1024];
+        Random.Shared.NextBytes(bytes);
+        var code = await UploadAsync(bytes, "audio/mpeg");
+
+        var item = (await ResolveAsync(code)).GetProperty("items")[0];
+
+        item.GetProperty("sizeBytes").GetInt64().Should().Be(bytes.Length);
+        using var storage = new HttpClient();
+        (await storage.GetByteArrayAsync(item.GetProperty("url").GetString(), Ct)).Should().Equal(bytes);
+    }
+
+    [Fact]
+    public async Task A_body_without_a_file_part_is_422()
+    {
+        using var client = app.Client(Editor);
+        using var form = new MultipartFormDataContent { { new StringContent("x"), "other" } };
+
+        using var response = await client.PostAsync("/v1/media", form, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
     public async Task A_download_address_asks_for_an_attachment()
     {
         var code = await UploadAsync("%PDF"u8.ToArray(), "application/pdf");

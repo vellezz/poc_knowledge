@@ -30,10 +30,11 @@ public sealed class DownstreamExceptionFilter(ProblemDetailsFactory problemDetai
             return;
         }
 
-        if (context.Exception is not ApiRequestException notReceived)
+        // A relayed body is sent with the plain HttpClient, so a lost registry shows up as HttpRequestException there.
+        if (context.Exception is not (ApiRequestException or HttpRequestException))
             return;
 
-        var status = notReceived.InnerException is TimeoutRejectedException
+        var status = context.Exception.InnerException is TimeoutRejectedException
             ? StatusCodes.Status504GatewayTimeout
             : StatusCodes.Status503ServiceUnavailable;
         context.Result = new ObjectResult(problemDetails.CreateProblemDetails(context.HttpContext, status)) { StatusCode = status };
