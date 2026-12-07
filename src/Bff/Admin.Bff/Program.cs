@@ -54,6 +54,7 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         options.TokenValidationParameters.ValidAlgorithms = [SecurityAlgorithms.HmacSha256];
     })
     .ValidateOnStart(); // built at start, and with it AuthOptions is read and validated
+builder.Services.AddOptions<DevTokenOptions>().BindConfiguration("DevToken");
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 

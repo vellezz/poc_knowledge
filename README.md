@@ -46,8 +46,8 @@ Całe rozwiązanie w kontenerach (infrastruktura, migrator, oba serwisy, Worker 
 
 ```
 docker compose up -d --build
-dotnet run tools/dev-token.cs                       # token deweloperski: wszyscy odbiorcy i zakresy
-dotnet run tools/dev-token.cs -- --sub czytelnik-1 --scope "materials.catalog.read materials.activity media.access"
+curl "http://localhost:18112/dev/token?sub=redaktor-1"         # token redakcji z Admin BFF
+curl "http://localhost:18110/dev/token?sub=czytelnik-1"        # token czytelnika z Mental BFF
 ```
 
 | Host | Adres na komputerze |
@@ -63,10 +63,31 @@ dotnet run tools/dev-token.cs -- --sub czytelnik-1 --scope "materials.catalog.re
   jego sukcesie i same nie migrują. W Kubernetes to Job przed wdrożeniem (`ConnectionStrings__Materials`, `ConnectionStrings__Media`).
 - Kubełek `media` zakłada jednorazowy kontener `seaweedfs-init`.
 - Uwierzytelnianie: środowisko `Development` z kluczem testowym (`Auth:SigningKey`) i wystawcą `http://dev-auth.local`
-  zamiast CIAM; `tools/dev-token.cs` podpisuje token tym samym kluczem. Tylko lokalnie.
+  zamiast CIAM; token wystawia BFF (sekcja „Token bez CIAM”), a `tools/dev-token.cs` robi to samo z linii poleceń
+  (wszyscy odbiorcy i zakresy).
 - Adresy tymczasowe plików wskazują `http://localhost:8333` (`Storage__PublicEndpoint`), więc pobiera się je z komputera.
 - Żaden host nie zapisuje plików lokalnie: wgranie idzie strumieniem z Admin BFF przez rejestr do S3
   (`docs/contracts/bff-media.md`).
+
+## Token bez CIAM (lokalnie i na środowisku testowym)
+
+Dopóki nie ma CIAM, hosty sprawdzają tokeny podpisane kluczem testowym (`Auth:SigningKey`, HS256), a każdy BFF wystawia je
+sam: `GET /dev/token` (bez uwierzytelnienia, poza OpenAPI) zwraca `{ accessToken, expiresAt }`, ważny 8 h.
+
+- Parametry: `sub` (użytkownik, domyślnie `test-user`), `scope` (zakresy rozdzielone spacją; domyślnie `DevToken:Scopes`
+  BFF-a: czytelnik w Mental i Fizjo, redakcja w Admin).
+- Odbiorcy: ten BFF (`Auth:Audiences`) i serwisy za nim (`DevToken:Audiences`: `materials-api`, `media-api`), więc token
+  działa w BFF-ie i bezpośrednio w serwisach, ale nie w innym BFF-ie.
+- Endpoint istnieje tylko z kluczem testowym (bez niego 404), a klucz host przyjmuje wyłącznie w środowisku `Development`
+  albo `Testing`; na produkcji host z kluczem nie wstanie.
+
+Środowisko testowe k8s: wszystkie hosty (oba serwisy i trzy BFF-y) z `ASPNETCORE_ENVIRONMENT=Testing`, tym samym
+`Auth__Authority` (dowolny wystawca, np. `http://test-auth.local`; bez CIAM nie jest wołany) i tym samym
+`Auth__SigningKey` z sekretu (co najmniej 32 bajty). `Auth__Audiences__0` jak w tabeli konfiguracji (`materials-api`,
+`media-api`, `mental-bff`, `fizjo-bff`, `admin-bff`).
+
+Przejście na CIAM to tylko konfiguracja: usunąć `Auth__SigningKey`, ustawić `Auth__Authority` na adres CIAM i środowisko
+inne niż `Testing`; `/dev/token` przestaje wtedy istnieć.
 
 ## Uruchomienie lokalne
 
