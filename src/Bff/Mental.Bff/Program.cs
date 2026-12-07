@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using Mental.Bff;
 using Mental.Bff.Clients.Materials;
 using Mental.Bff.Clients.Media;
+using Mental.Bff.Controllers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -111,6 +112,8 @@ builder.Services.AddOpenApi("public", options =>
     {
         if (context.Description.ActionDescriptor is ControllerActionDescriptor action)
             operation.OperationId = $"{action.ControllerName}_{action.ActionName}";
+        if (context.Description.ActionDescriptor is ControllerActionDescriptor { ControllerTypeInfo: var controller } && controller == typeof(DevTokenController))
+            DevTokenController.Describe(operation, context.ApplicationServices.GetRequiredService<IOptions<DevTokenOptions>>().Value);
         // An anonymous action (the test token) asks for no token.
         if (!context.Description.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any())
             operation.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", context.Document)] = [] }];

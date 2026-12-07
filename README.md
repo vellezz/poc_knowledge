@@ -74,17 +74,19 @@ curl "http://localhost:18110/dev/token?sub=czytelnik-1"        # token czytelnik
 Dopóki nie ma CIAM, hosty sprawdzają tokeny podpisane kluczem testowym (`Auth:SigningKey`, HS256), a każdy BFF wystawia je
 sam: `GET /dev/token` (bez uwierzytelnienia; w OpenAPI BFF-a i w Scalarze) zwraca `{ accessToken, expiresAt }`, ważny 8 h.
 
-- Parametry: `sub` (użytkownik, domyślnie `test-user`), `scope` (zakresy rozdzielone spacją; domyślnie `DevToken:Scopes`
-  BFF-a: czytelnik w Mental i Fizjo, redakcja w Admin).
+- Parametry (w Scalarze do wyboru z list): `userType` (typ użytkownika z `DevToken:UserTypes` BFF-a, wyznacza zakresy;
+  Admin: `author`, `reviewer`, `publisher`, `admin`; Mental i Fizjo: `reader`), `sub` (domyślnie `test-user`), `scope`
+  (kilka zakresów zamiast zakresów typu), `claim` (dodatkowe claimy `nazwa=wartość`, np. `name=Anna`, kilka naraz).
+  Nowy typ użytkownika dodaje się w `appsettings.json` BFF-a, bez zmiany kodu.
 - Odbiorcy: ten BFF (`Auth:Audiences`) i serwisy za nim (`DevToken:Audiences`: `materials-api`, `media-api`), więc token
   działa w BFF-ie i bezpośrednio w serwisach, ale nie w innym BFF-ie.
 - Endpoint istnieje tylko z kluczem testowym (bez niego 404), a klucz host przyjmuje wyłącznie w środowisku `Development`
   albo `Testing`; na produkcji host z kluczem nie wstanie.
 
-Środowisko testowe k8s: wszystkie hosty (oba serwisy i trzy BFF-y) z `ASPNETCORE_ENVIRONMENT=Testing`, tym samym
-`Auth__Authority` (dowolny wystawca, np. `http://test-auth.local`; bez CIAM nie jest wołany) i tym samym
-`Auth__SigningKey` z sekretu (co najmniej 32 bajty). `Auth__Audiences__0` jak w tabeli konfiguracji (`materials-api`,
-`media-api`, `mental-bff`, `fizjo-bff`, `admin-bff`).
+Środowisko testowe k8s: wystarczy `ASPNETCORE_ENVIRONMENT=Testing`. Każdy host ma `appsettings.Testing.json` z tym samym
+wystawcą (`http://test-auth.local`, bez CIAM nie jest wołany), tym samym kluczem testowym, swoim odbiorcą, a BFF-y także
+z adresami serwisów (`http://materials-api:8080`, `http://media-api:8080` — nazwy usług w klastrze). Klucz jest w
+repozytorium świadomie: chroni tylko środowisko testowe, a host z kluczem nie wstanie poza `Development` i `Testing`.
 
 Przejście na CIAM to tylko konfiguracja: usunąć `Auth__SigningKey`, ustawić `Auth__Authority` na adres CIAM i środowisko
 inne niż `Testing`; `/dev/token` przestaje wtedy istnieć.
