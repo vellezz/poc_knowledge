@@ -1,0 +1,27 @@
+using Media.Domain.BuildingBlocks;
+
+namespace Media.Domain;
+
+public static class MediaErrors
+{
+    public static Failure UnsupportedMediaType(string? declared)
+        => Failure.Validation(ValidationError.ForField("contentType", MediaErrorCodes.UnsupportedMediaType,
+            $"Typ '{declared}' nie jest dozwolony: obrazy JPEG, PNG, WebP, GIF, SVG, audio MPEG, MP4, AAC, OGG, WAV, załączniki PDF i OOXML."))
+            with { Code = MediaErrorCodes.UnsupportedMediaType };
+
+    public static Failure TooLarge(MediaKind kind, long maxBytes)
+        => Failure.TooLarge(MediaErrorCodes.MediaTooLarge, $"Plik rodzaju {kind.ToString().ToLowerInvariant()} może mieć najwyżej {maxBytes} bajtów.");
+
+    public static Failure SubtitlesTooLarge()
+        => Failure.TooLarge(MediaErrorCodes.MediaTooLarge, $"Napisy mogą mieć najwyżej {MediaLimits.SubtitlesMaxBytes} bajtów.");
+
+    public static Failure SubtitlesNotAllowed()
+        => Failure.Validation(ValidationError.ForField("subtitles", MediaErrorCodes.SubtitlesNotAllowed, "Napisy można dodać tylko do audio."))
+            with { Code = MediaErrorCodes.SubtitlesNotAllowed };
+
+    public static Failure NotFound(string code) => Failure.NotFound($"Plik '{code}' nie istnieje.") with { Code = MediaErrorCodes.MediaNotFound };
+
+    public static Failure TextsNotFound(LanguageCode language) => Failure.NotFound($"Plik nie ma tekstów w języku '{language}'.");
+
+    public static Failure SubtitlesNotFound(LanguageCode language) => Failure.NotFound($"Plik nie ma napisów w języku '{language}'.");
+}
