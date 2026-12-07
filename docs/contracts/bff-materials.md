@@ -206,7 +206,7 @@ logiki, walidacji i własnego parsowania parametrów. BFF-y nie mają bazy i nie
 - **Wartości zapytania:** MVC wiąże parametry akcji, klient Refit przekazuje je dalej. Nieczytelna liczba (`limit=abc`) to
   400 BFF-a (bez `code` i `errors`), zanim serwis zostanie zawołany (także przy braku zakresu albo
   nierozpoznanym języku); powtórzony parametr tekstowy — pierwsza wartość.
-- **ETag:** `GET /v1/materials/contents/{slug}` i `GET /v1/materials/courses/{slug}` — silny ETag z ciała odpowiedzi
+- **ETag:** `GET /v1/materials/contents/{contentId}` i `GET /v1/materials/courses/{courseId}` — silny ETag z ciała odpowiedzi
   BFF-a, 304 na pasujące `If-None-Match` (także `W/"…"`, lista, `*`), `Cache-Control: private, no-cache`,
   `Vary: Accept-Language, Authorization` (experience nie jest w `Vary`, bo nie pochodzi z żądania).
 - **Błędy BFF-a:** 401 (token bez odbiorcy BFF-a, zły podpis, brak), 404 (nieznana ścieżka), 503, 504 — zwykły
@@ -224,7 +224,7 @@ logiki, walidacji i własnego parsowania parametrów. BFF-y nie mają bazy i nie
 
 BFF-y niczego nie składają — przekazują identyfikatory mediów, testów (quizów) i ćwiczeń tak, jak podaje je serwis
 (np. `followUps`, `references`, kody w `body`). Gdy powstaną rejestr mediów i serwisy testów i ćwiczeń, składanie
-dochodzi w kontrolerach BFF-a experience jako **osobne endpointy ekranów** (np. `/v1/materials/screens/content/{slug}`),
+dochodzi w kontrolerach BFF-a experience jako **osobne endpointy ekranów** (np. `/v1/materials/screens/content/{contentId}`),
 które równolegle wołają serwis materiałów i pozostałe serwisy (wzorzec: `PartialResponseFetcher`, część z własnym limitem
 czasu, wynik każdej części `ok`/`forbidden`/`unavailable`/`timeout`). Istniejące endpointy `/v1/materials/…` zostają
 przekazaniem. Klienci kolejnych serwisów: osobny plik `.refitter` w `Clients/<Serwis>/` i osobna rejestracja
@@ -242,18 +242,33 @@ wygenerowani.
 | `PUT /v1/editorial/course-versions/{id}` | ciało ma wymagane `bodyMarkdown` (jak wersja materiału; limit ciała 2 MiB); odpowiedź ma `bodyMarkdown` z nadanymi identyfikatorami. Treść niepoprawna, wskazująca nieistniejący materiał albo pojęcie, z odnośnikiem `cite:` albo z blokiem `:::checklist` → 422 `validation_failed` (`errors[]` z linią albo polem `bodyMarkdown`) |
 | `GET /v1/editorial/course-versions/{id}` | odpowiedź ma `bodyMarkdown`, `bodyJson`, `bodyText`, `bodyFormatVersion`, `bodySchemaVersion` (jak wersja materiału; `bodyJson` i `bodyText` są wyliczane przy odczycie) |
 | `POST /v1/editorial/course-versions/{id}/transitions` (`publish`) | dodatkowe odmowy 409: `invalid_body`, `broken_reference` (`errors[]`), jak przy materiale |
-| `GET /v1/catalog/courses/{slug}` (`…/materials/courses/{slug}`) | odpowiedź ma `bodySchemaVersion`, `body` (bloki), `terms`, `mediaCodes` obok `summary` i `modules`; ETag BFF-a liczy się z całej odpowiedzi |
+| `GET /v1/catalog/courses/{courseId}` (`…/materials/courses/{courseId}`) | odpowiedź ma `bodySchemaVersion`, `body` (bloki), `terms`, `mediaCodes` obok `summary` i `modules`; ETag BFF-a liczy się z całej odpowiedzi |
 | `GET /v1/catalog/search` (`…/materials/search`) | nowy parametr `kind` (`content` albo `course`; inna wartość → 400 `invalid_parameter`); pozycja ma `kind` oraz `content` albo `course` (podsumowanie kursu jak na liście kursów) i `snippet`. `type` zawęża do materiałów danego typu (kurs nie ma typu) |
-| `GET /v1/catalog/search/suggest` (`…/materials/search/suggest`) | podpowiedź ma `kind` obok `slug` i `title` |
+| `GET /v1/catalog/search/suggest` (`…/materials/search/suggest`) | podpowiedź ma `kind` obok `id` i `title` |
 | `GET /v1/catalog/sync` (`…/materials/sync`) | odpowiedź ma `changedCourses` (podsumowania kursów) i `removedCourses` (identyfikatory kursów) obok `changed` i `removed`; jeden `next` dla obu. Limit 500 zmian na odpowiedź liczy materiały i kursy razem |
-| `GET /v1/editorial/review-due` | lista obejmuje opublikowane wersje kursów; pozycja ma `kind` (`content` albo `course`), `contentId` albo `courseId` (drugie `null`), `slug`, `versionId`, `language`, `title`, `reviewDueAt` |
+| `GET /v1/editorial/review-due` | lista obejmuje opublikowane wersje kursów; pozycja ma `kind` (`content` albo `course`), `contentId` albo `courseId` (drugie `null`), `versionId`, `language`, `title`, `reviewDueAt` |
 | `POST /v1/me/events` (`…/materials/me/events`) | nowe typy zdarzeń `course_favorite_added` i `course_favorite_removed` (wymagają `courseId`); odmowy: `unknown_course`, `not_in_experience`, brak `courseId` → `invalid_value` |
 | `GET /v1/me/favorites` (`…/materials/me/favorites`) | pozycja ma `kind`; materiał: `content` i `state` (jak dotąd), kurs: `course` (podsumowanie kursu). Jedna lista od najnowszego dodania, jeden kursor |
 | `GET /v1/me/courses/{courseId}/state` (`…/materials/me/courses/{courseId}/state`) | nowy endpoint, odpowiednik `GET /v1/me/contents/{contentId}/state`: `{ isFavorite }` dla kursu widocznego dla czytelnika (experience i język), także gdy czytelnik nie jest zapisany na kurs; kurs niewidoczny albo nieistniejący → 404 `not_found`. Zapis na kurs i postęp lekcji zostają w `GET /v1/me/courses/{courseId}` |
-| `GET /v1/editorial/where-used` (`…/materials/editorial/where-used`) | lista obejmuje wersje kursów, których treść wskazuje szukany element (quiz, ćwiczenie, test, narzędzie, materiał, pojęcie albo plik); pozycja ma `kind` (`content` albo `course`), `contentId` albo `courseId` (drugie `null`), `slug`, `versionId`, `language`, `state`, `placement` (dla kursu zawsze `body`). Kolejność: najpierw materiały, potem kursy, w każdej grupie po `slug`, języku, numerze wersji i miejscu |
-| `GET /v1/editorial/versions/{id}`, `GET /v1/catalog/contents/{slug}` | bez zmiany kształtu; `bodyJson`/`body` i `bodyText` są wyliczane z markdownu przy odczycie (w bazie jest tylko markdown) |
+| `GET /v1/editorial/where-used` (`…/materials/editorial/where-used`) | lista obejmuje wersje kursów, których treść wskazuje szukany element (quiz, ćwiczenie, test, narzędzie, materiał, pojęcie albo plik); pozycja ma `kind` (`content` albo `course`), `contentId` albo `courseId` (drugie `null`), `versionId`, `language`, `state`, `placement` (dla kursu zawsze `body`). Kolejność: najpierw materiały, potem kursy, w każdej grupie po id, języku, numerze wersji i miejscu |
+| `GET /v1/editorial/versions/{id}`, `GET /v1/catalog/contents/{contentId}` | bez zmiany kształtu; `bodyJson`/`body` i `bodyText` są wyliczane z markdownu przy odczycie (w bazie jest tylko markdown) |
 
 Poza zakresem: kurs nie ma ocen.
+
+## Materiał i kurs po id (2026-12-07)
+
+Materiał i kurs nie mają już sluga; wskazuje je wyłącznie id, na brzegu API zwykły GUID (zapis z myślnikami, bez base62).
+
+| Endpoint serwisu (BFF) | Zmiana |
+|---|---|
+| `GET /v1/catalog/contents/{contentId}`, `GET /v1/catalog/contents/{contentId}/offline`, `GET /v1/catalog/courses/{courseId}` (`…/materials/contents/{contentId}`, `…/materials/contents/{contentId}/offline`, `…/materials/courses/{courseId}`) | w ścieżce id zamiast sluga; wartość, która nie jest GUID-em, nie pasuje do trasy (404) |
+| `POST /v1/catalog/contents/batch` (`…/materials/contents/batch`) | ciało ma tylko `ids`; pola `slugs` nie ma |
+| `POST /v1/editorial/contents` | ciało ma tylko `type`; odmowy `slug_taken` nie ma |
+| `POST /v1/editorial/courses` | bez ciała; odmowy `slug_taken` nie ma |
+| odpowiedzi z podsumowaniem, szczegółami, listą, wyszukiwaniem, podpowiedzią, „do przeglądu” i „gdzie użyto” | bez pola `slug`; podpowiedź ma `id` |
+| `GET /v1/editorial/contents`, `GET /v1/editorial/courses` | `q` szuka w tytułach wersji |
+| `PUT /v1/editorial/versions/{id}`, `PUT /v1/editorial/course-versions/{id}` | `content:<id>` i `:::content{code=<id>}` wskazują id materiału (GUID z myślnikami); inna wartość → 422 `validation_failed` (`invalid_code`, z linią), nieistniejący materiał → `unknown_content` |
+| `GET /v1/catalog/references`, `GET /v1/editorial/where-used` | dla `kind=content` `code` to id materiału (GUID) |
 
 ## Dokument OpenAPI
 

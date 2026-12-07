@@ -174,7 +174,7 @@ Pełna lista funkcjonalności domeny, pogrupowana według modułu i odbiorcy.
 
 - Słowniczek pojęć: redaktor oznacza pojęcie w tekście linkiem `term:kod`, a aplikacja po dotknięciu pokazuje definicję.
 
-- Stały adres materiału (slug) niezależny od wersji.
+- Stały identyfikator materiału (id) niezależny od wersji; aplikacja wskazuje materiał i kurs wyłącznie po id.
 
 ### Katalog: redakcja i obieg
 
@@ -240,7 +240,7 @@ Pełna lista funkcjonalności domeny, pogrupowana według modułu i odbiorcy.
 
 - Szczegóły kursu: bloki treści kursu, definicje pojęć użytych w treści, moduły i lekcje.
 
-- Pobranie wielu materiałów po kodach, dla innych domen i BFF.
+- Pobranie wielu materiałów po id, dla innych domen i BFF.
 
 - Stronicowanie kursorem, ETag, synchronizacja różnicowa. Synchronizacja to jeden strumień „co się zmieniło od”: zmienione i usunięte materiały oraz zmienione i usunięte kursy, z jednym znacznikiem kontynuacji.
 
@@ -300,7 +300,7 @@ Schemat `catalog` trzyma treść i jej wersje. Usuwanie jest miękkie, a między
 
 | Tabela | Najważniejsze pola | Uwagi |
 |---|---|---|
-| `Content` | Id, Slug, Type, CreatedAt, UpdatedAt, IsDeleted | Stała tożsamość materiału, wspólna dla wszystkich języków |
+| `Content` | Id, Type, CreatedAt, UpdatedAt, IsDeleted | Stała tożsamość materiału, wspólna dla wszystkich języków |
 | `ContentVersion` | Id, ContentId, Language, VersionNo, State, Title, Summary, DurationSec, Level, AgeBand, ReviewComment, PublishedAt, ReviewDueAt, IsMajorChange, SourceVersionId, CompletionPercent, CompletionMinSec, RowVersion | Wersja należy do jednego języka. Unikalny indeks filtrowany: jedna opublikowana wersja na materiał i język |
 | `ContentVersion` – treść | BodyMarkdown, BodyFormatVersion | Zapisany jest tylko markdown (źródło prawdy) i wersja jego formatu. Bloki JSON (`BodyJson`, z `BodySchemaVersion`) serwis wylicza przy każdym odczycie, bez pamięci podręcznej; czysty tekst (`BodyText`) wylicza przy indeksowaniu |
 | `ContentVersion` – mobile | MinAppVersion, AllowOffline, OfflineSizeBytes | |
@@ -314,7 +314,7 @@ Schemat `catalog` trzyma treść i jej wersje. Usuwanie jest miękkie, a między
 | `ContentVersionReference` | VersionId, Kind, Code, Placement, Role, RequiredForCompletion | Spis odwołań wyliczany przy zapisie |
 | `ContentVersionMedia` | VersionId, MediaCode | Kody plików ze wspólnego rejestru mediów; wyliczane przy zapisie |
 | `ContentVersionChecklistItem` | VersionId, BlockId, ItemId | Pozycje list do odhaczania z treści; wyliczane przy zapisie |
-| `Course` | Id, Slug, CreatedAt, UpdatedAt, IsDeleted | Jak `Content`, bez typu |
+| `Course` | Id, CreatedAt, UpdatedAt, IsDeleted | Jak `Content`, bez typu |
 | `CourseVersion` | Id, CourseId, Language, VersionNo, State, Title, Summary, BodyMarkdown, BodyFormatVersion, DurationSec, Level, AgeBand, ReviewComment, PublishedAt, ReviewDueAt, IsMajorChange, SourceVersionId, RowVersion | Tytuł, streszczenie i treść jak w wersji materiału (ten sam format i ten sam zapis markdownu). Bez warunków ukończenia, autorów, bibliografii i listy „co dalej” |
 | `CourseVersionExperience`, `CourseVersionTag` | VersionId, ExperienceCode; VersionId, TagCode | |
 | `CourseModule` | CourseVersionId, Order, Title | |
@@ -351,7 +351,7 @@ Przykładowy materiał zawierający wszystkie dozwolone elementy składni:
 ````markdown
 ## Dlaczego sen jest ważny {#s1}
 
-Dorosły potrzebuje **7–9 godzin snu** na dobę [1](cite:z1). Za zasypianie odpowiada między innymi [melatonina](term:melatonina), a jej rytm wyznacza *zegar biologiczny*. Więcej w [poradniku o rytmie dobowym](content:rytm-dobowy) i w [zaleceniach zewnętrznych](https://example.org/sen).
+Dorosły potrzebuje **7–9 godzin snu** na dobę [1](cite:z1). Za zasypianie odpowiada między innymi [melatonina](term:melatonina), a jej rytm wyznacza *zegar biologiczny*. Więcej w [poradniku o rytmie dobowym](content:0192f4a1-6b3c-7d2e-8f41-5a6b7c8d9e01) i w [zaleceniach zewnętrznych](https://example.org/sen).
 
 :::stat{#st1 value="7–9 h" label="snu na dobę zaleca się dorosłym"}
 :::
@@ -433,7 +433,7 @@ Ułatwia zaśnięcie, ale pogarsza jakość snu.
 :::attachment{#z1 media=75zRmz6h4w19gyycOQHL9R label="Pobierz dziennik snu"}
 :::
 
-:::content{#m1 code=drzemki}
+:::content{#m1 code=0192f4a1-6b3c-7d2e-8f41-5a6b7c8d9e02}
 :::
 
 :::link{#n1 url="https://example.org/higiena-snu" title="Higiena snu" source="example.org"}
@@ -449,7 +449,7 @@ Ułatwia zaśnięcie, ale pogarsza jakość snu.
 
 - W tekście tylko: `**pogrubienie**`, `*kursywa*` i `[tekst](cel)`.
 
-- Cel linku: `https:` (zewnętrzny), `content:kod` (materiał), `cite:kod` (źródło z bibliografii), `term:kod` (pojęcie ze słowniczka).
+- Cel linku: `https:` (zewnętrzny), `content:<id>` (materiał, id jako GUID z myślnikami), `cite:kod` (źródło z bibliografii), `term:kod` (pojęcie ze słowniczka).
 
 - Blok specjalny: `:::nazwa{pola}`, treść, zamknięcie `:::`. Blok bez treści też jest zamykany.
 
@@ -485,7 +485,7 @@ Panel ma edytor dokumentowy WYSIWYG, który zapisuje treść jako markdown i odc
 
 Wersja kursu ma treść w tym samym formacie co wersja materiału i zapisuje się tak samo: parsowanie i walidacja, nadanie brakujących id, zapis samego markdownu; bloki powstają przy odczycie, czysty tekst przy indeksowaniu.
 
-- Te same sprawdzenia odwołań: `content:kod` i `:::content` muszą wskazywać istniejący materiał, `term:kod` istniejące pojęcie w języku wersji. Przy publikacji treść jest sprawdzana ponownie; wskazanie, które przestało istnieć, blokuje publikację (jak w materiale).
+- Te same sprawdzenia odwołań: `content:<id>` i `:::content` muszą wskazywać istniejący materiał, `term:kod` istniejące pojęcie w języku wersji. Przy publikacji treść jest sprawdzana ponownie; wskazanie, które przestało istnieć, blokuje publikację (jak w materiale).
 - Kurs nie ma bibliografii, więc odnośnik `cite:` w treści kursu blokuje zapis (nie ma źródła, które mógłby wskazać).
 - Blok `:::checklist` jest w treści kursu niedozwolony: stan odhaczeń moduł Aktywność prowadzi tylko dla materiału.
 - Osadzenia (`:::embed`) i media są dozwolone; nie tworzą warunków ukończenia (kurs kończą jego lekcje). Odwołania i kody plików z treści kursu są zapisywane przy zapisie wersji we własnym spisie odwołań i spisie plików kursu: z nich odczyt szczegółów kursu podaje pojęcia i kody plików, a lista „gdzie użyto” pokazuje wersje kursów obok wersji materiałów.
@@ -502,7 +502,7 @@ Poniżej komplet elementów, które parser przyjmuje: 6 znaczników w tekście i
 | Pogrubienie | `**tekst**` | Wyróżnienie ważnego fragmentu |
 | Kursywa | `*tekst*` | Lżejsze wyróżnienie, tytuły, terminy obce |
 | Link zewnętrzny | `[tekst](https://adres)` | Otwiera stronę w przeglądarce; tylko `https` |
-| Link do materiału | `[tekst](content:kod)` | Otwiera inny materiał w aplikacji |
+| Link do materiału | `[tekst](content:<id>)` | Otwiera inny materiał w aplikacji |
 | Odnośnik do źródła | `[1](cite:kod)` | Wskazuje pozycję bibliografii tej wersji |
 | Pojęcie | `[tekst](term:kod)` | Po dotknięciu pokazuje definicję ze słowniczka |
 
@@ -538,7 +538,7 @@ Zapis: `:::nazwa{#id pole=wartość}`, treść, zamknięcie `:::`. Id jest obowi
 | `:::audio` | `media` wymagane; `title` opcjonalne | pusta | Odtwarzacz audio |
 | `:::stat` | `value` i `label` wymagane | pusta | Wyróżniona liczba z opisem |
 | `:::attachment` | `media` i `label` wymagane | pusta | Plik do pobrania, np. karta pracy |
-| `:::content` | `code` wymagane | pusta | Karta prowadząca do innego materiału |
+| `:::content` | `code` wymagane (id materiału) | pusta | Karta prowadząca do innego materiału |
 | `:::link` | `url` i `title` wymagane; `source` opcjonalne | pusta | Karta linku zewnętrznego |
 | `:::embed` | `kind` wymagane: quiz, exercise, test, tool; `code` wymagane (identyfikator) | pusta | Osadzenie elementu z innej domeny; materiał zna tylko rodzaj i identyfikator |
 
@@ -546,7 +546,7 @@ Zapis: `:::nazwa{#id pole=wartość}`, treść, zamknięcie `:::`. Id jest obowi
 
 - Id to litery, cyfry i myślnik, unikalne w obrębie wersji. Brakujące nadaje serwis przy zapisie.
 
-- Identyfikator pliku (`media:<id>`, pole `media`) i elementu z innej domeny (pole `code` w `:::embed`) to GUID zapisany w base62: zawsze 22 znaki z alfabetu `0-9A-Za-z` (wartości 0–61 w tej kolejności), liczba 128-bitowa z bajtów GUID-a w kolejności big-endian, dopełniona z lewej znakiem `0`. Wielkość liter ma znaczenie. Kody własne (`content:`, `term:`, `cite:`, `:::content`) pozostają tekstem.
+- Identyfikator pliku (`media:<id>`, pole `media`) i elementu z innej domeny (pole `code` w `:::embed`) to GUID zapisany w base62: zawsze 22 znaki z alfabetu `0-9A-Za-z` (wartości 0–61 w tej kolejności), liczba 128-bitowa z bajtów GUID-a w kolejności big-endian, dopełniona z lewej znakiem `0`. Wielkość liter ma znaczenie. Materiał (`content:`, pole `code` w `:::content`) jest wskazywany id: GUID w zapisie z myślnikami (`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`), jak na brzegu API; wielkość liter nie ma znaczenia. Kody własne (`term:`, `cite:`) pozostają tekstem.
 
 - Wartość pola ze spacją zapisuje się w cudzysłowie: `title="Zanim zaczniesz"`.
 

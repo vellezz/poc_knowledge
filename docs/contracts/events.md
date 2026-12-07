@@ -60,12 +60,12 @@ Publikowane typy: `ContentPublished`, `ContentWithdrawn`, `CoursePublished`, `Co
 Każde zdarzenie ma `EventId` (nowy przy każdej publikacji) i `OccurredAt`.
 
 ```text
-ContentPublished(Guid EventId, DateTimeOffset OccurredAt, Guid ContentId, string Slug, Guid VersionId, string Language,
+ContentPublished(Guid EventId, DateTimeOffset OccurredAt, Guid ContentId, Guid VersionId, string Language,
                  string ContentType, string[] Experiences, string[] Tags, bool IsMajorChange)
-ContentWithdrawn(Guid EventId, DateTimeOffset OccurredAt, Guid ContentId, string Slug, Guid VersionId, string Language)
-CoursePublished(Guid EventId, DateTimeOffset OccurredAt, Guid CourseId, string Slug, Guid CourseVersionId, string Language,
+ContentWithdrawn(Guid EventId, DateTimeOffset OccurredAt, Guid ContentId, Guid VersionId, string Language)
+CoursePublished(Guid EventId, DateTimeOffset OccurredAt, Guid CourseId, Guid CourseVersionId, string Language,
                 string[] Experiences, string[] Tags, bool IsMajorChange)
-CourseWithdrawn(Guid EventId, DateTimeOffset OccurredAt, Guid CourseId, string Slug, Guid CourseVersionId, string Language)
+CourseWithdrawn(Guid EventId, DateTimeOffset OccurredAt, Guid CourseId, Guid CourseVersionId, string Language)
 FavoriteAdded(Guid EventId, DateTimeOffset OccurredAt, string UserId, Guid ContentId)
 CourseFavoriteAdded(Guid EventId, DateTimeOffset OccurredAt, string UserId, Guid CourseId)
 ```
