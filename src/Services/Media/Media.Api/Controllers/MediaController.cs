@@ -1,0 +1,75 @@
+using System.Net.Mime;
+using Media.Api.Http;
+using Media.Api.Requests;
+using Media.Application;
+using Media.Application.Features;
+using Media.Application.Paging;
+using Media.Domain;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Media.Api.Controllers;
+
+[Route("v1/media")]
+[Authorize(Policy = MediaScopes.Read)]
+public sealed class MediaController(ISender sender) : ApiControllerBase
+{
+    // The largest file and the room of the multipart envelope around it; a larger body is refused before it is read.
+    private const long UploadBodyLimit = MediaLimits.LargestFileBytes + 1024 * 1024;
+
+    /// <summary>Wgrywa plik (jedna część <c>file</c> formularza multipart); typ pliku bierze z nagłówka tej części.</summary>
+    [HttpPost]
+    [Authorize(Policy = MediaScopes.Write)]
+    [RequestSizeLimit(UploadBodyLimit)]
+    [RequestFormLimits(MultipartBodyLengthLimit = UploadBodyLimit)]
+    [ProducesResponseType<MediaSummary>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    public async Task<IResult> Upload(IFormFile file, CancellationToken cancellationToken)
+    {
+        await using var content = file.OpenReadStream();
+        var result = await sender.Send(new UploadMediaCommand(content, file.ContentType, file.Length, file.FileName), cancellationToken);
+        if (!result.TryGetValue(out var summary, out var failure)) return Problem(failure);
+        return TypedResults.Created($"/v1/media/{summary.Code}", summary);
+    }
+
+    /// <summary>Lista plików od najnowszych, do wyboru w panelu.</summary>
+    [HttpGet]
+    [ProducesResponseType<Page<MediaListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IResult> List(string? kind, string? cursor, int? limit, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new ListMediaQuery(kind, cursor, limit), cancellationToken);
+        if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
+        return TypedResults.Ok(page);
+    }
+
+    /// <summary>Plik z tekstami we wszystkich językach.</summary>
+    [HttpGet("{code}")]
+    [ProducesResponseType<MediaDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IResult> Get(string code, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetMediaQuery(code), cancellationToken);
+        if (!result.TryGetValue(out var detail, out var failure)) return Problem(failure);
+        return TypedResults.Ok(detail);
+    }
+
+    /// <summary>Usuwa plik i jego obiekty w magazynie; wydane adresy przestają działać.</summary>
+    [HttpDelete("{code}")]
+    [Authorize(Policy = MediaScopes.Delete)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IResult> Delete(string code, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new DeleteMediaCommand(code), cancellationToken);
+        if (result.TryGetFailure(out var failure)) return Problem(failure);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>Sprawdza, które pliki istnieją (bez adresów), np. przed publikacją.</summary>
+    [HttpPost("lookup")]
+    [ProducesResponseType<LookupResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IResult> Lookup(LookupRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new LookupMediaQuery(request.Codes), cancellationToken);
+        if (!result.TryGetValue(out var lookup, out var failure)) return Problem(failure);
+        return TypedResults.Ok(lookup);
+    }
+}

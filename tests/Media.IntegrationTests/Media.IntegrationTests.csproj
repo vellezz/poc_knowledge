@@ -14,6 +14,6 @@
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Services\Media\Media.Infrastructure\Media.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Media\Media.Api\Media.Api.csproj" />
   </ItemGroup>
 </Project>

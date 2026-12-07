@@ -1,0 +1,24 @@
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace Media.Api.Http;
+
+internal sealed class DatabaseBusyExceptionHandler(IProblemDetailsService problems) : IExceptionHandler
+{
+    public const string RetryLaterCode = "retry_later";
+
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    {
+        if (exception is not RetryLimitExceededException)
+        {
+            return false;
+        }
+
+        httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        httpContext.Response.Headers.RetryAfter = "1";
+        var problem = new ProblemDetails { Detail = "Baza danych jest chwilowo zajęta lub niedostępna. Ponów żądanie." };
+        problem.Extensions["code"] = RetryLaterCode;
+        return await problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = httpContext, ProblemDetails = problem });
+    }
+}

@@ -1,0 +1,736 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "Media.Api | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/media": {
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Wgrywa plik (jedna część `file` formularza multipart); typ pliku bierze z nagłówka tej części.",
+        "operationId": "Media_Upload",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaSummary"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Lista plików od najnowszych, do wyboru w panelu.",
+        "operationId": "Media_List",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfMediaListItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/media/{code}": {
+      "get": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Plik z tekstami we wszystkich językach.",
+        "operationId": "Media_Get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Usuwa plik i jego obiekty w magazynie; wydane adresy przestają działać.",
+        "operationId": "Media_Delete",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/media/lookup": {
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Sprawdza, które pliki istnieją (bez adresów), np. przed publikacją.",
+        "operationId": "Media_Lookup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/media/resolve": {
+      "post": {
+        "tags": [
+          "MediaResolve"
+        ],
+        "summary": "Tymczasowe, podpisane adresy plików z tekstami w języku czytelnika.",
+        "operationId": "MediaResolve_Resolve",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolveResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/media/{code}/texts/{language}": {
+      "put": {
+        "tags": [
+          "MediaTexts"
+        ],
+        "summary": "Zapisuje teksty pliku w języku (zastępuje poprzednie).",
+        "operationId": "MediaTexts_Put",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaTextsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaTextsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaTextsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "MediaTexts"
+        ],
+        "summary": "Usuwa teksty pliku w języku razem z napisami.",
+        "operationId": "MediaTexts_Delete",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/media/{code}/texts/{language}/subtitles": {
+      "put": {
+        "tags": [
+          "MediaTexts"
+        ],
+        "summary": "Zapisuje napisy WebVTT pliku audio w języku (ciało `text/vtt`, do 2 MB).",
+        "operationId": "MediaTexts_PutSubtitles",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "MediaTexts"
+        ],
+        "summary": "Usuwa napisy pliku w języku.",
+        "operationId": "MediaTexts_DeleteSubtitles",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
+      "LookupRequest": {
+        "required": [
+          "codes"
+        ],
+        "type": "object",
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Kody plików (22 znaki base62); kod w złym formacie trafia do `missing`."
+          }
+        },
+        "description": "Kody plików do sprawdzenia."
+      },
+      "LookupResult": {
+        "required": [
+          "found",
+          "missing"
+        ],
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaSummary"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MediaDetail": {
+        "required": [
+          "code",
+          "kind",
+          "contentType",
+          "sizeBytes",
+          "originalFileName",
+          "createdAt",
+          "createdBy",
+          "texts"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int64"
+          },
+          "originalFileName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaTextsDto"
+            }
+          }
+        }
+      },
+      "MediaListItem": {
+        "required": [
+          "code",
+          "kind",
+          "contentType",
+          "sizeBytes",
+          "originalFileName",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int64"
+          },
+          "originalFileName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MediaSummary": {
+        "required": [
+          "code",
+          "kind",
+          "contentType",
+          "sizeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "MediaTextsDto": {
+        "required": [
+          "language",
+          "alt",
+          "caption",
+          "transcript",
+          "hasSubtitles"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string"
+          },
+          "alt": {
+            "type": "string",
+            "nullable": true
+          },
+          "caption": {
+            "type": "string",
+            "nullable": true
+          },
+          "transcript": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasSubtitles": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MediaTextsRequest": {
+        "type": "object",
+        "properties": {
+          "alt": {
+            "type": "string",
+            "description": "Tekst alternatywny (wymagany dla obrazu, do 300 znaków).",
+            "nullable": true
+          },
+          "caption": {
+            "type": "string",
+            "description": "Podpis (do 500 znaków).",
+            "nullable": true
+          },
+          "transcript": {
+            "type": "string",
+            "description": "Transkrypcja (do 100 000 znaków).",
+            "nullable": true
+          }
+        },
+        "description": "Teksty pliku w jednym języku."
+      },
+      "PageOfMediaListItem": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaListItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ResolvedMedia": {
+        "required": [
+          "code",
+          "kind",
+          "contentType",
+          "sizeBytes",
+          "url",
+          "expiresAt",
+          "alt",
+          "caption",
+          "transcript",
+          "subtitlesUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int64"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alt": {
+            "type": "string",
+            "nullable": true
+          },
+          "caption": {
+            "type": "string",
+            "nullable": true
+          },
+          "transcript": {
+            "type": "string",
+            "nullable": true
+          },
+          "subtitlesUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          }
+        }
+      },
+      "ResolveRequest": {
+        "required": [
+          "codes",
+          "language",
+          "purpose"
+        ],
+        "type": "object",
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Kody plików; kod w złym formacie, nieistniejący albo usunięty trafia do `missing`."
+          },
+          "language": {
+            "type": "string",
+            "description": "Język tekstów (alt, podpis, transkrypcja, napisy)."
+          },
+          "purpose": {
+            "type": "string",
+            "description": "`view` (oglądanie i odtwarzanie) albo `download` (paczka offline)."
+          }
+        },
+        "description": "Kody plików, dla których czytelnik dostaje adresy."
+      },
+      "ResolveResult": {
+        "required": [
+          "items",
+          "missing"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResolvedMedia"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Media"
+    },
+    {
+      "name": "MediaResolve"
+    },
+    {
+      "name": "MediaTexts"
+    }
+  ]
+}

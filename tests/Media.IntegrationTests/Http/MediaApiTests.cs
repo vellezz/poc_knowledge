@@ -1,0 +1,181 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Media.Application;
+using Media.IntegrationTests.Infrastructure;
+
+namespace Media.IntegrationTests.Http;
+
+[Collection(MediaAppCollection.Name)]
+public sealed class MediaApiTests(MediaAppFixture app)
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static readonly string[] Editor = [MediaScopes.Read, MediaScopes.Write, MediaScopes.Delete];
+
+    private static MultipartFormDataContent Form(byte[] bytes, string contentType, string fileName = "plik.bin")
+    {
+        var file = new ByteArrayContent(bytes);
+        file.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
+        return new MultipartFormDataContent { { file, "file", fileName } };
+    }
+
+    private async Task<string> UploadAsync(byte[] bytes, string contentType)
+    {
+        using var client = app.Client(Editor);
+        using var response = await client.PostAsync("/v1/media", Form(bytes, contentType), Ct);
+        response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+        return (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString()!;
+    }
+
+    private async Task<JsonElement> ResolveAsync(string code, string purpose = "view", string language = "pl")
+    {
+        using var client = app.Client(MediaScopes.Access);
+        using var response = await client.PostAsJsonAsync("/v1/media/resolve", new { codes = new[] { code }, language, purpose }, Ct);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+    }
+
+    [Fact]
+    public async Task An_upload_answers_201_with_the_location_and_the_code()
+    {
+        using var client = app.Client(Editor);
+
+        using var response = await client.PostAsync("/v1/media", Form("PNG"u8.ToArray(), "image/png", "sen.png"), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var code = body.GetProperty("code").GetString()!;
+        code.Should().HaveLength(22);
+        body.GetProperty("kind").GetString().Should().Be("image");
+        body.GetProperty("sizeBytes").GetInt64().Should().Be(3);
+        response.Headers.Location!.ToString().Should().Be($"/v1/media/{code}");
+
+        var detail = await client.GetFromJsonAsync<JsonElement>($"/v1/media/{code}", Ct);
+        detail.GetProperty("originalFileName").GetString().Should().Be("sen.png");
+        detail.GetProperty("createdBy").GetString().Should().Be("redaktor-1");
+    }
+
+    [Fact]
+    public async Task A_refused_type_is_422_with_its_code()
+    {
+        using var client = app.Client(Editor);
+
+        using var response = await client.PostAsync("/v1/media", Form("<html/>"u8.ToArray(), "text/html"), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"unsupported_media_type\"");
+    }
+
+    [Fact]
+    public async Task An_image_over_its_limit_is_413_with_its_code()
+    {
+        using var client = app.Client(Editor);
+
+        using var response = await client.PostAsync("/v1/media", Form(new byte[20 * 1024 * 1024 + 1], "image/png"), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"media_too_large\"");
+    }
+
+    [Fact]
+    public async Task Without_a_token_or_without_the_scope_the_request_is_refused()
+    {
+        using var anonymous = app.Client();
+        using var reader = app.Client(MediaScopes.Access);
+
+        (await anonymous.GetAsync("/v1/media", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await reader.PostAsync("/v1/media", Form("x"u8.ToArray(), "image/png"), Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await reader.GetAsync("/v1/media", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        using var editor = app.Client(Editor);
+        (await editor.PostAsJsonAsync("/v1/media/resolve", new { codes = Array.Empty<string>(), language = "pl", purpose = "view" }, Ct))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task A_resolved_address_downloads_the_same_bytes_from_the_storage()
+    {
+        var bytes = Encoding.UTF8.GetBytes("dźwięk audio");
+        var code = await UploadAsync(bytes, "audio/mpeg");
+
+        var item = (await ResolveAsync(code)).GetProperty("items")[0];
+
+        using var storage = new HttpClient();
+        using var file = await storage.GetAsync(item.GetProperty("url").GetString(), Ct);
+        file.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await file.Content.ReadAsByteArrayAsync(Ct)).Should().Equal(bytes);
+        item.GetProperty("kind").GetString().Should().Be("audio");
+        item.GetProperty("expiresAt").GetDateTimeOffset().Should().BeCloseTo(DateTimeOffset.UtcNow.AddHours(4), TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
+    public async Task A_download_address_asks_for_an_attachment()
+    {
+        var code = await UploadAsync("%PDF"u8.ToArray(), "application/pdf");
+
+        var url = (await ResolveAsync(code, "download")).GetProperty("items")[0].GetProperty("url").GetString();
+
+        using var storage = new HttpClient();
+        using var file = await storage.GetAsync(url, Ct);
+        file.Content.Headers.ContentDisposition!.DispositionType.Should().Be("attachment");
+    }
+
+    [Fact]
+    public async Task Texts_and_subtitles_come_with_the_address_in_the_language_asked()
+    {
+        var code = await UploadAsync("audio"u8.ToArray(), "audio/mpeg");
+        using var client = app.Client(Editor);
+        (await client.PutAsJsonAsync($"/v1/media/{code}/texts/pl", new { caption = "Oddech", transcript = "Wdech, wydech." }, Ct))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var vtt = new StringContent("WEBVTT\n\n00:00.000 --> 00:01.000\nWdech", Encoding.UTF8, "text/vtt");
+        (await client.PutAsync($"/v1/media/{code}/texts/pl/subtitles", vtt, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var item = (await ResolveAsync(code)).GetProperty("items")[0];
+
+        item.GetProperty("caption").GetString().Should().Be("Oddech");
+        item.GetProperty("transcript").GetString().Should().Be("Wdech, wydech.");
+        using var storage = new HttpClient();
+        (await storage.GetStringAsync(item.GetProperty("subtitlesUrl").GetString(), Ct)).Should().StartWith("WEBVTT");
+    }
+
+    [Fact]
+    public async Task A_deleted_file_is_missing_and_its_address_stops_working()
+    {
+        var code = await UploadAsync("PNG"u8.ToArray(), "image/png");
+        var url = (await ResolveAsync(code)).GetProperty("items")[0].GetProperty("url").GetString();
+        using var client = app.Client(Editor);
+
+        (await client.DeleteAsync($"/v1/media/{code}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        using var storage = new HttpClient();
+        (await storage.GetAsync(url, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var resolved = await ResolveAsync(code);
+        resolved.GetProperty("items").GetArrayLength().Should().Be(0);
+        resolved.GetProperty("missing")[0].GetString().Should().Be(code);
+        (await client.GetAsync($"/v1/media/{code}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Lookup_tells_found_from_missing()
+    {
+        var code = await UploadAsync("PNG"u8.ToArray(), "image/png");
+        using var client = app.Client(Editor);
+
+        using var response = await client.PostAsJsonAsync("/v1/media/lookup", new { codes = new[] { code, "zly-kod" } }, Ct);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        body.GetProperty("found")[0].GetProperty("code").GetString().Should().Be(code);
+        body.GetProperty("missing")[0].GetString().Should().Be("zly-kod");
+    }
+
+    [Fact]
+    public async Task The_service_is_ready_with_its_database_and_storage()
+    {
+        using var client = app.Client();
+
+        (await client.GetAsync("/healthz", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync("/health", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+}
