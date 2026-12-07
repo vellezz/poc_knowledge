@@ -4,7 +4,6 @@ using Materials.Application.BuildingBlocks.Security;
 using Materials.Infrastructure;
 using Materials.Infrastructure.Messaging;
 using Materials.Infrastructure.Persistence;
-using Materials.Infrastructure.Storage;
 using Materials.Worker;
 using Materials.Worker.Consumers;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -22,10 +21,8 @@ builder.Services.AddInfrastructure(builder.Configuration, OutboxDelivery.Enabled
     bus.AddConsumer<CourseWithdrawnConsumer>();
 });
 
-var healthChecks = builder.Services.AddHealthChecks()
+builder.Services.AddHealthChecks()
     .AddDbContextCheck<MaterialsDbContext>(MaterialsDbContext.HealthCheckName);
-if (builder.Configuration.GetSection(S3StorageOptions.Section).Exists())
-    healthChecks.AddCheck<S3StorageHealthCheck>(S3StorageHealthCheck.Name);
 
 var app = builder.Build();
 

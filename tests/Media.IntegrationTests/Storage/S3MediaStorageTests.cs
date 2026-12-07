@@ -1,8 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
-using Materials.Infrastructure.Storage;
+using Media.Application.Ports;
+using Media.Infrastructure.Storage;
 
-namespace Materials.IntegrationTests.Storage;
+namespace Media.IntegrationTests.Storage;
 
 public sealed class S3MediaStorageTests(SeaweedFsFixture fixture) : IClassFixture<SeaweedFsFixture>, IDisposable
 {
@@ -43,7 +44,7 @@ public sealed class S3MediaStorageTests(SeaweedFsFixture fixture) : IClassFixtur
     public async Task The_signed_url_stops_working_after_it_expires()
     {
         await _storage.UploadAsync("media/expiring.bin", new MemoryStream(Bytes(16)), "application/octet-stream", Ct);
-        var url = await _storage.GetTemporaryUrlAsync("media/expiring.bin", TimeSpan.FromSeconds(2), UrlPurpose.Stream, Ct);
+        var url = await _storage.GetTemporaryUrlAsync("media/expiring.bin", TimeSpan.FromSeconds(2), UrlPurpose.View, Ct);
         (await _http.GetAsync(url, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         await Task.Delay(TimeSpan.FromSeconds(4), Ct);
@@ -89,7 +90,7 @@ public sealed class S3MediaStorageTests(SeaweedFsFixture fixture) : IClassFixtur
     [InlineData(-1)]
     [InlineData(8 * 24 * 3600)]
     public async Task A_validity_outside_zero_to_seven_days_is_rejected(int seconds)
-        => await _storage.Invoking(s => s.GetTemporaryUrlAsync("media/any.bin", TimeSpan.FromSeconds(seconds), UrlPurpose.Stream, Ct))
+        => await _storage.Invoking(s => s.GetTemporaryUrlAsync("media/any.bin", TimeSpan.FromSeconds(seconds), UrlPurpose.View, Ct))
             .Should().ThrowAsync<ArgumentOutOfRangeException>();
 
     [Fact]
@@ -122,7 +123,7 @@ public sealed class S3MediaStorageTests(SeaweedFsFixture fixture) : IClassFixtur
     private async Task<Uri> UploadAsync(string key, byte[] content)
     {
         await _storage.UploadAsync(key, new MemoryStream(content), "application/octet-stream", Ct);
-        return await _storage.GetTemporaryUrlAsync(key, TimeSpan.FromMinutes(5), UrlPurpose.Stream, Ct);
+        return await _storage.GetTemporaryUrlAsync(key, TimeSpan.FromMinutes(5), UrlPurpose.View, Ct);
     }
 
     private static byte[] Bytes(int length) => [.. Enumerable.Range(0, length).Select(i => (byte)(i % 251))];

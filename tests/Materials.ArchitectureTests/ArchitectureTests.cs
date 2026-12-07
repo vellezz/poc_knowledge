@@ -55,8 +55,8 @@ public class ArchitectureTests
             .Should().BeEmpty();
 
     [Fact]
-    public void Amazon_types_are_used_only_in_infrastructure_storage()
-        => Service.TypeViolations(t => !IsIn(t.Namespace, "Materials.Infrastructure.Storage"), d => IsIn(d.Namespace, "Amazon")).Should().BeEmpty();
+    public void The_service_keeps_no_files_and_uses_no_storage_sdk()
+        => Service.TypeViolations(_ => true, d => IsIn(d.Namespace, "Amazon")).Should().BeEmpty();
 
     [Fact]
     public void Catalog_and_Library_domain_and_application_do_not_reference_each_other()

@@ -3,22 +3,23 @@ using Amazon.Runtime;
 using Amazon.S3;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
-using Materials.Infrastructure.Storage;
+using Media.Application.Ports;
+using Media.Infrastructure.Storage;
 using Microsoft.Extensions.Options;
 using Polly;
 using Polly.Retry;
 
-namespace Materials.IntegrationTests.Storage;
+namespace Media.IntegrationTests.Storage;
 
 public sealed class SeaweedFsFixture : IAsyncLifetime
 {
-    private const string AccessKey = "materials-test";
-    private const string SecretKey = "materials-test-secret";
+    private const string AccessKey = "media-test";
+    private const string SecretKey = "media-test-secret";
     private const int S3Port = 8333;
     private const string IdentitiesPath = "/etc/seaweedfs/s3.json";
 
     private static readonly byte[] Identities = Encoding.UTF8.GetBytes(
-        $$"""{"identities":[{"name":"materials","credentials":[{"accessKey":"{{AccessKey}}","secretKey":"{{SecretKey}}"}],"actions":["Admin","Read","Write","List","Tagging"]}]}""");
+        $$"""{"identities":[{"name":"media","credentials":[{"accessKey":"{{AccessKey}}","secretKey":"{{SecretKey}}"}],"actions":["Admin","Read","Write","List","Tagging"]}]}""");
 
     private readonly IContainer _container = new ContainerBuilder("chrislusf/seaweedfs:4.53")
         .WithCommand("server", "-s3", $"-s3.config={IdentitiesPath}", "-dir=/data")
@@ -37,7 +38,7 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
         {
             ServiceUrl = $"http://{_container.Hostname}:{port}",
             PublicEndpoint = $"http://127.0.0.1:{port}",
-            Bucket = "materials-media",
+            Bucket = "media-media",
             AccessKey = AccessKey,
             SecretKey = SecretKey
         };

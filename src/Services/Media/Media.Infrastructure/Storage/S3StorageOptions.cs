@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Materials.Infrastructure.Storage;
+namespace Media.Infrastructure.Storage;
 
 public sealed class S3StorageOptions
 {

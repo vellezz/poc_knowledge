@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace Materials.Infrastructure.Storage;
+namespace Media.Infrastructure.Storage;
 
 public sealed class S3StorageHealthCheck(S3MediaStorage storage) : IHealthCheck
 {

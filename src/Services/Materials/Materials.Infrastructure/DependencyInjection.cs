@@ -32,7 +32,6 @@ using Materials.Infrastructure.Persistence.Locking;
 using Materials.Infrastructure.Persistence.Repositories;
 using Materials.Infrastructure.Search;
 using Materials.Infrastructure.Search.Indexing;
-using Materials.Infrastructure.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -86,7 +85,6 @@ public static class DependencyInjection
 
         services.AddMessaging(configuration, outboxDelivery, configureConsumers);
         services.AddSearch(configuration);
-        services.AddStorage(configuration);
         return services;
     }
 

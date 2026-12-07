@@ -1,20 +1,19 @@
-using Materials.Infrastructure.Storage;
+using Media.Application.Ports;
+using Media.Infrastructure.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace Materials.IntegrationTests.Storage;
+namespace Media.IntegrationTests.Storage;
 
 public sealed class StorageModuleTests
 {
     [Fact]
-    public void Without_the_storage_section_the_storage_is_disabled_and_the_container_builds()
+    public void Without_the_storage_section_the_options_are_invalid()
     {
-        var services = new ServiceCollection().AddStorage(new ConfigurationBuilder().Build());
+        using var provider = Build([]);
 
-        using var provider = services.BuildServiceProvider(validateScopes: true);
-
-        provider.GetService<IMediaStorage>().Should().BeNull();
+        provider.Invoking(p => p.GetRequiredService<IOptions<S3StorageOptions>>().Value).Should().Throw<OptionsValidationException>();
     }
 
     [Fact]

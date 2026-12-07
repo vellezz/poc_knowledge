@@ -1,0 +1,122 @@
+using Media.Application.Ports;
+using Media.Domain;
+using Media.Domain.BuildingBlocks;
+using Media.Infrastructure.Persistence;
+using Media.IntegrationTests.Infrastructure;
+
+namespace Media.IntegrationTests.Persistence;
+
+public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixture<SqlServerFixture>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static readonly LanguageCode Polish = LanguageCode.FromStored("pl");
+
+    private async Task<MediaFile> SaveAsync(string contentType, DateTimeOffset createdAt, Action<MediaFile>? describe = null)
+    {
+        var upload = MediaFile.Upload(MediaCode.New(), MediaContentType.Create(contentType).TryGetValue(out var t, out _) ? t : default,
+            100, "plik.bin", "redaktor-1", createdAt);
+        upload.TryGetValue(out var file, out _).Should().BeTrue();
+        describe?.Invoke(file!);
+        await using var db = sql.CreateDb();
+        var files = new MediaFileRepository(db);
+        files.Add(file!);
+        (await files.SaveChangesAsync(Ct)).IsSuccess.Should().BeTrue();
+        return file!;
+    }
+
+    [Fact]
+    public async Task A_saved_file_is_read_back_with_its_texts()
+    {
+        var now = new DateTimeOffset(2026, 12, 7, 10, 0, 0, TimeSpan.Zero);
+        var saved = await SaveAsync("audio/mpeg", now, f =>
+        {
+            f.SetTexts(Polish, null, "podpis", "transkrypcja");
+            f.SetSubtitles(Polish, 10);
+        });
+
+        await using var db = sql.CreateDb();
+        var file = await new MediaFileRepository(db).FindAsync(saved.Code, Ct);
+
+        file.Should().NotBeNull();
+        file!.Kind.Should().Be(MediaKind.Audio);
+        file.ContentType.Value.Should().Be("audio/mpeg");
+        file.CreatedAt.Should().Be(now);
+        file.Texts.Should().ContainSingle().Which.Should().Match<MediaFileText>(t =>
+            t.Language == Polish && t.Caption == "podpis" && t.Transcript == "transkrypcja"
+            && t.SubtitlesStorageKey == $"subtitles/{saved.Code.Value}/pl.vtt");
+    }
+
+    [Fact]
+    public async Task Changed_texts_are_saved()
+    {
+        var saved = await SaveAsync("image/png", DateTimeOffset.UtcNow, f => f.SetTexts(Polish, "stary", null, null));
+
+        await using (var db = sql.CreateDb())
+        {
+            var files = new MediaFileRepository(db);
+            var file = await files.FindAsync(saved.Code, Ct);
+            file!.SetTexts(Polish, "nowy", "podpis", null);
+            file.SetTexts(LanguageCode.FromStored("en"), "new", null, null);
+            (await files.SaveChangesAsync(Ct)).IsSuccess.Should().BeTrue();
+        }
+
+        await using var read = sql.CreateDb();
+        (await new MediaFileRepository(read).FindAsync(saved.Code, Ct))!.Texts.Select(t => (t.Language.Value, t.Alt))
+            .Should().BeEquivalentTo([("pl", "nowy"), ("en", "new")]);
+    }
+
+    [Fact]
+    public async Task A_deleted_file_is_invisible()
+    {
+        var saved = await SaveAsync("image/png", DateTimeOffset.UtcNow, f => f.SetTexts(Polish, "alt", null, null));
+        await using (var db = sql.CreateDb())
+        {
+            var files = new MediaFileRepository(db);
+            (await files.FindAsync(saved.Code, Ct))!.Delete(DateTimeOffset.UtcNow);
+            (await files.SaveChangesAsync(Ct)).IsSuccess.Should().BeTrue();
+        }
+
+        await using var read = sql.CreateDb();
+        var repository = new MediaFileRepository(read);
+        (await repository.FindAsync(saved.Code, Ct)).Should().BeNull();
+        (await repository.FindManyAsync([saved.Code], Ct)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_list_is_newest_first_by_kind_and_continues_after_a_key()
+    {
+        var at = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var older = await SaveAsync("application/pdf", at);
+        var newer = await SaveAsync("application/pdf", at.AddMinutes(1));
+        await SaveAsync("image/png", at.AddMinutes(2), f => f.SetTexts(Polish, "alt", null, null));
+
+        await using var db = sql.CreateDb();
+        var repository = new MediaFileRepository(db);
+        var first = await repository.ListAsync(MediaKind.Attachment, null, 1, Ct);
+        var next = await repository.ListAsync(MediaKind.Attachment, new MediaPageKey(first[0].CreatedAt, first[0].Id), 1, Ct);
+
+        first.Single().Id.Should().Be(newer.Id);
+        next.Single().Id.Should().Be(older.Id);
+    }
+
+    [Fact]
+    public async Task A_concurrent_change_is_a_conflict()
+    {
+        var saved = await SaveAsync("image/png", DateTimeOffset.UtcNow, f => f.SetTexts(Polish, "alt", null, null));
+        await using var first = sql.CreateDb();
+        await using var second = sql.CreateDb();
+        var a = new MediaFileRepository(first);
+        var b = new MediaFileRepository(second);
+        var fileA = await a.FindAsync(saved.Code, Ct);
+        var fileB = await b.FindAsync(saved.Code, Ct);
+
+        fileA!.Delete(DateTimeOffset.UtcNow);
+        (await a.SaveChangesAsync(Ct)).IsSuccess.Should().BeTrue();
+        fileB!.Delete(DateTimeOffset.UtcNow);
+        var result = await b.SaveChangesAsync(Ct);
+
+        result.TryGetFailure(out var failure).Should().BeTrue();
+        failure!.Kind.Should().Be(FailureKind.Conflict);
+    }
+}

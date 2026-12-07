@@ -1,9 +1,10 @@
+using Media.Application.Ports;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.Extensions.Options;
 
-namespace Materials.Infrastructure.Storage;
+namespace Media.Infrastructure.Storage;
 
 public sealed class S3MediaStorage : IMediaStorage, IDisposable
 {

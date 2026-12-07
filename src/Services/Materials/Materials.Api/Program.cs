@@ -6,7 +6,6 @@ using Materials.Application.BuildingBlocks.Security;
 using Materials.Infrastructure;
 using Materials.Infrastructure.Messaging;
 using Materials.Infrastructure.Persistence;
-using Materials.Infrastructure.Storage;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -60,10 +59,8 @@ builder.Services.AddOpenApi("v1", options => options.AddOperationTransformer((op
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, OutboxDelivery.Disabled);
 
-var healthChecks = builder.Services.AddHealthChecks()
+builder.Services.AddHealthChecks()
     .AddDbContextCheck<MaterialsDbContext>(MaterialsDbContext.HealthCheckName);
-if (builder.Configuration.GetSection(S3StorageOptions.Section).Exists())
-    healthChecks.AddCheck<S3StorageHealthCheck>(S3StorageHealthCheck.Name);
 
 var app = builder.Build();
 

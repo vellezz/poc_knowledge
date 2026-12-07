@@ -1,7 +1,8 @@
-using Materials.Infrastructure.Storage;
+using Media.Application.Ports;
+using Media.Infrastructure.Storage;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace Materials.IntegrationTests.Storage;
+namespace Media.IntegrationTests.Storage;
 
 public sealed class S3StorageHealthCheckTests(SeaweedFsFixture fixture) : IClassFixture<SeaweedFsFixture>
 {
@@ -14,7 +15,7 @@ public sealed class S3StorageHealthCheckTests(SeaweedFsFixture fixture) : IClass
     [Fact]
     public async Task A_missing_bucket_is_unhealthy_and_the_probe_does_not_create_it()
     {
-        var options = Copy(o => o.Bucket = "materials-missing");
+        var options = Copy(o => o.Bucket = "media-missing");
 
         (await CheckAsync(options)).Status.Should().Be(HealthStatus.Unhealthy);
 
@@ -33,11 +34,11 @@ public sealed class S3StorageHealthCheckTests(SeaweedFsFixture fixture) : IClass
     [Fact]
     public async Task The_probe_notices_a_vanished_bucket_after_an_earlier_success()
     {
-        await fixture.CreateBucketAsync("materials-temporary", Ct);
-        using var storage = fixture.CreateStorage(Copy(o => o.Bucket = "materials-temporary"));
+        await fixture.CreateBucketAsync("media-temporary", Ct);
+        using var storage = fixture.CreateStorage(Copy(o => o.Bucket = "media-temporary"));
         (await RunAsync(new S3StorageHealthCheck(storage))).Status.Should().Be(HealthStatus.Healthy);
 
-        using var other = fixture.CreateStorage(Copy(o => o.Bucket = "materials-gone"));
+        using var other = fixture.CreateStorage(Copy(o => o.Bucket = "media-gone"));
         (await RunAsync(new S3StorageHealthCheck(other))).Status.Should().Be(HealthStatus.Unhealthy);
     }
 
