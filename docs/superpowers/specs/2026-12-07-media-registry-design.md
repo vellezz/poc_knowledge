@@ -132,11 +132,11 @@ Czytelnik (wołane przez BFF w imieniu użytkownika):
   brak transakcji między serwisami; skutek to brakujący plik w opublikowanej wersji, który odczyt zwraca jako `missing`,
   a aplikacja pomija.
 
-**Mental i Fizjo BFF** — adresy plików dostaje się osobną trasą: `GET /v1/contents/{slug}/media` i
-`GET /v1/courses/{slug}/media`. BFF pobiera z serwisu materiałów odczyt materiału albo kursu (to sprawdza dostęp
+**Mental i Fizjo BFF** — adresy plików dostaje się osobną trasą: `GET /v1/contents/{contentId}/media` i
+`GET /v1/courses/{courseId}/media`. BFF pobiera z serwisu materiałów odczyt materiału albo kursu (to sprawdza dostęp
 czytelnika i daje `mediaCodes`, także zdjęcia autorów), woła `resolve` w rejestrze z `purpose: view` i językiem czytelnika
 i zwraca `{ items, missing }` bez ETagu (`Cache-Control: no-store`). Szczegóły materiału i kursu z ETagiem zostają bez
-zmian; aplikacja robi dwa wywołania na ekran. Paczka offline (`GET …/contents/{slug}/offline`) dostaje adresy
+zmian; aplikacja robi dwa wywołania na ekran. Paczka offline (`GET …/contents/{contentId}/offline`) dostaje adresy
 `download` dla wszystkich kodów paczki.
 
 ## Zmiany poza rejestrem
