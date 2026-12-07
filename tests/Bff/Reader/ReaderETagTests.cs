@@ -6,13 +6,15 @@ namespace Bff.Tests.Reader;
 
 public class ReaderETagTests
 {
-    private const string Detail = """{"summary":{"slug":"sen"},"bodySchemaVersion":1,"body":{"blocks":[{"type":"p","text":"x"}]},"persons":[],"sources":[],"followUps":[],"terms":[],"completion":{},"mediaCodes":[]}""";
+    private const string Detail = """{"summary":{"title":"Sen"},"bodySchemaVersion":1,"body":{"blocks":[{"type":"p","text":"x"}]},"persons":[],"sources":[],"followUps":[],"terms":[],"completion":{},"mediaCodes":[]}""";
+
+    private const string Path = "/v1/materials/contents/6f9619ff-8b86-d011-b42d-00cf4fc964ff";
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Theory]
-    [InlineData("/v1/materials/contents/sen")]
-    [InlineData("/v1/materials/courses/kurs")]
+    [InlineData(Path)]
+    [InlineData("/v1/materials/courses/6f9619ff-8b86-d011-b42d-00cf4fc964ff")]
     public async Task A_detail_has_a_strong_etag_of_its_body_and_cache_headers(string path)
     {
         await using var bff = new BffHost(StubDownstream.Json(HttpStatusCode.OK, Detail));
@@ -36,9 +38,9 @@ public class ReaderETagTests
     {
         await using var bff = new BffHost(StubDownstream.Json(HttpStatusCode.OK, Detail));
         var client = bff.Client();
-        var etag = (await client.GetAsync("/v1/materials/contents/sen", Ct)).Headers.ETag!.Tag;
+        var etag = (await client.GetAsync(Path, Ct)).Headers.ETag!.Tag;
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/v1/materials/contents/sen");
+        using var request = new HttpRequestMessage(HttpMethod.Get, Path);
         request.Headers.TryAddWithoutValidation("If-None-Match", string.Format(System.Globalization.CultureInfo.InvariantCulture, ifNoneMatch, etag));
         var response = await client.SendAsync(request, Ct);
 
@@ -55,7 +57,7 @@ public class ReaderETagTests
         var client = bff.Client();
         client.DefaultRequestHeaders.IfNoneMatch.Add(new EntityTagHeaderValue("\"0123456789abcdef0123456789abcdef\""));
 
-        var response = await client.GetAsync("/v1/materials/contents/sen", Ct);
+        var response = await client.GetAsync(Path, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"blocks\"");

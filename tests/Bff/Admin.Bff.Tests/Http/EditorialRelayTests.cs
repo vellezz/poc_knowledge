@@ -77,18 +77,18 @@ public class EditorialRelayTests
         var downstream = StubDownstream.Json(HttpStatusCode.Created, """{"id":"6f9619ff-8b86-d011-b42d-00cf4fc964ff"}""");
         await using var bff = new BffHost(downstream);
 
-        var response = await bff.Client().PostAsJsonAsync("/v1/materials/editorial/contents", new { slug = "sen", type = "article" }, Ct);
+        var response = await bff.Client().PostAsJsonAsync("/v1/materials/editorial/contents", new { type = "article" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain(VersionId);
         downstream.Last.Uri.AbsolutePath.Should().Be("/v1/editorial/contents");
-        downstream.Last.Body.Should().Contain("\"slug\":\"sen\"");
+        downstream.Last.Body.Should().Contain("\"type\":\"article\"");
     }
 
     public static TheoryData<string, string, string, string> Creations => new()
     {
-        { "/v1/materials/editorial/contents", "/v1/editorial/contents/" + VersionId, "/v1/materials/editorial/contents/" + VersionId, """{"slug":"sen","type":"article"}""" },
-        { "/v1/materials/editorial/courses", "/v1/editorial/courses/" + VersionId, "/v1/materials/editorial/courses/" + VersionId, """{"slug":"kurs"}""" },
+        { "/v1/materials/editorial/contents", "/v1/editorial/contents/" + VersionId, "/v1/materials/editorial/contents/" + VersionId, """{"type":"article"}""" },
+        { "/v1/materials/editorial/courses", "/v1/editorial/courses/" + VersionId, "/v1/materials/editorial/courses/" + VersionId, "" },
         { "/v1/materials/editorial/contents/" + VersionId + "/versions", "/v1/editorial/versions/" + VersionId, "/v1/materials/editorial/versions/" + VersionId, """{"language":"pl"}""" },
         { "/v1/materials/editorial/courses/" + VersionId + "/versions", "/v1/editorial/course-versions/" + VersionId, "/v1/materials/editorial/course-versions/" + VersionId, """{"language":"pl"}""" },
     };
@@ -136,11 +136,11 @@ public class EditorialRelayTests
     [Fact]
     public async Task A_create_without_a_required_member_still_reaches_the_service_for_its_422()
     {
-        var problem = """{"status":422,"code":"validation_failed","errors":[{"code":"slug_required","message":"m","field":"slug"}]}""";
+        var problem = """{"status":422,"code":"validation_failed","errors":[{"code":"required","message":"m","field":"type"}]}""";
         var downstream = StubDownstream.Json(HttpStatusCode.UnprocessableEntity, problem, "application/problem+json");
         await using var bff = new BffHost(downstream);
 
-        var response = await bff.Client().PostAsJsonAsync("/v1/materials/editorial/contents", new { type = "article" }, Ct);
+        var response = await bff.Client().PostAsJsonAsync("/v1/materials/editorial/contents", new { }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await response.Content.ReadAsStringAsync(Ct)).Should().Be(problem);

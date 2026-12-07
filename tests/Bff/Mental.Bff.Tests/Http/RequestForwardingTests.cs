@@ -46,8 +46,8 @@ public class RequestForwardingTests
     }
 
     [Theory]
-    [InlineData("/v1/materials/contents/sen-dziecka", "/v1/catalog/contents/sen-dziecka")]
-    [InlineData("/v1/materials/contents/sen-dziecka/offline", "/v1/catalog/contents/sen-dziecka/offline")]
+    [InlineData("/v1/materials/contents/6f9619ff-8b86-d011-b42d-00cf4fc964ff", "/v1/catalog/contents/6f9619ff-8b86-d011-b42d-00cf4fc964ff")]
+    [InlineData("/v1/materials/contents/6f9619ff-8b86-d011-b42d-00cf4fc964ff/offline", "/v1/catalog/contents/6f9619ff-8b86-d011-b42d-00cf4fc964ff/offline")]
     [InlineData("/v1/materials/courses", "/v1/catalog/courses")]
     [InlineData("/v1/materials/references?kind=quiz&code=q1", "/v1/catalog/references")]
     [InlineData("/v1/materials/search?q=sen", "/v1/catalog/search")]
@@ -124,10 +124,10 @@ public class RequestForwardingTests
         var downstream = StubDownstream.Json(HttpStatusCode.OK, "[]");
         await using var bff = new BffHost(downstream);
 
-        var response = await bff.Client().PostAsJsonAsync("/v1/materials/contents/batch", new { slugs = new[] { "a", "b" } }, Ct);
+        var response = await bff.Client().PostAsJsonAsync("/v1/materials/contents/batch", new { ids = new[] { Guid.Parse("6f9619ff-8b86-d011-b42d-00cf4fc964ff") } }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         downstream.Last.Uri.AbsolutePath.Should().Be("/v1/catalog/contents/batch");
-        downstream.Last.Body.Should().Contain("\"slugs\":[\"a\",\"b\"]");
+        downstream.Last.Body.Should().Contain("\"ids\":[\"6f9619ff-8b86-d011-b42d-00cf4fc964ff\"]");
     }
 }

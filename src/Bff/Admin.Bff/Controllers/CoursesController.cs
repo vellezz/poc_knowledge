@@ -12,11 +12,9 @@ public sealed class CoursesController(IMaterialsApi materials) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
-    public async Task<IActionResult> Create([FromBody] CreateCourseRequest body, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(CancellationToken cancellationToken)
     {
-        var created = await materials.EditorialCoursesCreateAsync(body, cancellationToken);
+        var created = await materials.EditorialCoursesCreateAsync(cancellationToken);
         return Created(Url.Action(nameof(Get), new { id = created.Id }), created);
     }
 

@@ -62,13 +62,12 @@ namespace Admin.Bff.Clients.Materials
         [Post("/v1/editorial/contents/{id}/versions")]
         Task<IApiResponse<VersionCreatedResponse>> EditorialContentsAddVersionAsync(System.Guid id, [Body] CreateVersionRequest body, CancellationToken cancellationToken = default);
 
-        /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json", "Content-Type: application/json")]
+        [Headers("Accept: application/json")]
         [Post("/v1/editorial/courses")]
-        Task<CreatedResponse> EditorialCoursesCreateAsync([Body] CreateCourseRequest body, CancellationToken cancellationToken = default);
+        Task<CreatedResponse> EditorialCoursesCreateAsync(CancellationToken cancellationToken = default);
 
         /// <param name="state">state parameter</param>
         /// <param name="language">language parameter</param>
@@ -400,10 +399,6 @@ namespace Admin.Bff.Clients.Materials
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.Guid Id { get; set; }
 
-        [JsonPropertyName("slug")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Slug { get; set; }
-
         [JsonPropertyName("type")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Type { get; set; }
@@ -438,10 +433,6 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.Guid Id { get; set; }
-
-        [JsonPropertyName("slug")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Slug { get; set; }
 
         [JsonPropertyName("type")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -562,10 +553,6 @@ namespace Admin.Bff.Clients.Materials
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.Guid Id { get; set; }
 
-        [JsonPropertyName("slug")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Slug { get; set; }
-
         [JsonPropertyName("createdAt")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.DateTimeOffset CreatedAt { get; set; }
@@ -596,10 +583,6 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.Guid Id { get; set; }
-
-        [JsonPropertyName("slug")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Slug { get; set; }
 
         [JsonPropertyName("createdAt")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -872,40 +855,10 @@ namespace Admin.Bff.Clients.Materials
     {
 
         /// <summary>
-        /// Slug materiału.
-        /// </summary>
-        [JsonPropertyName("slug")]
-        public string Slug { get; set; }
-
-        /// <summary>
         /// Typ materiału.
         /// </summary>
         [JsonPropertyName("type")]
         public string Type { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    /// <summary>
-    /// Ciało tworzenia kursu.
-    /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class CreateCourseRequest
-    {
-
-        /// <summary>
-        /// Slug kursu.
-        /// </summary>
-        [JsonPropertyName("slug")]
-        public string Slug { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -1544,10 +1497,6 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("courseId")]
         public System.Guid? CourseId { get; set; }
-
-        [JsonPropertyName("slug")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Slug { get; set; }
 
         [JsonPropertyName("versionId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -2215,10 +2164,6 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("courseId")]
         public System.Guid? CourseId { get; set; }
-
-        [JsonPropertyName("slug")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Slug { get; set; }
 
         [JsonPropertyName("versionId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]

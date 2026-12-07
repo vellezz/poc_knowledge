@@ -35,15 +35,15 @@ namespace Mental.Bff.Clients.Materials
         [Get("/v1/catalog/contents")]
         Task<PageOfContentSummary> CatalogContentsListAsync([Query] string experience, [Query] string language, [Query] string? type = default, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? sort = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
-        /// <param name="slug">slug parameter</param>
+        /// <param name="contentId">contentId parameter</param>
         /// <param name="experience">experience parameter</param>
         /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
-        [Get("/v1/catalog/contents/{slug}")]
-        Task<ReadingContentDetail> CatalogContentsGetAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
+        [Get("/v1/catalog/contents/{contentId}")]
+        Task<ReadingContentDetail> CatalogContentsGetAsync(System.Guid contentId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
         /// <param name="experience">experience parameter</param>
         /// <param name="language">language parameter</param>
@@ -55,15 +55,15 @@ namespace Mental.Bff.Clients.Materials
         [Post("/v1/catalog/contents/batch")]
         Task<ICollection<ContentSummary>> CatalogContentsBatchAsync([Query] string experience, [Query] string language, [Body] ContentBatchRequest body, CancellationToken cancellationToken = default);
 
-        /// <param name="slug">slug parameter</param>
+        /// <param name="contentId">contentId parameter</param>
         /// <param name="experience">experience parameter</param>
         /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
-        [Get("/v1/catalog/contents/{slug}/offline")]
-        Task<OfflinePackage> CatalogContentsOfflineAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
+        [Get("/v1/catalog/contents/{contentId}/offline")]
+        Task<OfflinePackage> CatalogContentsOfflineAsync(System.Guid contentId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
         /// <param name="experience">experience parameter</param>
         /// <param name="language">language parameter</param>
@@ -80,15 +80,15 @@ namespace Mental.Bff.Clients.Materials
         [Get("/v1/catalog/courses")]
         Task<PageOfCourseSummary> CatalogCoursesListAsync([Query] string experience, [Query] string language, [Query] string? tag = default, [Query] string? level = default, [Query] string? ageBand = default, [Query] string? sort = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
-        /// <param name="slug">slug parameter</param>
+        /// <param name="courseId">courseId parameter</param>
         /// <param name="experience">experience parameter</param>
         /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
-        [Get("/v1/catalog/courses/{slug}")]
-        Task<ReadingCourseDetail> CatalogCoursesGetAsync(string slug, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
+        [Get("/v1/catalog/courses/{courseId}")]
+        Task<ReadingCourseDetail> CatalogCoursesGetAsync(System.Guid courseId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
         /// <param name="experience">experience parameter</param>
         /// <param name="language">language parameter</param>
@@ -330,7 +330,7 @@ namespace Mental.Bff.Clients.Materials
     }
 
     /// <summary>
-    /// Ciało `POST /v1/catalog/contents/batch`: identyfikatory albo slugi materiałów.
+    /// Ciało `POST /v1/catalog/contents/batch`: identyfikatory materiałów.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContentBatchRequest
@@ -341,12 +341,6 @@ namespace Mental.Bff.Clients.Materials
         /// </summary>
         [JsonPropertyName("ids")]
         public ICollection<System.Guid> Ids { get; set; }
-
-        /// <summary>
-        /// Slugi materiałów.
-        /// </summary>
-        [JsonPropertyName("slugs")]
-        public ICollection<string> Slugs { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -406,10 +400,6 @@ namespace Mental.Bff.Clients.Materials
         [JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.Guid Id { get; set; }
-
-        [JsonPropertyName("slug")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Slug { get; set; }
 
         [JsonPropertyName("type")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -512,10 +502,6 @@ namespace Mental.Bff.Clients.Materials
         [JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.Guid Id { get; set; }
-
-        [JsonPropertyName("slug")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Slug { get; set; }
 
         [JsonPropertyName("courseVersionId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -1315,9 +1301,9 @@ namespace Mental.Bff.Clients.Materials
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Kind { get; set; }
 
-        [JsonPropertyName("slug")]
+        [JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Slug { get; set; }
+        public System.Guid Id { get; set; }
 
         [JsonPropertyName("title")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]

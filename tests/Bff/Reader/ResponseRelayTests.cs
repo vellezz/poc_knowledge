@@ -10,7 +10,7 @@ public class ResponseRelayTests
     [Fact]
     public async Task A_typed_response_keeps_unknown_members()
     {
-        var downstream = StubDownstream.Json(HttpStatusCode.OK, """{"items":[{"id":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","slug":"a","future":{"x":1}}],"nextCursor":"c2","added":true}""");
+        var downstream = StubDownstream.Json(HttpStatusCode.OK, """{"items":[{"id":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","title":"a","future":{"x":1}}],"nextCursor":"c2","added":true}""");
         await using var bff = new BffHost(downstream);
 
         var response = await bff.Client().GetAsync("/v1/materials/contents", Ct);
@@ -33,7 +33,7 @@ public class ResponseRelayTests
     {
         await using var bff = new BffHost(StubDownstream.Json(status, problem, "application/problem+json"));
 
-        var response = await bff.Client().GetAsync("/v1/materials/contents/a", Ct);
+        var response = await bff.Client().GetAsync("/v1/materials/contents/6f9619ff-8b86-d011-b42d-00cf4fc964ff", Ct);
 
         response.StatusCode.Should().Be(status);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");

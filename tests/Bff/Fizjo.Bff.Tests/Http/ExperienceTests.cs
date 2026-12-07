@@ -15,11 +15,11 @@ public class ExperienceTests
 
     [Theory]
     [InlineData("GET", "/v1/materials/contents", "/v1/catalog/contents")]
-    [InlineData("GET", "/v1/materials/contents/sen", "/v1/catalog/contents/sen")]
+    [InlineData("GET", "/v1/materials/contents/" + Id, "/v1/catalog/contents/" + Id)]
     [InlineData("POST", "/v1/materials/contents/batch", "/v1/catalog/contents/batch")]
-    [InlineData("GET", "/v1/materials/contents/sen/offline", "/v1/catalog/contents/sen/offline")]
+    [InlineData("GET", "/v1/materials/contents/" + Id + "/offline", "/v1/catalog/contents/" + Id + "/offline")]
     [InlineData("GET", "/v1/materials/courses", "/v1/catalog/courses")]
-    [InlineData("GET", "/v1/materials/courses/kurs", "/v1/catalog/courses/kurs")]
+    [InlineData("GET", "/v1/materials/courses/" + Id, "/v1/catalog/courses/" + Id)]
     [InlineData("GET", "/v1/materials/references", "/v1/catalog/references")]
     [InlineData("GET", "/v1/materials/search", "/v1/catalog/search")]
     [InlineData("GET", "/v1/materials/search/suggest", "/v1/catalog/search/suggest")]
@@ -38,7 +38,7 @@ public class ExperienceTests
         var client = bff.Client("de");
 
         var response = method == "POST"
-            ? await client.PostAsJsonAsync(bffPath + "?experience=mental", new { slugs = new[] { "sen" } }, Ct)
+            ? await client.PostAsJsonAsync(bffPath + "?experience=mental", new { ids = new[] { Guid.Parse(Id) } }, Ct)
             : await client.GetAsync(bffPath + "?experience=mental", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);

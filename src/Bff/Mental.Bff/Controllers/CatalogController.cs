@@ -23,14 +23,14 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
             RequestLanguage.FromAcceptLanguage(acceptLanguage), type, tag, level, ageBand, sort, cursor, limit, cancellationToken);
     }
 
-    [HttpGet("contents/{slug}")]
+    [HttpGet("contents/{contentId:guid}")]
     [ProducesResponseType<ReadingContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType(StatusCodes.Status304NotModified)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public async Task<IActionResult> GetContent(
-        string slug, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
+        Guid contentId, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
     {
-        var detail = await materials.CatalogContentsGetAsync(slug, MentalExperience.Code,
+        var detail = await materials.CatalogContentsGetAsync(contentId, MentalExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
         return JsonWithETag(detail);
     }
@@ -45,13 +45,13 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
             RequestLanguage.FromAcceptLanguage(acceptLanguage), body, cancellationToken);
     }
 
-    [HttpGet("contents/{slug}/offline")]
+    [HttpGet("contents/{contentId:guid}/offline")]
     [ProducesResponseType<OfflinePackage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public Task<OfflinePackage> Offline(
-        string slug, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
+        Guid contentId, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
     {
-        return materials.CatalogContentsOfflineAsync(slug, MentalExperience.Code,
+        return materials.CatalogContentsOfflineAsync(contentId, MentalExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
     }
 
@@ -66,14 +66,14 @@ public sealed class CatalogController(IMaterialsApi materials, IOptions<JsonOpti
             RequestLanguage.FromAcceptLanguage(acceptLanguage), tag, level, ageBand, sort, cursor, limit, cancellationToken);
     }
 
-    [HttpGet("courses/{slug}")]
+    [HttpGet("courses/{courseId:guid}")]
     [ProducesResponseType<ReadingCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType(StatusCodes.Status304NotModified)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public async Task<IActionResult> GetCourse(
-        string slug, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
+        Guid courseId, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
     {
-        var detail = await materials.CatalogCoursesGetAsync(slug, MentalExperience.Code,
+        var detail = await materials.CatalogCoursesGetAsync(courseId, MentalExperience.Code,
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
         return JsonWithETag(detail);
     }
