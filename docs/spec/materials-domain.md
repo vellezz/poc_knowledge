@@ -685,7 +685,7 @@ Materiał jest jeden dla wszystkich języków, a każdy język ma własną lini�
 
 - Poza `BodyText` przeszukiwane są tytuł, streszczenie i nazwy tagów w języku żądania. Trafienie w tytule waży więcej niż w treści.
 
-- Opublikowany kurs jest dokumentem tego samego indeksu co materiały, z tymi samymi polami (tytuł, streszczenie, tagi, `BodyText` treści kursu, experience, poziom, grupa wiekowa). Dokument ma pole rodzaju (`content` albo `course`); typ ma tylko materiał. Tytuły modułów i lekcji nie są indeksowane.
+- Opublikowany kurs jest dokumentem tego samego indeksu co materiały, z tymi samymi polami (tytuł, streszczenie, tagi, `BodyText` treści kursu, experience, poziom, grupa wiekowa) oraz tytułami modułów jako przeszukiwanym tekstem (po tagach, przed treścią); zapytanie o tytuł modułu znajduje kurs. Lekcja nie ma własnego tytułu (wskazuje materiał), więc nie ma czego indeksować. Dokument ma pole rodzaju (`content` albo `course`); typ i tytuły modułów ma tylko jeden z rodzajów (typ materiał, tytuły modułów kurs).
 
 - Wyszukiwanie jest ukryte za własnym interfejsem (szukaj, zaindeksuj wersję, usuń z indeksu). Implementacją jest Meilisearch z indeksem na każdy język, zasilany zdarzeniami publikacji i wycofania wersji materiałów i kursów. Wymiana silnika nie zmienia reszty serwisu.
 

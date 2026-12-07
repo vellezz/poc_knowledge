@@ -12,10 +12,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Search.Indexing;
 
-// What the index holds of a published content or course. Type is the content type; a course has none.
+// What the index holds of a published content or course. Type is the content type; a course has none. ModuleTitles belong to a course only.
 public sealed record IndexableSubject(
     SubjectKind Kind, Guid Id, Guid VersionId, LanguageCode Language, string Slug, ContentType? Type, string Title, string? Summary,
-    IReadOnlyList<string> TagNames, IReadOnlyList<string> TagCodes, string BodyText,
+    IReadOnlyList<string> TagNames, IReadOnlyList<string> TagCodes, IReadOnlyList<string>? ModuleTitles, string BodyText,
     IReadOnlyList<ExperienceCode> Experiences, string? Level, string? AgeBand, DateTimeOffset PublishedAt);
 
 public sealed class SearchSourceService(MaterialsDbContext db, IMarkupProcessor markup)
@@ -65,7 +65,7 @@ public sealed class SearchSourceService(MaterialsDbContext db, IMarkupProcessor 
             .ToListAsync(ct);
         var tags = await ReaderTags.ForContentVersionsAsync(db, [.. rows.Select(r => r.Id.Value)], language, ct);
         return [.. rows.Select(r => Subject(
-            SubjectKind.Content, r.ContentId.Value, r.Id.Value, r.Language, r.Slug, r.Type, r.Title, r.Summary, r.Markdown,
+            SubjectKind.Content, r.ContentId.Value, r.Id.Value, r.Language, r.Slug, r.Type, r.Title, r.Summary, null, r.Markdown,
             tags.GetValueOrDefault(r.Id.Value), r.TagCodes, r.Experiences, r.Level, r.AgeBand, r.PublishedAt))];
     }
 
@@ -82,24 +82,27 @@ public sealed class SearchSourceService(MaterialsDbContext db, IMarkupProcessor 
                     PublishedAt = v.PublishedAt!.Value,
                     Experiences = v.Experiences.Select(e => e.Code).ToList(),
                     TagCodes = v.Tags.Select(t => t.Code).ToList(),
+                    ModuleTitles = v.Modules.OrderBy(m => m.Order).Select(m => m.Title).ToList(),
                 })
             .AsSplitQuery()
             .ToListAsync(ct);
         var tags = await ReaderTags.ForCourseVersionsAsync(db, [.. rows.Select(r => r.Id.Value)], language, ct);
         return [.. rows.Select(r => Subject(
-            SubjectKind.Course, r.CourseId.Value, r.Id.Value, r.Language, r.Slug, null, r.Title, r.Summary, r.Markdown,
+            SubjectKind.Course, r.CourseId.Value, r.Id.Value, r.Language, r.Slug, null, r.Title, r.Summary, r.ModuleTitles, r.Markdown,
             tags.GetValueOrDefault(r.Id.Value), r.TagCodes, r.Experiences, r.Level, r.AgeBand, r.PublishedAt))];
     }
 
     // The plain text is not stored: it is computed from the markdown each time the document is built.
     private IndexableSubject Subject(
-        SubjectKind kind, Guid id, Guid versionId, LanguageCode language, Slug slug, ContentType? type, string title, string? summary, string markdown,
+        SubjectKind kind, Guid id, Guid versionId, LanguageCode language, Slug slug, ContentType? type, string title, string? summary,
+        IReadOnlyList<string>? moduleTitles, string markdown,
         IReadOnlyList<ReadingTagDto>? tags, IReadOnlyList<DictionaryCode> tagCodes, IReadOnlyList<ExperienceCode> experiences,
         string? level, string? ageBand, DateTimeOffset publishedAt)
         => new(
             kind, id, versionId, language, slug.Value, type, title, summary,
             [.. (tags ?? []).Select(t => t.Name)],
             [.. tagCodes.Select(t => t.Value).Order(StringComparer.Ordinal)],
+            moduleTitles,
             markup.Process(markdown).BodyText,
             [.. experiences.OrderBy(e => e.Value, StringComparer.Ordinal)],
             level, ageBand, publishedAt);

@@ -7,7 +7,7 @@ internal static class IndexSettings
     public const string PrimaryKey = "id";
 
     public static readonly IReadOnlyList<string> Searchable =
-        ["title", "titleLemmas", "titleFolded", "summary", "tagNames", "bodyText", "bodyLemmas", "bodyFolded"];
+        ["title", "titleLemmas", "titleFolded", "summary", "tagNames", "moduleTitles", "bodyText", "bodyLemmas", "bodyFolded"];
 
     public static readonly IReadOnlyList<string> Filterable = ["experiences", "kind", "type", "tagCodes", "level", "ageBand"];
 

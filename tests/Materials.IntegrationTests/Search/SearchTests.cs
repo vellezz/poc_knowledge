@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.ContentVersions.SaveVersion;
+using Materials.Application.Features.CourseVersions.SaveCourseVersion;
 using Materials.Application.Features.Search.RefreshSearchDocument;
 using Materials.Contracts;
 using Materials.Domain.Common;
@@ -183,7 +184,7 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         settings.GetProperty("searchableAttributes").EnumerateArray().Select(a => a.GetString()).Take(2)
             .Should().Equal("title", "titleLemmas");
         settings.GetProperty("searchableAttributes").EnumerateArray().Select(a => a.GetString())
-            .Should().Equal("title", "titleLemmas", "titleFolded", "summary", "tagNames", "bodyText", "bodyLemmas", "bodyFolded");
+            .Should().Equal("title", "titleLemmas", "titleFolded", "summary", "tagNames", "moduleTitles", "bodyText", "bodyLemmas", "bodyFolded");
         settings.GetProperty("filterableAttributes").EnumerateArray().Select(a => a.GetString())
             .Should().BeEquivalentTo(["experiences", "kind", "type", "tagCodes", "level", "ageBand"]);
     }
@@ -366,11 +367,14 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private async Task<(Guid CourseId, Guid VersionId)> PublishCourseIndexedAsync(
-        string slug, string title, string body, string experience = "mental", string? summary = null)
+        string slug, string title, string body, string experience = "mental", string? summary = null, params string[] moduleTitles)
     {
         var lesson = await PublishedContentAsync(_operator, $"lekcja-{slug}");
         var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_operator, slug);
-        await SaveCourseOkAsync(_operator, versionId, rowVersion, CourseCommand(title, Module("Moduł", lesson)) with
+        CourseModuleItem[] modules = [Module(moduleTitles.FirstOrDefault() ?? "Moduł", lesson)];
+        for (var i = 1; i < moduleTitles.Length; i++)
+            modules = [.. modules, Module(moduleTitles[i], await PublishedContentAsync(_operator, $"lekcja-{slug}-{i}"))];
+        await SaveCourseOkAsync(_operator, versionId, rowVersion, CourseCommand(title, modules) with
         {
             Summary = summary, BodyMarkdown = body, Experiences = [experience],
         });
@@ -404,6 +408,20 @@ public class SearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (doc.GetProperty("title").GetString(), doc.GetProperty("summary").GetString(), doc.GetProperty("bodyText").GetString())
             .Should().Be(("Kurs o melatoninie", "Krótko o kursie", "W kursie poznasz rytm dobowy."));
         doc.TryGetProperty("type", out _).Should().BeFalse("typ ma tylko materiał");
+    }
+
+    [Fact]
+    public async Task A_course_is_found_by_the_title_of_one_of_its_modules_and_a_content_document_has_no_module_titles()
+    {
+        var (contentId, _) = await PublishIndexedAsync("artykul", Body("Artykuł", "Treść."));
+        var (courseId, _) = await PublishCourseIndexedAsync("kurs", "Kurs", "Wstęp.", moduleTitles: ["Higiena snu", "Oddech przed zaśnięciem"]);
+
+        (await _reader.SearchSlugsAsync("higiena")).Should().Equal("kurs");
+        (await _reader.SearchSlugsAsync("oddech")).Should().Equal("kurs");
+
+        var doc = (await fixture.EngineDocumentAsync("pl", courseId))!.Value;
+        doc.GetProperty("moduleTitles").EnumerateArray().Select(t => t.GetString()).Should().Equal("Higiena snu", "Oddech przed zaśnięciem");
+        (await fixture.EngineDocumentAsync("pl", contentId))!.Value.TryGetProperty("moduleTitles", out _).Should().BeFalse("tytuły modułów ma tylko kurs");
     }
 
     [Fact]

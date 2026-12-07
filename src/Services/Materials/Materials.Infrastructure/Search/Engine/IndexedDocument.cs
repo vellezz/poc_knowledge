@@ -22,6 +22,10 @@ internal sealed class IndexedDocument
     public string? Summary { get; init; }
 
     [JsonPropertyName("tagNames")] public required IReadOnlyList<string> TagNames { get; init; }
+
+    [JsonPropertyName("moduleTitles"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? ModuleTitles { get; init; }
+
     [JsonPropertyName("tagCodes")] public required IReadOnlyList<string> TagCodes { get; init; }
     [JsonPropertyName("bodyText")] public required string BodyText { get; init; }
     [JsonPropertyName("experiences")] public required IReadOnlyList<string> Experiences { get; init; }
@@ -58,6 +62,7 @@ internal sealed class IndexedDocument
             Title = title,
             Summary = document.Summary,
             TagNames = document.TagNames,
+            ModuleTitles = document.ModuleTitles,
             TagCodes = document.TagCodes,
             BodyText = body,
             Experiences = [.. document.Experiences.Select(e => e.Value)],
