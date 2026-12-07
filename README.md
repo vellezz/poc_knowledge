@@ -72,7 +72,7 @@ curl "http://localhost:18110/dev/token?sub=czytelnik-1"        # token czytelnik
 ## Token bez CIAM (lokalnie i na środowisku testowym)
 
 Dopóki nie ma CIAM, hosty sprawdzają tokeny podpisane kluczem testowym (`Auth:SigningKey`, HS256), a każdy BFF wystawia je
-sam: `GET /dev/token` (bez uwierzytelnienia, poza OpenAPI) zwraca `{ accessToken, expiresAt }`, ważny 8 h.
+sam: `GET /dev/token` (bez uwierzytelnienia; w OpenAPI BFF-a i w Scalarze) zwraca `{ accessToken, expiresAt }`, ważny 8 h.
 
 - Parametry: `sub` (użytkownik, domyślnie `test-user`), `scope` (zakresy rozdzielone spacją; domyślnie `DevToken:Scopes`
   BFF-a: czytelnik w Mental i Fizjo, redakcja w Admin).

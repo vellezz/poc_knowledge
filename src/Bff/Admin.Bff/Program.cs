@@ -110,7 +110,9 @@ builder.Services.AddOpenApi("public", options =>
     {
         if (context.Description.ActionDescriptor is ControllerActionDescriptor action)
             operation.OperationId = $"{action.ControllerName}_{action.ActionName}";
-        operation.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", context.Document)] = [] }];
+        // An anonymous action (the test token) asks for no token.
+        if (!context.Description.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any())
+            operation.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", context.Document)] = [] }];
         return Task.CompletedTask;
     });
 });

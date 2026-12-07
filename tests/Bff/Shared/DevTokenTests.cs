@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
@@ -46,6 +47,20 @@ public class DevTokenTests
 
         new JwtSecurityTokenHandler().ReadJwtToken(answer!.AccessToken).Claims.Single(c => c.Type == "scope").Value
             .Should().Be("materials.catalog.read");
+    }
+
+    [Fact]
+    public async Task The_token_endpoint_is_in_the_openapi_document_without_a_bearer_requirement()
+    {
+        await using var bff = new BffHost(StubDownstream.Json(HttpStatusCode.OK, "{}"));
+        using var anonymous = bff.ClientWithToken(null);
+
+        var document = await anonymous.GetFromJsonAsync<JsonElement>("/openapi/public.json", Ct);
+
+        var operation = document.GetProperty("paths").GetProperty("/dev/token").GetProperty("get");
+        operation.GetProperty("operationId").GetString().Should().Be("DevToken_Issue");
+        operation.TryGetProperty("security", out _).Should().BeFalse();
+        operation.GetProperty("responses").TryGetProperty("200", out _).Should().BeTrue();
     }
 
     [Fact]

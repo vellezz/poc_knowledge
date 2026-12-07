@@ -11,7 +11,6 @@ namespace Admin.Bff.Controllers;
 // only in Development and Testing) for this BFF and the services behind it. Without the key the endpoint answers 404.
 [ApiController]
 [AllowAnonymous]
-[ApiExplorerSettings(IgnoreApi = true)]
 [Route("dev/token")]
 public sealed class DevTokenController(IOptions<AuthOptions> auth, IOptions<DevTokenOptions> devToken) : ControllerBase
 {
@@ -22,6 +21,8 @@ public sealed class DevTokenController(IOptions<AuthOptions> auth, IOptions<DevT
     public sealed record DevToken(string AccessToken, DateTimeOffset ExpiresAt);
 
     [HttpGet]
+    [ProducesResponseType<DevToken>(StatusCodes.Status200OK, "application/json")]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public IActionResult Issue([FromQuery] string? sub, [FromQuery] string? scope)
     {
         if (auth.Value.SigningKey is not { Length: > 0 } signingKey) return NotFound();
