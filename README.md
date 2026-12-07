@@ -59,7 +59,7 @@ Sekrety (hasła, klucze) tylko ze zmiennych środowiskowych albo magazynu sekret
 |---|---|---|---|
 | `ConnectionStrings:Materials` | tak | tak | baza (schemat `materials`: dane, outbox, inbox) |
 | `ConnectionStrings:RabbitMq` | tak | tak | `amqp://użytkownik:hasło@host:port/vhost` (`amqps://` dla TLS); brak wartości zatrzymuje start magistrali |
-| `Meilisearch:Url`, `ApiKey`, `IndexPrefix`, `TaskTimeout`, `RequestTimeout` | tak | tak | wyszukiwanie (domyślne w `appsettings.json`); Worker indeksuje |
+| `Meilisearch:Url`, `ApiKey`, `IndexPrefix`, `TaskTimeout`, `RequestTimeout` | tak | tak | wyszukiwanie (domyślne w `appsettings.json`); indeks na język to `IndexPrefix` + kod języka, domyślnie `materials_pl` (materiały i kursy); Worker indeksuje |
 | `Auth:Authority`, `Auth:Audiences` | tak | nie | walidacja JWT użytkownika (metadane OIDC); `Audiences` to odbiorcy serwisu |
 | `Auth:SigningKey` | tylko testy i praca lokalna | nie | klucz symetryczny HS256; poza środowiskami `Development` i `Testing` serwis z nim nie wystartuje |
 | `Storage:ServiceUrl`, `Bucket`, `AccessKey`, `SecretKey` | opcjonalnie | nie | magazyn plików S3 (SeaweedFS). Brak sekcji `Storage` wyłącza magazyn (serwis startuje) |

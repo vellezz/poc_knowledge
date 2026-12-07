@@ -43,7 +43,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
             .WithPortBinding(_brokerPort, RabbitMqBuilder.RabbitMqPort)
             .Build();
 
-    public string IndexPrefix { get; } = $"t{Guid.NewGuid():N}"[..9] + "_contents_";
+    public string IndexPrefix { get; } = $"t{Guid.NewGuid():N}"[..9] + "_materials_";
 
     public string MeilisearchUrl { get; private set; } = string.Empty;
 
