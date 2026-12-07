@@ -7,4 +7,4 @@ public sealed record CourseVersionDetail(
     Guid? SourceVersionId, bool IsStale,
     string BodyMarkdown, string BodyJson, string BodyText, int BodyFormatVersion, int BodySchemaVersion,
     string RowVersion,
-    IReadOnlyList<string> Experiences, IReadOnlyList<string> Tags, IReadOnlyList<CourseModuleDto> Modules);
+    IReadOnlyList<string> Experiences, IReadOnlyList<string> Tags, IReadOnlyList<CourseModuleDto> Modules, IReadOnlyList<string> MediaCodes);

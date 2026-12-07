@@ -41,6 +41,18 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_editorial_detail_of_a_course_version_lists_the_media_codes_of_its_body()
+    {
+        var (_, version, rowVersion) = await CourseApi.CreateCourseDraftAsync(_author, "kurs-z-obrazem");
+        await CourseApi.SaveCourseOkAsync(_author, version, rowVersion,
+            CourseApi.CourseCommand("Kurs") with { BodyMarkdown = "![Fazy snu](media:1vBzKnY4HTEUe0WykeWiuJ)" });
+
+        var detail = await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{version}");
+
+        detail.GetProperty("mediaCodes").EnumerateArray().Select(c => c.GetString()).Should().Equal("1vBzKnY4HTEUe0WykeWiuJ");
+    }
+
+    [Fact]
     public async Task A_reviewer_cannot_create_a_course_or_a_version()
     {
         (await _reviewer.PostAsync(Routes.Editorial.Courses, null, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);

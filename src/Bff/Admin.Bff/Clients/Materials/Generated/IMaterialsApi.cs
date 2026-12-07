@@ -786,6 +786,10 @@ namespace Admin.Bff.Clients.Materials
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<CourseModuleDto> Modules { get; set; } = new System.Collections.ObjectModel.Collection<CourseModuleDto>();
 
+        [JsonPropertyName("mediaCodes")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> MediaCodes { get; set; } = new System.Collections.ObjectModel.Collection<string>();
+
         private IDictionary<string, object> _additionalProperties;
 
         [JsonExtensionData]
@@ -2166,20 +2170,20 @@ namespace Admin.Bff.Clients.Materials
         public System.Guid? CourseId { get; set; }
 
         [JsonPropertyName("versionId")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.Guid VersionId { get; set; }
+        public System.Guid? VersionId { get; set; }
 
         [JsonPropertyName("language")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Language { get; set; }
 
         [JsonPropertyName("state")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string State { get; set; }
 
         [JsonPropertyName("placement")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Placement { get; set; }
+
+        [JsonPropertyName("personCode")]
+        public string PersonCode { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 

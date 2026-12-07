@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Domain.Tests.Markup;
@@ -131,6 +132,27 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
             (published, "opublikowany", publishedVersion, "pl", "published", "body"),
             (draftContent, "szkic", draftVersion, "en", "draft", "body"),
         ]);
+    }
+
+    [Fact]
+    public async Task Where_used_for_media_skips_withdrawn_versions_and_lists_the_persons_with_that_photo()
+    {
+        const string body = "![Fazy snu](media:1vBzKnY4HTEUe0WykeWiuJ)";
+        var (contentId, withdrawn) = await PublishAsync(_operator, "zastapiony", Publishable("Stary", body));
+        var replacement = await DraftVersionAsync(_operator, contentId, Publishable("Nowy"));
+        foreach (var to in new[] { "in_review", "approved", "published" })
+            await TransitionOkAsync(_operator, replacement, to);
+        (await _operator.PutAsJsonAsync($"{Routes.Editorial.Persons}/anna/pl", new { name = "Anna", photoMediaCode = SampleIds.FazySnu }, Ct))
+            .EnsureSuccessStatusCode();
+
+        var json = await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?kind=media&code={SampleIds.FazySnu}");
+
+        Usages(json).Should().BeEmpty("wersja {0} jest wycofana", withdrawn);
+        var person = json.Items().Should().ContainSingle().Which;
+        person.GetProperty("kind").GetString().Should().Be("person");
+        person.GetProperty("personCode").GetString().Should().Be("anna");
+        person.GetProperty("language").GetString().Should().Be("pl");
+        person.GetProperty("versionId").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     [Fact]

@@ -15,7 +15,7 @@ internal sealed class GetCourseVersionHandler(MaterialsDbContext db, IMarkupProc
     {
         var versionId = CourseVersionId.From(query.VersionId);
         var version = await db.CourseVersions.AsNoTracking()
-            .Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.Modules).ThenInclude(m => m.Lessons)
+            .Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.Media).Include(v => v.Modules).ThenInclude(m => m.Lessons)
             .AsSplitQuery()
             .SingleOrDefaultAsync(v => v.Id == versionId, cancellationToken);
         if (version is null) return Failure.NotFound($"Wersja {query.VersionId} nie istnieje.");

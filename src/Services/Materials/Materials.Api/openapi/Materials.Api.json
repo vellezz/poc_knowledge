@@ -3464,7 +3464,8 @@
           "rowVersion",
           "experiences",
           "tags",
-          "modules"
+          "modules",
+          "mediaCodes"
         ],
         "type": "object",
         "properties": {
@@ -3605,6 +3606,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CourseModuleDto"
+            }
+          },
+          "mediaCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -5919,16 +5926,23 @@
           },
           "versionId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
           },
           "language": {
             "type": "string"
           },
           "state": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "placement": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
+          },
+          "personCode": {
+            "type": "string",
+            "nullable": true
           }
         }
       },

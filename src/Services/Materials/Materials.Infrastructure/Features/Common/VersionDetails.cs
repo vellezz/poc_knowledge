@@ -46,7 +46,8 @@ internal static class VersionDetails
             [.. v.Tags.Select(t => t.Code.Value).Order(StringComparer.Ordinal)],
             [.. v.Modules.OrderBy(m => m.Order).Select(m => new CourseModuleDto(
                 m.Id.Value, m.Title, m.Order,
-                [.. m.Lessons.OrderBy(l => l.Order).Select(l => new LessonDto(l.Id.Value, l.ContentId.Value, l.Order))]))]);
+                [.. m.Lessons.OrderBy(l => l.Order).Select(l => new LessonDto(l.Id.Value, l.ContentId.Value, l.Order))]))],
+            [.. v.Media.Select(m => ExternalId.Format(m.MediaId)).Order(StringComparer.Ordinal)]);
 
     private static ReferenceDto Reference(VersionReference r) => new(
         EnumText.ToText(r.Kind),
