@@ -270,6 +270,19 @@ Materiał i kurs nie mają już sluga; wskazuje je wyłącznie id, na brzegu API
 | `PUT /v1/editorial/versions/{id}`, `PUT /v1/editorial/course-versions/{id}` | `content:<id>` i `:::content{code=<id>}` wskazują id materiału (GUID z myślnikami); inna wartość → 422 `validation_failed` (`invalid_code`, z linią), nieistniejący materiał → `unknown_content` |
 | `GET /v1/catalog/references`, `GET /v1/editorial/where-used` | dla `kind=content` `code` to id materiału (GUID) |
 
+## Rejestr mediów (2026-12-07)
+
+Pliki trzyma osobny rejestr mediów; jego kontrakt, trasy BFF-ów dotyczące plików i sprawdzenia przy publikacji i
+usuwaniu opisuje `docs/contracts/bff-media.md`. Zmiany po stronie serwisu materiałów:
+
+| Endpoint serwisu (BFF) | Zmiana |
+|---|---|
+| `GET /v1/editorial/course-versions/{id}` (`…/materials/editorial/course-versions/{id}`) | odpowiedź ma `mediaCodes` (kody plików z treści, posortowane), jak szczegóły wersji materiału |
+| `GET /v1/editorial/where-used?kind=media` (`…/materials/editorial/where-used`) | wersje wycofane nie są wymienione; dochodzą osoby, których zdjęciem jest plik: `kind: person`, `personCode`, `language`, a `versionId`, `state`, `placement`, `contentId`, `courseId` są `null`. Osoby są na końcu listy, po kodzie i języku |
+| `GET /v1/materials/contents/{contentId}/offline` (BFF-y czytelnika) | odpowiedź BFF-a ma pole `media` z adresami do pobrania; `Cache-Control: no-store`, bez ETagu |
+
+Serwis materiałów nie ma już magazynu plików (sekcji `Storage`, SDK S3 ani sondy S3).
+
 ## Dokument OpenAPI
 
 - Plik: `src/Services/Materials/Materials.Api/openapi/Materials.Api.json` (OpenAPI 3.0, jeden dokument serwisu). Tworzy go

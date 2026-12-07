@@ -2,8 +2,9 @@
 
 Serwis domenowy materiałów (baza wiedzy aplikacji zdrowotnej) i trzy BFF-y przed nim. Serwis odpowiada za katalog treści
 (materiały i kursy, wersje, obieg redakcyjny, słowniki, wyszukiwanie w Meilisearch), bibliotekę użytkownika (ulubione,
-postęp, ukończenia, oceny, zapisy na kursy), zdarzenia integracyjne (outbox i inbox MassTransit na RabbitMQ) oraz magazyn
-plików na SeaweedFS (adresy tymczasowe S3). Wołają go wyłącznie BFF-y; aplikacja mobilna i panel redakcyjny rozmawiają z BFF-ami.
+postęp, ukończenia, oceny, zapisy na kursy) i zdarzenia integracyjne (outbox i inbox MassTransit na RabbitMQ). Pliki
+trzyma osobny rejestr mediów (`src/Services/Media`): pliki w SeaweedFS (S3), teksty per język i tymczasowe adresy S3.
+Serwisy wołają wyłącznie BFF-y i nie wołają się nawzajem; aplikacja mobilna i panel redakcyjny rozmawiają z BFF-ami.
 
 Stos: .NET 10, EF Core + SQL Server, MediatR, MassTransit 8.5 + RabbitMQ, Meilisearch, SeaweedFS (S3),
 Refit/Refitter w BFF-ach, xUnit v3. Układ projektów i reguły kodu pochodzą ze wzorca organizacji (czysta architektura,
@@ -17,17 +18,22 @@ src/
     Materials.Domain/          agregaty, obiekty wartości, zdarzenia domenowe, interfejsy repozytoriów (tylko BCL)
     Materials.Contracts/       zdarzenia integracyjne (rekordy, bez zależności)
     Materials.Application/     Features/{Agregat}/{PrzypadekUżycia}/, translatory zdarzeń, potok
-    Materials.Infrastructure/  Persistence (zapis i odczyt), Features (zapytania; ta sama ścieżka co zapytanie w Application), Search, Messaging, Storage, Migrations
+    Materials.Infrastructure/  Persistence (zapis i odczyt), Features (zapytania; ta sama ścieżka co zapytanie w Application), Search, Messaging, Migrations
     Materials.Api/             Controllers/{Editorial,Reader,ClientEvents,Library}, Requests, Responses, ExceptionHandlers,
                                Filters, Http (wspólna obsługa HTTP), Program.cs, openapi/Materials.Api.json
     Materials.Worker/          konsumenci MassTransit i dostarczanie outboxa
+  Services/Media/
+    Media.Domain/  Media.Application/  Media.Infrastructure/ (Persistence, Storage S3, Migrations)
+    Media.Api/                 kontrolery, Program.cs, openapi/Media.Api.json
   Bff/
-    Mental.Bff/  Fizjo.Bff/  Admin.Bff/   samodzielne: kontrolery, Clients/Materials (Refitter), Program.cs
+    Mental.Bff/  Fizjo.Bff/  Admin.Bff/   samodzielne: kontrolery, Clients/{Materials,Media} (Refitter), Program.cs
 tests/
   Materials.Domain.Tests/  Materials.Application.Tests/  Materials.IntegrationTests/  Materials.ArchitectureTests/
+  Media.Domain.Tests/  Media.Application.Tests/  Media.IntegrationTests/  Media.ArchitectureTests/
   Bff/Mental.Bff.Tests/  Bff/Fizjo.Bff.Tests/  Bff/Admin.Bff.Tests/  (wspólne pliki: Bff/Shared, Bff/Reader)
 docs/
-  contracts/   events.md (zdarzenia, kolejki, zdrowie), bff-materials.md (granica BFF i serwisu, zakresy, kody błędów)
+  contracts/   events.md (zdarzenia, kolejki, zdrowie), bff-materials.md (granica BFF i serwisu, zakresy, kody błędów),
+               bff-media.md (rejestr mediów, trasy plików w BFF-ach, sprawdzenia przed publikacją i usunięciem)
   spec/        materials-domain.md (specyfikacja domeny)
   superpowers/plans/   plany (historia; aktualny: 2026-12-02-template-alignment.md)
 ```
@@ -44,12 +50,17 @@ dotnet tool restore
 dotnet ef database update --project src/Services/Materials/Materials.Infrastructure --connection "<ConnectionStrings:Materials>"
 dotnet run --project src/Services/Materials/Materials.Api
 dotnet run --project src/Services/Materials/Materials.Worker
+dotnet ef database update --project src/Services/Media/Media.Infrastructure --connection "<ConnectionStrings:Media>"
+dotnet run --project src/Services/Media/Media.Api
 dotnet run --project src/Bff/Mental.Bff      # i/lub Fizjo.Bff, Admin.Bff
 ```
 
 Serwis nie migruje bazy przy starcie. Compose jest tylko do pracy lokalnej (domyślne hasła, SeaweedFS bez ograniczeń dostępu).
 Domyślne dane z compose: SQL Server `sa` / `Materials_Dev_1!` na `localhost,1433`, RabbitMQ `guest` / `guest`, klucz główny
-Meilisearch `materials-dev-master-key`. Kubełek w SeaweedFS trzeba założyć ręcznie (serwis go nie zakłada).
+Meilisearch `materials-dev-master-key`. Rejestr mediów używa tego samego SQL Servera (własna baza, schemat `media`) i
+SeaweedFS z compose. Kubełek (domyślnie `media`) trzeba założyć ręcznie, rejestr go nie zakłada, np.
+`aws --endpoint-url http://localhost:8333 s3 mb s3://media`. SeaweedFS z compose nie sprawdza kluczy, ale rejestr ich
+wymaga: lokalnie dowolne, np. `Storage__AccessKey=dev`, `Storage__SecretKey=dev`.
 
 ## Konfiguracja hostów
 
@@ -62,8 +73,15 @@ Sekrety (hasła, klucze) tylko ze zmiennych środowiskowych albo magazynu sekret
 | `Meilisearch:Url`, `ApiKey`, `IndexPrefix`, `TaskTimeout`, `RequestTimeout` | tak | tak | wyszukiwanie (domyślne w `appsettings.json`); indeks na język to `IndexPrefix` + kod języka, domyślnie `materials_pl` (materiały i kursy); Worker indeksuje |
 | `Auth:Authority`, `Auth:Audiences` | tak | nie | walidacja JWT użytkownika (metadane OIDC); `Audiences` to odbiorcy serwisu |
 | `Auth:SigningKey` | tylko testy i praca lokalna | nie | klucz symetryczny HS256; poza środowiskami `Development` i `Testing` serwis z nim nie wystartuje |
-| `Storage:ServiceUrl`, `Bucket`, `AccessKey`, `SecretKey` | opcjonalnie | nie | magazyn plików S3 (SeaweedFS). Brak sekcji `Storage` wyłącza magazyn (serwis startuje) |
-| `Storage:PublicEndpoint` | opcjonalnie | nie | adres S3 widoczny dla aplikacji (podpis adresów tymczasowych); pusty = `ServiceUrl` |
+
+Rejestr mediów (`Media.Api`):
+
+| Klucz | Znaczenie |
+|---|---|
+| `ConnectionStrings:Media` | baza rejestru (schemat `media`) |
+| `Auth:Authority`, `Auth:Audiences`, `Auth:SigningKey` | jak w serwisie materiałów; `Audiences` to odbiorcy rejestru |
+| `Storage:ServiceUrl`, `Bucket`, `AccessKey`, `SecretKey` | magazyn S3 (SeaweedFS), wymagane; zły albo brakujący adres zatrzymuje start |
+| `Storage:PublicEndpoint` | adres S3 widoczny dla aplikacji (podpis adresów tymczasowych); pusty = `ServiceUrl` |
 
 BFF-y (`Mental.Bff`, `Fizjo.Bff`, `Admin.Bff`):
 
@@ -73,9 +91,12 @@ BFF-y (`Mental.Bff`, `Fizjo.Bff`, `Admin.Bff`):
 | `Auth:Audiences` | odbiorca BFF-a: `mental-bff`, `fizjo-bff` albo `admin-bff` |
 | `Downstream:Materials:BaseAddress` | bezwzględny adres http/https serwisu (wymagany) |
 | `Downstream:Materials:Resilience` | opcjonalnie: limity czasu, ponowienia, wyłącznik |
+| `Downstream:Media:BaseAddress` | bezwzględny adres http/https rejestru mediów (wymagany) |
+| `Downstream:Media:Resilience` | opcjonalnie, jak dla serwisu materiałów |
 
 Host z brakującą albo złą wartością nie wstaje. BFF przekazuje token użytkownika bez zmian, więc ten sam token musi mieć w `aud`
-**oba** odbiorców: BFF-a i serwisu (wartość z `Auth:Audiences` serwisu). Szczegóły: `docs/contracts/bff-materials.md`.
+odbiorców BFF-a, serwisu materiałów i rejestru mediów (wartości z ich `Auth:Audiences`). Szczegóły:
+`docs/contracts/bff-materials.md`, `docs/contracts/bff-media.md`.
 
 Środowisko `Testing` (testy, praca lokalna bez CIAM): `Auth:SigningKey` zastępuje metadane OIDC kluczem symetrycznym.
 
@@ -86,7 +107,9 @@ dotnet build Materials.sln                        # 0 ostrzeżeń (TreatWarnings
 dotnet test tests/Materials.ArchitectureTests
 dotnet test tests/Materials.Domain.Tests
 dotnet test tests/Materials.Application.Tests
-dotnet test tests/Materials.IntegrationTests      # Docker: Testcontainers (SQL Server, RabbitMQ, Meilisearch, SeaweedFS)
+dotnet test tests/Materials.IntegrationTests      # Docker: Testcontainers (SQL Server, RabbitMQ, Meilisearch)
+dotnet test tests/Media.Domain.Tests              # analogicznie Media.Application.Tests, Media.ArchitectureTests
+dotnet test tests/Media.IntegrationTests          # Docker: Testcontainers (SQL Server, SeaweedFS)
 dotnet test tests/Bff/Mental.Bff.Tests            # analogicznie Fizjo.Bff.Tests, Admin.Bff.Tests (bez Dockera)
 ```
 
@@ -103,6 +126,10 @@ Refitter generuje klientów BFF-ów. Test `OpenApiDocumentTests` generuje dokume
 $env:UPDATE_OPENAPI=1; dotnet test --project tests/Materials.IntegrationTests --filter-class Materials.IntegrationTests.Http.OpenApiDocumentTests
 dotnet refitter --settings-file src/Bff/Mental.Bff/Clients/Materials/materials.refitter     # to samo dla Fizjo.Bff i Admin.Bff
 ```
+
+Rejestr mediów tak samo: `src/Services/Media/Media.Api/openapi/Media.Api.json`, test
+`Media.IntegrationTests.Http.OpenApiDocumentTests`, klienci `src/Bff/{Projekt}/Clients/Media/media.refitter` (Admin bierze
+trasy redakcji, Mental i Fizjo tylko `resolve`). `GeneratedClientTests` sprawdza każdy plik `.refitter` BFF-a.
 
 Test serwisu potrzebuje Dockera (host testów integracyjnych).
 
@@ -127,7 +154,10 @@ Zatwierdzić zmienione pliki; różnica jest częścią przeglądu zmiany kontra
   świeżej bazie, przed pierwszym wdrożeniem; istniejących baz sprzed wyrównania nie da się nią uaktualnić.
 - **Izolacja.** Domyślny READ COMMITTED, bez RCSI. Współbieżność optymistyczna (`rowversion`) i unikalne indeksy mapowane na
   konflikty; ofiara zakleszczenia to 503 `retry_later` (`Retry-After: 1`).
-- **Magazyn plików.** Kubełek zakłada wdrożenie (np. Job Kubernetes albo hook Helm przed instalacją), nigdy serwis. Obraz
+- **Rejestr mediów.** Nowy host `Media.Api` z własną bazą (migracja `Initial`) i magazynem; serwis materiałów nie ma już
+  sekcji `Storage` ani sondy S3. BFF-y wymagają `Downstream__Media__BaseAddress`, a tokeny — odbiorcy rejestru i zakresów
+  `media.*` (`docs/contracts/bff-media.md`).
+- **Magazyn plików.** Kubełek zakłada wdrożenie (np. Job Kubernetes albo hook Helm przed instalacją), nigdy rejestr. Obraz
   SeaweedFS jest przypięty (`chrislusf/seaweedfs:4.53`); compose nie włącza uwierzytelniania S3, więc nadaje się tylko lokalnie.
 - **Odporność.** Wyłącznie mechanizmy bibliotek: komenda przegrywająca wyścig współbieżności — potok Polly v8
   (`AddResiliencePipeline`, 3 próby); Meilisearch — `AddResilienceHandler` (limity czasu, ponowienia odczytów, wyłącznik);

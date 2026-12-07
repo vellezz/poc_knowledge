@@ -324,7 +324,7 @@ Schemat `catalog` trzyma treść i jej wersje. Usuwanie jest miękkie, a między
 | `WorkflowLog` | VersionId, FromState, ToState, UserId, At, Comment | Dziennik obiegu; UserId to konto panelu. Wpisy należą do wersji i powstają razem ze zmianą jej stanu; wersje materiału i kursu mają własne tabele dziennika |
 | `OutboxMessage` | Id, Type, Payload, CreatedAt, PublishedAt, HandledAt, SentAt | Zdarzenia domenowe |
 
-Pliki należą do wspólnego rejestru mediów, poza schematem `catalog`. Rejestr zapisuje klucz pliku w magazynie, a adresy do odtwarzania i pobierania generuje interfejs magazynu (wgraj, podaj tymczasowy adres, usuń).
+Pliki należą do wspólnego rejestru mediów, poza schematem `catalog`. Rejestr zapisuje klucz pliku w magazynie, a adresy do odtwarzania i pobierania generuje interfejs magazynu (wgraj, podaj tymczasowy adres, usuń). Rejestr to osobny serwis (`src/Services/Media`); kontrakt: `docs/contracts/bff-media.md`.
 
 ## Model danych: schemat activity
 
