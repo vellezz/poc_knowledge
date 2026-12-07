@@ -743,6 +743,31 @@ namespace Materials.Infrastructure.Migrations
                     b.ToTable("cuexp_course_version_experience", "materials");
                 });
 
+            modelBuilder.Entity("Materials.Domain.CourseVersions.CourseMedia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("cumed_id");
+
+                    b.Property<Guid>("MediaId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("cumed_media_id");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("cuvex_id");
+
+                    b.HasKey("Id")
+                        .HasName("PK_cumed_course_version_media");
+
+                    b.HasIndex("VersionId", "MediaId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_cumed_cuvex_id_cumed_media_id");
+
+                    b.ToTable("cumed_course_version_media", "materials");
+                });
+
             modelBuilder.Entity("Materials.Domain.CourseVersions.CourseModule", b =>
                 {
                     b.Property<Guid>("Id")
@@ -770,6 +795,46 @@ namespace Materials.Infrastructure.Migrations
                         .HasDatabaseName("IX_cumod_cuvex_id");
 
                     b.ToTable("cumod_course_module", "materials");
+                });
+
+            modelBuilder.Entity("Materials.Domain.CourseVersions.CourseReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("curef_id");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("curef_code");
+
+                    b.Property<Guid?>("ExternalId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("curef_external_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("curef_kind");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("cuvex_id");
+
+                    b.HasKey("Id")
+                        .HasName("PK_curef_course_version_reference");
+
+                    b.HasIndex("VersionId")
+                        .HasDatabaseName("IX_curef_cuvex_id");
+
+                    b.ToTable("curef_course_version_reference", "materials", t =>
+                        {
+                            t.HasCheckConstraint("CK_curef_curef_external_id_xor_code", "([curef_external_id] IS NULL AND [curef_code] IS NOT NULL) OR ([curef_external_id] IS NOT NULL AND [curef_code] IS NULL)");
+
+                            t.HasCheckConstraint("CK_curef_curef_kind", "[curef_kind] IN ('quiz', 'exercise', 'test', 'tool', 'content', 'term')");
+                        });
                 });
 
             modelBuilder.Entity("Materials.Domain.CourseVersions.CourseTag", b =>
@@ -1861,6 +1926,16 @@ namespace Materials.Infrastructure.Migrations
                         .HasConstraintName("FK_cuexp_cuvex_id");
                 });
 
+            modelBuilder.Entity("Materials.Domain.CourseVersions.CourseMedia", b =>
+                {
+                    b.HasOne("Materials.Domain.CourseVersions.CourseVersion", null)
+                        .WithMany("Media")
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_cumed_cuvex_id");
+                });
+
             modelBuilder.Entity("Materials.Domain.CourseVersions.CourseModule", b =>
                 {
                     b.HasOne("Materials.Domain.CourseVersions.CourseVersion", null)
@@ -1869,6 +1944,16 @@ namespace Materials.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_cumod_cuvex_id");
+                });
+
+            modelBuilder.Entity("Materials.Domain.CourseVersions.CourseReference", b =>
+                {
+                    b.HasOne("Materials.Domain.CourseVersions.CourseVersion", null)
+                        .WithMany("References")
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_curef_cuvex_id");
                 });
 
             modelBuilder.Entity("Materials.Domain.CourseVersions.CourseTag", b =>
@@ -2057,7 +2142,11 @@ namespace Materials.Infrastructure.Migrations
                 {
                     b.Navigation("Experiences");
 
+                    b.Navigation("Media");
+
                     b.Navigation("Modules");
+
+                    b.Navigation("References");
 
                     b.Navigation("Tags");
                 });

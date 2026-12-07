@@ -116,13 +116,42 @@ public class CourseVersionTests
     }
 
     [Fact]
-    public void A_copy_carries_the_body_of_its_source()
+    public void Revising_stores_the_references_and_media_of_the_body_and_the_next_save_replaces_them()
+    {
+        var course = NewCourse();
+        var version = Draft(course);
+        var body = Processed("Treść.",
+            [MarkupReference.ToCode(ReferenceKind.Term, "melatonina", 1), MarkupReference.ToCode(ReferenceKind.Content, "drzemki", 1), MarkupReference.ToExternal(ReferenceKind.Quiz, Quiz, 3)],
+            media: [Media]);
+
+        ShouldSucceed(CourseLifecycle.Revise(course, version, Operator, Plan(), body, [], T0));
+
+        version.References.Select(r => (r.Kind, r.ExternalId, r.Code)).Should().BeEquivalentTo(
+        [
+            (ReferenceKind.Term, (Guid?)null, "melatonina"),
+            (ReferenceKind.Content, (Guid?)null, "drzemki"),
+            (ReferenceKind.Quiz, (Guid?)Quiz, (string?)null),
+        ]);
+        version.Media.Select(m => m.MediaId).Should().Equal(Media);
+
+        ShouldSucceed(CourseLifecycle.Revise(course, version, Operator, Plan(), Processed("Sama treść."), [], T0));
+
+        (version.References.Count, version.Media.Count).Should().Be((0, 0));
+    }
+
+    [Fact]
+    public void A_copy_carries_the_body_its_references_and_media_of_its_source()
     {
         var course = NewCourse();
         var source = Draft(course);
-        ShouldSucceed(CourseLifecycle.Revise(course, source, Operator, Plan(("M1", [A])), Processed("## Wstęp {#h1}"), [], T0));
+        var body = Processed("## Wstęp {#h1}", [MarkupReference.ToExternal(ReferenceKind.Quiz, Quiz, 1)], media: [Media]);
+        ShouldSucceed(CourseLifecycle.Revise(course, source, Operator, Plan(("M1", [A])), body, [], T0));
 
-        Draft(course, source, En).Body.Should().Be(source.Body);
+        var copy = Draft(course, source, En);
+
+        copy.Body.Should().Be(source.Body);
+        copy.References.Select(r => (r.Kind, r.ExternalId, r.Code)).Should().Equal((ReferenceKind.Quiz, (Guid?)Quiz, (string?)null));
+        copy.Media.Select(m => m.MediaId).Should().Equal(Media);
     }
 
     [Fact]

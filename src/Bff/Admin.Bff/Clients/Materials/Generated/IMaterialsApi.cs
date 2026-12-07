@@ -2206,9 +2206,15 @@ namespace Admin.Bff.Clients.Materials
     public partial class WhereUsedItem
     {
 
-        [JsonPropertyName("contentId")]
+        [JsonPropertyName("kind")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.Guid ContentId { get; set; }
+        public string Kind { get; set; }
+
+        [JsonPropertyName("contentId")]
+        public System.Guid? ContentId { get; set; }
+
+        [JsonPropertyName("courseId")]
+        public System.Guid? CourseId { get; set; }
 
         [JsonPropertyName("slug")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]

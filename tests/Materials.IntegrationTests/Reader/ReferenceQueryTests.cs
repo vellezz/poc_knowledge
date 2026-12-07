@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Domain.Tests.Markup;
+using Materials.IntegrationTests.Catalog;
 using Materials.IntegrationTests.Infrastructure;
 using static Materials.IntegrationTests.Catalog.AdminApi;
 using static Materials.IntegrationTests.Reader.ReaderApi;
@@ -107,8 +108,13 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         => await (await _reader.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
 
     private static List<(Guid ContentId, string Slug, Guid VersionId, string Language, string State, string Placement)> Usages(JsonElement json)
-        => [.. json.Items().Select(i => (
+        => [.. json.Items().Where(i => i.GetProperty("kind").GetString() == "content").Select(i => (
             i.GetProperty("contentId").GetGuid(), i.GetProperty("slug").GetString()!, i.GetProperty("versionId").GetGuid(),
+            i.GetProperty("language").GetString()!, i.GetProperty("state").GetString()!, i.GetProperty("placement").GetString()!))];
+
+    private static List<(Guid CourseId, string Slug, Guid VersionId, string Language, string State, string Placement)> CourseUsages(JsonElement json)
+        => [.. json.Items().Where(i => i.GetProperty("kind").GetString() == "course").Select(i => (
+            i.GetProperty("courseId").GetGuid(), i.GetProperty("slug").GetString()!, i.GetProperty("versionId").GetGuid(),
             i.GetProperty("language").GetString()!, i.GetProperty("state").GetString()!, i.GetProperty("placement").GetString()!))];
 
     [Fact]
@@ -156,6 +162,43 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         Usages(await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?kind=content&code=rytm")).Should().BeEquivalentTo([(linking, "linkujacy", version, "pl", "draft", "body")]);
         Usages(await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?kind=term&code=melatonina")).Should().BeEquivalentTo([(linking, "linkujacy", version, "pl", "draft", "body")]);
+    }
+
+    private const string CourseBody = """
+        Kurs z quizem.
+
+        :::embed{#e1 kind=quiz code=3id2LcOoG1ViorLJ4Yiby0}
+        :::
+
+        ![Fazy snu](media:1vBzKnY4HTEUe0WykeWiuJ)
+
+        Zobacz [rytm](content:rytm) i [melatonina](term:melatonina).
+        """;
+
+    [Fact]
+    public async Task Where_used_lists_course_versions_whose_body_names_the_element_after_the_contents_with_their_kind()
+    {
+        await PutTermAsync(_operator, "melatonina", "pl", "Melatonina", "Hormon.");
+        var (contentId, contentVersion) = await PublishAsync(_operator, "rytm", Publishable("Rytm", EmbeddedQuiz));
+        var (courseId, source, rowVersion) = await CourseApi.CreateCourseDraftAsync(_operator, "kurs-snu");
+        await CourseApi.SaveCourseOkAsync(_operator, source, rowVersion, CourseApi.CourseCommand("Kurs") with { BodyMarkdown = CourseBody });
+        var (translation, _) = await CourseApi.CreateCourseVersionAsync(_operator, courseId, "en", source);
+        List<(Guid, string, Guid, string, string, string)> courseVersions =
+            [(courseId, "kurs-snu", translation, "en", "draft", "body"), (courseId, "kurs-snu", source, "pl", "draft", "body")];
+
+        var quiz = await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?kind=quiz&code={SampleIds.SenQuiz1}");
+        quiz.Items().Select(i => i.GetProperty("kind").GetString()).Should().Equal("content", "course", "course");
+        Usages(quiz).Should().Equal((contentId, "rytm", contentVersion, "pl", "published", "body"));
+        CourseUsages(quiz).Should().Equal(courseVersions);
+        quiz.Items().First().GetProperty("courseId").ValueKind.Should().Be(JsonValueKind.Null);
+        quiz.Items().Last().GetProperty("contentId").ValueKind.Should().Be(JsonValueKind.Null);
+
+        foreach (var url in new[] { $"kind=media&code={SampleIds.FazySnu}", "kind=content&code=rytm", "kind=term&code=melatonina" })
+        {
+            var usages = await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?{url}");
+            Usages(usages).Should().BeEmpty(url);
+            CourseUsages(usages).Should().Equal(courseVersions, url);
+        }
     }
 
     [Theory]

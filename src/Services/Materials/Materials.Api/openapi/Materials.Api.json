@@ -5908,7 +5908,9 @@
       },
       "WhereUsedItem": {
         "required": [
+          "kind",
           "contentId",
+          "courseId",
           "slug",
           "versionId",
           "language",
@@ -5917,9 +5919,18 @@
         ],
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string"
+          },
           "contentId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
+          },
+          "courseId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           },
           "slug": {
             "type": "string"

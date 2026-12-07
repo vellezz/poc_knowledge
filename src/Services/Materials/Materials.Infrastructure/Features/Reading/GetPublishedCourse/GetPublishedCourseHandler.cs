@@ -43,9 +43,11 @@ internal sealed class GetPublishedCourseHandler(
                 [.. g.OrderBy(l => l.Order).Select(l => new CourseLessonDto(l.LessonId, lessonContents[l.ContentId]))]))
             .ToList();
         var tags = await ReaderTags.ForCourseVersionsAsync(db, [row.VersionId], reader.Language, cancellationToken);
-        var markdown = await db.CourseVersions.AsNoTracking().Where(v => v.Id == versionId).Select(v => v.Body.Markdown).SingleAsync(cancellationToken);
-        var body = bodies.Process(markdown);
-        var termCodes = body.References.Where(r => r.Kind == ReferenceKind.Term).Select(r => r.Code).OfType<string>().Distinct().ToList();
+        var version = db.CourseVersions.AsNoTracking().Where(v => v.Id == versionId);
+        var stored = await version.Select(v => new { v.Body.Markdown, MediaIds = v.Media.Select(m => m.MediaId).ToList() }).SingleAsync(cancellationToken);
+        var termCodes = version.SelectMany(v => v.References)
+            .Where(r => r.Kind == ReferenceKind.Term && r.Code != null)
+            .Select(r => r.Code!);
         var terms = await db.Terms.AsNoTracking()
             .Where(t => t.Language == reader.Language && termCodes.Contains((string)t.Code))
             .OrderBy(t => t.Code)
@@ -54,9 +56,9 @@ internal sealed class GetPublishedCourseHandler(
         return new ReadingCourseDetail(
             row.ToSummary(tags.GetValueOrDefault(row.VersionId) ?? [], visibleLessons.Count),
             MarkupFormat.SchemaVersion,
-            JsonElement.Parse(body.BodyJson),
+            JsonElement.Parse(bodies.Process(stored.Markdown).BodyJson),
             modules,
             terms,
-            [.. body.MediaIds.Select(ExternalId.Format).Order(StringComparer.Ordinal)]);
+            [.. stored.MediaIds.Select(ExternalId.Format).Order(StringComparer.Ordinal)]);
     }
 }

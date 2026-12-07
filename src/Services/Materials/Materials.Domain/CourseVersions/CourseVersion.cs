@@ -18,6 +18,8 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
     private readonly List<CourseExperience> _experiences = [];
     private readonly List<CourseTag> _tags = [];
     private readonly List<CourseModule> _modules = [];
+    private readonly List<CourseReference> _references = [];
+    private readonly List<CourseMedia> _media = [];
 
     private CourseVersion()
     {
@@ -37,6 +39,10 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
 
     public IReadOnlyCollection<CourseModule> Modules => _modules;
 
+    public IReadOnlyCollection<CourseReference> References => _references;
+
+    public IReadOnlyCollection<CourseMedia> Media => _media;
+
     public IReadOnlyList<ContentId> LessonContentIds => [.. _modules.SelectMany(m => m.Lessons).Select(l => l.ContentId).Distinct()];
 
     internal static CourseVersion StartDraft(
@@ -50,6 +56,8 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
             version._experiences.AddRange(source._experiences.Select(e => new CourseExperience(e.Code)));
             version._tags.AddRange(source._tags.Select(t => new CourseTag(t.Code)));
             version._modules.AddRange(source._modules.OrderBy(m => m.Order).Select(m => m.Copy()));
+            version._references.AddRange(source._references.Select(r => r.Copy()));
+            version._media.AddRange(source._media.Select(m => new CourseMedia(m.MediaId)));
         }
 
         version.StartedAsDraft(source?.SourceForCopyIn(language), userId, now);
@@ -62,6 +70,10 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         IReadOnlyList<ValidationError> broken = [.. unknownCodes, .. UnsupportedIn(body)];
         if (!body.IsValid || broken.Count > 0) return EditorialVersionErrors.InvalidDraft(body, broken);
         WriteBody(Body.From(body));
+        _references.Clear();
+        _references.AddRange(body.References.Select(CourseReference.From));
+        _media.Clear();
+        _media.AddRange(body.MediaIds.Select(id => new CourseMedia(id)));
         Describe(revision.Title, revision.Summary, revision.DurationSec, revision.Level, revision.AgeBand, revision.ReviewDueAt, revision.IsMajorChange);
         _experiences.Clear();
         _experiences.AddRange(revision.Experiences.Select(code => new CourseExperience(code)));

@@ -319,6 +319,8 @@ Schemat `catalog` trzyma treść i jej wersje. Usuwanie jest miękkie, a między
 | `CourseVersionExperience`, `CourseVersionTag` | VersionId, ExperienceCode; VersionId, TagCode | |
 | `CourseModule` | CourseVersionId, Order, Title | |
 | `Lesson` | CourseModuleId, Order, ContentId | Lekcja wskazuje materiał |
+| `CourseVersionReference` | VersionId, Kind, Code | Spis odwołań z treści kursu wyliczany przy zapisie (zawsze z treści, bez ról i warunków ukończenia) |
+| `CourseVersionMedia` | VersionId, MediaCode | Kody plików z treści kursu; wyliczane przy zapisie |
 | `WorkflowLog` | VersionId, FromState, ToState, UserId, At, Comment | Dziennik obiegu; UserId to konto panelu. Wpisy należą do wersji i powstają razem ze zmianą jej stanu; wersje materiału i kursu mają własne tabele dziennika |
 | `OutboxMessage` | Id, Type, Payload, CreatedAt, PublishedAt, HandledAt, SentAt | Zdarzenia domenowe |
 
@@ -486,7 +488,7 @@ Wersja kursu ma treść w tym samym formacie co wersja materiału i zapisuje si�
 - Te same sprawdzenia odwołań: `content:kod` i `:::content` muszą wskazywać istniejący materiał, `term:kod` istniejące pojęcie w języku wersji. Przy publikacji treść jest sprawdzana ponownie; wskazanie, które przestało istnieć, blokuje publikację (jak w materiale).
 - Kurs nie ma bibliografii, więc odnośnik `cite:` w treści kursu blokuje zapis (nie ma źródła, które mógłby wskazać).
 - Blok `:::checklist` jest w treści kursu niedozwolony: stan odhaczeń moduł Aktywność prowadzi tylko dla materiału.
-- Osadzenia (`:::embed`) i media są dozwolone; nie tworzą warunków ukończenia (kurs kończą jego lekcje) i nie są zapisywane w spisie odwołań ani w spisie plików: kody plików z treści kursu zwraca odczyt szczegółów kursu, a lista „gdzie użyto” obejmuje tylko wersje materiałów.
+- Osadzenia (`:::embed`) i media są dozwolone; nie tworzą warunków ukończenia (kurs kończą jego lekcje). Odwołania i kody plików z treści kursu są zapisywane przy zapisie wersji we własnym spisie odwołań i spisie plików kursu: z nich odczyt szczegółów kursu podaje pojęcia i kody plików, a lista „gdzie użyto” pokazuje wersje kursów obok wersji materiałów.
 - Nowa wersja i tłumaczenie kursu zaczynają od treści wersji źródłowej.
 
 ## Dozwolone elementy składni

@@ -12,5 +12,6 @@ internal sealed class CourseVersionRepository(MaterialsDbContext db)
     protected override IQueryable<CourseVersion> Of(CourseId subjectId) => Versions.Where(v => v.CourseId == subjectId);
 
     protected override IQueryable<CourseVersion> WithCollections(IQueryable<CourseVersion> versions)
-        => versions.Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.Modules).ThenInclude(m => m.Lessons).AsSplitQuery();
+        => versions.Include(v => v.Experiences).Include(v => v.Tags).Include(v => v.References).Include(v => v.Media)
+            .Include(v => v.Modules).ThenInclude(m => m.Lessons).AsSplitQuery();
 }

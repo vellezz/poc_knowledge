@@ -3,6 +3,7 @@ using Materials.Application.Common;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
 using Materials.Domain.ContentVersions;
+using Materials.Domain.CourseVersions;
 
 namespace Materials.Application.Features.Reading;
 
@@ -35,6 +36,14 @@ public sealed record ReferenceTarget(ReferenceKind? Kind, Guid? ExternalId, stri
     }
 
     public Expression<Func<VersionReference, bool>> Matches()
+    {
+        var kind = Kind!.Value;
+        if (ExternalId is { } id) return r => r.Kind == kind && r.ExternalId == id;
+        var code = Code;
+        return r => r.Kind == kind && r.Code == code;
+    }
+
+    public Expression<Func<CourseReference, bool>> MatchesInCourse()
     {
         var kind = Kind!.Value;
         if (ExternalId is { } id) return r => r.Kind == kind && r.ExternalId == id;
