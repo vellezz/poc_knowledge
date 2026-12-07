@@ -13,7 +13,7 @@ internal sealed class DeleteTagHandler(ITagRepository tags) : IRequestHandler<De
         if (!LanguageCode.Create(command.Language, "language").TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
         var tag = await tags.FindAsync(code, language, cancellationToken);
         if (tag is null) return TagErrors.NotFound(code, language);
-        if (await tags.IsUsedByLiveContentAsync(tag, cancellationToken)) return TagErrors.InUse(tag.Code, tag.Language);
+        if (await tags.IsUsedByLiveVersionAsync(tag, cancellationToken)) return TagErrors.InUse(tag.Code, tag.Language);
         tags.Remove(tag);
         return Result.Success();
     }

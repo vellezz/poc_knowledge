@@ -5,6 +5,7 @@ using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
 using Materials.Domain.Contents;
+using Materials.Domain.Courses;
 using Materials.Domain.Tests.Markup;
 using Materials.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -151,6 +152,21 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_tag_used_by_a_live_course_cannot_be_deleted()
+    {
+        await Put($"{Routes.Editorial.Tags}/sen/pl", new { name = "Sen" });
+        await Put($"{Routes.Editorial.Tags}/sen/en", new { name = "Sleep" });
+        var (courseId, versionId, rowVersion) = await CourseApi.CreateCourseDraftAsync(_editor);
+        await CourseApi.SaveCourseOkAsync(_editor, versionId, rowVersion, CourseApi.CourseCommand() with { Tags = ["sen"] });
+
+        await (await Delete($"{Routes.Editorial.Tags}/sen/pl")).ShouldBeProblemAsync(HttpStatusCode.Conflict, "in_use");
+        (await Delete($"{Routes.Editorial.Tags}/sen/en")).StatusCode.Should().Be(HttpStatusCode.NoContent, "wersja kursu używa tagu tylko po polsku");
+
+        await fixture.WithTestDbAsync(db => db.Courses.Where(c => c.Id == CourseId.From(courseId)).ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
+        (await Delete($"{Routes.Editorial.Tags}/sen/pl")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
     public async Task Put_person_stores_the_photo_as_a_guid_and_returns_base62()
     {
         var response = await Put($"{Routes.Editorial.Persons}/anna/pl", new { name = "dr Anna Przykładowa", title = "lekarka", bio = "Bio", photoMediaCode = SampleIds.FazySnu });
@@ -227,6 +243,29 @@ public class DictionaryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         await (await Delete($"{Routes.Editorial.Terms}/melatonina/pl")).ShouldBeProblemAsync(HttpStatusCode.Conflict, "in_use");
         (await Delete($"{Routes.Editorial.Terms}/melatonina/en")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task A_term_used_by_a_published_course_version_in_that_language_cannot_be_deleted()
+    {
+        await Put($"{Routes.Editorial.Terms}/melatonina/pl", new { name = "Melatonina", definition = "Hormon." });
+        await Put($"{Routes.Editorial.Terms}/melatonina/en", new { name = "Melatonin", definition = "Hormone." });
+        var (_, versionId, rowVersion) = await CourseApi.CreateCourseDraftAsync(_editor);
+        await CourseApi.SaveCourseOkAsync(_editor, versionId, rowVersion, CourseApi.CourseCommand() with { BodyMarkdown = "Zob. [melatonina](term:melatonina)." });
+        await CourseApi.SetCourseStateAsync(fixture, versionId, VersionState.Published);
+
+        await (await Delete($"{Routes.Editorial.Terms}/melatonina/pl")).ShouldBeProblemAsync(HttpStatusCode.Conflict, "in_use");
+        (await Delete($"{Routes.Editorial.Terms}/melatonina/en")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task A_term_used_only_by_course_drafts_can_be_deleted()
+    {
+        await Put($"{Routes.Editorial.Terms}/melatonina/pl", new { name = "Melatonina", definition = "Hormon." });
+        var (_, versionId, rowVersion) = await CourseApi.CreateCourseDraftAsync(_editor);
+        await CourseApi.SaveCourseOkAsync(_editor, versionId, rowVersion, CourseApi.CourseCommand() with { BodyMarkdown = "Zob. [melatonina](term:melatonina)." });
+
+        (await Delete($"{Routes.Editorial.Terms}/melatonina/pl")).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     [Fact]

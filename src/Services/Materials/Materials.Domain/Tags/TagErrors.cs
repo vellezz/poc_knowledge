@@ -10,5 +10,5 @@ public static class TagErrors
         => Failure.NotFound($"Tag '{code}' ({language}) nie istnieje.");
 
     public static Failure InUse(DictionaryCode code, LanguageCode language)
-        => Failure.Conflict(CatalogErrorCodes.InUse, $"Tag '{code}' ({language}) jest przypisany do wersji materiału.");
+        => Failure.Conflict(CatalogErrorCodes.InUse, $"Tag '{code}' ({language}) jest przypisany do wersji materiału lub kursu.");
 }

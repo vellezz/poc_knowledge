@@ -13,9 +13,10 @@ internal sealed class TagRepository(MaterialsDbContext db) : ITagRepository
 
     public void Remove(Tag tag) => db.Tags.Remove(tag);
 
-    public Task<bool> IsUsedByLiveContentAsync(Tag tag, CancellationToken ct)
+    public async Task<bool> IsUsedByLiveVersionAsync(Tag tag, CancellationToken ct)
     {
         var (code, language) = (tag.Code, tag.Language);
-        return db.ContentVersions.AnyAsync(v => v.Language == language && v.Tags.Any(t => t.Code == code), ct);
+        return await db.ContentVersions.AnyAsync(v => v.Language == language && v.Tags.Any(t => t.Code == code), ct)
+               || await db.CourseVersions.AnyAsync(v => v.Language == language && v.Tags.Any(t => t.Code == code), ct);
     }
 }

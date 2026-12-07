@@ -15,11 +15,14 @@ internal sealed class TermRepository(MaterialsDbContext db) : ITermRepository
 
     public void Add(Term term) => db.Terms.Add(term);
 
-    public Task<bool> IsUsedByPublishedVersionAsync(Term term, CancellationToken ct)
+    public async Task<bool> IsUsedByPublishedVersionAsync(Term term, CancellationToken ct)
     {
         var (code, language) = (term.Code.Value, term.Language);
-        return db.ContentVersions.AnyAsync(v =>
-            v.Language == language && v.State == VersionState.Published
-            && v.References.Any(r => r.Kind == ReferenceKind.Term && r.Code == code), ct);
+        return await db.ContentVersions.AnyAsync(v =>
+                   v.Language == language && v.State == VersionState.Published
+                   && v.References.Any(r => r.Kind == ReferenceKind.Term && r.Code == code), ct)
+               || await db.CourseVersions.AnyAsync(v =>
+                   v.Language == language && v.State == VersionState.Published
+                   && v.References.Any(r => r.Kind == ReferenceKind.Term && r.Code == code), ct);
     }
 }

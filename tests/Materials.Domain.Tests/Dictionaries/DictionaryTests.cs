@@ -22,7 +22,7 @@ public class DictionaryTests
         (tag.Code, tag.Language, tag.Name).Should().Be((Sen, Pl, "Sen i odpoczynek"));
         tag.Id.Value.Version.Should().Be(7);
         var refused = TagErrors.InUse(tag.Code, tag.Language);
-        (refused.Kind, refused.Code, refused.Message).Should().Be((FailureKind.Conflict, "in_use", "Tag 'sen' (pl) jest przypisany do wersji materiału."));
+        (refused.Kind, refused.Code, refused.Message).Should().Be((FailureKind.Conflict, "in_use", "Tag 'sen' (pl) jest przypisany do wersji materiału lub kursu."));
     }
 
     [Fact]

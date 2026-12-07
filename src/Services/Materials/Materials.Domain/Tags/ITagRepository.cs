@@ -10,5 +10,5 @@ public interface ITagRepository
 
     void Remove(Tag tag);
 
-    Task<bool> IsUsedByLiveContentAsync(Tag tag, CancellationToken ct);
+    Task<bool> IsUsedByLiveVersionAsync(Tag tag, CancellationToken ct);
 }

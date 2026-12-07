@@ -16,5 +16,5 @@ internal sealed class FakeTagRepository : ITagRepository
 
     public void Remove(Tag tag) => Items.Remove(tag);
 
-    public Task<bool> IsUsedByLiveContentAsync(Tag tag, CancellationToken ct) => Task.FromResult(UsedByLiveContent.Contains(tag));
+    public Task<bool> IsUsedByLiveVersionAsync(Tag tag, CancellationToken ct) => Task.FromResult(UsedByLiveContent.Contains(tag));
 }

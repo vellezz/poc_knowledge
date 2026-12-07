@@ -10,5 +10,5 @@ public static class TermErrors
         => Failure.NotFound($"Pojęcie '{code}' ({language}) nie istnieje.");
 
     public static Failure InUse(DictionaryCode code, LanguageCode language)
-        => Failure.Conflict(CatalogErrorCodes.InUse, $"Pojęcie '{code}' ({language}) jest używane w opublikowanej wersji materiału.");
+        => Failure.Conflict(CatalogErrorCodes.InUse, $"Pojęcie '{code}' ({language}) jest używane w opublikowanej wersji materiału lub kursu.");
 }
