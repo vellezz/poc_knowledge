@@ -1,0 +1,22 @@
+{
+  "openApiPath": "../../../../Services/Media/Media.Api/openapi/Media.Api.json",
+  "namespace": "Mental.Bff.Clients.Media",
+  "naming": {
+    "useOpenApiTitle": false,
+    "interfaceName": "MediaApi"
+  },
+  "outputFolder": "./Generated",
+  "outputFilename": "IMediaApi.cs",
+  "includePathMatches": [
+    "^/v1/media/resolve$"
+  ],
+  "trimUnusedSchema": true,
+  "operationNameGenerator": "SingleClientFromOperationId",
+  "operationNameTemplate": "{operationName}Async",
+  "returnIApiResponse": false,
+  "generateContracts": true,
+  "typeAccessibility": "Public",
+  "useCancellationTokens": true,
+  "optionalParameters": true,
+  "generateStatusCodeComments": false
+}

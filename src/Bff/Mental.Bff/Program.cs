@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using Mental.Bff;
 using Mental.Bff.Clients.Materials;
+using Mental.Bff.Clients.Media;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -131,6 +132,23 @@ materials.AddStandardResilienceHandler().Configure(options =>
     options.CircuitBreaker.ShouldHandle = args => ValueTask.FromResult(IsServiceFailure(args.Outcome));
 });
 materials.AddHeaderPropagation();
+
+builder.Services.AddOptions<MediaServiceOptions>().BindConfiguration("Downstream:Media")
+    .ValidateDataAnnotations()
+    .Validate(options => options.BaseAddress is null or { IsAbsoluteUri: true, Scheme: "http" or "https" },
+        "'BaseAddress' serwisu musi być bezwzględnym adresem http albo https.")
+    .ValidateOnStart();
+var media = builder.Services
+    .AddHttpClient("Media", (provider, http) =>
+        http.BaseAddress = provider.GetRequiredService<IOptions<MediaServiceOptions>>().Value.BaseAddress)
+    .AddTypedClient(http => RestService.For<IMediaApi>(http));
+media.AddStandardResilienceHandler().Configure(options =>
+{
+    builder.Configuration.GetSection("Downstream:Media:Resilience").Bind(options);
+    options.Retry.DisableForUnsafeHttpMethods();
+    options.CircuitBreaker.ShouldHandle = args => ValueTask.FromResult(IsServiceFailure(args.Outcome));
+});
+media.AddHeaderPropagation();
 
 var app = builder.Build();
 
