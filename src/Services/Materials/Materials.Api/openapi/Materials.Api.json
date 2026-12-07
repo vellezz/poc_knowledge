@@ -897,6 +897,53 @@
         }
       }
     },
+    "/v1/me/courses/{courseId}/state": {
+      "get": {
+        "tags": [
+          "MeLibrary"
+        ],
+        "operationId": "MeLibrary_CourseState",
+        "parameters": [
+          {
+            "name": "experience",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "courseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseStateDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me/courses": {
       "get": {
         "tags": [
@@ -3337,6 +3384,17 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        }
+      },
+      "CourseStateDto": {
+        "required": [
+          "isFavorite"
+        ],
+        "type": "object",
+        "properties": {
+          "isFavorite": {
+            "type": "boolean"
           }
         }
       },

@@ -184,6 +184,16 @@ namespace Fizjo.Bff.Clients.Materials
         [Get("/v1/me/contents/{contentId}/state")]
         Task<ContentStateDto> MeLibraryContentStateAsync(System.Guid contentId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
 
+        /// <param name="courseId">courseId parameter</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="language">language parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Get("/v1/me/courses/{courseId}/state")]
+        Task<CourseStateDto> MeLibraryCourseStateAsync(System.Guid courseId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
+
         /// <param name="experience">experience parameter</param>
         /// <param name="language">language parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -465,6 +475,24 @@ namespace Fizjo.Bff.Clients.Materials
         [JsonPropertyName("content")]
         [System.ComponentModel.DataAnnotations.Required]
         public ContentSummary Content { get; set; } = new ContentSummary();
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CourseStateDto
+    {
+
+        [JsonPropertyName("isFavorite")]
+        public bool IsFavorite { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 

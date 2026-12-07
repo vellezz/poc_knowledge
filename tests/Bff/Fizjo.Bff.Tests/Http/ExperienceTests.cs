@@ -30,6 +30,7 @@ public class ExperienceTests
     [InlineData("GET", "/v1/materials/me/contents/" + Id + "/state", "/v1/me/contents/" + Id + "/state")]
     [InlineData("GET", "/v1/materials/me/courses", "/v1/me/courses")]
     [InlineData("GET", "/v1/materials/me/courses/" + Id, "/v1/me/courses/" + Id)]
+    [InlineData("GET", "/v1/materials/me/courses/" + Id + "/state", "/v1/me/courses/" + Id + "/state")]
     public async Task Every_reader_path_carries_the_fixed_fizjo_experience_and_the_accept_language(string method, string bffPath, string servicePath)
     {
         var downstream = StubDownstream.Json(HttpStatusCode.NotFound, """{"status":404,"code":"not_found"}""", "application/problem+json");

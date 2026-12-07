@@ -59,6 +59,7 @@ public class RequestForwardingTests
     [InlineData("/v1/materials/me/courses", "/v1/me/courses")]
     [InlineData("/v1/materials/me/courses/6f9619ff-8b86-d011-b42d-00cf4fc964ff", "/v1/me/courses/6f9619ff-8b86-d011-b42d-00cf4fc964ff")]
     [InlineData("/v1/materials/me/contents/6f9619ff-8b86-d011-b42d-00cf4fc964ff/state", "/v1/me/contents/6f9619ff-8b86-d011-b42d-00cf4fc964ff/state")]
+    [InlineData("/v1/materials/me/courses/6f9619ff-8b86-d011-b42d-00cf4fc964ff/state", "/v1/me/courses/6f9619ff-8b86-d011-b42d-00cf4fc964ff/state")]
     public async Task Every_reader_read_maps_to_its_service_path_with_experience_and_language(string bffPath, string servicePath)
     {
         var downstream = StubDownstream.Json(HttpStatusCode.NotFound, """{"status":404,"code":"not_found"}""", "application/problem+json");

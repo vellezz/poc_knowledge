@@ -72,6 +72,12 @@ internal sealed class ActivityReader(MaterialsDbContext db)
         });
     }
 
+    public async Task<CourseStateDto> CourseStateAsync(UserId userId, Guid courseId, CancellationToken ct)
+    {
+        var isFavorite = await db.Favorites.AsNoTracking().AnyAsync(f => f.UserId == userId && f.Kind == FavoriteKind.Course && f.SubjectId == courseId, ct);
+        return new CourseStateDto(isFavorite);
+    }
+
     public async Task<IReadOnlyList<EnrollmentEntry>> EnrollmentsAsync(UserId userId, Guid? courseId, CancellationToken ct)
     {
         var rows = db.Enrollments.AsNoTracking().Where(e => e.UserId == userId);

@@ -172,6 +172,26 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_state_of_a_course_tells_whether_it_is_a_favorite_of_the_user_and_an_invisible_one_is_404()
+    {
+        var content = await SeedRuleAsync(fixture, "material", percent: 90, minSec: null);
+        var favorite = await SeedCourseAsync(fixture, "ulubiony", [content.ContentId]);
+        var removed = await SeedCourseAsync(fixture, "usuniety-z-ulubionych", [content.ContentId]);
+        var untouched = await SeedCourseAsync(fixture, "nowy", [content.ContentId]);
+        var fizjo = await SeedCourseAsync(fixture, "kurs-fizjo", [content.ContentId], experience: "fizjo");
+        using var other = fixture.User("user-2");
+        await other.PostAsync(CourseFavorite(untouched, T0));
+        await _events.PostAsync(CourseFavorite(favorite, T0), CourseFavorite(removed, T0), CourseFavorite(removed, T0.AddMinutes(1), added: false));
+
+        (await _me.GetOkAsync($"{Routes.Me.Courses}/{favorite.CourseId}/state")).GetProperty("isFavorite").GetBoolean().Should().BeTrue();
+        (await _me.GetOkAsync($"{Routes.Me.Courses}/{removed.CourseId}/state")).GetProperty("isFavorite").GetBoolean().Should().BeFalse();
+        (await _me.GetOkAsync($"{Routes.Me.Courses}/{untouched.CourseId}/state")).GetProperty("isFavorite").GetBoolean()
+            .Should().BeFalse("ulubiony innego użytkownika");
+        await (await _me.GetAsync($"{Routes.Me.Courses}/{fizjo.CourseId}/state", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        await (await _me.GetAsync($"{Routes.Me.Courses}/{Guid.NewGuid()}/state", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+    }
+
+    [Fact]
     public async Task Lists_show_only_the_requesting_users_rows()
     {
         var content = await SeedRuleAsync(fixture, "sen", percent: 90, minSec: null);

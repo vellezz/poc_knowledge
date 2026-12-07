@@ -249,10 +249,11 @@ wygenerowani.
 | `GET /v1/editorial/review-due` | lista obejmuje opublikowane wersje kursów; pozycja ma `kind` (`content` albo `course`), `contentId` albo `courseId` (drugie `null`), `slug`, `versionId`, `language`, `title`, `reviewDueAt` |
 | `POST /v1/me/events` (`…/materials/me/events`) | nowe typy zdarzeń `course_favorite_added` i `course_favorite_removed` (wymagają `courseId`); odmowy: `unknown_course`, `not_in_experience`, brak `courseId` → `invalid_value` |
 | `GET /v1/me/favorites` (`…/materials/me/favorites`) | pozycja ma `kind`; materiał: `content` i `state` (jak dotąd), kurs: `course` (podsumowanie kursu). Jedna lista od najnowszego dodania, jeden kursor |
+| `GET /v1/me/courses/{courseId}/state` (`…/materials/me/courses/{courseId}/state`) | nowy endpoint, odpowiednik `GET /v1/me/contents/{contentId}/state`: `{ isFavorite }` dla kursu widocznego dla czytelnika (experience i język), także gdy czytelnik nie jest zapisany na kurs; kurs niewidoczny albo nieistniejący → 404 `not_found`. Zapis na kurs i postęp lekcji zostają w `GET /v1/me/courses/{courseId}` |
 | `GET /v1/editorial/where-used` (`…/materials/editorial/where-used`) | lista obejmuje wersje kursów, których treść wskazuje szukany element (quiz, ćwiczenie, test, narzędzie, materiał, pojęcie albo plik); pozycja ma `kind` (`content` albo `course`), `contentId` albo `courseId` (drugie `null`), `slug`, `versionId`, `language`, `state`, `placement` (dla kursu zawsze `body`). Kolejność: najpierw materiały, potem kursy, w każdej grupie po `slug`, języku, numerze wersji i miejscu |
 | `GET /v1/editorial/versions/{id}`, `GET /v1/catalog/contents/{slug}` | bez zmiany kształtu; `bodyJson`/`body` i `bodyText` są wyliczane z markdownu przy odczycie (w bazie jest tylko markdown) |
 
-Poza zakresem: kurs nie ma ocen ani osobnego stanu „ulubiony” w `GET /v1/me/courses/{id}`.
+Poza zakresem: kurs nie ma ocen.
 
 ## Dokument OpenAPI
 

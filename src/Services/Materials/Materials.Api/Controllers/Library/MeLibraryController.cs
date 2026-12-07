@@ -9,6 +9,7 @@ using Materials.Application.Features.Library.MyCourses.GetMyCourses;
 using Materials.Application.Features.Library.MyLibrary;
 using Materials.Application.Features.Library.MyLibrary.GetMyContentState;
 using Materials.Application.Features.Library.MyLibrary.GetMyContinue;
+using Materials.Application.Features.Library.MyLibrary.GetMyCourseState;
 using Materials.Application.Features.Library.MyLibrary.GetMyFavorites;
 using Materials.Application.Features.Library.MyLibrary.GetMyHistory;
 using Materials.Application.Paging;
@@ -54,6 +55,15 @@ public sealed class MeLibraryController(ISender sender) : ApiControllerBase
     public async Task<IResult> ContentState([Required] string? experience, [Required] string? language, Guid contentId, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetMyContentStateQuery(experience, language, contentId), cancellationToken);
+        if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
+        return ReaderResponses.Ok(value);
+    }
+
+    [HttpGet("courses/{courseId:guid}/state")]
+    [ProducesResponseType<CourseStateDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IResult> CourseState([Required] string? experience, [Required] string? language, Guid courseId, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetMyCourseStateQuery(experience, language, courseId), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }

@@ -68,6 +68,16 @@ public sealed class MeController(IMaterialsApi materials) : ControllerBase
             RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
     }
 
+    [HttpGet("courses/{courseId:guid}/state")]
+    [ProducesResponseType<CourseStateDto>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+    public Task<CourseStateDto> CourseState(
+        Guid courseId, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
+    {
+        return materials.MeLibraryCourseStateAsync(courseId, MentalExperience.Code,
+            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
+    }
+
     [HttpPost("events")]
     [RequestSizeLimit(EventsMaxBodyBytes)]
     [ProducesResponseType<EventsResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
