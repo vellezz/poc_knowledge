@@ -1,0 +1,237 @@
+using System.Text;
+using Media.Application.Features;
+
+namespace Media.Application.Tests;
+
+public sealed class MediaUseCaseTests
+{
+    private readonly FakeMediaFileRepository _files = new();
+    private readonly FakeMediaStorage _storage = new();
+    private readonly FakeCurrentUser _user = new();
+    private readonly FakeClock _clock = new();
+
+    private Task<Result<MediaSummary>> UploadAsync(string contentType = "image/png", string text = "obraz", string fileName = "sen.png")
+    {
+        var bytes = Encoding.UTF8.GetBytes(text);
+        return new UploadMediaHandler(_files, _storage, _user, _clock)
+            .Handle(new UploadMediaCommand(new MemoryStream(bytes), contentType, bytes.Length, fileName), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task An_upload_stores_the_object_under_files_and_saves_the_row()
+    {
+        var summary = (await UploadAsync()).Ok();
+
+        summary.Kind.Should().Be("image");
+        summary.ContentType.Should().Be("image/png");
+        summary.SizeBytes.Should().Be(5);
+        _storage.Objects.Should().ContainKey($"files/{summary.Code}").WhoseValue.ContentType.Should().Be("image/png");
+        _files.Saved.Should().ContainSingle(f => f.Code.Value == summary.Code && f.CreatedBy == "redaktor-1");
+    }
+
+    [Fact]
+    public async Task An_upload_with_a_refused_type_stores_nothing()
+    {
+        var failure = (await UploadAsync("video/mp4")).Failed();
+
+        failure.Code.Should().Be(MediaErrorCodes.UnsupportedMediaType);
+        _storage.Objects.Should().BeEmpty();
+        _files.Saved.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task An_upload_without_a_user_is_unauthorized()
+    {
+        _user.Subject = null;
+
+        (await UploadAsync()).Failed().Kind.Should().Be(FailureKind.Unauthorized);
+        _storage.Objects.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_failed_save_removes_the_stored_object()
+    {
+        _files.FailOnSave = new InvalidOperationException("baza niedostępna");
+
+        await FluentActions.Awaiting(() => UploadAsync()).Should().ThrowAsync<InvalidOperationException>();
+
+        _storage.Objects.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Getting_a_file_that_does_not_exist_is_media_not_found()
+    {
+        var failure = (await new GetMediaHandler(_files).Handle(new GetMediaQuery(MediaCode.New().Value), CancellationToken.None)).Failed();
+
+        failure.Code.Should().Be(MediaErrorCodes.MediaNotFound);
+        failure.Kind.Should().Be(FailureKind.NotFound);
+    }
+
+    [Fact]
+    public async Task Getting_a_file_by_a_malformed_code_is_media_not_found()
+    {
+        (await new GetMediaHandler(_files).Handle(new GetMediaQuery("zly-kod"), CancellationToken.None)).Failed().Code
+            .Should().Be(MediaErrorCodes.MediaNotFound);
+    }
+
+    [Fact]
+    public async Task A_file_carries_its_texts_in_every_language()
+    {
+        var file = _files.Seed("audio/mpeg");
+        (await new PutMediaTextsHandler(_files).Handle(new PutMediaTextsCommand(file.Code.Value, "pl", null, "podpis", "transkrypcja"), CancellationToken.None)).Ok();
+        (await new PutSubtitlesHandler(_files, _storage).Handle(
+            new PutSubtitlesCommand(file.Code.Value, "en", new MemoryStream("WEBVTT"u8.ToArray()), 6), CancellationToken.None)).Ok();
+
+        var detail = (await new GetMediaHandler(_files).Handle(new GetMediaQuery(file.Code.Value), CancellationToken.None)).Ok();
+
+        detail.Texts.Should().BeEquivalentTo([
+            new MediaTextsDto("en", null, null, null, true),
+            new MediaTextsDto("pl", null, "podpis", "transkrypcja", false),
+        ]);
+        _storage.Objects.Should().ContainKey($"subtitles/{file.Code.Value}/en.vtt").WhoseValue.ContentType.Should().Be("text/vtt");
+    }
+
+    [Fact]
+    public async Task Deleting_texts_removes_the_subtitles_object_of_that_language()
+    {
+        var file = _files.Seed("audio/mpeg");
+        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(file.Code.Value, "pl", new MemoryStream("WEBVTT"u8.ToArray()), 6), CancellationToken.None);
+
+        (await new DeleteMediaTextsHandler(_files, _storage).Handle(new DeleteMediaTextsCommand(file.Code.Value, "pl"), CancellationToken.None)).Ok();
+
+        _storage.Objects.Should().BeEmpty();
+        file.Texts.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Deleting_subtitles_removes_their_object()
+    {
+        var file = _files.Seed("audio/mpeg");
+        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(file.Code.Value, "pl", new MemoryStream("WEBVTT"u8.ToArray()), 6), CancellationToken.None);
+
+        (await new DeleteSubtitlesHandler(_files, _storage).Handle(new DeleteSubtitlesCommand(file.Code.Value, "pl"), CancellationToken.None)).Ok();
+
+        _storage.Objects.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Deleting_a_file_hides_it_and_removes_its_objects()
+    {
+        var summary = (await UploadAsync("audio/mpeg")).Ok();
+        await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(summary.Code, "pl", new MemoryStream("WEBVTT"u8.ToArray()), 6), CancellationToken.None);
+
+        (await new DeleteMediaHandler(_files, _storage, _clock).Handle(new DeleteMediaCommand(summary.Code), CancellationToken.None)).Ok();
+
+        _storage.Objects.Should().BeEmpty();
+        (await new GetMediaHandler(_files).Handle(new GetMediaQuery(summary.Code), CancellationToken.None)).Failed().Code.Should().Be(MediaErrorCodes.MediaNotFound);
+    }
+
+    [Fact]
+    public async Task Lookup_splits_the_codes_into_found_and_missing()
+    {
+        var image = _files.Seed("image/png");
+        var deleted = _files.Seed("application/pdf");
+        deleted.Delete(FakeClock.T0);
+        var unknown = MediaCode.New().Value;
+
+        var result = (await new LookupMediaHandler(_files).Handle(
+            new LookupMediaQuery([image.Code.Value, deleted.Code.Value, unknown, "zly-kod", image.Code.Value]), CancellationToken.None)).Ok();
+
+        result.Found.Should().ContainSingle().Which.Code.Should().Be(image.Code.Value);
+        result.Missing.Should().Equal(deleted.Code.Value, unknown, "zly-kod");
+    }
+
+    [Fact]
+    public async Task Resolve_gives_addresses_valid_by_kind_and_purpose()
+    {
+        var image = _files.Seed("image/png");
+        var audio = _files.Seed("audio/mpeg");
+        var attachment = _files.Seed("application/pdf");
+        var handler = new ResolveMediaHandler(_files, _storage, _clock);
+
+        var view = (await handler.Handle(new ResolveMediaQuery([image.Code.Value, audio.Code.Value, attachment.Code.Value], "pl", "view"), CancellationToken.None)).Ok();
+        var download = (await handler.Handle(new ResolveMediaQuery([image.Code.Value], "pl", "download"), CancellationToken.None)).Ok();
+
+        view.Items.Select(i => i.ExpiresAt).Should().Equal(
+            FakeClock.T0.AddMinutes(15), FakeClock.T0.AddHours(4), FakeClock.T0.AddMinutes(15));
+        download.Items.Single().ExpiresAt.Should().Be(FakeClock.T0.AddHours(4));
+        _storage.UrlRequests.Should().Equal(
+            ($"files/{image.Code.Value}", TimeSpan.FromMinutes(15), UrlPurpose.View),
+            ($"files/{audio.Code.Value}", TimeSpan.FromHours(4), UrlPurpose.View),
+            ($"files/{attachment.Code.Value}", TimeSpan.FromMinutes(15), UrlPurpose.View),
+            ($"files/{image.Code.Value}", TimeSpan.FromHours(4), UrlPurpose.Download));
+    }
+
+    [Fact]
+    public async Task Resolve_puts_malformed_unknown_and_deleted_codes_in_missing()
+    {
+        var deleted = _files.Seed("image/png");
+        deleted.Delete(FakeClock.T0);
+        var unknown = MediaCode.New().Value;
+
+        var result = (await new ResolveMediaHandler(_files, _storage, _clock).Handle(
+            new ResolveMediaQuery(["zly-kod", unknown, deleted.Code.Value], "pl", "view"), CancellationToken.None)).Ok();
+
+        result.Items.Should().BeEmpty();
+        result.Missing.Should().Equal("zly-kod", unknown, deleted.Code.Value);
+    }
+
+    [Fact]
+    public async Task Resolve_gives_the_texts_of_the_requested_language_or_null()
+    {
+        var audio = _files.Seed("audio/mpeg");
+        audio.SetTexts(LanguageCode.Create("pl").Ok(), null, "podpis", "transkrypcja");
+        audio.SetSubtitles(LanguageCode.Create("pl").Ok(), 10);
+        var handler = new ResolveMediaHandler(_files, _storage, _clock);
+
+        var polish = (await handler.Handle(new ResolveMediaQuery([audio.Code.Value], "pl", "view"), CancellationToken.None)).Ok().Items.Single();
+        var english = (await handler.Handle(new ResolveMediaQuery([audio.Code.Value], "en", "view"), CancellationToken.None)).Ok().Items.Single();
+
+        polish.Should().Match<ResolvedMedia>(i => i.Caption == "podpis" && i.Transcript == "transkrypcja" && i.Alt == null && i.SubtitlesUrl != null);
+        polish.Kind.Should().Be("audio");
+        english.Should().Match<ResolvedMedia>(i => i.Caption == null && i.Transcript == null && i.SubtitlesUrl == null);
+    }
+
+    [Theory]
+    [InlineData("PL", "view")]
+    [InlineData("pl", "stream")]
+    public async Task Resolve_refuses_a_malformed_language_or_purpose(string language, string purpose)
+    {
+        var failure = (await new ResolveMediaHandler(_files, _storage, _clock).Handle(new ResolveMediaQuery([], language, purpose), CancellationToken.None)).Failed();
+
+        failure.Kind.Should().Be(FailureKind.Validation);
+    }
+
+    [Fact]
+    public async Task Resolve_refuses_more_codes_than_its_limit()
+    {
+        var codes = Enumerable.Range(0, MediaCodeList.MaxCount + 1).Select(_ => MediaCode.New().Value).ToList();
+
+        (await new ResolveMediaHandler(_files, _storage, _clock).Handle(new ResolveMediaQuery(codes, "pl", "view"), CancellationToken.None)).Failed()
+            .Kind.Should().Be(FailureKind.Validation);
+    }
+
+    [Fact]
+    public async Task The_list_is_newest_first_filtered_by_kind_and_paged_by_a_cursor()
+    {
+        var oldest = _files.Seed("image/png", createdAt: FakeClock.T0);
+        _files.Seed("audio/mpeg", createdAt: FakeClock.T0.AddMinutes(1));
+        var middle = _files.Seed("image/png", createdAt: FakeClock.T0.AddMinutes(2));
+        var newest = _files.Seed("image/png", createdAt: FakeClock.T0.AddMinutes(3));
+        var handler = new ListMediaHandler(_files);
+
+        var first = (await handler.Handle(new ListMediaQuery("image", null, 2), CancellationToken.None)).Ok();
+        var second = (await handler.Handle(new ListMediaQuery("image", first.NextCursor, 2), CancellationToken.None)).Ok();
+
+        first.Items.Select(i => i.Code).Should().Equal(newest.Code.Value, middle.Code.Value);
+        second.Items.Select(i => i.Code).Should().Equal(oldest.Code.Value);
+        second.NextCursor.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task The_list_refuses_an_unknown_kind()
+    {
+        (await new ListMediaHandler(_files).Handle(new ListMediaQuery("video", null, null), CancellationToken.None)).Failed()
+            .Kind.Should().Be(FailureKind.Validation);
+    }
+}

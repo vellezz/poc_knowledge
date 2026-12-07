@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Media.Domain\Media.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MediatR" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Media.Application.Tests" />
+    <InternalsVisibleTo Include="Media.IntegrationTests" />
+  </ItemGroup>
+</Project>

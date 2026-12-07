@@ -1,0 +1,27 @@
+namespace Media.Application.Tests.Fakes;
+
+internal sealed class FakeMediaStorage : IMediaStorage
+{
+    public Dictionary<string, (byte[] Bytes, string ContentType)> Objects { get; } = [];
+
+    public List<(string Key, TimeSpan ValidFor, UrlPurpose Purpose)> UrlRequests { get; } = [];
+
+    public async Task UploadAsync(string key, Stream content, string contentType, CancellationToken ct)
+    {
+        using var buffer = new MemoryStream();
+        await content.CopyToAsync(buffer, ct);
+        Objects[key] = (buffer.ToArray(), contentType);
+    }
+
+    public Task<Uri> GetTemporaryUrlAsync(string key, TimeSpan validFor, UrlPurpose purpose, CancellationToken ct)
+    {
+        UrlRequests.Add((key, validFor, purpose));
+        return Task.FromResult(new Uri($"https://storage.test/{key}?purpose={purpose}&valid={validFor.TotalMinutes}"));
+    }
+
+    public Task DeleteAsync(string key, CancellationToken ct)
+    {
+        Objects.Remove(key);
+        return Task.CompletedTask;
+    }
+}

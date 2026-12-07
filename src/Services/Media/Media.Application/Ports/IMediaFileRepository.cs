@@ -1,0 +1,22 @@
+using Media.Domain;
+using Media.Domain.BuildingBlocks;
+
+namespace Media.Application.Ports;
+
+/// <summary>Files that are not deleted; a deleted file is invisible to every method.</summary>
+public interface IMediaFileRepository
+{
+    Task<MediaFile?> FindAsync(MediaCode code, CancellationToken ct);
+
+    Task<IReadOnlyList<MediaFile>> FindManyAsync(IReadOnlyCollection<MediaCode> codes, CancellationToken ct);
+
+    /// <summary>Newest first; <paramref name="take"/> rows after <paramref name="after"/>.</summary>
+    Task<IReadOnlyList<MediaFile>> ListAsync(MediaKind? kind, MediaPageKey? after, int take, CancellationToken ct);
+
+    void Add(MediaFile file);
+
+    /// <summary>Saves the tracked changes; a row changed by someone else in the meantime gives 409 concurrency_conflict.</summary>
+    Task<Result> SaveChangesAsync(CancellationToken ct);
+}
+
+public sealed record MediaPageKey(DateTimeOffset CreatedAt, Guid Id);
