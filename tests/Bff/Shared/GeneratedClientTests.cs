@@ -5,12 +5,18 @@ namespace Bff.Tests;
 
 public class GeneratedClientTests
 {
-    [Fact]
-    public async Task The_committed_client_is_what_refitter_generates_from_the_committed_openapi_document()
+    public static TheoryData<string> Clients()
+        => [.. Directory.GetFiles(Path.Combine(Repository.Project(), "Clients"), "*.refitter", SearchOption.AllDirectories)
+            .Select(path => Path.GetRelativePath(Repository.Project(), path))];
+
+    [Theory]
+    [MemberData(nameof(Clients))]
+    public async Task The_committed_client_is_what_refitter_generates_from_the_committed_openapi_document(string settingsFile)
     {
         var root = Repository.Root();
-        var clientDirectory = Path.Combine(Repository.Project(), "Clients", "Materials");
-        var settings = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(clientDirectory, "materials.refitter"), Ct))!.AsObject();
+        var settingsPath = Path.Combine(Repository.Project(), settingsFile);
+        var clientDirectory = Path.GetDirectoryName(settingsPath)!;
+        var settings = JsonNode.Parse(await File.ReadAllTextAsync(settingsPath, Ct))!.AsObject();
 
         var output = Directory.CreateTempSubdirectory("bff-refitter-");
         try
@@ -21,7 +27,7 @@ public class GeneratedClientTests
             var committedFolder = settings["outputFolder"]!.GetValue<string>();
             settings["openApiPath"] = openApi;
             settings["outputFolder"] = output.FullName;
-            var temporarySettings = Path.Combine(output.FullName, "materials.refitter");
+            var temporarySettings = Path.Combine(output.FullName, Path.GetFileName(settingsPath));
             await File.WriteAllTextAsync(temporarySettings, settings.ToJsonString(), Ct);
 
             await RunAsync(root, "tool", "restore");
@@ -30,7 +36,7 @@ public class GeneratedClientTests
             var generated = await File.ReadAllTextAsync(Path.Combine(output.FullName, fileName), Ct);
             var committed = await File.ReadAllTextAsync(Path.Combine(clientDirectory, committedFolder, fileName), Ct);
             Normalize(generated).Should().Be(Normalize(committed),
-                "klient w Generated/ musi być wygenerowany z bieżącego Materials.Api.json — uruchom Refittera i zatwierdź wynik");
+                $"klient w Generated/ musi być wygenerowany z bieżącego {Path.GetFileName(openApi)} — uruchom Refittera i zatwierdź wynik");
         }
         finally
         {

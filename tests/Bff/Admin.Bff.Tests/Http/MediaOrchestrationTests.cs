@@ -1,0 +1,147 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Admin.Bff.Tests.Http;
+
+public class MediaOrchestrationTests
+{
+    private const string VersionId = "6f9619ff-8b86-d011-b42d-00cf4fc964ff";
+    private const string Present = "1vBzKnY4HTEUe0WykeWiuJ";
+    private const string Gone = "6S6bAaG6dtF922BhSz6cFQ";
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static StubDownstream Services(Func<HttpRequestMessage, HttpResponseMessage?> media, Func<HttpRequestMessage, HttpResponseMessage?> materials)
+        => new((request, _) => Task.FromResult(
+            (request.RequestUri!.Host == "media.test" ? media(request) : materials(request))
+            ?? StubDownstream.Response(HttpStatusCode.NotFound, """{"status":404}""", "application/problem+json")));
+
+    private static HttpResponseMessage Lookup(params string[] missing)
+        => StubDownstream.Response(HttpStatusCode.OK, JsonSerializer.Serialize(new { found = Array.Empty<object>(), missing }));
+
+    private static HttpResponseMessage? Materials(HttpRequestMessage request) => request.RequestUri!.AbsolutePath switch
+    {
+        "/v1/editorial/versions/" + VersionId or "/v1/editorial/course-versions/" + VersionId =>
+            StubDownstream.Response(HttpStatusCode.OK, $$"""{"id":"{{VersionId}}","mediaCodes":["{{Present}}","{{Gone}}"]}"""),
+        "/v1/editorial/versions/" + VersionId + "/transitions" or "/v1/editorial/course-versions/" + VersionId + "/transitions" =>
+            StubDownstream.Response(HttpStatusCode.OK, """{"state":"published"}"""),
+        _ => null,
+    };
+
+    private static IEnumerable<RecordedRequest> To(StubDownstream stub, string host) => stub.Requests.Where(r => r.Uri.Host == host);
+
+    [Theory]
+    [InlineData("versions")]
+    [InlineData("course-versions")]
+    public async Task Publishing_a_version_that_points_at_a_missing_file_is_409_and_does_not_publish(string versions)
+    {
+        var stub = Services(_ => Lookup(Gone), Materials);
+        await using var bff = new BffHost(stub);
+
+        var response = await bff.Client().PostAsJsonAsync($"/v1/materials/editorial/{versions}/{VersionId}/transitions", new { action = "publish" }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        problem.GetProperty("code").GetString().Should().Be("missing_media");
+        problem.GetProperty("codes").EnumerateArray().Select(c => c.GetString()).Should().Equal(Gone);
+        To(stub, "media.test").Single().Body.Should().Contain(Present).And.Contain(Gone);
+        To(stub, "materials.test").Should().NotContain(r => r.Uri.AbsolutePath.EndsWith("/transitions", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Publishing_a_version_whose_files_all_exist_publishes_it()
+    {
+        var stub = Services(_ => Lookup(), Materials);
+        await using var bff = new BffHost(stub);
+
+        var response = await bff.Client().PostAsJsonAsync($"/v1/materials/editorial/versions/{VersionId}/transitions", new { action = "publish" }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        stub.Last.Uri.AbsolutePath.Should().Be($"/v1/editorial/versions/{VersionId}/transitions");
+    }
+
+    [Fact]
+    public async Task Another_transition_does_not_ask_the_registry()
+    {
+        var stub = Services(_ => Lookup(Gone), Materials);
+        await using var bff = new BffHost(stub);
+
+        var response = await bff.Client().PostAsJsonAsync($"/v1/materials/editorial/versions/{VersionId}/transitions", new { action = "submit" }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        To(stub, "media.test").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_person_with_a_missing_photo_is_422_and_is_not_saved()
+    {
+        var stub = Services(_ => Lookup(Gone), _ => StubDownstream.Response(HttpStatusCode.OK, """{"code":"anna"}"""));
+        await using var bff = new BffHost(stub);
+
+        var response = await bff.Client().PutAsJsonAsync("/v1/materials/editorial/persons/anna/pl", new { name = "Anna", photoMediaCode = Gone }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString().Should().Be("missing_media");
+        To(stub, "materials.test").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Deleting_a_file_that_a_version_uses_is_409_and_the_file_stays()
+    {
+        var usage = $$"""{"items":[{"kind":"content","contentId":"{{VersionId}}","versionId":"{{VersionId}}","language":"pl","state":"draft","placement":"body"}]}""";
+        var stub = Services(_ => StubDownstream.Response(HttpStatusCode.NoContent, ""), _ => StubDownstream.Response(HttpStatusCode.OK, usage));
+        await using var bff = new BffHost(stub);
+
+        var response = await bff.Client().DeleteAsync($"/v1/media/{Present}", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        problem.GetProperty("code").GetString().Should().Be("media_in_use");
+        problem.GetProperty("usages").GetArrayLength().Should().Be(1);
+        stub.Requests.Single().Uri.PathAndQuery.Should().Be($"/v1/editorial/where-used?kind=media&code={Present}");
+    }
+
+    [Fact]
+    public async Task Deleting_an_unused_file_deletes_it_in_the_registry()
+    {
+        var stub = Services(_ => StubDownstream.Response(HttpStatusCode.NoContent, ""), _ => StubDownstream.Response(HttpStatusCode.OK, """{"items":[]}"""));
+        await using var bff = new BffHost(stub);
+
+        var response = await bff.Client().DeleteAsync($"/v1/media/{Present}", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        stub.Last.Method.Should().Be(HttpMethod.Delete);
+        stub.Last.Uri.ToString().Should().Be($"http://media.test/v1/media/{Present}");
+    }
+
+    [Fact]
+    public async Task An_upload_passes_the_file_and_its_type_to_the_registry_and_answers_201()
+    {
+        var stub = Services(_ => StubDownstream.Response(HttpStatusCode.Created,
+            $$"""{"code":"{{Present}}","kind":"image","contentType":"image/png","sizeBytes":3}"""), _ => null);
+        await using var bff = new BffHost(stub);
+        var file = new ByteArrayContent("PNG"u8.ToArray());
+        file.Headers.ContentType = MediaTypeHeaderValue.Parse("image/png");
+
+        var response = await bff.Client().PostAsync("/v1/media", new MultipartFormDataContent { { file, "file", "sen.png" } }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Headers.Location!.ToString().Should().Be($"/v1/media/{Present}");
+        stub.Last.Uri.ToString().Should().Be("http://media.test/v1/media");
+        stub.Last.Body.Should().Contain("sen.png").And.Contain("Content-Type: image/png").And.Contain("PNG");
+        stub.Last.Authorization.Should().StartWith("Bearer ");
+    }
+
+    [Fact]
+    public async Task An_unavailable_registry_is_503()
+    {
+        var stub = new StubDownstream((_, _) => throw new HttpRequestException("brak połączenia"));
+        await using var bff = new BffHost(stub);
+
+        var response = await bff.Client().GetAsync($"/v1/media/{Present}", Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+    }
+}

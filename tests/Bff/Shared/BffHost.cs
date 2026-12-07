@@ -10,6 +10,8 @@ public sealed class BffHost(StubDownstream downstream, params (string Key, strin
 {
     public const string ServiceAddress = "http://materials.test";
 
+    public const string MediaAddress = "http://media.test";
+
     public HttpClient Client(string? acceptLanguage = "pl") => ClientWithToken(TestTokens.For(), acceptLanguage);
 
     public HttpClient ClientWithToken(string? token, string? acceptLanguage = "pl")
@@ -31,9 +33,15 @@ public sealed class BffHost(StubDownstream downstream, params (string Key, strin
         builder.UseSetting("Auth:SigningKey", TestTokens.SigningKey);
         builder.UseSetting("Downstream:Materials:BaseAddress", ServiceAddress);
         builder.UseSetting("Downstream:Materials:Resilience:Retry:Delay", "00:00:00.010");
+        builder.UseSetting("Downstream:Media:BaseAddress", MediaAddress);
+        builder.UseSetting("Downstream:Media:Resilience:Retry:Delay", "00:00:00.010");
         foreach (var (key, value) in settings)
             builder.UseSetting(key, value);
+        // One stub answers every downstream service; a test tells them apart by the host of the request.
         builder.ConfigureTestServices(services =>
-            services.AddHttpClient("Materials").ConfigurePrimaryHttpMessageHandler(() => downstream));
+        {
+            foreach (var client in new[] { "Materials", "Media", "MediaUpload" })
+                services.AddHttpClient(client).ConfigurePrimaryHttpMessageHandler(() => downstream);
+        });
     }
 }

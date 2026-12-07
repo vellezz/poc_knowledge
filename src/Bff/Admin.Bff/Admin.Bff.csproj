@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Clients\Materials\materials.refitter" />
+    <None Include="Clients\Media\media.refitter" />
   </ItemGroup>
 </Project>

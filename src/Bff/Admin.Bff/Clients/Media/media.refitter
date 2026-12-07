@@ -1,0 +1,24 @@
+{
+  "openApiPath": "../../../../Services/Media/Media.Api/openapi/Media.Api.json",
+  "namespace": "Admin.Bff.Clients.Media",
+  "naming": {
+    "useOpenApiTitle": false,
+    "interfaceName": "MediaApi"
+  },
+  "outputFolder": "./Generated",
+  "outputFilename": "IMediaApi.cs",
+  "includePathMatches": [
+    "^/v1/media$",
+    "^/v1/media/lookup$",
+    "^/v1/media/[{]code[}]"
+  ],
+  "trimUnusedSchema": true,
+  "operationNameGenerator": "SingleClientFromOperationId",
+  "operationNameTemplate": "{operationName}Async",
+  "returnIApiResponse": false,
+  "generateContracts": true,
+  "typeAccessibility": "Public",
+  "useCancellationTokens": true,
+  "optionalParameters": true,
+  "generateStatusCodeComments": false
+}

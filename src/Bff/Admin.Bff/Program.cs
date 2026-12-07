@@ -3,6 +3,8 @@ using System.Net.Mime;
 using System.Text;
 using Admin.Bff;
 using Admin.Bff.Clients.Materials;
+using Admin.Bff.Clients.Media;
+using Admin.Bff.Controllers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -129,6 +131,35 @@ materials.AddStandardResilienceHandler().Configure(options =>
     options.CircuitBreaker.ShouldHandle = args => ValueTask.FromResult(IsServiceFailure(args.Outcome));
 });
 materials.AddHeaderPropagation();
+
+builder.Services.AddOptions<MediaServiceOptions>().BindConfiguration("Downstream:Media")
+    .ValidateDataAnnotations()
+    .Validate(options => options.BaseAddress is null or { IsAbsoluteUri: true, Scheme: "http" or "https" },
+        "'BaseAddress' serwisu musi być bezwzględnym adresem http albo https.")
+    .ValidateOnStart();
+var media = builder.Services
+    .AddHttpClient("Media", (provider, http) =>
+        http.BaseAddress = provider.GetRequiredService<IOptions<MediaServiceOptions>>().Value.BaseAddress)
+    .AddTypedClient(http => RestService.For<IMediaApi>(http));
+media.AddStandardResilienceHandler().Configure(options =>
+{
+    builder.Configuration.GetSection("Downstream:Media:Resilience").Bind(options);
+    options.Retry.DisableForUnsafeHttpMethods();
+    options.CircuitBreaker.ShouldHandle = args => ValueTask.FromResult(IsServiceFailure(args.Outcome));
+});
+media.AddHeaderPropagation();
+// An upload of a large audio file outlasts the total timeout of the standard handler, so it has a client of its own
+// without that handler; the editor aborting the request cancels it.
+builder.Services
+    .AddHttpClient(MediaController.UploadClient, (provider, http) =>
+    {
+        http.BaseAddress = provider.GetRequiredService<IOptions<MediaServiceOptions>>().Value.BaseAddress;
+        http.Timeout = Timeout.InfiniteTimeSpan;
+    })
+    .AddHeaderPropagation();
+builder.Services.AddKeyedTransient(MediaController.UploadClient, (provider, _) =>
+    RestService.For<IMediaApi>(provider.GetRequiredService<IHttpClientFactory>().CreateClient(MediaController.UploadClient)));
+builder.Services.AddScoped<MediaChecks>();
 
 var app = builder.Build();
 

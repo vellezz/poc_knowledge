@@ -32,8 +32,12 @@ public sealed class PersonsController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<PersonDto>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
-    public async Task<IActionResult> Upsert(string code, string language, [FromBody] PersonInput body, CancellationToken cancellationToken)
+    public async Task<IActionResult> Upsert(
+        string code, string language, [FromBody] PersonInput body, [FromServices] MediaChecks checks, CancellationToken cancellationToken)
     {
+        var missing = await checks.MissingAsync([body.PhotoMediaCode], cancellationToken);
+        if (missing.Count > 0)
+            return checks.Problem(HttpContext, StatusCodes.Status422UnprocessableEntity, MediaChecks.MissingMedia, "Zdjęcia nie ma w rejestrze.", "codes", missing);
         var response = await materials.EditorialPersonsUpsertAsync(code, language, body, cancellationToken);
         await response.EnsureSuccessStatusCodeAsync();
         return response.StatusCode == HttpStatusCode.Created ? Created(Request.Path.Value, response.Content) : Ok(response.Content);

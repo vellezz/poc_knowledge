@@ -11,6 +11,8 @@ namespace Admin.Bff.Controllers;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
 public sealed class CourseVersionsController(IMaterialsApi materials) : ControllerBase
 {
+    private const string Publish = "publish";
+
     [HttpGet("{id:guid}")]
     [ProducesResponseType<CourseVersionDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
@@ -40,9 +42,19 @@ public sealed class CourseVersionsController(IMaterialsApi materials) : Controll
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
-    public Task<TransitionResult> Transition(Guid id, [FromBody] TransitionRequest body, CancellationToken cancellationToken)
+    public async Task<IActionResult> Transition(
+        Guid id, [FromBody] TransitionRequest body, [FromServices] MediaChecks checks, CancellationToken cancellationToken)
     {
-        return materials.EditorialCourseVersionsTransitionAsync(id, body, cancellationToken);
+        if (body.Action == Publish)
+        {
+            var version = await materials.EditorialCourseVersionsGetAsync(id, cancellationToken);
+            await version.EnsureSuccessStatusCodeAsync();
+            var missing = await checks.MissingAsync(version.Content!.MediaCodes, cancellationToken);
+            if (missing.Count > 0)
+                return checks.Problem(HttpContext, StatusCodes.Status409Conflict, MediaChecks.MissingMedia, "Wersja wskazuje pliki, których nie ma w rejestrze.", "codes", missing);
+        }
+
+        return Ok(await materials.EditorialCourseVersionsTransitionAsync(id, body, cancellationToken));
     }
 
     [HttpGet("{id:guid}/workflow-log")]
