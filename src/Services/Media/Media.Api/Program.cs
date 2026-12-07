@@ -65,7 +65,7 @@ app.MapHealthChecks("/healthz").AllowAnonymous();
 if (app.Configuration.GetValue<bool>("OpenApi:Enabled"))
 {
     app.MapOpenApi().AllowAnonymous();
-    app.MapScalarApiReference().AllowAnonymous();
+    app.MapScalarApiReference(options => options.HideDeveloperTools().DisableAgent()).AllowAnonymous(); // bez paska narzędzi (reklama chmury Scalara) i bez ich czatu AI
 }
 
 app.MapControllers();
