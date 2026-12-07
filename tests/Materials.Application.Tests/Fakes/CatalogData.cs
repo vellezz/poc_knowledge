@@ -14,9 +14,9 @@ internal static class CatalogData
 
     public static readonly EditorialActor Editor = new("redaktor", Enum.GetValues<EditorialPermission>());
 
-    public static Content Content(this PipelineHarness app, string slug = "sen")
+    public static Content Content(this PipelineHarness app)
     {
-        var content = Domain.Contents.Content.Create(Slug.Create(slug).Ok(), ContentType.Article, FakeClock.T0);
+        var content = Domain.Contents.Content.Create(ContentType.Article, FakeClock.T0);
         app.Contents.Add(content);
         return content;
     }
@@ -45,7 +45,7 @@ internal static class CatalogData
                 VersionState.Draft => version.SubmitForReview(Editor, null, FakeClock.T0),
                 VersionState.InReview => version.Approve(Editor, null, FakeClock.T0),
                 VersionState.Approved => ContentLifecycle.Publish(content, version, null, Editor, null, new FakeMarkupProcessor().Process("x"), [], FakeClock.T0),
-                _ => version.Withdraw(content.Slug, Editor, null, FakeClock.T0),
+                _ => version.Withdraw(Editor, null, FakeClock.T0),
             }).Failure.Should().BeNull();
         }
 
@@ -53,9 +53,9 @@ internal static class CatalogData
         return version;
     }
 
-    public static Course Course(this PipelineHarness app, string slug = "kurs")
+    public static Course Course(this PipelineHarness app)
     {
-        var course = Domain.Courses.Course.Create(Slug.Create(slug).Ok(), FakeClock.T0);
+        var course = Domain.Courses.Course.Create(FakeClock.T0);
         app.Courses.Add(course);
         return course;
     }

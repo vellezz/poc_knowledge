@@ -7,34 +7,6 @@ namespace Materials.Domain.Tests.Common;
 
 public class ValueObjectTests
 {
-    [Theory]
-    [InlineData("sen", true)]
-    [InlineData("rytm-dobowy-2", true)]
-    [InlineData("Sen", false)]
-    [InlineData("sen dobry", false)]
-    [InlineData("", false)]
-    [InlineData(null, false)]
-    public void A_slug_is_a_lowercase_code(string? value, bool valid)
-    {
-        var slug = Slug.Create(value);
-        slug.IsSuccess.Should().Be(valid);
-        if (valid)
-        {
-            slug.Ok().Value.Should().Be(value);
-        }
-        else
-        {
-            slug.Failure!.Errors.Should().ContainSingle(e => e.Field == "slug" && e.Code == CatalogErrorCodes.InvalidValue);
-        }
-    }
-
-    [Fact]
-    public void A_slug_has_at_most_200_characters()
-    {
-        Slug.Create(new string('a', 200)).IsSuccess.Should().BeTrue();
-        Slug.Create(new string('a', 201)).IsSuccess.Should().BeFalse();
-    }
-
     [Fact]
     public void Codes_share_one_format_with_a_default_limit_of_64()
     {

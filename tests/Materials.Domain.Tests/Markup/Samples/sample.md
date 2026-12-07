@@ -1,6 +1,6 @@
 ## Dlaczego sen jest ważny {#s1}
 
-Dorosły potrzebuje **7–9 godzin snu** na dobę [1](cite:z1). Za zasypianie odpowiada między innymi [melatonina](term:melatonina), a jej rytm wyznacza *zegar biologiczny*. Więcej w [poradniku o rytmie dobowym](content:rytm-dobowy) i w [zaleceniach zewnętrznych](https://example.org/sen).
+Dorosły potrzebuje **7–9 godzin snu** na dobę [1](cite:z1). Za zasypianie odpowiada między innymi [melatonina](term:melatonina), a jej rytm wyznacza *zegar biologiczny*. Więcej w [poradniku o rytmie dobowym](content:0192f4a1-6b3c-7d2e-8f41-5a6b7c8d9e01) i w [zaleceniach zewnętrznych](https://example.org/sen).
 
 :::stat{#st1 value="7–9 h" label="snu na dobę zaleca się dorosłym"}
 :::
@@ -82,7 +82,7 @@ Ułatwia zaśnięcie, ale pogarsza jakość snu.
 :::attachment{#z1 media=75zRmz6h4w19gyycOQHL9R label="Pobierz dziennik snu"}
 :::
 
-:::content{#m1 code=drzemki}
+:::content{#m1 code=0192f4a1-6b3c-7d2e-8f41-5a6b7c8d9e02}
 :::
 
 :::link{#n1 url="https://example.org/higiena-snu" title="Higiena snu" source="example.org"}

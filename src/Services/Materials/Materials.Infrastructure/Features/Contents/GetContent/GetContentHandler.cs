@@ -17,7 +17,7 @@ internal sealed class GetContentHandler(MaterialsDbContext db) : IRequestHandler
         var contentId = ContentId.From(query.ContentId);
         var content = await db.Contents.AsNoTracking()
             .Where(c => c.Id == contentId)
-            .Select(c => new { c.Slug, c.Type, c.CreatedAt, c.UpdatedAt })
+            .Select(c => new { c.Type, c.CreatedAt, c.UpdatedAt })
             .SingleOrDefaultAsync(cancellationToken);
         if (content is null) return Failure.NotFound($"Materiał {query.ContentId} nie istnieje.");
 
@@ -28,7 +28,7 @@ internal sealed class GetContentHandler(MaterialsDbContext db) : IRequestHandler
             .ToListAsync(cancellationToken);
         var facts = versions.Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange)).ToList();
         return new ContentDetail(
-            query.ContentId, content.Slug.Value, EnumText.ToText(content.Type), content.CreatedAt, content.UpdatedAt,
+            query.ContentId, EnumText.ToText(content.Type), content.CreatedAt, content.UpdatedAt,
             [.. versions.Select(v => new ContentVersionSummary(
                 v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title, v.IsMajorChange, v.PublishedAt, v.ReviewDueAt,
                 v.SourceVersionId?.Value, StaleCheck.IsStale(v.SourceVersionId?.Value, facts)))]);

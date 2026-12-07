@@ -48,7 +48,6 @@ internal static class ValueObjectConventions
         builder.Properties<ExperienceCode>().HaveConversion<ExperienceCodeConverter>();
         builder.Properties<LanguageCode>().HaveConversion<LanguageCodeConverter>();
         builder.Properties<DictionaryCode>().HaveConversion<DictionaryCodeConverter>();
-        builder.Properties<Slug>().HaveConversion<SlugConverter>();
         builder.Properties<VersionNo>().HaveConversion<VersionNoConverter>();
         builder.Properties<Collation>().HaveConversion<CollationConverter>();
         builder.Properties<UserId>().HaveConversion<UserIdConverter>();

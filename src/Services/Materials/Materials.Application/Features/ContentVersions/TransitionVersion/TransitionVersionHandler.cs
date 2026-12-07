@@ -33,6 +33,6 @@ internal sealed class TransitionVersionHandler(
     {
         var content = await contents.GetAsync(version.ContentId, ct);
         if (content is null) return EditorialVersionErrors.NotFound(version.Id.Value);
-        return version.Withdraw(content.Slug, editor, comment, now);
+        return version.Withdraw(editor, comment, now);
     }
 }

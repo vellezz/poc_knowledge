@@ -2,6 +2,7 @@ using System.Text.Json;
 using Materials.Application.Features.Reading;
 using Materials.Domain.Codes;
 using Materials.Domain.Common;
+using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.Markup;
 using Materials.Infrastructure.Persistence;
@@ -11,14 +12,14 @@ namespace Materials.Infrastructure.Features.Reading;
 
 internal sealed class ContentDetailReader(MaterialsDbContext db, ContentSummaryReader summaries, PublishedBody bodies)
 {
-    public async Task<PublishedContentRow?> FindAsync(ReaderContext reader, string slug, CancellationToken ct)
+    public async Task<PublishedContentRow?> FindAsync(ReaderContext reader, Guid contentId, CancellationToken ct)
     {
-        if (!Slug.Create(slug).TryGetValue(out var wanted, out _)) return null;
+        var wanted = ContentId.From(contentId);
         return await (from v in db.VisibleContentVersions(reader)
                 join c in db.Contents on v.ContentId equals c.Id
-                where c.Slug == wanted
+                where c.Id == wanted
                 select new PublishedContentRow(
-                    new SummaryProjection(v.ContentId.Value, c.Slug.Value, c.Type, v.Id.Value, v.Language, v.Title, v.Summary, v.DurationSec,
+                    new SummaryProjection(v.ContentId.Value, c.Type, v.Id.Value, v.Language, v.Title, v.Summary, v.DurationSec,
                         v.Level, v.AgeBand, v.PublishedAt!.Value, v.MinAppVersion, v.AllowOffline),
                     v.Body.Markdown, v.Completion.Percent, v.Completion.MinSec, v.OfflineSizeBytes))
             .SingleOrDefaultAsync(ct);

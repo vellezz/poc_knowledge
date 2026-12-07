@@ -8,7 +8,7 @@ namespace Materials.IntegrationTests.Markup;
 public class ReferenceTests
 {
     private static IEnumerable<string> Keys(MarkupResult result)
-        => result.References.Select(r => $"{EnumText.ToText(r.Kind)}:{r.Code ?? ExternalId.Format(r.ExternalId!.Value)}");
+        => result.References.Select(r => $"{EnumText.ToText(r.Kind)}:{r.Code ?? (r.Kind == ReferenceKind.Content ? r.ExternalId!.Value.ToString() : ExternalId.Format(r.ExternalId!.Value))}");
 
     private static IEnumerable<string> MediaCodes(MarkupResult result) => result.MediaIds.Select(ExternalId.Format);
 
@@ -19,8 +19,8 @@ public class ReferenceTests
 
         Keys(result).Should().Equal(
             "term:melatonina",
-            "content:rytm-dobowy",
-            "content:drzemki",
+            $"content:{SampleIds.RytmDobowy}",
+            $"content:{SampleIds.Drzemki}",
             $"quiz:{SampleIds.SenQuiz1}");
         result.Citations.Select(c => c.Code).Should().Equal("z1");
         MediaCodes(result).Should().Equal(
@@ -32,10 +32,10 @@ public class ReferenceTests
     public void References_keep_the_order_of_first_occurrence_without_duplicates()
     {
         const string markdown = $$"""
-            Tekst [a](term:sen), [b](content:x), [c](term:sen), [d](content:sen).
+            Tekst [a](term:sen), [b](content:{{SampleIds.ContentA}}), [c](term:sen), [d](content:{{SampleIds.ContentB}}).
 
             :::callout{#c variant=info}
-            W ramce [e](cite:z2) i znów [f](content:x).
+            W ramce [e](cite:z2) i znów [f](content:{{SampleIds.ContentA}}).
             :::
 
             :::embed{#e1 kind=exercise code={{SampleIds.Id1}}}
@@ -50,7 +50,7 @@ public class ReferenceTests
             :::embed{#e4 kind=quiz code={{SampleIds.Id1}}}
             :::
 
-            :::content{#m code=x}
+            :::content{#m code={{SampleIds.ContentA}}}
             :::
             """;
 
@@ -58,8 +58,8 @@ public class ReferenceTests
 
         Keys(result).Should().Equal(
             "term:sen",
-            "content:x",
-            "content:sen",
+            $"content:{SampleIds.ContentA}",
+            $"content:{SampleIds.ContentB}",
             $"exercise:{SampleIds.Id1}",
             $"tool:{SampleIds.Id2}",
             $"test:{SampleIds.Id3}",
@@ -76,9 +76,9 @@ public class ReferenceTests
             Akapit w dwóch liniach,
             z [pojęciem](term:sen) i [źródłem](cite:z1).
 
-            - punkt [materiał](content:x)
+            - punkt [materiał](content:{{SampleIds.ContentA}})
 
-            :::content{#m code=y}
+            :::content{#m code={{SampleIds.ContentB}}}
             :::
 
             :::embed{#e kind=quiz code={{SampleIds.Id1}}}
@@ -156,11 +156,11 @@ public class ReferenceTests
     }
 
     [Fact]
-    public void Own_codes_are_still_compared_without_regard_to_case()
+    public void Own_codes_and_content_ids_are_compared_without_regard_to_case()
     {
-        var result = TestMarkup.Process("[a](content:Sen) [b](content:sen) [c](term:Sen) [d](cite:Z1) [e](cite:z1)");
+        var result = TestMarkup.Process($"[a](content:{SampleIds.ContentA.ToUpperInvariant()}) [b](content:{SampleIds.ContentA}) [c](term:Sen) [d](term:sen) [e](cite:Z1) [f](cite:z1)");
 
-        Keys(result).Should().Equal("content:Sen", "term:Sen");
+        Keys(result).Should().Equal($"content:{SampleIds.ContentA}", "term:Sen");
         result.Citations.Select(c => c.Code).Should().Equal("Z1");
     }
 

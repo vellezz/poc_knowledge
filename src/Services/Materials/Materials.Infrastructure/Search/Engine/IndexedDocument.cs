@@ -11,7 +11,6 @@ internal sealed class IndexedDocument
     [JsonPropertyName("id")] public required string Id { get; init; }
     [JsonPropertyName("kind")] public required string Kind { get; init; }
     [JsonPropertyName("language")] public required string Language { get; init; }
-    [JsonPropertyName("slug")] public required string Slug { get; init; }
 
     [JsonPropertyName("type"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Type { get; init; }
@@ -57,7 +56,6 @@ internal sealed class IndexedDocument
             Id = document.Id.ToString(),
             Kind = EnumText.ToText(document.Kind),
             Language = document.Language.Value,
-            Slug = document.Slug,
             Type = document.Type,
             Title = title,
             Summary = document.Summary,
@@ -81,7 +79,6 @@ internal sealed class IndexedHit
 {
     [JsonPropertyName("id")] public string? Id { get; set; }
     [JsonPropertyName("kind")] public string? Kind { get; set; }
-    [JsonPropertyName("slug")] public string? Slug { get; set; }
     [JsonPropertyName("title")] public string? Title { get; set; }
     [JsonPropertyName("bodyText")] public string? BodyText { get; set; }
     [JsonPropertyName("_formatted")] public FormattedHit? Formatted { get; set; }

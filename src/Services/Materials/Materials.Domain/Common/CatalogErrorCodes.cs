@@ -13,7 +13,6 @@ public static class CatalogErrorCodes
     public const string DuplicateLesson = "duplicate_lesson";
     public const string NotAllowed = "not_allowed";
     public const string TooLarge = "too_large";
-    public const string SlugTaken = "slug_taken";
     public const string VersionNotEditable = "version_not_editable";
     public const string OpenVersionExists = "open_version_exists";
     public const string ConcurrencyConflict = "concurrency_conflict";

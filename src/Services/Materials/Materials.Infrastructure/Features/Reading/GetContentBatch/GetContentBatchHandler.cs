@@ -16,26 +16,14 @@ internal sealed class GetContentBatchHandler(MaterialsDbContext db, ReaderDictio
     {
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
         IReadOnlyList<Guid> ids = query.Ids ?? [];
-        IReadOnlyList<string> slugs = query.Slugs ?? [];
-        if (ids.Count + slugs.Count > ContentBatchErrors.MaxBatchSize) return ContentBatchErrors.TooLarge;
-        if (ids.Count + slugs.Count == 0) return Result<IReadOnlyList<ContentSummary>>.Success([]);
+        if (ids.Count > ContentBatchErrors.MaxBatchSize) return ContentBatchErrors.TooLarge;
+        if (ids.Count == 0) return Result<IReadOnlyList<ContentSummary>>.Success([]);
 
         var wantedIds = ids.Distinct().Select(ContentId.From).ToList();
-        var wantedSlugs = slugs.Select(s => Slug.Create(s).TryGetValue(out var slug, out _) ? slug : (Slug?)null).OfType<Slug>().Distinct().ToList();
         var rows = await db.VisibleContentVersions(reader)
-            .Join(db.Contents.Where(c => wantedIds.Contains(c.Id) || wantedSlugs.Contains(c.Slug)), v => v.ContentId, c => c.Id, SummaryProjection.Projection)
+            .Join(db.Contents.Where(c => wantedIds.Contains(c.Id)), v => v.ContentId, c => c.Id, SummaryProjection.Projection)
             .ToListAsync(cancellationToken);
-        var found = await summaries.SummariesAsync(rows, reader.Language, cancellationToken);
-
-        var byId = found.ToDictionary(s => s.Id);
-        var bySlug = found.ToDictionary(s => s.Slug, StringComparer.OrdinalIgnoreCase);
-        var ordered = new List<ContentSummary>();
-        var added = new HashSet<Guid>();
-        foreach (var summary in ids.Select(id => byId.GetValueOrDefault(id)).Concat(slugs.Select(s => s is null ? null : bySlug.GetValueOrDefault(s))))
-        {
-            if (summary is not null && added.Add(summary.Id)) ordered.Add(summary);
-        }
-
-        return ordered;
+        var found = (await summaries.SummariesAsync(rows, reader.Language, cancellationToken)).ToDictionary(s => s.Id);
+        return ids.Distinct().Select(id => found.GetValueOrDefault(id)).OfType<ContentSummary>().ToList();
     }
 }

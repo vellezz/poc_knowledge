@@ -4,4 +4,4 @@ using MediatR;
 
 namespace Materials.Application.Features.Reading.GetOfflinePackage;
 
-public sealed record GetOfflinePackageQuery(string? Experience, string? Language, string Slug) : IRequest<Result<OfflinePackage>>;
+public sealed record GetOfflinePackageQuery(string? Experience, string? Language, Guid ContentId) : IRequest<Result<OfflinePackage>>;

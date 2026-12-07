@@ -20,7 +20,7 @@
         { "text": ", a jej rytm wyznacza " },
         { "text": "zegar biologiczny", "italic": true },
         { "text": ". Więcej w " },
-        { "text": "poradniku o rytmie dobowym", "link": { "kind": "content", "target": "rytm-dobowy" } },
+        { "text": "poradniku o rytmie dobowym", "link": { "kind": "content", "target": "0192f4a1-6b3c-7d2e-8f41-5a6b7c8d9e01" } },
         { "text": " i w " },
         { "text": "zaleceniach zewnętrznych", "link": { "kind": "url", "target": "https://example.org/sen" } },
         { "text": "." }
@@ -247,7 +247,7 @@
     {
       "type": "content",
       "id": "m1",
-      "code": "drzemki",
+      "code": "0192f4a1-6b3c-7d2e-8f41-5a6b7c8d9e02",
       "fallbackText": ""
     },
     {

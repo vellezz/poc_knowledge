@@ -15,7 +15,5 @@ public interface IReferenceDirectory
 
     Task<IReadOnlySet<string>> ExistingTermsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct);
 
-    Task<IReadOnlySet<string>> ExistingContentSlugsAsync(IReadOnlyCollection<string> slugs, CancellationToken ct);
-
     Task<IReadOnlySet<ContentId>> ExistingContentsAsync(IReadOnlyCollection<ContentId> contentIds, CancellationToken ct);
 }

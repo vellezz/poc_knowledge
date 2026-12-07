@@ -14,10 +14,10 @@ public class PipelineOrderTests
     [Fact]
     public async Task Input_refused_by_the_domain_is_a_422_and_nothing_is_saved()
     {
-        var result = await _app.SendAsync(new CreateContentCommand("Zły Slug", "article"));
+        var result = await _app.SendAsync(new CreateContentCommand("wideo"));
 
         result.Failure!.Code.Should().Be("validation_failed");
-        result.Failure.Errors.Select(e => (e.Field, e.Code)).Should().Equal(("slug", "invalid_value"));
+        result.Failure.Errors.Select(e => (e.Field, e.Code)).Should().Equal(("type", "invalid_value"));
         _app.Contents.Items.Should().BeEmpty();
         _app.UnitOfWork.Log.Should().Equal("begin", "discard", "rollback");
     }
@@ -25,10 +25,10 @@ public class PipelineOrderTests
     [Fact]
     public async Task A_valid_command_runs_in_a_transaction_and_is_saved()
     {
-        var result = await _app.SendAsync(new CreateContentCommand("sen", "article"));
+        var result = await _app.SendAsync(new CreateContentCommand("article"));
 
         result.IsSuccess.Should().BeTrue();
-        _app.Contents.Items.Should().ContainSingle(c => c.Id.Value == result.Ok() && c.Slug.Value == "sen");
+        _app.Contents.Items.Should().ContainSingle(c => c.Id.Value == result.Ok());
         _app.UnitOfWork.Log.Should().Equal("begin", "save", "commit");
     }
 

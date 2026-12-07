@@ -31,8 +31,8 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private async Task ArrangeSampleTargetsAsync()
     {
         await AddTermAsync(fixture, "melatonina");
-        await AddContentAsync(fixture, "rytm-dobowy");
-        await AddContentAsync(fixture, "drzemki");
+        await AddContentAsync(fixture, "rytm-dobowy", id: Guid.Parse(SampleIds.RytmDobowy));
+        await AddContentAsync(fixture, "drzemki", id: Guid.Parse(SampleIds.Drzemki));
     }
 
     [Fact]
@@ -64,8 +64,8 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var references = version.References.Select(r => (r.Kind, r.ExternalId, r.Code, r.Placement, r.Role)).ToList();
         references.Should().Contain((ReferenceKind.Quiz, SampleIds.SenQuiz1Guid, null, ReferencePlacement.Body, ReferenceRole.Checks));
-        references.Should().Contain((ReferenceKind.Content, null, "drzemki", ReferencePlacement.Body, null));
-        references.Should().Contain((ReferenceKind.Content, null, "rytm-dobowy", ReferencePlacement.Body, null));
+        references.Should().Contain((ReferenceKind.Content, Guid.Parse(SampleIds.Drzemki), null, ReferencePlacement.Body, null));
+        references.Should().Contain((ReferenceKind.Content, Guid.Parse(SampleIds.RytmDobowy), null, ReferencePlacement.Body, null));
         references.Should().Contain((ReferenceKind.Term, null, "melatonina", ReferencePlacement.Body, null));
         references.Should().HaveCount(4, "cite nie trafia do spisu odwołań");
     }
@@ -283,15 +283,15 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData("Wstęp.\n\nZobacz [pojęcie](term:nieznany).\n", "unknown_term", 3)]
     [InlineData("Wstęp.\n\nZobacz [pojęcie](term:angielski).\n", "unknown_term", 3)] // istnieje tylko w języku en
     [InlineData("Wstęp.\n\nZobacz [pojęcie](term:usuniety).\n", "unknown_term", 3)] // usunięte miękko
-    [InlineData("Zobacz [materiał](content:nieznany).\n", "unknown_content", 1)]
-    [InlineData("Zobacz [materiał](content:usuniety).\n", "unknown_content", 1)]
-    [InlineData("Wstęp.\n\n:::content{#m1 code=nieznany}\n:::\n", "unknown_content", 3)]
+    [InlineData($"Zobacz [materiał](content:{SampleIds.ContentA}).\n", "unknown_content", 1)]
+    [InlineData($"Zobacz [materiał](content:{SampleIds.ContentB}).\n", "unknown_content", 1)] // usunięty miękko
+    [InlineData($"Wstęp.\n\n:::content{{#m1 code={SampleIds.ContentA}}}\n:::\n", "unknown_content", 3)]
     [InlineData("Wstęp.\n\n\nTak mówi [1](cite:x).\n", "unknown_source", 4)]
     public async Task Unknown_references_in_the_body_are_reported_with_line(string body, string error, int line)
     {
         await AddTermAsync(fixture, "angielski", language: "en");
         await AddTermAsync(fixture, "usuniety", deleted: true);
-        await AddContentAsync(fixture, "usuniety", deleted: true);
+        await AddContentAsync(fixture, "usuniety", deleted: true, id: Guid.Parse(SampleIds.ContentB));
         var (_, versionId, rowVersion) = await CreateDraftAsync(_author);
         var before = await SnapshotAsync(fixture, versionId);
 

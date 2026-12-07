@@ -42,16 +42,11 @@ public class InputRuleTests
         title, null, null, null, null, null, false, 90, null, null, false, null, "Treść.", ["mental"], ["sen"], [], [], [], []);
 
     [Fact]
-    public async Task Create_content_checks_the_slug_and_then_the_type()
+    public async Task Create_content_checks_the_type()
     {
-        (await ErrorsOf(new CreateContentCommand("Zły Slug", "wideo"))).Should().Equal(("slug", "invalid_value"));
-        (await ErrorsOf(new CreateContentCommand("dobry-slug", "wideo"))).Should().Equal(("type", "invalid_value"));
-        (await ErrorsOf(new CreateContentCommand("dobry-slug", "lesson"))).Should().Equal(("type", "invalid_value"));
+        (await ErrorsOf(new CreateContentCommand("wideo"))).Should().Equal(("type", "invalid_value"));
+        (await ErrorsOf(new CreateContentCommand("lesson"))).Should().Equal(("type", "invalid_value"));
     }
-
-    [Fact]
-    public async Task Create_course_checks_the_slug()
-        => (await ErrorsOf(new CreateCourseCommand(""))).Should().Equal(("slug", "invalid_value"));
 
     [Theory]
     [InlineData("", "required")]

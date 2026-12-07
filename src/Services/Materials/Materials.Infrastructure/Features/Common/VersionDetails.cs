@@ -50,8 +50,16 @@ internal static class VersionDetails
 
     private static ReferenceDto Reference(VersionReference r) => new(
         EnumText.ToText(r.Kind),
-        r.ExternalId is { } id ? ExternalId.Format(id) : r.Code ?? string.Empty,
+        CodeOf(r),
         EnumText.ToText(r.Placement),
         r.Role is { } role ? EnumText.ToText(role) : null,
         r.RequiredForCompletion);
+
+    // A content is addressed by its id as a GUID, like on the API edge; quizzes and other external objects by base62.
+    private static string CodeOf(VersionReference r) => r switch
+    {
+        { Kind: ReferenceKind.Content, ExternalId: { } contentId } => contentId.ToString(),
+        { ExternalId: { } id } => ExternalId.Format(id),
+        _ => r.Code ?? string.Empty,
+    };
 }

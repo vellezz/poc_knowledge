@@ -30,7 +30,7 @@ internal sealed class ListCoursesHandler(MaterialsDbContext db) : IRequestHandle
 
         if (!string.IsNullOrWhiteSpace(q))
         {
-            courses = courses.Where(c => ((string)c.Slug).Contains(q) || db.CourseVersions.Any(v => v.CourseId == c.Id && v.Title.Contains(q)));
+            courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id && v.Title.Contains(q)));
         }
 
         if (page.After is { } after)
@@ -41,7 +41,7 @@ internal sealed class ListCoursesHandler(MaterialsDbContext db) : IRequestHandle
         }
 
         var rows = await courses.OrderByDescending(c => c.UpdatedAt).ThenBy(c => c.Id).Take(page.Limit + 1)
-            .Select(c => new { c.Id, c.Slug, c.CreatedAt, c.UpdatedAt })
+            .Select(c => new { c.Id, c.CreatedAt, c.UpdatedAt })
             .ToListAsync(cancellationToken);
         var shown = rows.Take(page.Limit).ToList();
         var ids = shown.Select(c => c.Id).ToList();
@@ -52,7 +52,7 @@ internal sealed class ListCoursesHandler(MaterialsDbContext db) : IRequestHandle
             .ToLookup(v => v.CourseId);
         return new Page<CourseListItem>(
             [.. shown.Select(c => new CourseListItem(
-                c.Id.Value, c.Slug.Value, c.CreatedAt, c.UpdatedAt,
+                c.Id.Value, c.CreatedAt, c.UpdatedAt,
                 [.. versions[c.Id].OrderBy(v => v.Language.Value, StringComparer.Ordinal).ThenByDescending(v => v.VersionNo.Value)
                     .Select(v => new CourseListVersion(v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title))]))],
             page.NextCursor(rows, c => new UpdatedKey(c.UpdatedAt, c.Id.Value)));

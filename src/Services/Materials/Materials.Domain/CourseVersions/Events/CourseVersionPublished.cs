@@ -6,5 +6,5 @@ using Materials.Domain.Courses;
 namespace Materials.Domain.CourseVersions.Events;
 
 public sealed record CourseVersionPublished(
-    CourseId CourseId, Slug Slug, CourseVersionId VersionId, LanguageCode Language,
+    CourseId CourseId, CourseVersionId VersionId, LanguageCode Language,
     IReadOnlyList<ExperienceCode> Experiences, IReadOnlyList<DictionaryCode> Tags, bool IsMajorChange, DateTimeOffset OccurredAt) : IDomainEvent;

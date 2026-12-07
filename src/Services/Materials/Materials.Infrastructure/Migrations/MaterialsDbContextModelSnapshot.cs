@@ -684,12 +684,6 @@ namespace Materials.Infrastructure.Migrations
                         .HasColumnType("rowversion")
                         .HasColumnName("contx_row_version");
 
-                    b.Property<string>("Slug")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
-                        .HasColumnName("contx_slug");
-
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -702,10 +696,6 @@ namespace Materials.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("PK_contx_content");
-
-                    b.HasIndex("Slug")
-                        .IsUnique()
-                        .HasDatabaseName("UQ_contx_contx_slug");
 
                     b.ToTable("contx_content", "materials", t =>
                         {
@@ -1041,22 +1031,12 @@ namespace Materials.Infrastructure.Migrations
                         .HasColumnType("rowversion")
                         .HasColumnName("courx_row_version");
 
-                    b.Property<string>("Slug")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
-                        .HasColumnName("courx_slug");
-
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2")
                         .HasColumnName("courx_updated_at");
 
                     b.HasKey("Id")
                         .HasName("PK_courx_course");
-
-                    b.HasIndex("Slug")
-                        .IsUnique()
-                        .HasDatabaseName("UQ_courx_courx_slug");
 
                     b.ToTable("courx_course", "materials");
                 });

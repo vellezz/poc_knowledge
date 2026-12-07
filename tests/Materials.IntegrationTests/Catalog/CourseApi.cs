@@ -22,11 +22,11 @@ internal static class CourseApi
     public static SaveCourseVersionInput Publishable(params CourseModuleItem[] modules)
         => CourseCommand("Kurs", modules) with { Experiences = ["mental"] };
 
-    public static async Task<Guid> CreateCourseAsync(HttpClient client, string slug = "kurs")
+    public static async Task<Guid> CreateCourseAsync(HttpClient client, string name = "kurs")
     {
-        var response = await client.PostAsJsonAsync(Routes.Editorial.Courses, new { slug }, Ct);
+        var response = await client.PostAsync(Routes.Editorial.Courses, null, Ct);
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
-        return (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+        return (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid().Named(name);
     }
 
     public static async Task<(Guid Id, string RowVersion)> CreateCourseVersionAsync(
@@ -39,9 +39,9 @@ internal static class CourseApi
     }
 
     public static async Task<(Guid CourseId, Guid VersionId, string RowVersion)> CreateCourseDraftAsync(
-        HttpClient client, string slug = "kurs", string language = "pl")
+        HttpClient client, string name = "kurs", string language = "pl")
     {
-        var courseId = await CreateCourseAsync(client, slug);
+        var courseId = await CreateCourseAsync(client, name);
         var (versionId, rowVersion) = await CreateCourseVersionAsync(client, courseId, language);
         return (courseId, versionId, rowVersion);
     }
@@ -84,9 +84,9 @@ internal static class CourseApi
         }
     }
 
-    public static async Task<Guid> PublishedContentAsync(HttpClient operatorClient, string slug, string language = "pl")
+    public static async Task<Guid> PublishedContentAsync(HttpClient operatorClient, string name, string language = "pl")
     {
-        var contentId = await CreateContentAsync(operatorClient, slug);
+        var contentId = await CreateContentAsync(operatorClient, name);
         await PublishContentVersionAsync(operatorClient, contentId, language);
         return contentId;
     }

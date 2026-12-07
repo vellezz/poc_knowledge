@@ -135,7 +135,7 @@ public class ValidationTests
     [Theory]
     [InlineData("Tekst \\[a\\](b) i \\[c](d) dalej.")]
     [InlineData("Zbiór [a, b] (opcjonalnie) i f(x).")]
-    [InlineData("Tekst [x](content:abc), [y](https://example.org/a?b=c), [1](cite:z1) i [t](term:sen).")]
+    [InlineData($"Tekst [x](content:{SampleIds.ContentA}), [y](https://example.org/a?b=c), [1](cite:z1) i [t](term:sen).")]
     [InlineData($":::steps{{#k}}\n1. Krok\n   ![Obraz](media:{SampleIds.Id1})\n2. Krok drugi\n:::")]
     [InlineData("## A {#a}\n\n:::expandable{#x title=T}\n### B {#b}\n\nTekst\n:::")]
     [InlineData("Twarde  \nłamanie linii i **pogrubienie *z kursywą***.")]
@@ -370,15 +370,27 @@ public class ValidationTests
     }
 
     [Theory]
-    [InlineData("[x](content:rytm-dobowy)")]
-    [InlineData(":::content{#m code=drzemki}\n:::")]
+    [InlineData($"[x](content:{SampleIds.RytmDobowy})")]
+    [InlineData($":::content{{#m code={SampleIds.Drzemki}}}\n:::")]
     [InlineData("[x](term:melatonina)")]
     [InlineData("[1](cite:z1)")]
-    [InlineData($":::content{{#m code={SampleIds.FazySnu}}}\n:::")]
-    [InlineData($"[x](content:{SampleIds.FazySnu})")]
-    public void Own_text_codes_keep_their_rule(string markdown)
+    public void A_content_is_named_by_its_id_and_own_text_codes_keep_their_rule(string markdown)
     {
         TestMarkup.Process(markdown).Errors.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("[x](content:rytm-dobowy)", 1)]
+    [InlineData($"[x](content:{SampleIds.FazySnu})", 1)]
+    [InlineData(":::content{#m code=drzemki}\n:::", 1)]
+    [InlineData($":::content{{#m code={SampleIds.FazySnu}}}\n:::", 1)]
+    [InlineData(":::content{#m code=0192f4a16b3c7d2e8f415a6b7c8d9e01}\n:::", 1)]
+    public void A_content_position_without_an_id_gives_exactly_one_invalid_code(string markdown, int line)
+    {
+        var result = TestMarkup.Process(markdown);
+
+        result.Errors.Should().ContainSingle()
+            .Which.Should().Match<MarkupError>(e => e.Code == InvalidCode && e.Line == line && e.Message.Length > 0);
     }
 
     [Fact]

@@ -16,19 +16,19 @@ public static class IntegrationEventMapper
     public static object? From(IDomainEvent domainEvent) => domainEvent switch
     {
         ContentVersionPublished e => new Contract.ContentPublished(
-            Guid.CreateVersion7(), e.OccurredAt, e.ContentId.Value, e.Slug.Value, e.VersionId.Value, e.Language.Value, EnumText.ToText(e.Type),
+            Guid.CreateVersion7(), e.OccurredAt, e.ContentId.Value, e.VersionId.Value, e.Language.Value, EnumText.ToText(e.Type),
             Sorted(e.Experiences.Select(x => x.Value)),
             Sorted(e.Tags.Select(x => x.Value)),
             e.IsMajorChange),
         ContentVersionWithdrawn e => new Contract.ContentWithdrawn(
-            Guid.CreateVersion7(), e.OccurredAt, e.ContentId.Value, e.Slug.Value, e.VersionId.Value, e.Language.Value),
+            Guid.CreateVersion7(), e.OccurredAt, e.ContentId.Value, e.VersionId.Value, e.Language.Value),
         CourseVersionPublished e => new Contract.CoursePublished(
-            Guid.CreateVersion7(), e.OccurredAt, e.CourseId.Value, e.Slug.Value, e.VersionId.Value, e.Language.Value,
+            Guid.CreateVersion7(), e.OccurredAt, e.CourseId.Value, e.VersionId.Value, e.Language.Value,
             Sorted(e.Experiences.Select(x => x.Value)),
             Sorted(e.Tags.Select(x => x.Value)),
             e.IsMajorChange),
         CourseVersionWithdrawn e => new Contract.CourseWithdrawn(
-            Guid.CreateVersion7(), e.OccurredAt, e.CourseId.Value, e.Slug.Value, e.VersionId.Value, e.Language.Value),
+            Guid.CreateVersion7(), e.OccurredAt, e.CourseId.Value, e.VersionId.Value, e.Language.Value),
         Progress.ContentOpened e => new Contract.ContentOpened(
             Guid.CreateVersion7(), e.OccurredAt, e.UserId.Value, e.ContentId, e.VersionId, e.Language.Value),
         Progress.ContentCompleted e => new Contract.ContentCompleted(

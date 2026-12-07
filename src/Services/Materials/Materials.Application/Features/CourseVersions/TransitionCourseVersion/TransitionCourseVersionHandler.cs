@@ -35,6 +35,6 @@ internal sealed class TransitionCourseVersionHandler(
     {
         var course = await courses.GetAsync(version.CourseId, ct);
         if (course is null) return EditorialVersionErrors.NotFound(version.Id.Value);
-        return version.Withdraw(course.Slug, editor, comment, now);
+        return version.Withdraw(editor, comment, now);
     }
 }

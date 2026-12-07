@@ -11,8 +11,6 @@ public static class ContentErrors
     public static readonly Failure UnknownType = Failure.Validation(
         ValidationError.ForField("type", CatalogErrorCodes.InvalidValue, "Typ to article, audio albo video."));
 
-    public static Failure SlugTaken(Slug slug) => Failure.Conflict(CatalogErrorCodes.SlugTaken, $"Slug '{slug}' jest już zajęty.");
-
     public static Failure CheckedByQuiz(IReadOnlyCollection<Guid> quizIds)
         => Failure.Conflict(CatalogErrorCodes.QuizReferenceExists, "Materiał sprawdza quiz. Usuń najpierw quiz (albo odwołanie do niego).",
             "codes", quizIds.Select(ExternalId.Format).Order(StringComparer.Ordinal).ToList());

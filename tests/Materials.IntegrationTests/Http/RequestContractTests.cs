@@ -45,15 +45,13 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private Dictionary<string, Func<Task<Prepared>>> Samples => new()
     {
         ["EditorialContents_Create"] = () => Task.FromResult(new Prepared(_operator, HttpMethod.Post, Routes.Editorial.Contents, null,
-            new JsonObject { ["slug"] = Unique("m"), ["type"] = "article" })),
+            new JsonObject { ["type"] = "article" })),
         ["EditorialContents_AddVersion"] = async () =>
         {
             var id = await CreateContentAsync(_operator, Unique("m"));
             return new Prepared(_operator, HttpMethod.Post, $"{Routes.Editorial.Contents}/{id}/versions", null,
                 new JsonObject { ["language"] = "pl", ["fromVersionId"] = null });
         },
-        ["EditorialCourses_Create"] = () => Task.FromResult(new Prepared(_operator, HttpMethod.Post, Routes.Editorial.Courses, null,
-            new JsonObject { ["slug"] = Unique("k") })),
         ["EditorialCourses_AddVersion"] = async () =>
         {
             var id = await CreateCourseAsync(_operator, Unique("k"));
@@ -115,7 +113,7 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
         ["EditorialLanguages_Upsert"] = () => Task.FromResult(new Prepared(_operator, HttpMethod.Put, $"{Routes.Editorial.Languages}/{Unique("j")[..10]}", null,
             new JsonObject { ["name"] = "Język", ["collation"] = "Polish_100_CI_AI" })),
         ["CatalogContents_Batch"] = () => Task.FromResult(new Prepared(_reader, HttpMethod.Post, Routes.Catalog.ContentsBatch, null,
-            new JsonObject { ["ids"] = new JsonArray(Guid.NewGuid().ToString()), ["slugs"] = new JsonArray("sen") })),
+            new JsonObject { ["ids"] = new JsonArray(Guid.NewGuid().ToString()) })),
         ["MeEvents_Ingest"] = () => Task.FromResult(new Prepared(_reader, HttpMethod.Post, Routes.Me.Events, null, new JsonObject
         {
             ["events"] = new JsonArray(new JsonObject
@@ -165,7 +163,7 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task A_request_the_binder_cannot_read_names_the_field()
     {
-        var missingMember = await _operator.PostAsync(Routes.Editorial.Contents, new StringContent("{\"slug\":\"sen\"}", Encoding.UTF8, "application/json"), Ct);
+        var missingMember = await _operator.PostAsync(Routes.Editorial.Contents, new StringContent("{}", Encoding.UTF8, "application/json"), Ct);
         var wrongType = await _reader.PostAsync(Routes.Me.Events, new StringContent("{\"events\":[{\"clientEventId\":7}]}", Encoding.UTF8, "application/json"), Ct);
         var queryValue = await _reader.GetAsync(Routes.Catalog.Contents + "?limit=abc", Ct);
         var noBody = await _operator.PostAsync(Routes.Editorial.Contents, new StringContent(string.Empty, Encoding.UTF8, "application/json"), Ct);
@@ -179,8 +177,8 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task A_request_the_binder_cannot_read_is_answered_without_framework_text()
     {
-        var missingMember = await _operator.PostAsync(Routes.Editorial.Contents, new StringContent("{\"slug\":\"sen\"}", Encoding.UTF8, "application/json"), Ct);
-        var brokenJson = await _operator.PostAsync(Routes.Editorial.Contents, new StringContent("{\"slug\":", Encoding.UTF8, "application/json"), Ct);
+        var missingMember = await _operator.PostAsync(Routes.Editorial.Contents, new StringContent("{}", Encoding.UTF8, "application/json"), Ct);
+        var brokenJson = await _operator.PostAsync(Routes.Editorial.Contents, new StringContent("{\"type\":", Encoding.UTF8, "application/json"), Ct);
         var wrongType = await _reader.PostAsync(Routes.Me.Events, new StringContent("{\"events\":[{\"clientEventId\":7}]}", Encoding.UTF8, "application/json"), Ct);
         var queryValue = await _reader.GetAsync(Routes.Catalog.Contents + "?limit=abc", Ct);
         var noBody = await _operator.PostAsync(Routes.Editorial.Contents, new StringContent(string.Empty, Encoding.UTF8, "application/json"), Ct);

@@ -10,7 +10,8 @@ namespace Materials.Infrastructure.Markup.Validation;
 internal sealed class InlineValidator(SyntaxErrors errors)
 {
     private const string MediaPrefix = "media:";
-    private static readonly string[] LinkCodePrefixes = ["content:", "cite:", "term:"];
+    private const string ContentPrefix = "content:";
+    private static readonly string[] LinkCodePrefixes = ["cite:", "term:"];
 
     public void Validate(ContainerInline? container, InlineRules rules)
     {
@@ -84,6 +85,18 @@ internal sealed class InlineValidator(SyntaxErrors errors)
             return false;
         }
 
+        if (target.StartsWith(ContentPrefix, StringComparison.Ordinal))
+        {
+            var id = target[ContentPrefix.Length..];
+            if (ValueFormats.IsContentId(id))
+            {
+                return true;
+            }
+
+            errors.Report(InvalidCode, link, $"Niepoprawny identyfikator „{id}” w linku {ContentPrefix}: {ValueFormats.ContentIdRule}.");
+            return false;
+        }
+
         foreach (var prefix in LinkCodePrefixes)
         {
             if (target.StartsWith(prefix, StringComparison.Ordinal))
@@ -100,7 +113,7 @@ internal sealed class InlineValidator(SyntaxErrors errors)
         }
 
         errors.Report(LinkSchemeNotAllowed, link,
-            $"Niedozwolony cel linku „{target}”. Link prowadzi do https:, content:kod, cite:kod albo term:kod.");
+            $"Niedozwolony cel linku „{target}”. Link prowadzi do https:, content:id, cite:kod albo term:kod.");
         return false;
     }
 

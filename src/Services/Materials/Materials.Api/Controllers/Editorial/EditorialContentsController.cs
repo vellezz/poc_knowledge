@@ -25,7 +25,7 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     public async Task<IResult> Create(CreateContentRequest body, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new CreateContentCommand(body.Slug, body.Type), cancellationToken);
+        var result = await sender.Send(new CreateContentCommand(body.Type), cancellationToken);
         if (!result.TryGetValue(out var id, out var failure)) return Problem(failure);
         return TypedResults.Created(Url.Action(nameof(Get), new { id }), new CreatedResponse(id));
     }

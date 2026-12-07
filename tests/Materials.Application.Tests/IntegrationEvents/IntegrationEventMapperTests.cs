@@ -24,11 +24,11 @@ public class IntegrationEventMapperTests
     [Fact]
     public void A_content_publication_carries_the_snapshot_with_sorted_codes()
     {
-        var e = new ContentVersionPublished(ContentId.New(), Slug.Create("sen").Ok(), ContentType.Audio, ContentVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], [Dict("noc"), Dict("jawa")], true, At);
+        var e = new ContentVersionPublished(ContentId.New(), ContentType.Audio, ContentVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], [Dict("noc"), Dict("jawa")], true, At);
 
         IntegrationEventMapper.From(e).Should().BeOfType<Contract.ContentPublished>().Which.Should().BeEquivalentTo(new
         {
-            OccurredAt = At, ContentId = e.ContentId.Value, Slug = "sen", VersionId = e.VersionId.Value, Language = "pl", ContentType = "audio",
+            OccurredAt = At, ContentId = e.ContentId.Value, VersionId = e.VersionId.Value, Language = "pl", ContentType = "audio",
             Experiences = new[] { "fizjo", "mental" }, Tags = new[] { "jawa", "noc" }, IsMajorChange = true,
         });
     }
@@ -36,22 +36,22 @@ public class IntegrationEventMapperTests
     [Fact]
     public void A_content_withdrawal_names_the_content_version_and_language()
     {
-        var e = new ContentVersionWithdrawn(ContentId.New(), Slug.Create("sen").Ok(), ContentVersionId.New(), Lang("pl"), At);
+        var e = new ContentVersionWithdrawn(ContentId.New(), ContentVersionId.New(), Lang("pl"), At);
 
         IntegrationEventMapper.From(e).Should().BeOfType<Contract.ContentWithdrawn>().Which.Should().BeEquivalentTo(new
         {
-            OccurredAt = At, ContentId = e.ContentId.Value, Slug = "sen", VersionId = e.VersionId.Value, Language = "pl",
+            OccurredAt = At, ContentId = e.ContentId.Value, VersionId = e.VersionId.Value, Language = "pl",
         });
     }
 
     [Fact]
     public void A_course_publication_carries_the_snapshot_with_sorted_codes()
     {
-        var e = new CourseVersionPublished(CourseId.New(), Slug.Create("kurs").Ok(), CourseVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], [Dict("b"), Dict("a")], false, At);
+        var e = new CourseVersionPublished(CourseId.New(), CourseVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], [Dict("b"), Dict("a")], false, At);
 
         IntegrationEventMapper.From(e).Should().BeOfType<Contract.CoursePublished>().Which.Should().BeEquivalentTo(new
         {
-            OccurredAt = At, CourseId = e.CourseId.Value, Slug = "kurs", CourseVersionId = e.VersionId.Value, Language = "pl",
+            OccurredAt = At, CourseId = e.CourseId.Value, CourseVersionId = e.VersionId.Value, Language = "pl",
             Experiences = new[] { "fizjo", "mental" }, Tags = new[] { "a", "b" }, IsMajorChange = false,
         });
     }
@@ -59,11 +59,11 @@ public class IntegrationEventMapperTests
     [Fact]
     public void A_course_withdrawal_names_the_course_version_and_language()
     {
-        var e = new CourseVersionWithdrawn(CourseId.New(), Slug.Create("kurs").Ok(), CourseVersionId.New(), Lang("pl"), At);
+        var e = new CourseVersionWithdrawn(CourseId.New(), CourseVersionId.New(), Lang("pl"), At);
 
         IntegrationEventMapper.From(e).Should().BeOfType<Contract.CourseWithdrawn>().Which.Should().BeEquivalentTo(new
         {
-            OccurredAt = At, CourseId = e.CourseId.Value, Slug = "kurs", CourseVersionId = e.VersionId.Value, Language = "pl",
+            OccurredAt = At, CourseId = e.CourseId.Value, CourseVersionId = e.VersionId.Value, Language = "pl",
         });
     }
 

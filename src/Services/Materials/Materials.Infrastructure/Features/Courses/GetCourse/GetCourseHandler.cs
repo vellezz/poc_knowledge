@@ -17,7 +17,7 @@ internal sealed class GetCourseHandler(MaterialsDbContext db) : IRequestHandler<
         var courseId = CourseId.From(query.CourseId);
         var course = await db.Courses.AsNoTracking()
             .Where(c => c.Id == courseId)
-            .Select(c => new { c.Slug, c.CreatedAt, c.UpdatedAt })
+            .Select(c => new { c.CreatedAt, c.UpdatedAt })
             .SingleOrDefaultAsync(cancellationToken);
         if (course is null) return Failure.NotFound($"Kurs {query.CourseId} nie istnieje.");
 
@@ -28,7 +28,7 @@ internal sealed class GetCourseHandler(MaterialsDbContext db) : IRequestHandler<
             .ToListAsync(cancellationToken);
         var facts = versions.Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange)).ToList();
         return new CourseDetail(
-            query.CourseId, course.Slug.Value, course.CreatedAt, course.UpdatedAt,
+            query.CourseId, course.CreatedAt, course.UpdatedAt,
             [.. versions.Select(v => new CourseVersionSummary(
                 v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title, v.IsMajorChange, v.PublishedAt, v.ReviewDueAt,
                 v.SourceVersionId?.Value, StaleCheck.IsStale(v.SourceVersionId?.Value, facts)))]);

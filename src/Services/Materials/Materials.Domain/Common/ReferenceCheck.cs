@@ -1,5 +1,6 @@
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
+using Materials.Domain.Contents;
 using Materials.Domain.ContentVersions;
 using Materials.Domain.CourseVersions;
 using Materials.Domain.Markup;
@@ -40,15 +41,15 @@ public sealed class ReferenceCheck(IReferenceDirectory directory)
         LanguageCode language, MarkupResult body, IReadOnlyList<ExperienceCode> experiences, IReadOnlyList<DictionaryCode> tags,
         IReadOnlyList<DictionaryCode> persons, CancellationToken ct)
     {
-        var contents = await directory.ExistingContentSlugsAsync(CodesOf(body, ReferenceKind.Content), ct);
+        var contents = await directory.ExistingContentsAsync(ContentsOf(body), ct);
         var terms = await directory.ExistingTermsAsync(language, CodesOf(body, ReferenceKind.Term), ct);
         var existingPersons = await directory.ExistingPersonsAsync(language, [.. persons.Distinct()], ct);
         return
         [
             .. body.References.Select(reference => reference switch
             {
-                { Kind: ReferenceKind.Content, Code: { } code } when !contents.Contains(code)
-                    => new ValidationError(CatalogErrorCodes.UnknownContent, $"Materiał '{code}' nie istnieje.", reference.Line),
+                { Kind: ReferenceKind.Content, ExternalId: { } id } when !contents.Contains(ContentId.From(id))
+                    => new ValidationError(CatalogErrorCodes.UnknownContent, $"Materiał '{id}' nie istnieje.", reference.Line),
                 { Kind: ReferenceKind.Term, Code: { } code } when !terms.Contains(code)
                     => new ValidationError(CatalogErrorCodes.UnknownTerm, $"Pojęcie '{code}' nie istnieje.", reference.Line),
                 _ => null,
@@ -75,6 +76,9 @@ public sealed class ReferenceCheck(IReferenceDirectory directory)
         => codes.Select((code, index) => (code, index))
             .Where(item => !existing.Contains(item.code))
             .Select(item => ValidationError.ForField(field(item.index), error, $"{what} '{item.code}' nie istnieje w języku '{language}'."));
+
+    private static List<ContentId> ContentsOf(MarkupResult body)
+        => [.. body.References.Where(r => r.Kind == ReferenceKind.Content).Select(r => r.ExternalId).OfType<Guid>().Select(ContentId.From)];
 
     private static List<string> CodesOf(MarkupResult body, ReferenceKind kind)
         => [.. body.References.Where(r => r.Kind == kind).Select(r => r.Code).OfType<string>()];

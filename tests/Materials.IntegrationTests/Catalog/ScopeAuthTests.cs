@@ -47,7 +47,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await TransitionAsync(_operator, versionId, "in_review")).StatusCode.Should().Be(HttpStatusCode.OK);
         using var reviewer = fixture.CreateClient(TestIdentity.Scoped("recenzent-2", MaterialsScopes.ContentRead, MaterialsScopes.ContentReview));
 
-        await (await reviewer.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct))
+        await (await reviewer.PostAsJsonAsync(Routes.Editorial.Contents, new { type = "article" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden);
         (await TransitionAsync(reviewer, versionId, "approved")).StatusCode.Should().Be(HttpStatusCode.OK);
         await (await TransitionAsync(reviewer, versionId, "published")).ShouldBeProblemAsync(HttpStatusCode.Forbidden, "forbidden");
@@ -59,7 +59,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var contentId = await CreateContentAsync(_operator, "do-usuniecia");
         using var deleter = fixture.CreateClient(TestIdentity.Scoped("usuwajacy-1", MaterialsScopes.ContentRead, MaterialsScopes.ContentDelete));
 
-        await (await deleter.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct))
+        await (await deleter.PostAsJsonAsync(Routes.Editorial.Contents, new { type = "article" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden);
         (await deleter.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
@@ -80,7 +80,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var lexicographer = fixture.CreateClient(TestIdentity.Scoped("slownik-1", MaterialsScopes.ContentRead, MaterialsScopes.DictionariesWrite));
 
         (await lexicographer.PutAsJsonAsync($"{Routes.Editorial.Tags}/sen/pl", new { name = "Sen" }, Ct)).IsSuccessStatusCode.Should().BeTrue();
-        await (await lexicographer.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct))
+        await (await lexicographer.PostAsJsonAsync(Routes.Editorial.Contents, new { type = "article" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden);
     }
 
@@ -90,7 +90,7 @@ public class ScopeAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         using var writerOnly = fixture.CreateClient(TestIdentity.Scoped("autor-9", MaterialsScopes.ContentWrite, MaterialsScopes.ContentPublish, MaterialsScopes.DictionariesWrite));
 
         await (await writerOnly.GetAsync(Routes.Editorial.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
-        await (await writerOnly.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct))
+        await (await writerOnly.PostAsJsonAsync(Routes.Editorial.Contents, new { type = "article" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden);
         await (await writerOnly.PutAsJsonAsync($"{Routes.Editorial.Tags}/sen/pl", new { name = "Sen" }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden);

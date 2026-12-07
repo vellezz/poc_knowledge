@@ -112,7 +112,7 @@ public class BodyJsonTests
     [InlineData("a\nb", """[{"text":"a b"}]""")]
     [InlineData("a  \nb", """[{"text":"a\nb"}]""")]
     [InlineData("**a**[b](term:sen)**c**", """[{"text":"a","bold":true},{"text":"b","link":{"kind":"term","target":"sen"}},{"text":"c","bold":true}]""")]
-    [InlineData("[**a** b](content:x) [c](https://example.org/a?b=1)", """[{"text":"a","bold":true,"link":{"kind":"content","target":"x"}},{"text":" b","link":{"kind":"content","target":"x"}},{"text":" "},{"text":"c","link":{"kind":"url","target":"https://example.org/a?b=1"}}]""")]
+    [InlineData($"[**a** b](content:{SampleIds.ContentA}) [c](https://example.org/a?b=1)", $$$"""[{"text":"a","bold":true,"link":{"kind":"content","target":"{{{SampleIds.ContentA}}}"}},{"text":" b","link":{"kind":"content","target":"{{{SampleIds.ContentA}}}"}},{"text":" "},{"text":"c","link":{"kind":"url","target":"https://example.org/a?b=1"}}]""")]
     [InlineData("[1](cite:z1)", """[{"text":"1","link":{"kind":"cite","target":"z1"}}]""")]
     [InlineData("Przedział [0, 1) jest", """[{"text":"Przedział [0, 1) jest"}]""")]
     [InlineData("Tekst [ otwarty i **b**", """[{"text":"Tekst [ otwarty i "},{"text":"b","bold":true}]""")]
@@ -152,7 +152,7 @@ public class BodyJsonTests
         { $":::audio{{#a media={SampleIds.Id1} title=Nagranie}}\n:::", "Nagranie" },
         { ":::stat{#s value=\"7 h\" label=snu}\n:::", "7 h — snu" },
         { $":::attachment{{#z media={SampleIds.Id1} label=Pobierz}}\n:::", "Pobierz" },
-        { ":::content{#m code=x}\n:::", "" },
+        { $":::content{{#m code={SampleIds.ContentA}}}\n:::", "" },
         { ":::link{#n url=https://example.org title=Strona}\n:::", "Strona (https://example.org)" },
         { $":::embed{{#e kind=quiz code={SampleIds.Id1}}}\n:::", "" },
     };

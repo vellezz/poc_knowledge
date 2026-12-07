@@ -22,7 +22,7 @@ public class ProcessingPropertyTests
         ":::checklist\n- [ ] a {#x}\n  b\n:::", ":::checklist\n- [ ] a {x}\n  b\n:::",
         $":::steps\n1. K\n   ![O](media:{SampleIds.Id2})\n:::", ":::steps\n2. K\n3. L\n:::", ":::takeaways\n- t\n:::", ":::expandable{title=E}\n## W\n\nT\n:::",
         $":::gallery\n![a](media:{SampleIds.Id1})\n![b](media:{SampleIds.Id3})\n:::", $":::video{{media={SampleIds.Id4}}}\n:::", $":::audio{{media={SampleIds.Id1} title=T}}\n:::",
-        ":::stat{value=1 label=l}\n:::", $":::attachment{{media={SampleIds.Id2} label=L}}\n:::", ":::content{code=c}\n:::",
+        ":::stat{value=1 label=l}\n:::", $":::attachment{{media={SampleIds.Id2} label=L}}\n:::", $":::content{{code={SampleIds.ContentA}}}\n:::",
         ":::link{url=https://e.org title=T}\n:::", $":::embed{{kind=quiz code={SampleIds.Id3}}}\n:::", ":::quote{author=A}\nQ\n:::",
         "{", "}", ":::", "\t", "  ",
     ];

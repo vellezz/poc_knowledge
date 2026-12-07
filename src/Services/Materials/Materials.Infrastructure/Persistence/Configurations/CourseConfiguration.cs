@@ -7,8 +7,6 @@ namespace Materials.Infrastructure.Persistence.Configurations;
 
 internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
 {
-    public const string SlugIndex = "UQ_courx_courx_slug";
-
     public void Configure(EntityTypeBuilder<Course> builder)
     {
         builder.ToTable("courx_course");
@@ -16,7 +14,6 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.HasKey(x => x.Id).HasName("PK_courx_course");
 
         builder.Property(x => x.Id).HasColumnName("courx_id").ValueGeneratedNever();
-        builder.Property(x => x.Slug).HasColumnName("courx_slug").HasMaxLength(200);
         builder.Property(x => x.CreatedAt).HasColumnName("courx_created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("courx_updated_at");
         builder.Property(x => x.IsDeleted).HasColumnName("courx_is_deleted").HasDefaultValue(false, "DF_courx_courx_is_deleted");
@@ -24,7 +21,5 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.Property<byte[]>(ShadowProperties.RowVersion).HasColumnName("courx_row_version").IsRowVersion().IsRequired();
 
         builder.HasQueryFilter(x => !x.IsDeleted);
-        builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);
-
     }
 }

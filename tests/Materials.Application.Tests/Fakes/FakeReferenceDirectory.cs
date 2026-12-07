@@ -19,8 +19,6 @@ internal sealed class FakeReferenceDirectory : IReferenceDirectory
 
     public Task<IReadOnlySet<string>> ExistingTermsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct) => All(codes);
 
-    public Task<IReadOnlySet<string>> ExistingContentSlugsAsync(IReadOnlyCollection<string> slugs, CancellationToken ct) => All(slugs);
-
     public Task<IReadOnlySet<ContentId>> ExistingContentsAsync(IReadOnlyCollection<ContentId> contentIds, CancellationToken ct)
         => Task.FromResult<IReadOnlySet<ContentId>>(contentIds.ToHashSet());
 

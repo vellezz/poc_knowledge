@@ -20,6 +20,12 @@ internal static class SampleIds
     public const string DziennikSnuPdf = "75zRmz6h4w19gyycOQHL9R";
     public const string SenQuiz1 = "3id2LcOoG1ViorLJ4Yiby0";
 
+    // A content is addressed by its id as a GUID with dashes, not in base62.
+    public const string RytmDobowy = "0192f4a1-6b3c-7d2e-8f41-5a6b7c8d9e01";
+    public const string Drzemki = "0192f4a1-6b3c-7d2e-8f41-5a6b7c8d9e02";
+    public const string ContentA = "0192f4a1-6b3c-7d2e-8f41-5a6b7c8d9e0a";
+    public const string ContentB = "0192f4a1-6b3c-7d2e-8f41-5a6b7c8d9e0b";
+
     public const string Id1 = "0000000000000000000001";
     public const string Id2 = "0000000000000000000002";
     public const string Id3 = "0000000000000000000003";

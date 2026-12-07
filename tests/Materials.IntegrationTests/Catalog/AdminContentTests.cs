@@ -28,39 +28,24 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Creating_a_content_returns_201_with_id_and_location()
     {
-        var response = await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "sen-dobry", type = "audio" }, Ct);
+        var response = await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { type = "audio" }, Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
         response.Headers.Location!.ToString().Should().Be($"{Routes.Editorial.Contents}/{id}");
         var content = await fixture.WithTestDbAsync(db => db.Contents.SingleAsync(c => c.Id == ContentId.From(id), Ct));
-        (content.Slug.Value, content.Type).Should().Be(("sen-dobry", ContentType.Audio));
+        content.Type.Should().Be(ContentType.Audio);
     }
 
     [Theory]
-    [InlineData("Sen", "article", "slug")]
-    [InlineData("sen dobry", "article", "slug")]
-    [InlineData("", "article", "slug")]
-    [InlineData("sen", "podcast", "type")]
-    [InlineData("sen", "lesson", "type")]
-    public async Task Invalid_slug_or_type_is_422(string slug, string type, string field)
+    [InlineData("podcast")]
+    [InlineData("lesson")]
+    public async Task An_invalid_type_is_422(string type)
     {
-        var response = await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { slug, type }, Ct);
+        var response = await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { type }, Ct);
 
-        await response.ShouldBeValidationErrorAsync("invalid_value", field: field);
+        await response.ShouldBeValidationErrorAsync("invalid_value", field: "type");
         (await fixture.WithTestDbAsync(db => db.Contents.CountAsync(Ct))).Should().Be(0);
-    }
-
-    [Fact]
-    public async Task A_taken_slug_is_409_even_when_the_owner_is_soft_deleted()
-    {
-        await CreateContentAsync(_author, "sen");
-        await AddContentAsync(fixture, "usuniety", deleted: true);
-
-        await (await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "sen", type = "article" }, Ct))
-            .ShouldBeProblemAsync(HttpStatusCode.Conflict, "slug_taken");
-        await (await _author.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "usuniety", type = "article" }, Ct))
-            .ShouldBeProblemAsync(HttpStatusCode.Conflict, "slug_taken");
     }
 
     [Fact]
@@ -144,12 +129,12 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private async Task<(Guid ContentId, Guid VersionId)> ArrangeFullPublishedVersionAsync()
     {
         await AddTermAsync(fixture, "melatonina");
-        await AddContentAsync(fixture, "drzemki");
+        var drzemki = await AddContentAsync(fixture, "drzemki");
         await AddTagAsync(fixture, "sen");
         await AddPersonAsync(fixture, "anna");
         var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author);
         var body = $"## Sen {{#s1}}\n\nZa sen odpowiada [melatonina](term:melatonina) [1](cite:z1).\n\n![Fazy](media:{SampleIds.FazySnu})\n\n"
-                   + $":::embed{{#e1 kind=quiz code={SampleIds.SenQuiz1}}}\n:::\n\n:::content{{#m1 code=drzemki}}\n:::\n";
+                   + $":::embed{{#e1 kind=quiz code={SampleIds.SenQuiz1}}}\n:::\n\n:::content{{#m1 code={drzemki}}}\n:::\n";
         await SaveOkAsync(_author, versionId, rowVersion, Command(body, "Sen dobry") with
         {
             Summary = "Opis", DurationSec = 120, Level = "basic", AgeBand = "adult", ReviewDueAt = new DateOnly(2027, 1, 1),
@@ -243,7 +228,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var json = await GetJsonAsync(_author, $"{Routes.Editorial.Contents}/{contentId}");
 
         json.GetProperty("id").GetGuid().Should().Be(contentId);
-        json.GetProperty("slug").GetString().Should().Be("sen");
+        json.TryGetProperty("slug", out _).Should().BeFalse();
         json.GetProperty("type").GetString().Should().Be("article");
         var versions = json.GetProperty("versions").EnumerateArray()
             .Select(v => (v.GetProperty("id").GetGuid(), v.GetProperty("language").GetString(), v.GetProperty("versionNo").GetInt32(),
@@ -259,10 +244,11 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task The_content_list_is_cursor_paged_by_most_recently_updated()
     {
         var ids = new List<Guid>();
-        foreach (var slug in new[] { "a", "b", "c", "d", "e" })
-            ids.Add(await CreateContentAsync(_author, slug));
+        foreach (var name in new[] { "a", "b", "c", "d", "e" })
+            ids.Add(await CreateContentAsync(_author, name));
         var tie = DateTimeOffset.UtcNow.AddMinutes(5);
-        await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Slug == Slug.Create("b").Ok() || c.Slug == Slug.Create("d").Ok())
+        var tied = new[] { ContentId.From(ids[1]), ContentId.From(ids[3]) };
+        await fixture.WithTestDbAsync(db => db.Contents.Where(c => tied.Contains(c.Id))
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.UpdatedAt, tie), Ct));
 
         var seen = new List<string>();
@@ -272,7 +258,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         {
             var url = $"{Routes.Editorial.Contents}?limit=2" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}");
             var page = await GetJsonAsync(_author, url);
-            seen.AddRange(page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()!));
+            seen.AddRange(page.GetProperty("items").EnumerateArray().Names());
             cursor = page.GetProperty("nextCursor").ValueKind == JsonValueKind.Null ? null : page.GetProperty("nextCursor").GetString();
             pages++;
         } while (cursor is not null && pages < 10);
@@ -292,15 +278,14 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, ruchEn, _) = await CreateDraftAsync(_author, "ruch", "en");
         await CreateContentAsync(_author, "zdrowy-sen");
 
-        async Task<string[]> Slugs(string query) => (await GetJsonAsync(_author, $"{Routes.Editorial.Contents}?" + query))
-            .GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()!).ToArray();
+        async Task<List<string>> Names(string query) => (await GetJsonAsync(_author, $"{Routes.Editorial.Contents}?" + query))
+            .GetProperty("items").EnumerateArray().Names();
 
-        (await Slugs("q=sen")).Should().BeEquivalentTo(["sen", "zdrowy-sen"]); // "sen" w slugu
-        (await Slugs("q=dobrze")).Should().BeEquivalentTo(["sen"]); // w tytule wersji
-        (await Slugs("language=en")).Should().BeEquivalentTo(["ruch"]);
-        (await Slugs("state=published")).Should().BeEquivalentTo(["sen"]);
-        (await Slugs("state=draft&language=pl")).Should().BeEmpty();
-        (await Slugs("state=draft")).Should().BeEquivalentTo(["ruch"]);
+        (await Names("q=dobrze")).Should().BeEquivalentTo(["sen"]); // w tytule wersji
+        (await Names("language=en")).Should().BeEquivalentTo(["ruch"]);
+        (await Names("state=published")).Should().BeEquivalentTo(["sen"]);
+        (await Names("state=draft&language=pl")).Should().BeEmpty();
+        (await Names("state=draft")).Should().BeEquivalentTo(["ruch"]);
         _ = ruchEn;
     }
 
@@ -327,7 +312,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await fixture.WithTestDbAsync(async db =>
         {
             for (var i = 0; i < 55; i++)
-                db.Seed<Content>(new { Slug = $"m-{i}", Type = ContentType.Article, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
+                db.Seed<Content>(new { Type = ContentType.Article, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
             await db.SaveChangesAsync(Ct);
         });
 
@@ -345,6 +330,6 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var page = await GetJsonAsync(_author, Routes.Editorial.Contents);
 
-        page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()).Should().Equal("sen");
+        page.GetProperty("items").EnumerateArray().Names().Should().Equal("sen");
     }
 }

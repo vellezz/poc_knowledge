@@ -23,7 +23,7 @@ public static class CourseLifecycle
         Course course, CourseVersion version, CourseVersion? currentPublication, EditorialActor actor, string? comment, MarkupResult body,
         IReadOnlyList<ValidationError> brokenReferences, IReadOnlySet<ContentId> publishedLessons, DateTimeOffset now)
     {
-        if (version.Publish(course, actor, comment, body, brokenReferences, publishedLessons, now).TryGetFailure(out var failure)) return failure;
+        if (version.Publish(actor, comment, body, brokenReferences, publishedLessons, now).TryGetFailure(out var failure)) return failure;
         currentPublication?.WithdrawAsSuperseded(actor, now);
         course.RecordPublication(now);
         return Result.Success();
@@ -34,7 +34,7 @@ public static class CourseLifecycle
         if (course.Delete(actor, now).TryGetFailure(out var failure)) return failure;
         foreach (var version in publishedVersions.OrderBy(v => v.Language.Value, StringComparer.Ordinal))
         {
-            version.WithdrawWithDeletedSubject(course.Slug, actor, now);
+            version.WithdrawWithDeletedSubject(actor, now);
         }
 
         return Result.Success();

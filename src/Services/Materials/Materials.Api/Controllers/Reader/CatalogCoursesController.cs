@@ -25,11 +25,11 @@ public sealed class CatalogCoursesController(ISender sender) : ApiControllerBase
         return ReaderResponses.Ok(value);
     }
 
-    [HttpGet("{slug}")]
+    [HttpGet("{courseId:guid}")]
     [ProducesResponseType<ReadingCourseDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Get([Required] string? experience, [Required] string? language, string slug, CancellationToken cancellationToken)
+    public async Task<IResult> Get([Required] string? experience, [Required] string? language, Guid courseId, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetPublishedCourseQuery(experience, language, slug), cancellationToken);
+        var result = await sender.Send(new GetPublishedCourseQuery(experience, language, courseId), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }

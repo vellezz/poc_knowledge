@@ -24,9 +24,9 @@ public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    private async Task<(Guid CourseId, Guid VersionId)> PublishCourseAsync(string slug, SaveCourseVersionInput command, string language = "pl")
+    private async Task<(Guid CourseId, Guid VersionId)> PublishCourseAsync(string name, SaveCourseVersionInput command, string language = "pl")
     {
-        var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_operator, slug, language);
+        var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_operator, name, language);
         await SaveCourseOkAsync(_operator, versionId, rowVersion, command);
         await CourseThroughAsync(_operator, versionId);
         return (courseId, versionId);
@@ -37,12 +37,12 @@ public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         await PutTermAsync(_operator, "melatonina", "pl", "Melatonina", "Hormon snu.");
         var (lesson, _) = await PublishAsync(_operator, "lekcja", Publishable("Lekcja"));
-        await PublishCourseAsync("kurs", Publishable(Module("Moduł", lesson)) with
+        var (courseId, _) = await PublishCourseAsync("kurs", Publishable(Module("Moduł", lesson)) with
         {
             BodyMarkdown = $"## O kursie {{#h1}}\n\nPoznasz [melatoninę](term:melatonina).\n\n![Fazy snu](media:{SampleIds.FazySnu})",
         });
 
-        var response = await _reader.GetAsync($"{Routes.Catalog.Courses}/kurs", Ct);
+        var response = await _reader.GetAsync($"{Routes.Catalog.Courses}/{courseId}", Ct);
         var text = await response.Content.ReadAsStringAsync(Ct);
         response.StatusCode.Should().Be(HttpStatusCode.OK, text);
         var course = System.Text.Json.JsonDocument.Parse(text).RootElement;
@@ -74,11 +74,10 @@ public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
             Title = "Kurs snu", Summary = "O śnie", DurationSec = 3600, Level = "basic", AgeBand = "adult", Tags = ["sen"],
         });
 
-        var course = await _reader.ReadOkAsync($"{Routes.Catalog.Courses}/kurs");
+        var course = await _reader.ReadOkAsync($"{Routes.Catalog.Courses}/{courseId}");
 
         var summary = course.GetProperty("summary");
         summary.GetProperty("id").GetGuid().Should().Be(courseId);
-        summary.GetProperty("slug").GetString().Should().Be("kurs");
         summary.GetProperty("courseVersionId").GetGuid().Should().Be(versionId);
         summary.GetProperty("language").GetString().Should().Be("pl");
         summary.GetProperty("title").GetString().Should().Be("Kurs snu");
@@ -101,7 +100,7 @@ public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         foreach (var lesson in modules.SelectMany(m => m.GetProperty("lessons").EnumerateArray()))
         {
             lesson.GetProperty("lessonId").GetGuid().Should().Be(storedLessons[lesson.GetProperty("content").GetProperty("id").GetGuid()]);
-            lesson.GetProperty("content").GetProperty("slug").GetString().Should().NotBeNull();
+            lesson.GetProperty("content").GetProperty("title").GetString().Should().NotBeNull();
         }
     }
 
@@ -117,19 +116,19 @@ public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await PublishCourseAsync("fizjo-kurs", Publishable(Module("M", a)) with { Title = "Fizjo", Experiences = ["fizjo"] });
 
         var list = await _reader.ReadOkAsync(Routes.Catalog.Courses);
-        list.Items().Slugs().Should().Equal("kot", "lab", "zolw");
+        list.Items().Names().Should().Equal("kot", "lab", "zolw");
         var zolw = list.Items().Last();
         zolw.GetProperty("lessonCount").GetInt32().Should().Be(1);
         zolw.GetProperty("courseVersionId").GetGuid().Should().NotBeEmpty();
         zolw.GetProperty("tags").EnumerateArray().Single().GetProperty("code").GetString().Should().Be("sen");
 
-        (await _reader.ReadOkAsync($"{Routes.Catalog.Courses}?sort=title")).Items().Slugs().Should().Equal("kot", "lab", "zolw");
-        (await _reader.ReadOkAsync($"{Routes.Catalog.Courses}?tag=sen")).Items().Slugs().Should().Equal("zolw");
-        (await _reader.ReadOkAsync($"{Routes.Catalog.Courses}?level=basic")).Items().Slugs().Should().BeEquivalentTo("zolw", "kot");
-        (await _reader.ReadOkAsync($"{Routes.Catalog.Courses}?ageBand=adult&level=basic")).Items().Slugs().Should().Equal("zolw");
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Courses}?sort=title")).Items().Names().Should().Equal("kot", "lab", "zolw");
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Courses}?tag=sen")).Items().Names().Should().Equal("zolw");
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Courses}?level=basic")).Items().Names().Should().BeEquivalentTo("zolw", "kot");
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Courses}?ageBand=adult&level=basic")).Items().Names().Should().Equal("zolw");
 
         var pages = await _reader.WalkAsync($"{Routes.Catalog.Courses}?sort=title&limit=1");
-        pages.SelectMany(p => p).Slugs().Should().Equal("kot", "lab", "zolw");
+        pages.SelectMany(p => p).Names().Should().Equal("kot", "lab", "zolw");
         pages.Should().HaveCount(3);
     }
 
@@ -144,9 +143,9 @@ public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_course_whose_lessons_are_all_invisible_stays_visible_with_no_modules()
     {
         var (fizjo, _) = await PublishAsync(_operator, "fizjo", Publishable("Fizjo", "Treść.", "fizjo"));
-        await PublishCourseAsync("kurs", Publishable(Module("M", fizjo)));
+        var (courseId, _) = await PublishCourseAsync("kurs", Publishable(Module("M", fizjo)));
 
-        var course = await _reader.ReadOkAsync($"{Routes.Catalog.Courses}/kurs");
+        var course = await _reader.ReadOkAsync($"{Routes.Catalog.Courses}/{courseId}");
         course.GetProperty("modules").GetArrayLength().Should().Be(0);
         course.GetProperty("summary").GetProperty("lessonCount").GetInt32().Should().Be(0);
     }
@@ -159,41 +158,42 @@ public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         var (a, _) = await PublishAsync(_operator, "a", Publishable("A"));
         await PublishCourseAsync("widoczny", Publishable(Module("M", a)));
+        Guid hidden;
         switch (scenario)
         {
             case "other_experience":
-                await PublishCourseAsync("ukryty", Publishable(Module("M", a)) with { Experiences = ["fizjo"] });
+                (hidden, _) = await PublishCourseAsync("ukryty", Publishable(Module("M", a)) with { Experiences = ["fizjo"] });
                 break;
             case "other_language":
                 await PublishContentVersionAsync(_operator, a, "en");
-                await PublishCourseAsync("ukryty", Publishable(Module("M", a)), "en");
+                (hidden, _) = await PublishCourseAsync("ukryty", Publishable(Module("M", a)), "en");
                 break;
             case "draft":
-                var (_, draft, rowVersion) = await CreateCourseDraftAsync(_operator, "ukryty");
+                (hidden, var draft, var rowVersion) = await CreateCourseDraftAsync(_operator, "ukryty");
                 await SaveCourseOkAsync(_operator, draft, rowVersion, Publishable(Module("M", a)));
                 break;
             case "withdrawn":
-                var (_, version) = await PublishCourseAsync("ukryty", Publishable(Module("M", a)));
+                (hidden, var version) = await PublishCourseAsync("ukryty", Publishable(Module("M", a)));
                 await CourseTransitionOkAsync(_operator, version, "withdrawn");
                 break;
-            case "deleted":
-                var (courseId, _) = await PublishCourseAsync("ukryty", Publishable(Module("M", a)));
-                (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            default:
+                (hidden, _) = await PublishCourseAsync("ukryty", Publishable(Module("M", a)));
+                (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{hidden}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
                 break;
         }
 
-        (await _reader.ReadOkAsync(Routes.Catalog.Courses)).Items().Slugs().Should().Equal("widoczny");
-        (await _reader.ReadOkAsync($"{Routes.Catalog.Courses}?sort=title")).Items().Slugs().Should().Equal("widoczny");
-        await (await _reader.GetAsync($"{Routes.Catalog.Courses}/ukryty", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
+        (await _reader.ReadOkAsync(Routes.Catalog.Courses)).Items().Names().Should().Equal("widoczny");
+        (await _reader.ReadOkAsync($"{Routes.Catalog.Courses}?sort=title")).Items().Names().Should().Equal("widoczny");
+        await (await _reader.GetAsync($"{Routes.Catalog.Courses}/{hidden}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }
 
     [Fact]
     public async Task The_course_detail_has_no_etag_or_cache_headers()
     {
         var (a, _) = await PublishAsync(_operator, "a", Publishable("A"));
-        await PublishCourseAsync("kurs", Publishable(Module("M", a)));
+        var (courseId, _) = await PublishCourseAsync("kurs", Publishable(Module("M", a)));
 
-        var response = await _reader.GetAsync($"{Routes.Catalog.Courses}/kurs", Ct);
+        var response = await _reader.GetAsync($"{Routes.Catalog.Courses}/{courseId}", Ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Headers.ETag.Should().BeNull();
@@ -208,7 +208,7 @@ public class CourseReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var courseId = await CreateCourseAsync(_operator, "kurs");
         await InsertCourseVersionAsync(fixture, courseId, "pl", 1, VersionState.Published, [.. lessons]);
 
-        var counted = await CommandCounter.CountAsync(fixture, client => client.ReadOkAsync($"{Routes.Catalog.Courses}/kurs"));
+        var counted = await CommandCounter.CountAsync(fixture, client => client.ReadOkAsync($"{Routes.Catalog.Courses}/{courseId}"));
         counted.Result.GetProperty("modules").EnumerateArray().Single().GetProperty("lessons").GetArrayLength().Should().Be(12);
         counted.Commands.Should().BeLessThanOrEqualTo(8);
     }

@@ -34,7 +34,7 @@ public static class ContentLifecycle
         if (content.Delete(actor, usage, now).TryGetFailure(out var failure)) return failure;
         foreach (var version in publishedVersions.OrderBy(v => v.Language.Value, StringComparer.Ordinal))
         {
-            version.WithdrawWithDeletedSubject(content.Slug, actor, now);
+            version.WithdrawWithDeletedSubject(actor, now);
         }
 
         return Result.Success();

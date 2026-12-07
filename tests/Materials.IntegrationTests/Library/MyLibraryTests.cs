@@ -39,7 +39,7 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         page.ContentIds().Should().Equal(b.ContentId, c.ContentId, a.ContentId);
         page.TryGetProperty("nextCursor", out _).Should().BeFalse("jedyna strona");
         var item = page.GetProperty("items")[1];
-        item.GetProperty("content").GetProperty("slug").GetString().Should().Be("c");
+        item.GetProperty("content").GetProperty("id").GetGuid().Should().Be(c.ContentId);
         item.GetProperty("content").GetProperty("title").GetString().Should().Be("c");
         item.GetProperty("content").GetProperty("versionId").GetGuid().Should().Be(c.VersionId);
         var state = item.GetProperty("state");
@@ -75,8 +75,8 @@ public class MyLibraryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (items[0].GetProperty("course").GetProperty("id").GetGuid(), items[2].GetProperty("course").GetProperty("id").GetGuid())
             .Should().Be((later.CourseId, course.CourseId), "kurs spoza experience czytelnika jest pominięty");
         var listed = items[2].GetProperty("course");
-        (listed.GetProperty("slug").GetString(), listed.GetProperty("courseVersionId").GetGuid(), listed.GetProperty("lessonCount").GetInt32())
-            .Should().Be(("kurs", course.CourseVersionId, 1));
+        (listed.GetProperty("courseVersionId").GetGuid(), listed.GetProperty("lessonCount").GetInt32())
+            .Should().Be((course.CourseVersionId, 1));
         items[2].TryGetProperty("content", out _).Should().BeFalse();
         items[2].TryGetProperty("state", out _).Should().BeFalse();
         items[1].GetProperty("content").GetProperty("id").GetGuid().Should().Be(content.ContentId);

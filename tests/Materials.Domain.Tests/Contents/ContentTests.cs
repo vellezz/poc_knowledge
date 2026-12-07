@@ -15,10 +15,10 @@ public class ContentTests
     [Fact]
     public void A_new_content_is_alive_and_raises_nothing()
     {
-        var content = Content.Create(SlugOf("sen"), ContentType.Audio, T0);
+        var content = Content.Create(ContentType.Audio, T0);
 
-        (content.Slug.Value, content.Type, content.CreatedAt, content.UpdatedAt, content.IsDeleted)
-            .Should().Be(("sen", ContentType.Audio, T0, T0, false));
+        (content.Type, content.CreatedAt, content.UpdatedAt, content.IsDeleted)
+            .Should().Be((ContentType.Audio, T0, T0, false));
         content.DomainEvents.Should().BeEmpty();
     }
 
@@ -76,7 +76,7 @@ public class ContentTests
                 At = T0.AddHours(1),
             });
             version.DomainEvents.Should().ContainSingle().Which.Should().Be(
-                new ContentVersionWithdrawn(content.Id, SlugOf("sen"), version.Id, version.Language, T0.AddHours(1)));
+                new ContentVersionWithdrawn(content.Id, version.Id, version.Language, T0.AddHours(1)));
         }
     }
 
@@ -87,8 +87,4 @@ public class ContentTests
             .Should().Be((ReferenceKind.Quiz, ReferenceRole.Checks, VersionState.Withdrawn));
         ContentUsage.LiveCourseStates.Should().Equal(VersionState.Draft, VersionState.InReview, VersionState.Approved, VersionState.Published);
     }
-
-    [Fact]
-    public void A_taken_slug_is_a_conflict()
-        => ContentErrors.SlugTaken(SlugOf("sen")).Should().BeEquivalentTo(new { Code = "slug_taken", Message = "Slug 'sen' jest już zajęty." });
 }

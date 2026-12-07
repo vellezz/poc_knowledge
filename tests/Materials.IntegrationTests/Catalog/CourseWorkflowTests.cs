@@ -41,28 +41,28 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         _ => throw new ArgumentOutOfRangeException(nameof(role)),
     };
 
-    private async Task<(Guid CourseId, Guid VersionId)> DraftAsync(string slug, string language, params Guid[] lessons)
+    private async Task<(Guid CourseId, Guid VersionId)> DraftAsync(string name, string language, params Guid[] lessons)
     {
-        var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_author, slug, language);
+        var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_author, name, language);
         await SaveCourseOkAsync(_author, versionId, rowVersion, Publishable(Module("Moduł", lessons)));
         return (courseId, versionId);
     }
 
-    private async Task<(Guid CourseId, Guid VersionId)> ApprovedAsync(string slug, string language, params Guid[] lessons)
+    private async Task<(Guid CourseId, Guid VersionId)> ApprovedAsync(string name, string language, params Guid[] lessons)
     {
-        var (courseId, versionId) = await DraftAsync(slug, language, lessons);
+        var (courseId, versionId) = await DraftAsync(name, language, lessons);
         await CourseThroughAsync(_operator, versionId, "approved");
         return (courseId, versionId);
     }
 
-    private async Task<(Guid CourseId, Guid VersionId)> PublishedAsync(string slug, string language, params Guid[] lessons)
+    private async Task<(Guid CourseId, Guid VersionId)> PublishedAsync(string name, string language, params Guid[] lessons)
     {
-        var (courseId, versionId) = await DraftAsync(slug, language, lessons);
+        var (courseId, versionId) = await DraftAsync(name, language, lessons);
         await CourseThroughAsync(_operator, versionId);
         return (courseId, versionId);
     }
 
-    private Task<Guid> LessonContentAsync(string slug, string language = "pl") => PublishedContentAsync(_operator, slug, language);
+    private Task<Guid> LessonContentAsync(string name, string language = "pl") => PublishedContentAsync(_operator, name, language);
 
     [Fact]
     public async Task The_full_path_writes_three_log_rows_sets_PublishedAt_and_one_CoursePublished()
@@ -88,8 +88,8 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var events = await OutboxAsync<CoursePublished>(fixture);
         var published1 = events.Should().ContainSingle().Subject;
-        (published1.CourseId, published1.Slug, published1.CourseVersionId, published1.Language, published1.IsMajorChange)
-            .Should().Be((courseId, "kurs", versionId, "pl", false));
+        (published1.CourseId, published1.CourseVersionId, published1.Language, published1.IsMajorChange)
+            .Should().Be((courseId, versionId, "pl", false));
         published1.Experiences.Should().Equal("mental");
         published1.Tags.Should().BeEmpty();
         published1.EventId.Should().NotBeEmpty();
@@ -316,7 +316,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await CourseStateAsync(fixture, versionId)).Should().Be(VersionState.Withdrawn);
         var withdrawn = (await OutboxAsync<CourseWithdrawn>(fixture)).Should().ContainSingle().Subject;
-        (withdrawn.CourseId, withdrawn.Slug, withdrawn.CourseVersionId, withdrawn.Language).Should().Be((courseId, "kurs", versionId, "pl"));
+        (withdrawn.CourseId, withdrawn.CourseVersionId, withdrawn.Language).Should().Be((courseId, versionId, "pl"));
         foreach (var to in new[] { "draft", "in_review", "approved", "published" })
             await (await CourseTransitionAsync(_operator, versionId, to)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "invalid_transition");
     }
@@ -363,7 +363,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var withdrawn = await OutboxAsync<CourseWithdrawn>(fixture);
         withdrawn.Should().HaveCount(events + 2);
         withdrawn.Select(w => (w.Language, w.CourseVersionId)).Should().BeEquivalentTo([("pl", published), ("en", englishId)]);
-        withdrawn.Should().OnlyContain(w => w.CourseId == courseId && w.Slug == "kurs");
+        withdrawn.Should().OnlyContain(w => w.CourseId == courseId);
     }
 
     [Fact]
@@ -384,7 +384,6 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await (await SaveCourseAsync(_author, versionId, "AAAAAAAAB9E=", CourseCommand())).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         await (await CourseTransitionAsync(_operator, versionId, "withdrawn")).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         await (await _author.PostAsJsonAsync($"{Routes.Editorial.Courses}/{courseId}/versions", new { language = "en" }, Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        (await _operator.PostAsJsonAsync(Routes.Editorial.Courses, new { slug = "kurs" }, Ct)).StatusCode.Should().Be(HttpStatusCode.Conflict);
         var list = await GetJsonAsync(_operator, Routes.Editorial.Courses);
         list.GetProperty("items").EnumerateArray().Should().BeEmpty();
     }

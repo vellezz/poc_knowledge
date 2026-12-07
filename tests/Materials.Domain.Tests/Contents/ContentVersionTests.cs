@@ -20,7 +20,7 @@ public class ContentVersionTests
     private static readonly string MediaCode = ExternalId.Format(Media);
 
     private static string Body => $$"""
-        Zobacz [pojęcie](term:melatonina) i [materiał](content:drzemki), źródło [1](cite:z1).
+        Zobacz [pojęcie](term:melatonina) i [materiał](content:{{LinkedContent}}), źródło [1](cite:z1).
 
         ![Sypialnia](media:{{MediaCode}})
 
@@ -29,7 +29,7 @@ public class ContentVersionTests
         """;
 
     private static MarkupResult ProcessedBody => Processed(Body,
-        [MarkupReference.ToCode(ReferenceKind.Term, "melatonina", 1), MarkupReference.ToCode(ReferenceKind.Content, "drzemki", 1), MarkupReference.ToExternal(ReferenceKind.Quiz, Quiz, 5)],
+        [MarkupReference.ToCode(ReferenceKind.Term, "melatonina", 1), MarkupReference.ToExternal(ReferenceKind.Content, LinkedContent, 1), MarkupReference.ToExternal(ReferenceKind.Quiz, Quiz, 5)],
         [new MarkupCitation("z1", 1)],
         [Media]);
 
@@ -72,7 +72,7 @@ public class ContentVersionTests
         version.References.Select(r => (r.Kind, r.ExternalId, r.Code, r.Placement, r.Role, r.RequiredForCompletion)).Should().BeEquivalentTo(
         [
             (ReferenceKind.Term, (Guid?)null, "melatonina", ReferencePlacement.Body, (ReferenceRole?)null, false),
-            (ReferenceKind.Content, (Guid?)null, "drzemki", ReferencePlacement.Body, (ReferenceRole?)null, false),
+            (ReferenceKind.Content, (Guid?)LinkedContent, (string?)null, ReferencePlacement.Body, (ReferenceRole?)null, false),
             (ReferenceKind.Quiz, (Guid?)Quiz, (string?)null, ReferencePlacement.Body, (ReferenceRole?)ReferenceRole.Checks, true),
             (ReferenceKind.Quiz, (Guid?)OtherQuiz, (string?)null, ReferencePlacement.FollowUp, (ReferenceRole?)ReferenceRole.Checks, true),
         ]);
@@ -169,9 +169,9 @@ public class ContentVersionTests
     [Fact]
     public void A_source_version_of_another_content_is_an_unknown_source()
     {
-        var source = Draft(NewContent("a"));
+        var source = Draft(NewContent());
 
-        var copy = NewContent("b").StartVersion(Pl, new VersionLine(null, false), source, Processed(string.Empty), Operator, T0);
+        var copy = NewContent().StartVersion(Pl, new VersionLine(null, false), source, Processed(string.Empty), Operator, T0);
 
         copy.Failure!.Errors.Should().ContainSingle(e => e.Field == "fromVersionId" && e.Code == "unknown_version");
     }

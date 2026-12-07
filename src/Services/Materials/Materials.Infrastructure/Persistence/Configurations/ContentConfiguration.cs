@@ -8,8 +8,6 @@ namespace Materials.Infrastructure.Persistence.Configurations;
 
 internal sealed class ContentConfiguration : IEntityTypeConfiguration<Content>
 {
-    public const string SlugIndex = "UQ_contx_contx_slug";
-
     public void Configure(EntityTypeBuilder<Content> builder)
     {
         builder.ToTable("contx_content", t =>
@@ -20,7 +18,6 @@ internal sealed class ContentConfiguration : IEntityTypeConfiguration<Content>
         builder.HasKey(x => x.Id).HasName("PK_contx_content");
 
         builder.Property(x => x.Id).HasColumnName("contx_id").ValueGeneratedNever();
-        builder.Property(x => x.Slug).HasColumnName("contx_slug").HasMaxLength(200);
         builder.Property(x => x.Type).HasColumnName("contx_type").HasMaxLength(16).HasConversion<LowercaseEnumConverter<ContentType>>();
         builder.Property(x => x.CreatedAt).HasColumnName("contx_created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("contx_updated_at");
@@ -29,7 +26,5 @@ internal sealed class ContentConfiguration : IEntityTypeConfiguration<Content>
         builder.Property<byte[]>(ShadowProperties.RowVersion).HasColumnName("contx_row_version").IsRowVersion().IsRequired();
 
         builder.HasQueryFilter(x => !x.IsDeleted);
-        builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName(SlugIndex);
-
     }
 }

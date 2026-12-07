@@ -14,16 +14,13 @@ public sealed class Content : AggregateRoot<ContentId>
     {
     }
 
-    private Content(ContentId id, Slug slug, ContentType type, DateTimeOffset now)
+    private Content(ContentId id, ContentType type, DateTimeOffset now)
         : base(id)
     {
-        Slug = slug;
         Type = type;
         CreatedAt = now;
         UpdatedAt = now;
     }
-
-    public Slug Slug { get; private set; }
 
     public ContentType Type { get; private set; }
 
@@ -35,7 +32,7 @@ public sealed class Content : AggregateRoot<ContentId>
 
     public bool IsDeleted { get; private set; }
 
-    public static Content Create(Slug slug, ContentType type, DateTimeOffset now) => new(ContentId.New(), slug, type, now);
+    public static Content Create(ContentType type, DateTimeOffset now) => new(ContentId.New(), type, now);
 
     public Result<ContentVersion> StartVersion(
         LanguageCode language, VersionLine line, ContentVersion? source, MarkupResult body, EditorialActor actor, DateTimeOffset now)

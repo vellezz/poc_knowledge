@@ -97,7 +97,7 @@ public class DictionaryForeignKeyTests(MaterialsAppFixture fixture) : IAsyncLife
         => fixture.WithTestDbAsync(async db =>
         {
             var now = DateTimeOffset.UtcNow;
-            var content = db.Seed<Content>(new { Slug = "fk-test", Type = ContentType.Article, CreatedAt = now, UpdatedAt = now });
+            var content = db.Seed<Content>(new { Type = ContentType.Article, CreatedAt = now, UpdatedAt = now });
             var version = db.Seed<ContentVersion>(new
             {
                 ContentId = content.Id, Language = language, VersionNo = 1, State = VersionState.Draft, Title = "FK",

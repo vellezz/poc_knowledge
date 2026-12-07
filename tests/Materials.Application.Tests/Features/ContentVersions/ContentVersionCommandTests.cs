@@ -129,7 +129,7 @@ public class ContentVersionCommandTests
         _app.WithScopes(MaterialsScopes.ContentReview);
         var content = _app.Content();
         var approved = _app.Draft(content).In(content, VersionState.InReview);
-        var rejected = _app.Draft(_app.Content("drugi")).In(content, VersionState.InReview);
+        var rejected = _app.Draft(_app.Content()).In(content, VersionState.InReview);
 
         (await _app.SendAsync(new TransitionVersionCommand(approved.Id.Value, "approve", null))).IsSuccess.Should().BeTrue();
         (await _app.SendAsync(new TransitionVersionCommand(rejected.Id.Value, "reject", "Popraw."))).IsSuccess.Should().BeTrue();

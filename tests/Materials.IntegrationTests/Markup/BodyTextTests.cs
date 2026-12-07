@@ -29,8 +29,8 @@ public class BodyTextTests
     [InlineData("**")]
     [InlineData("](")]
     [InlineData("example.org/")]
-    [InlineData("rytm-dobowy")]
-    [InlineData("drzemki")]
+    [InlineData(SampleIds.RytmDobowy)]
+    [InlineData(SampleIds.Drzemki)]
     [InlineData("Fazy snu w ciągu nocy")]
     [InlineData("pull")]
     public void Sample_body_text_has_no_syntax_ids_codes_addresses_or_variants(string unexpected)
@@ -41,7 +41,7 @@ public class BodyTextTests
     [Fact]
     public void Blocks_are_separated_by_a_single_line_break_and_empty_blocks_are_skipped()
     {
-        const string markdown = "## A {#a}\n\nTekst.\n\n:::content{#m code=x}\n:::\n\n---\n\nKoniec.";
+        const string markdown = $"## A {{#a}}\n\nTekst.\n\n:::content{{#m code={SampleIds.ContentA}}}\n:::\n\n---\n\nKoniec.";
 
         TestMarkup.Process(markdown).BodyText.Should().Be("A\nTekst.\nKoniec.");
     }
@@ -65,7 +65,7 @@ public class BodyTextTests
     [Fact]
     public void Inline_links_contribute_their_text_only()
     {
-        TestMarkup.Process("Zobacz [poradnik](content:sen-1), [źródło](cite:z1) i [stronę](https://example.org/a).")
+        TestMarkup.Process($"Zobacz [poradnik](content:{SampleIds.ContentA}), [źródło](cite:z1) i [stronę](https://example.org/a).")
             .BodyText.Should().Be("Zobacz poradnik, źródło i stronę.");
     }
 

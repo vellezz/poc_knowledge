@@ -15,12 +15,11 @@ public class CourseCommandTests
     private readonly PipelineHarness _app = new PipelineHarness().WithScopes(MaterialsScopes.ContentWrite);
 
     [Fact]
-    public async Task Creating_a_course_adds_it_and_a_taken_slug_is_409()
+    public async Task Creating_a_course_adds_it()
     {
-        var created = await _app.SendAsync(new CreateCourseCommand("kurs"));
+        var created = await _app.SendAsync(new CreateCourseCommand());
 
-        _app.Courses.Items.Should().ContainSingle(c => c.Id.Value == created.Ok());
-        (await _app.SendAsync(new CreateCourseCommand("kurs"))).Failure!.Code.Should().Be("slug_taken");
+        _app.Courses.Items.Should().ContainSingle(c => c.Id.Value == created.Ok() && c.CreatedAt == FakeClock.T0);
     }
 
     [Fact]
@@ -80,7 +79,7 @@ public class CourseCommandTests
     public async Task A_course_transition_carries_out_exactly_the_action_asked_for(string action, VersionState from, VersionState expected)
     {
         _app.WithScopes(MaterialsScopes.ContentReview, MaterialsScopes.ContentPublish);
-        var lessonContent = _app.Content("lekcja");
+        var lessonContent = _app.Content();
         _app.Draft(lessonContent).In(lessonContent, VersionState.Published);
         var course = _app.Course();
         var version = _app.CourseDraft(course, lessonContent.Id.Value);
@@ -102,7 +101,7 @@ public class CourseCommandTests
         var approved = _app.CourseDraft(course, Guid.NewGuid());
         approved.SubmitForReview(CatalogData.Editor, null, FakeClock.T0);
         approved.Approve(CatalogData.Editor, null, FakeClock.T0);
-        var inReview = _app.CourseDraft(_app.Course("drugi"), Guid.NewGuid());
+        var inReview = _app.CourseDraft(_app.Course(), Guid.NewGuid());
         inReview.SubmitForReview(CatalogData.Editor, null, FakeClock.T0);
 
         (await _app.SendAsync(new TransitionCourseVersionCommand(approved.Id.Value, "reject", "Popraw."))).Failure!.Code.Should().Be("invalid_transition");

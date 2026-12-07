@@ -30,11 +30,11 @@ internal static class AdminApi
         BodyMarkdown: body,
         Experiences: [], Tags: [], Persons: [], Sources: [], FollowUps: []);
 
-    public static async Task<Guid> CreateContentAsync(HttpClient client, string slug, string type = "article")
+    public static async Task<Guid> CreateContentAsync(HttpClient client, string name, string type = "article")
     {
-        var response = await client.PostAsJsonAsync(Routes.Editorial.Contents, new { slug, type }, Ct);
+        var response = await client.PostAsJsonAsync(Routes.Editorial.Contents, new { type }, Ct);
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
-        return (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+        return (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid().Named(name);
     }
 
     public static async Task<(Guid Id, string RowVersion)> CreateVersionAsync(
@@ -47,9 +47,9 @@ internal static class AdminApi
     }
 
     public static async Task<(Guid ContentId, Guid VersionId, string RowVersion)> CreateDraftAsync(
-        HttpClient client, string slug = "sen", string language = "pl")
+        HttpClient client, string name = "sen", string language = "pl")
     {
-        var contentId = await CreateContentAsync(client, slug);
+        var contentId = await CreateContentAsync(client, name);
         var (versionId, rowVersion) = await CreateVersionAsync(client, contentId, language);
         return (contentId, versionId, rowVersion);
     }
@@ -142,15 +142,15 @@ internal static class AdminApi
             await db.SaveChangesAsync(Ct);
         });
 
-    public static Task<Guid> AddContentAsync(MaterialsAppFixture fixture, string slug, bool deleted = false)
+    public static Task<Guid> AddContentAsync(MaterialsAppFixture fixture, string name, bool deleted = false, Guid? id = null)
         => fixture.WithTestDbAsync(async db =>
         {
             var content = db.Seed<Content>(new
             {
-                Slug = slug, Type = ContentType.Article, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow, IsDeleted = deleted,
+                Id = id ?? Guid.CreateVersion7(), Type = ContentType.Article, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow, IsDeleted = deleted,
             });
             await db.SaveChangesAsync(Ct);
-            return content.Id.Value;
+            return content.Id.Value.Named(name);
         });
 
     public static Task SetStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state, bool isMajorChange = false)

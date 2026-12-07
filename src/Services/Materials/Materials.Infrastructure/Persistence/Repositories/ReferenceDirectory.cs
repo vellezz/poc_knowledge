@@ -19,14 +19,10 @@ internal sealed class ReferenceDirectory(MaterialsDbContext db) : IReferenceDire
     public async Task<IReadOnlySet<DictionaryCode>> ExistingPersonsAsync(LanguageCode language, IReadOnlyCollection<DictionaryCode> codes, CancellationToken ct)
         => (await db.People.Where(p => p.Language == language && codes.Contains(p.Code)).Select(p => p.Code).ToListAsync(ct)).ToHashSet();
 
-    // Codes written in a body are matched as text: markup accepts any letter case, so they are not dictionary codes or slugs yet.
+    // Codes written in a body are matched as text: markup accepts any letter case, so they are not dictionary codes yet.
     public async Task<IReadOnlySet<string>> ExistingTermsAsync(LanguageCode language, IReadOnlyCollection<string> codes, CancellationToken ct)
         => (await db.Terms.Where(t => t.Language == language && codes.Contains((string)t.Code)).Select(t => t.Code).ToListAsync(ct))
             .Select(c => c.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-    public async Task<IReadOnlySet<string>> ExistingContentSlugsAsync(IReadOnlyCollection<string> slugs, CancellationToken ct)
-        => (await db.Contents.Where(c => slugs.Contains((string)c.Slug)).Select(c => c.Slug).ToListAsync(ct))
-            .Select(s => s.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     public async Task<IReadOnlySet<ContentId>> ExistingContentsAsync(IReadOnlyCollection<ContentId> contentIds, CancellationToken ct)
         => (await db.Contents.AsNoTracking().Where(c => contentIds.Contains(c.Id)).Select(c => c.Id).ToListAsync(ct)).ToHashSet();

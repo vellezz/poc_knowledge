@@ -63,6 +63,9 @@ internal sealed class AttributeValidator(SyntaxErrors errors)
                 case FieldKind.ExternalId when !ExternalId.TryParse(value, out _):
                     errors.Report(InvalidCode, container, $"Niepoprawny identyfikator „{value}” w polu „{key}”: {ValueFormats.ExternalIdRule}.");
                     break;
+                case FieldKind.ContentId when !ValueFormats.IsContentId(value):
+                    errors.Report(InvalidCode, container, $"Niepoprawny identyfikator „{value}” w polu „{key}”: {ValueFormats.ContentIdRule}.");
+                    break;
                 case FieldKind.HttpsUrl when !ValueFormats.IsHttpsUrl(value):
                     errors.Report(InvalidFieldValue, container, $"Pole „{key}” musi być pełnym adresem https://…, a jest „{value}”.");
                     break;

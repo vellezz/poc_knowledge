@@ -41,7 +41,6 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var checks = await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}&role=checks");
         checks.Items().Ids().Should().Equal(contentId);
-        checks.Items().Single().GetProperty("slug").GetString().Should().Be("z-quizem");
 
         (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}&role=suggests")).Items().Should().BeEmpty();
         (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}")).Items().Ids().Should().Equal(contentId);
@@ -61,16 +60,15 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Content_and_term_references_take_a_text_code()
+    public async Task A_content_reference_takes_the_content_id_and_a_term_reference_a_text_code()
     {
         await PutTermAsync(_operator, "melatonina", "pl", "Melatonina", "Hormon.");
         var (target, _) = await PublishAsync(_operator, "rytm", Publishable("Rytm"));
-        var (linking, _) = await PublishAsync(_operator, "linkujacy", Publishable("Linkujący", "Zobacz [rytm](content:rytm) i [melatonina](term:melatonina)."));
+        var (linking, _) = await PublishAsync(_operator, "linkujacy", Publishable("Linkujący", $"Zobacz [rytm](content:{target}) i [melatonina](term:melatonina)."));
 
-        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=content&code=rytm")).Items().Ids().Should().Equal(linking);
+        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=content&code={target}")).Items().Ids().Should().Equal(linking);
         (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=term&code=melatonina")).Items().Ids().Should().Equal(linking);
-        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=content&code=linkujacy")).Items().Should().BeEmpty();
-        target.Should().NotBe(linking);
+        (await _reader.ReadOkAsync($"{Routes.Catalog.References}?kind=content&code={linking}")).Items().Should().BeEmpty();
     }
 
     [Fact]
@@ -102,19 +100,20 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData($"{Routes.Catalog.References}?code=x", "invalid_parameter")]
     [InlineData($"{Routes.Catalog.References}?kind=quiz", "invalid_parameter")]
     [InlineData($"{Routes.Catalog.References}?kind=quiz&code=sen-quiz-1", "invalid_code")]
+    [InlineData($"{Routes.Catalog.References}?kind=content&code=rytm", "invalid_code")]
     [InlineData($"{Routes.Catalog.References}?kind=quiz&code=3id2LcOoG1ViorLJ4Yiby0&role=maybe", "invalid_parameter")]
     [InlineData($"{Routes.Catalog.References}?kind=quiz&code=3id2LcOoG1ViorLJ4Yiby0&limit=51", "invalid_parameter")]
     public async Task Bad_reference_parameters_are_400(string url, string code)
         => await (await _reader.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
 
-    private static List<(Guid ContentId, string Slug, Guid VersionId, string Language, string State, string Placement)> Usages(JsonElement json)
+    private static List<(Guid ContentId, string Name, Guid VersionId, string Language, string State, string Placement)> Usages(JsonElement json)
         => [.. json.Items().Where(i => i.GetProperty("kind").GetString() == "content").Select(i => (
-            i.GetProperty("contentId").GetGuid(), i.GetProperty("slug").GetString()!, i.GetProperty("versionId").GetGuid(),
+            i.GetProperty("contentId").GetGuid(), TestNames.NameOf(i.GetProperty("contentId").GetGuid()), i.GetProperty("versionId").GetGuid(),
             i.GetProperty("language").GetString()!, i.GetProperty("state").GetString()!, i.GetProperty("placement").GetString()!))];
 
-    private static List<(Guid CourseId, string Slug, Guid VersionId, string Language, string State, string Placement)> CourseUsages(JsonElement json)
+    private static List<(Guid CourseId, string Name, Guid VersionId, string Language, string State, string Placement)> CourseUsages(JsonElement json)
         => [.. json.Items().Where(i => i.GetProperty("kind").GetString() == "course").Select(i => (
-            i.GetProperty("courseId").GetGuid(), i.GetProperty("slug").GetString()!, i.GetProperty("versionId").GetGuid(),
+            i.GetProperty("courseId").GetGuid(), TestNames.NameOf(i.GetProperty("courseId").GetGuid()), i.GetProperty("versionId").GetGuid(),
             i.GetProperty("language").GetString()!, i.GetProperty("state").GetString()!, i.GetProperty("placement").GetString()!))];
 
     [Fact]
@@ -153,18 +152,18 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Where_used_takes_text_codes_for_contents_and_terms()
+    public async Task Where_used_takes_the_id_of_a_content_and_the_text_code_of_a_term()
     {
         await PutTermAsync(_operator, "melatonina", "pl", "Melatonina", "Hormon.");
-        await PublishAsync(_operator, "rytm", Publishable("Rytm"));
+        var (rytm, _) = await PublishAsync(_operator, "rytm", Publishable("Rytm"));
         var linking = await CreateContentAsync(_operator, "linkujacy");
-        var version = await DraftVersionAsync(_operator, linking, Publishable("Linkujący", "Zobacz [rytm](content:rytm) i [melatonina](term:melatonina)."));
+        var version = await DraftVersionAsync(_operator, linking, Publishable("Linkujący", $"Zobacz [rytm](content:{rytm}) i [melatonina](term:melatonina)."));
 
-        Usages(await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?kind=content&code=rytm")).Should().BeEquivalentTo([(linking, "linkujacy", version, "pl", "draft", "body")]);
+        Usages(await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?kind=content&code={rytm}")).Should().BeEquivalentTo([(linking, "linkujacy", version, "pl", "draft", "body")]);
         Usages(await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?kind=term&code=melatonina")).Should().BeEquivalentTo([(linking, "linkujacy", version, "pl", "draft", "body")]);
     }
 
-    private const string CourseBody = """
+    private static string CourseBody(Guid rytm) => $$"""
         Kurs z quizem.
 
         :::embed{#e1 kind=quiz code=3id2LcOoG1ViorLJ4Yiby0}
@@ -172,7 +171,7 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         ![Fazy snu](media:1vBzKnY4HTEUe0WykeWiuJ)
 
-        Zobacz [rytm](content:rytm) i [melatonina](term:melatonina).
+        Zobacz [rytm](content:{{rytm}}) i [melatonina](term:melatonina).
         """;
 
     [Fact]
@@ -181,7 +180,7 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await PutTermAsync(_operator, "melatonina", "pl", "Melatonina", "Hormon.");
         var (contentId, contentVersion) = await PublishAsync(_operator, "rytm", Publishable("Rytm", EmbeddedQuiz));
         var (courseId, source, rowVersion) = await CourseApi.CreateCourseDraftAsync(_operator, "kurs-snu");
-        await CourseApi.SaveCourseOkAsync(_operator, source, rowVersion, CourseApi.CourseCommand("Kurs") with { BodyMarkdown = CourseBody });
+        await CourseApi.SaveCourseOkAsync(_operator, source, rowVersion, CourseApi.CourseCommand("Kurs") with { BodyMarkdown = CourseBody(contentId) });
         var (translation, _) = await CourseApi.CreateCourseVersionAsync(_operator, courseId, "en", source);
         List<(Guid, string, Guid, string, string, string)> courseVersions =
             [(courseId, "kurs-snu", translation, "en", "draft", "body"), (courseId, "kurs-snu", source, "pl", "draft", "body")];
@@ -193,7 +192,7 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         quiz.Items().First().GetProperty("courseId").ValueKind.Should().Be(JsonValueKind.Null);
         quiz.Items().Last().GetProperty("contentId").ValueKind.Should().Be(JsonValueKind.Null);
 
-        foreach (var url in new[] { $"kind=media&code={SampleIds.FazySnu}", "kind=content&code=rytm", "kind=term&code=melatonina" })
+        foreach (var url in new[] { $"kind=media&code={SampleIds.FazySnu}", $"kind=content&code={contentId}", "kind=term&code=melatonina" })
         {
             var usages = await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?{url}");
             Usages(usages).Should().BeEmpty(url);
@@ -206,6 +205,7 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [InlineData($"{Routes.Editorial.WhereUsed}?kind=media", "invalid_parameter")]
     [InlineData($"{Routes.Editorial.WhereUsed}?kind=media&code=fazy-snu", "invalid_code")]
     [InlineData($"{Routes.Editorial.WhereUsed}?kind=tool&code=0000", "invalid_code")]
+    [InlineData($"{Routes.Editorial.WhereUsed}?kind=content&code=rytm", "invalid_code")]
     public async Task Bad_where_used_parameters_are_400(string url, string code)
         => await (await _reviewer.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, code);
 }

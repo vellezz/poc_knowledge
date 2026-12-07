@@ -40,7 +40,7 @@ public class ContentVersionWorkflowTests
             Operation.Reject => version.Reject(actor, "uwaga", T0),
             Operation.SendBack => version.SendBackToDraft(actor, "uwaga", T0),
             Operation.Publish => ContentLifecycle.Publish(content, version, null, actor, "uwaga", Processed(version.Body.Markdown), [], T0),
-            _ => version.Withdraw(content.Slug, actor, "uwaga", T0),
+            _ => version.Withdraw(actor, "uwaga", T0),
         };
 
     public static TheoryData<Operation, VersionState, bool> Cases()
@@ -118,10 +118,10 @@ public class ContentVersionWorkflowTests
         var invalidBody = Invalid(":::nieznany\n:::");
 
         Publish(bare, invalidBody, broken).Failure!.Code.Should().Be("experience_required");
-        var withoutCompletion = Draft(NewContent("b")).Revised(content, Revision(PublishableInput() with { CompletionPercent = null, CompletionMinSec = null }), Processed("x"))
+        var withoutCompletion = Draft(NewContent()).Revised(content, Revision(PublishableInput() with { CompletionPercent = null, CompletionMinSec = null }), Processed("x"))
             .MoveTo(content, VersionState.Approved);
         Publish(withoutCompletion, invalidBody, broken).Failure!.Code.Should().Be("completion_condition_required");
-        var complete = Draft(NewContent("c")).Revised(content, Publishable(), Processed("x")).MoveTo(content, VersionState.Approved);
+        var complete = Draft(NewContent()).Revised(content, Publishable(), Processed("x")).MoveTo(content, VersionState.Approved);
         Publish(complete, invalidBody, broken).Failure!.Code.Should().Be("invalid_body");
         Publish(complete, Processed("x"), broken).Failure.Should().BeEquivalentTo(new { Code = "broken_reference", Errors = broken });
         complete.State.Should().Be(VersionState.Approved);
@@ -146,7 +146,7 @@ public class ContentVersionWorkflowTests
         });
         next.DomainEvents.OfType<ContentVersionPublished>().Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            ContentId = content.Id, Slug = SlugOf("sen"), VersionId = next.Id, Language = Lang("pl"), Experiences = new[] { Exp("mental") }, Tags = new[] { Dict("sen") }, IsMajorChange = true,
+            ContentId = content.Id, VersionId = next.Id, Language = Lang("pl"), Experiences = new[] { Exp("mental") }, Tags = new[] { Dict("sen") }, IsMajorChange = true,
             OccurredAt = T0.AddHours(1),
         });
         current.DomainEvents.OfType<ContentVersionWithdrawn>().Should().BeEmpty("materiał jest nadal dostępny w nowej wersji");
@@ -158,10 +158,10 @@ public class ContentVersionWorkflowTests
         var content = NewContent();
         var version = Draft(content).Revised(content, Publishable(), Processed("Treść.")).MoveTo(content, VersionState.Published);
 
-        version.Withdraw(content.Slug, Operator, null, T0).IsSuccess.Should().BeTrue();
+        version.Withdraw(Operator, null, T0).IsSuccess.Should().BeTrue();
 
         version.DomainEvents.OfType<ContentVersionWithdrawn>().Should().ContainSingle()
-            .Which.Should().Be(new ContentVersionWithdrawn(content.Id, SlugOf("sen"), version.Id, Lang("pl"), T0));
-        version.Withdraw(content.Slug, Operator, null, T0).Failure!.Code.Should().Be("invalid_transition", "wycofanie jest stanem końcowym");
+            .Which.Should().Be(new ContentVersionWithdrawn(content.Id, version.Id, Lang("pl"), T0));
+        version.Withdraw(Operator, null, T0).Failure!.Code.Should().Be("invalid_transition", "wycofanie jest stanem końcowym");
     }
 }

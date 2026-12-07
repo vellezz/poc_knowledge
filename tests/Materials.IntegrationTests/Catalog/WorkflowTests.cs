@@ -62,9 +62,9 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
     }
 
-    private async Task<(Guid ContentId, Guid VersionId)> DraftAsync(string slug = "sen", string language = "pl", SaveVersionInput? command = null)
+    private async Task<(Guid ContentId, Guid VersionId)> DraftAsync(string name = "sen", string language = "pl", SaveVersionInput? command = null)
     {
-        var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author, slug, language);
+        var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author, name, language);
         await SaveOkAsync(_author, versionId, rowVersion, command ?? Publishable());
         return (contentId, versionId);
     }
@@ -88,16 +88,16 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await TransitionOkAsync(_editor, versionId, "published");
     }
 
-    private async Task<(Guid ContentId, Guid VersionId)> ApprovedAsync(string slug = "sen", string language = "pl", SaveVersionInput? command = null)
+    private async Task<(Guid ContentId, Guid VersionId)> ApprovedAsync(string name = "sen", string language = "pl", SaveVersionInput? command = null)
     {
-        var (contentId, versionId) = await DraftAsync(slug, language, command);
+        var (contentId, versionId) = await DraftAsync(name, language, command);
         await ApproveAsync(versionId);
         return (contentId, versionId);
     }
 
-    private async Task<(Guid ContentId, Guid VersionId)> PublishedAsync(string slug = "sen", string language = "pl", SaveVersionInput? command = null)
+    private async Task<(Guid ContentId, Guid VersionId)> PublishedAsync(string name = "sen", string language = "pl", SaveVersionInput? command = null)
     {
-        var (contentId, versionId) = await ApprovedAsync(slug, language, command);
+        var (contentId, versionId) = await ApprovedAsync(name, language, command);
         await TransitionOkAsync(_editor, versionId, "published");
         return (contentId, versionId);
     }
@@ -362,7 +362,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var published = events.Should().ContainSingle().Subject;
         published.ContentId.Should().Be(contentId);
         published.VersionId.Should().Be(versionId);
-        published.Slug.Should().Be("sen");
         published.Language.Should().Be("pl");
         published.ContentType.Should().Be("article");
         published.Experiences.Should().BeEquivalentTo(["mental", "fizjo"]);
@@ -382,7 +381,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var events = await OutboxAsync<ContentWithdrawn>();
         var withdrawn = events.Should().ContainSingle().Subject;
-        (withdrawn.ContentId, withdrawn.Slug, withdrawn.VersionId, withdrawn.Language).Should().Be((contentId, "sen", versionId, "pl"));
+        (withdrawn.ContentId, withdrawn.VersionId, withdrawn.Language).Should().Be((contentId, versionId, "pl"));
         withdrawn.EventId.Should().NotBeEmpty();
         (await StateAsync(versionId)).Should().Be(VersionState.Withdrawn);
         (await TransitionLogsAsync(versionId)).Last().Comment.Should().Be("błąd merytoryczny");
@@ -515,7 +514,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await AddTagAsync(fixture, "t1");
         var target = await AddContentAsync(fixture, "drzemki");
         var (_, versionId) = await ApprovedAsync("sen", "pl",
-            Publishable("Zobacz [drzemki](content:drzemki).\n") with { Tags = ["t1"] });
+            Publishable($"Zobacz [drzemki](content:{target}).\n") with { Tags = ["t1"] });
         await fixture.WithTestDbAsync(db => db.Contents.Where(c => c.Id == ContentId.From(target)).ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDeleted, true), Ct));
         await fixture.WithTestDbAsync(db => db.Tags.Where(t => t.Code == Dict("t1")).ExecuteDeleteAsync(Ct));
 
@@ -618,7 +617,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Review_due_lists_only_published_versions_of_live_contents_up_to_the_date_ordered_by_due_date()
     {
-        var due = new (string Slug, VersionState State, string Due, bool Deleted)[]
+        var due = new (string Name, VersionState State, string Due, bool Deleted)[]
         {
             ("c-late", VersionState.Published, "2026-03-10", false),
             ("c-early", VersionState.Published, "2026-01-05", false),
@@ -629,10 +628,10 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
             ("c-deleted", VersionState.Published, "2026-01-03", true),
         };
         var ids = new Dictionary<string, (Guid Content, Guid Version)>();
-        foreach (var (slug, state, day, deleted) in due)
+        foreach (var (name, state, day, deleted) in due)
         {
-            var contentId = await AddContentAsync(fixture, slug, deleted);
-            ids[slug] = (contentId, await InsertVersionAsync(contentId, "pl", 1, state, reviewDueAt: DateOnly.Parse(day)));
+            var contentId = await AddContentAsync(fixture, name, deleted);
+            ids[name] = (contentId, await InsertVersionAsync(contentId, "pl", 1, state, reviewDueAt: DateOnly.Parse(day)));
         }
         var noDate = await AddContentAsync(fixture, "c-nodate");
         await InsertVersionAsync(noDate, "pl", 1, VersionState.Published);
@@ -640,7 +639,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var json = await GetJsonAsync(_reviewer, $"{Routes.Editorial.ReviewDue}?before=2026-03-10");
 
         var items = json.GetProperty("items").EnumerateArray().ToList();
-        items.Select(i => i.GetProperty("slug").GetString()).Should().Equal("c-early", "c-mid", "c-late");
+        items.Select(DueName).Should().Equal("c-early", "c-mid", "c-late");
         items[0].GetProperty("contentId").GetGuid().Should().Be(ids["c-early"].Content);
         items[0].GetProperty("versionId").GetGuid().Should().Be(ids["c-early"].Version);
         items[0].GetProperty("language").GetString().Should().Be("pl");
@@ -649,14 +648,18 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         json.GetProperty("nextCursor").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
-    private Task<(Guid CourseId, Guid VersionId)> SeedCourseDueAsync(string slug, VersionState state, DateOnly due)
+    private static string DueName(JsonElement item)
+        => TestNames.NameOf(item.GetProperty(item.GetProperty("kind").GetString() == "course" ? "courseId" : "contentId").GetGuid());
+
+    private Task<(Guid CourseId, Guid VersionId)> SeedCourseDueAsync(string name, VersionState state, DateOnly due)
         => fixture.WithTestDbAsync(async db =>
         {
             var now = DateTimeOffset.UtcNow;
-            var course = db.Seed<Course>(new { Slug = slug, CreatedAt = now, UpdatedAt = now });
+            var course = db.Seed<Course>(new { CreatedAt = now, UpdatedAt = now });
+            course.Id.Value.Named(name);
             var version = db.Seed<CourseVersion>(new
             {
-                CourseId = course.Id, Language = "pl", VersionNo = 1, State = state, Title = $"Kurs {slug}", ReviewDueAt = (DateOnly?)due,
+                CourseId = course.Id, Language = "pl", VersionNo = 1, State = state, Title = $"Kurs {name}", ReviewDueAt = (DateOnly?)due,
                 PublishedAt = state == VersionState.Published ? now : (DateTimeOffset?)null,
             });
             await db.SaveChangesAsync(Ct);
@@ -674,7 +677,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var items = (await GetJsonAsync(_reviewer, $"{Routes.Editorial.ReviewDue}?before=2026-03-10")).GetProperty("items").EnumerateArray().ToList();
 
-        items.Select(i => (i.GetProperty("kind").GetString(), i.GetProperty("slug").GetString())).Should().Equal(("course", "kurs"), ("content", "material"));
+        items.Select(i => (i.GetProperty("kind").GetString(), DueName(i))).Should().Equal(("course", "kurs"), ("content", "material"));
         (items[0].GetProperty("courseId").GetGuid(), items[0].GetProperty("versionId").GetGuid()).Should().Be((courseId, courseVersion));
         items[0].GetProperty("contentId").ValueKind.Should().Be(JsonValueKind.Null);
         (items[0].GetProperty("title").GetString(), items[0].GetProperty("language").GetString(), items[0].GetProperty("reviewDueAt").GetString())
@@ -699,7 +702,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         {
             var url = $"{Routes.Editorial.ReviewDue}?before=2026-05-05&limit=3" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}");
             var page = await GetJsonAsync(_author, url);
-            seen.AddRange(page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()));
+            seen.AddRange(page.GetProperty("items").EnumerateArray().Select(DueName));
             cursor = page.GetProperty("nextCursor").GetString();
         }
         while (cursor is not null);
@@ -712,9 +715,9 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task Review_due_pages_by_cursor_and_defaults_the_date_to_today()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        foreach (var (slug, days) in new[] { ("a", -3), ("b", -2), ("c", -1), ("d", 1) })
+        foreach (var (name, days) in new[] { ("a", -3), ("b", -2), ("c", -1), ("d", 1) })
         {
-            var contentId = await AddContentAsync(fixture, slug);
+            var contentId = await AddContentAsync(fixture, name);
             await InsertVersionAsync(contentId, "pl", 1, VersionState.Published, reviewDueAt: today.AddDays(days));
         }
 
@@ -722,8 +725,8 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var cursor = page1.GetProperty("nextCursor").GetString();
         var page2 = await GetJsonAsync(_author, $"{Routes.Editorial.ReviewDue}?limit=2&cursor={Uri.EscapeDataString(cursor!)}");
 
-        page1.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()).Should().Equal("a", "b");
-        page2.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()).Should().Equal("c");
+        page1.GetProperty("items").EnumerateArray().Select(DueName).Should().Equal("a", "b");
+        page2.GetProperty("items").EnumerateArray().Select(DueName).Should().Equal("c");
         page2.GetProperty("nextCursor").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
@@ -743,7 +746,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         {
             var url = $"{Routes.Editorial.ReviewDue}?before=2026-05-05&limit=2" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}");
             var page = await GetJsonAsync(_author, url);
-            seen.AddRange(page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()));
+            seen.AddRange(page.GetProperty("items").EnumerateArray().Select(DueName));
             cursor = page.GetProperty("nextCursor").GetString();
         }
         while (cursor is not null);
@@ -847,13 +850,13 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
             (log.FromState, log.ToState, log.Comment, log.UserId).Should().Be((VersionState.Published, VersionState.Withdrawn, "deleted", "operator-1"));
         }
         var events = await OutboxAsync<ContentWithdrawn>();
-        events.Select(e => (e.VersionId, e.Language, e.Slug, e.ContentId)).Should().BeEquivalentTo(
-            [(pl, "pl", "sen", contentId), (en, "en", "sen", contentId)]);
+        events.Select(e => (e.VersionId, e.Language, e.ContentId)).Should().BeEquivalentTo(
+            [(pl, "pl", contentId), (en, "en", contentId)]);
         events.Select(e => e.EventId).Should().OnlyHaveUniqueItems();
         (await OutboxAsync<ContentWithdrawn>()).Should().HaveCount(2);
 
         var list = await GetJsonAsync(_author, Routes.Editorial.Contents);
-        list.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("slug").GetString()).Should().Equal("inny");
+        list.GetProperty("items").EnumerateArray().Names().Should().Equal("inny");
         (await _author.GetAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         other.ContentId.Should().NotBe(contentId);
     }
@@ -911,7 +914,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await fixture.WithTestDbAsync(async db =>
         {
             var now = DateTimeOffset.UtcNow;
-            db.Seed<Course>(new { Id = courseId, Slug = "kurs", CreatedAt = now, UpdatedAt = now, IsDeleted = courseDeleted });
+            db.Seed<Course>(new { Id = courseId, CreatedAt = now, UpdatedAt = now, IsDeleted = courseDeleted });
             var courseVersion = db.Seed<CourseVersion>(new { CourseId = courseId, Language = "pl", VersionNo = 1, State = courseState, Title = "Kurs" });
             var module = db.Seed<CourseModule>(new { VersionId = courseVersion.Id, Order = 1, Title = "Moduł" });
             db.Seed<Lesson>(new { CourseModuleId = module.Id, Order = 1, ContentId = contentId });

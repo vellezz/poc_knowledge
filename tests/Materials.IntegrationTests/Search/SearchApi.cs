@@ -18,9 +18,9 @@ internal static class SearchApi
         return JsonDocument.Parse(text).RootElement;
     }
 
-    public static async Task<List<string>> SearchSlugsAsync(this HttpClient reader, string q, string? extra = null)
+    public static async Task<List<string>> SearchNamesAsync(this HttpClient reader, string q, string? extra = null)
         => [.. (await reader.SearchOkAsync(q, extra)).GetProperty("items").EnumerateArray()
-            .Select(i => i.GetProperty(i.GetProperty("kind").GetString()!).GetProperty("slug").GetString()!)];
+            .Select(i => TestNames.NameOf(i.GetProperty(i.GetProperty("kind").GetString()!)))];
 
     public static async Task<List<JsonElement>> SuggestOkAsync(this HttpClient reader, string q)
     {

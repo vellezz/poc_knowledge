@@ -18,8 +18,8 @@ internal sealed class IndexSearch(
         "invalid_search_attributes_to_crop", "invalid_search_attributes_to_highlight",
     };
 
-    private static readonly string[] Retrieved = [IndexSettings.PrimaryKey, "kind", "slug", "title", "bodyText"];
-    private static readonly string[] RetrievedForSuggest = [IndexSettings.PrimaryKey, "kind", "slug", "title"];
+    private static readonly string[] Retrieved = [IndexSettings.PrimaryKey, "kind", "title", "bodyText"];
+    private static readonly string[] RetrievedForSuggest = [IndexSettings.PrimaryKey, "kind", "title"];
     private static readonly string[] Formatted = ["bodyText"];
 
     public async Task<SearchResult> SearchAsync(SearchCriteria query, CancellationToken ct)
@@ -67,7 +67,7 @@ internal sealed class IndexSearch(
             if (Guid.TryParse(hit.Id, out var id) && EnumText.TryParse<SubjectKind>(hit.Kind, out var kind) && seen.Add(id))
             {
                 var snippet = query.SuggestOnly ? null : Snippet(hit, queryLemmas, lemmatizer);
-                hits.Add(new SearchHit(id, kind, hit.Slug ?? string.Empty, hit.Title ?? string.Empty, snippet));
+                hits.Add(new SearchHit(id, kind, hit.Title ?? string.Empty, snippet));
             }
         }
 

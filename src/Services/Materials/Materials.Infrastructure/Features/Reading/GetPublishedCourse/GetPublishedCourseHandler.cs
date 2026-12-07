@@ -3,6 +3,7 @@ using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.GetPublishedCourse;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
+using Materials.Domain.Courses;
 using Materials.Domain.CourseVersions;
 using Materials.Domain.Markup;
 using Materials.Infrastructure.Persistence;
@@ -18,11 +19,11 @@ internal sealed class GetPublishedCourseHandler(
     public async Task<Result<ReadingCourseDetail>> Handle(GetPublishedCourseQuery query, CancellationToken cancellationToken)
     {
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
-        if (!Slug.Create(query.Slug).TryGetValue(out var slug, out _)) return Failure.NotFound($"Kurs '{query.Slug}' nie istnieje.");
+        var courseId = CourseId.From(query.CourseId);
         var row = await db.VisibleCourseVersions(reader)
-            .Join(db.Courses.Where(c => c.Slug == slug), v => v.CourseId, c => c.Id, CourseSummaryProjection.Projection)
+            .Join(db.Courses.Where(c => c.Id == courseId), v => v.CourseId, c => c.Id, CourseSummaryProjection.Projection)
             .SingleOrDefaultAsync(cancellationToken);
-        if (row is null) return Failure.NotFound($"Kurs '{query.Slug}' nie istnieje.");
+        if (row is null) return Failure.NotFound($"Kurs {query.CourseId} nie istnieje.");
 
         var versionId = CourseVersionId.From(row.VersionId);
         var visibleContentIds = db.VisibleContentIds(reader);

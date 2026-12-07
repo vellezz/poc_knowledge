@@ -110,7 +110,7 @@ public class MyLibraryVisibilityTests(MaterialsAppFixture fixture) : IAsyncLifet
     {
         var draft = await fixture.WithTestDbAsync(async db =>
         {
-            var content = db.Seed<Content>(new { Slug = "szkic", Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0 });
+            var content = db.Seed<Content>(new { Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0 });
             AddVersion(db, content.Id.Value, "pl", VersionState.Draft, false, null, "mental", []);
             await db.SaveChangesAsync(Ct);
             return content.Id.Value;

@@ -22,12 +22,11 @@ internal static class CatalogSamples
     public static readonly Guid Quiz = Guid.Parse("7a38d5f0-c6b1-4e92-93a4-2d5f80e7b19c");
     public static readonly Guid OtherQuiz = Guid.Parse("a81d5e07-2c94-4f3b-8e16-5d0b7a93c4f2");
     public static readonly Guid Media = Guid.Parse("3f2a9c14-7b5e-4d08-9a61-c2e8f0b47d13");
+    public static readonly Guid LinkedContent = Guid.Parse("0f6c2b1e-58d4-4a7e-b3c9-71e2d4a8f560");
 
-    public static Slug SlugOf(string value) => Slug.Create(value).Ok();
+    public static Content NewContent() => Content.Create(ContentType.Article, T0);
 
-    public static Content NewContent(string slug = "sen") => Content.Create(SlugOf(slug), ContentType.Article, T0);
-
-    public static Course NewCourse(string slug = "kurs") => Course.Create(SlugOf(slug), T0);
+    public static Course NewCourse() => Course.Create(T0);
 
     public static ContentVersion Draft(Content content, LanguageCode? language = null, ContentVersion? source = null)
         => Succeeded(content.StartVersion(language ?? Pl, new VersionLine(null, false), source, Processed(source?.Body.Markdown ?? string.Empty), Operator, T0));
@@ -75,7 +74,7 @@ internal static class CatalogSamples
                 VersionState.Draft => version.SubmitForReview(Operator, null, T0),
                 VersionState.InReview => version.Approve(Operator, null, T0),
                 VersionState.Approved => ContentLifecycle.Publish(content, version, null, Operator, null, Processed(version.Body.Markdown), [], T0),
-                _ => version.Withdraw(content.Slug, Operator, null, T0),
+                _ => version.Withdraw(Operator, null, T0),
             });
         }
 
@@ -92,7 +91,7 @@ internal static class CatalogSamples
                 VersionState.Draft => version.SubmitForReview(Operator, null, T0),
                 VersionState.InReview => version.Approve(Operator, null, T0),
                 VersionState.Approved => CourseLifecycle.Publish(course, version, null, Operator, null, Processed(version.Body.Markdown), [], version.LessonContentIds.ToHashSet(), T0),
-                _ => version.Withdraw(course.Slug, Operator, null, T0),
+                _ => version.Withdraw(Operator, null, T0),
             });
         }
 

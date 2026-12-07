@@ -82,15 +82,15 @@ internal static class ActivityApi
     public const int MaxBatchResends = 10;
 
     public static Task<SeededContent> SeedContentAsync(
-        MaterialsAppFixture fixture, string slug, string language = "pl", string experience = "mental",
+        MaterialsAppFixture fixture, string name, string language = "pl", string experience = "mental",
         VersionState state = VersionState.Published, bool everPublished = true, bool deleted = false,
         (string BlockId, string ItemId)[]? checklist = null, params Guid[] requiredQuizzes)
         => fixture.WithTestDbAsync(async db =>
         {
-            var content = db.Seed<Content>(new { Slug = slug, Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0, IsDeleted = deleted });
+            var content = db.Seed<Content>(new { Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0, IsDeleted = deleted });
             var version = AddVersion(db, content.Id.Value, language, state, everPublished, checklist, experience, requiredQuizzes);
             await db.SaveChangesAsync(Ct);
-            return new SeededContent(content.Id.Value, version.Id.Value, language);
+            return new SeededContent(content.Id.Value.Named(name), version.Id.Value, language);
         });
 
     public static Task<SeededContent> AddVersionAsync(

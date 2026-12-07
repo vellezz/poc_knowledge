@@ -26,9 +26,9 @@ public class RaceHardeningTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    private async Task<Guid> ApprovedContentVersionAsync(string slug = "sen")
+    private async Task<Guid> ApprovedContentVersionAsync(string name = "sen")
     {
-        var (_, versionId, rowVersion) = await CreateDraftAsync(_author, slug);
+        var (_, versionId, rowVersion) = await CreateDraftAsync(_author, name);
         await SaveOkAsync(_author, versionId, rowVersion, Command("Treść.") with { Experiences = ["mental"], CompletionPercent = 100 });
         foreach (var to in new[] { "in_review", "approved" })
             (await VersionWorkflow.TransitionAsync(_operator, versionId, to)).StatusCode.Should().Be(HttpStatusCode.OK);

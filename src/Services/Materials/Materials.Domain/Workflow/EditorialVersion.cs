@@ -108,25 +108,25 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         return Result.Success();
     }
 
-    public Result Withdraw(Slug subjectSlug, EditorialActor actor, string? comment, DateTimeOffset now)
+    public Result Withdraw(EditorialActor actor, string? comment, DateTimeOffset now)
     {
         if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
         if (State != VersionState.Published) return EditorialVersionErrors.InvalidTransition(State, VersionState.Withdrawn);
         if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
         MarkWithdrawn(actor, CommentText(comment), now);
-        Raise(Withdrawn(subjectSlug, now));
+        Raise(Withdrawn(now));
         return Result.Success();
     }
 
     internal void WithdrawAsSuperseded(EditorialActor publisher, DateTimeOffset now) => MarkWithdrawn(publisher, WorkflowComments.Superseded, now);
 
-    internal void WithdrawWithDeletedSubject(Slug subjectSlug, EditorialActor actor, DateTimeOffset now)
+    internal void WithdrawWithDeletedSubject(EditorialActor actor, DateTimeOffset now)
     {
         MarkWithdrawn(actor, WorkflowComments.Deleted, now);
-        Raise(Withdrawn(subjectSlug, now));
+        Raise(Withdrawn(now));
     }
 
-    protected abstract IDomainEvent Withdrawn(Slug subjectSlug, DateTimeOffset now);
+    protected abstract IDomainEvent Withdrawn(DateTimeOffset now);
 
     protected Result CheckEditable(EditorialActor actor)
     {

@@ -17,65 +17,65 @@ internal sealed class FindWhereUsedHandler(MaterialsDbContext db) : IRequestHand
         var contentVersions =
             from v in db.ContentVersions.AsNoTracking()
             join c in db.Contents on v.ContentId equals c.Id
-            select new { Version = v, c.Slug };
+            select v;
         var courseVersions =
             from v in db.CourseVersions.AsNoTracking()
             join c in db.Courses on v.CourseId equals c.Id
-            select new { Version = v, c.Slug };
+            select v;
 
         List<Usage> usages;
         if (target.Kind is null)
         {
             var mediaId = target.ExternalId!.Value;
             var contents = await contentVersions
-                .Where(x => x.Version.Media.Any(m => m.MediaId == mediaId))
-                .Select(x => new { x.Version.ContentId, x.Slug, VersionId = x.Version.Id, x.Version.Language, x.Version.VersionNo, x.Version.State })
+                .Where(x => x.Media.Any(m => m.MediaId == mediaId))
+                .Select(x => new { x.ContentId, VersionId = x.Id, x.Language, x.VersionNo, x.State })
                 .ToListAsync(cancellationToken);
             var courses = await courseVersions
-                .Where(x => x.Version.Media.Any(m => m.MediaId == mediaId))
-                .Select(x => new { x.Version.CourseId, x.Slug, VersionId = x.Version.Id, x.Version.Language, x.Version.VersionNo, x.Version.State })
+                .Where(x => x.Media.Any(m => m.MediaId == mediaId))
+                .Select(x => new { x.CourseId, VersionId = x.Id, x.Language, x.VersionNo, x.State })
                 .ToListAsync(cancellationToken);
             usages =
             [
                 .. contents.Select(r => new Usage(
-                    SubjectKind.Content, r.ContentId.Value, r.Slug.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, ReferencePlacement.Body)),
+                    SubjectKind.Content, r.ContentId.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, ReferencePlacement.Body)),
                 .. courses.Select(r => new Usage(
-                    SubjectKind.Course, r.CourseId.Value, r.Slug.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, ReferencePlacement.Body)),
+                    SubjectKind.Course, r.CourseId.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, ReferencePlacement.Body)),
             ];
         }
         else
         {
             var matches = target.Matches();
             var contents = await contentVersions
-                .SelectMany(x => x.Version.References.AsQueryable().Where(matches), (x, r) => new
+                .SelectMany(x => x.References.AsQueryable().Where(matches), (x, r) => new
                 {
-                    x.Version.ContentId, x.Slug, VersionId = x.Version.Id, x.Version.Language, x.Version.VersionNo, x.Version.State, r.Placement,
+                    x.ContentId, VersionId = x.Id, x.Language, x.VersionNo, x.State, r.Placement,
                 })
                 .Distinct()
                 .ToListAsync(cancellationToken);
             var courseMatches = target.MatchesInCourse();
             var courses = await courseVersions
-                .Where(x => x.Version.References.AsQueryable().Any(courseMatches))
-                .Select(x => new { x.Version.CourseId, x.Slug, VersionId = x.Version.Id, x.Version.Language, x.Version.VersionNo, x.Version.State })
+                .Where(x => x.References.AsQueryable().Any(courseMatches))
+                .Select(x => new { x.CourseId, VersionId = x.Id, x.Language, x.VersionNo, x.State })
                 .ToListAsync(cancellationToken);
             usages =
             [
                 .. contents.Select(r => new Usage(
-                    SubjectKind.Content, r.ContentId.Value, r.Slug.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, r.Placement)),
+                    SubjectKind.Content, r.ContentId.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, r.Placement)),
                 .. courses.Select(r => new Usage(
-                    SubjectKind.Course, r.CourseId.Value, r.Slug.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, ReferencePlacement.Body)),
+                    SubjectKind.Course, r.CourseId.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, ReferencePlacement.Body)),
             ];
         }
 
         return new ItemList<WhereUsedItem>([.. usages
-            .OrderBy(u => u.Kind).ThenBy(u => u.Slug, StringComparer.Ordinal).ThenBy(u => u.Language, StringComparer.Ordinal).ThenBy(u => u.VersionNo).ThenBy(u => u.Placement)
+            .OrderBy(u => u.Kind).ThenBy(u => u.SubjectId).ThenBy(u => u.Language, StringComparer.Ordinal).ThenBy(u => u.VersionNo).ThenBy(u => u.Placement)
             .Select(u => new WhereUsedItem(
                 EnumText.ToText(u.Kind),
                 u.Kind == SubjectKind.Content ? u.SubjectId : null,
                 u.Kind == SubjectKind.Course ? u.SubjectId : null,
-                u.Slug, u.VersionId, u.Language, EnumText.ToText(u.State), EnumText.ToText(u.Placement)))]);
+                u.VersionId, u.Language, EnumText.ToText(u.State), EnumText.ToText(u.Placement)))]);
     }
 
     private sealed record Usage(
-        SubjectKind Kind, Guid SubjectId, string Slug, Guid VersionId, string Language, int VersionNo, VersionState State, ReferencePlacement Placement);
+        SubjectKind Kind, Guid SubjectId, Guid VersionId, string Language, int VersionNo, VersionState State, ReferencePlacement Placement);
 }

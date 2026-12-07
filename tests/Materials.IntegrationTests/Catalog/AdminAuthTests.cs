@@ -33,7 +33,7 @@ public class AdminAuthTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (contentId, versionId, rowVersion) = await ArrangeDraftAsync();
         using var client = fixture.CreateClient(TestIdentity.Admin(role));
 
-        (await client.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "nowy", type = "article" }, Ct)).StatusCode.Should().Be(createContent);
+        (await client.PostAsJsonAsync(Routes.Editorial.Contents, new { type = "article" }, Ct)).StatusCode.Should().Be(createContent);
         (await SaveAsync(client, versionId, rowVersion, Command("Akapit."))).StatusCode.Should().Be(saveDraft);
         (await client.PutAsJsonAsync($"{Routes.Editorial.Tags}/sen/pl", new { name = "Sen" }, Ct)).StatusCode.Should().Be(putTag);
 

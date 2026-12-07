@@ -79,11 +79,11 @@ public class CourseVersionTests
 
         Publish().Failure!.Code.Should().Be("experience_required");
 
-        var other = NewCourse("trzeci");
+        var other = NewCourse();
         var withoutLessons = Draft(other).Revised(other, Plan()).MoveTo(other, VersionState.Approved);
         CourseLifecycle.Publish(other, withoutLessons, null, Operator, null, Processed(withoutLessons.Body.Markdown), [], new HashSet<ContentId>(), T0).Failure!.Code.Should().Be("lessons_required");
 
-        var lessons = NewCourse("czwarty");
+        var lessons = NewCourse();
         var withLessons = Draft(lessons).Revised(lessons, Plan(("M1", [A, B]), ("M2", [C]))).MoveTo(lessons, VersionState.Approved);
         withLessons.LessonContentIds.Should().BeEquivalentTo([A, B, C]);
         var missing = CourseLifecycle.Publish(lessons, withLessons, null, Operator, null, Processed(withLessons.Body.Markdown), [], new HashSet<ContentId> { B }, T0);
@@ -121,7 +121,7 @@ public class CourseVersionTests
         var course = NewCourse();
         var version = Draft(course);
         var body = Processed("Treść.",
-            [MarkupReference.ToCode(ReferenceKind.Term, "melatonina", 1), MarkupReference.ToCode(ReferenceKind.Content, "drzemki", 1), MarkupReference.ToExternal(ReferenceKind.Quiz, Quiz, 3)],
+            [MarkupReference.ToCode(ReferenceKind.Term, "melatonina", 1), MarkupReference.ToExternal(ReferenceKind.Content, LinkedContent, 1), MarkupReference.ToExternal(ReferenceKind.Quiz, Quiz, 3)],
             media: [Media]);
 
         ShouldSucceed(CourseLifecycle.Revise(course, version, Operator, Plan(), body, [], T0));
@@ -129,7 +129,7 @@ public class CourseVersionTests
         version.References.Select(r => (r.Kind, r.ExternalId, r.Code)).Should().BeEquivalentTo(
         [
             (ReferenceKind.Term, (Guid?)null, "melatonina"),
-            (ReferenceKind.Content, (Guid?)null, "drzemki"),
+            (ReferenceKind.Content, (Guid?)LinkedContent, (string?)null),
             (ReferenceKind.Quiz, (Guid?)Quiz, (string?)null),
         ]);
         version.Media.Select(m => m.MediaId).Should().Equal(Media);
@@ -191,13 +191,13 @@ public class CourseVersionTests
             FromState = (VersionState?)VersionState.Approved, ToState = VersionState.Published, Operator.UserId, Comment = (string?)null, At = T0,
         });
         version.DomainEvents.Should().ContainSingle().Which.Should().BeEquivalentTo(
-            new CourseVersionPublished(course.Id, SlugOf("kurs"), version.Id, Lang("pl"), [Exp("mental")], [Dict("sen"), Dict("noc")], false, T0));
+            new CourseVersionPublished(course.Id, version.Id, Lang("pl"), [Exp("mental")], [Dict("sen"), Dict("noc")], false, T0));
         course.LastPublishedAt.Should().Be(T0);
 
         version.ClearDomainEvents();
-        version.Withdraw(course.Slug, Operator, null, T0).IsSuccess.Should().BeTrue();
+        version.Withdraw(Operator, null, T0).IsSuccess.Should().BeTrue();
         version.DomainEvents.OfType<CourseVersionWithdrawn>().Should().ContainSingle()
-            .Which.Should().Be(new CourseVersionWithdrawn(course.Id, SlugOf("kurs"), version.Id, Lang("pl"), T0));
+            .Which.Should().Be(new CourseVersionWithdrawn(course.Id, version.Id, Lang("pl"), T0));
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public class CourseVersionTests
     {
         var course = NewCourse();
         var inReview = Draft(course).MoveTo(course, VersionState.InReview);
-        var otherCourse = NewCourse("inny");
+        var otherCourse = NewCourse();
         var approved = Draft(otherCourse).MoveTo(otherCourse, VersionState.Approved);
 
         inReview.SendBackToDraft(Operator, null, T0).Failure!.Code.Should().Be("invalid_transition");
@@ -235,7 +235,7 @@ public class CourseVersionTests
                 FromState = (VersionState?)VersionState.Published, ToState = VersionState.Withdrawn, Operator.UserId, Comment = WorkflowComments.Deleted, At = T0,
             });
             version.DomainEvents.Should().ContainSingle().Which.Should().Be(
-                new CourseVersionWithdrawn(course.Id, SlugOf("kurs"), version.Id, version.Language, T0));
+                new CourseVersionWithdrawn(course.Id, version.Id, version.Language, T0));
         }
     }
 

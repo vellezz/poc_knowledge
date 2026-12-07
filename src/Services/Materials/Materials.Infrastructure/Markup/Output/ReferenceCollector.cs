@@ -13,6 +13,7 @@ internal sealed record CollectedReferences(
 internal sealed class ReferenceCollector
 {
     private const string CiteKind = "cite";
+    private const string ContentKind = "content";
 
     private readonly List<MarkupReference> _references = [];
     private readonly List<MarkupCitation> _citations = [];
@@ -91,7 +92,7 @@ internal sealed class ReferenceCollector
                 _media.Add(attachment.Media);
                 break;
             case ContentBlock content:
-                AddCodeReference(ReferenceKind.Content, content.Code, content.Line);
+                AddExternalReference(ReferenceKind.Content, Guid.ParseExact(content.Code, "D"), content.Line);
                 break;
             case EmbedBlock embed:
                 AddExternalReference(EnumText.Parse<ReferenceKind>(embed.Kind), ExternalIdOf(embed.Code), embed.Line);
@@ -128,6 +129,10 @@ internal sealed class ReferenceCollector
             if (link.Kind == CiteKind)
             {
                 AddCitation(link.Target, link.Line);
+            }
+            else if (link.Kind == ContentKind)
+            {
+                AddExternalReference(ReferenceKind.Content, Guid.ParseExact(link.Target, "D"), link.Line);
             }
             else
             {

@@ -55,7 +55,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task A_second_published_version_for_the_same_content_and_language_is_rejected()
     {
-        var contentId = await SeedContentAsync("two-published");
+        var contentId = await SeedContentAsync();
 
         await fixture.WithTestDbAsync(async db =>
         {
@@ -75,7 +75,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Published_versions_in_different_languages_or_other_states_are_allowed()
     {
-        var contentId = await SeedContentAsync("many-versions");
+        var contentId = await SeedContentAsync();
 
         await fixture.WithTestDbAsync(async db =>
         {
@@ -91,19 +91,9 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Slug_is_unique()
-    {
-        await SeedContentAsync("same-slug");
-
-        var act = () => SeedContentAsync("same-slug");
-
-        await act.Should().ThrowAsync<DbUpdateException>();
-    }
-
-    [Fact]
     public async Task Content_language_and_version_number_are_unique()
     {
-        var contentId = await SeedContentAsync("version-no");
+        var contentId = await SeedContentAsync();
         await fixture.WithTestDbAsync(async db =>
         {
             NewVersion(db, contentId, "pl", 1, VersionState.Draft);
@@ -163,7 +153,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Saving_a_version_with_a_stale_row_version_throws_a_concurrency_exception()
     {
-        var contentId = await SeedContentAsync("concurrency");
+        var contentId = await SeedContentAsync();
         var versionId = await fixture.WithTestDbAsync(async db =>
         {
             var version = NewVersion(db, contentId, "pl", 1, VersionState.Draft);
@@ -244,7 +234,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task A_reference_needs_exactly_one_of_external_id_and_code()
     {
-        var contentId = await SeedContentAsync("references");
+        var contentId = await SeedContentAsync();
         var versionId = await fixture.WithTestDbAsync(async db =>
         {
             var version = NewVersion(db, contentId, "pl", 1, VersionState.Draft);
@@ -283,8 +273,8 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_content_type_outside_the_enum_is_refused_by_the_table()
     {
         var act = () => fixture.WithTestDbAsync(db => db.Database.ExecuteSqlRawAsync(
-            "INSERT INTO materials.contx_content (contx_id, contx_slug, contx_type, contx_created_at, contx_updated_at) "
-            + "VALUES (NEWID(), 'typ-lekcja', 'lesson', SYSUTCDATETIME(), SYSUTCDATETIME())", TestContext.Current.CancellationToken));
+            "INSERT INTO materials.contx_content (contx_id, contx_type, contx_created_at, contx_updated_at) "
+            + "VALUES (NEWID(), 'lesson', SYSUTCDATETIME(), SYSUTCDATETIME())", TestContext.Current.CancellationToken));
 
         (await act.Should().ThrowAsync<Microsoft.Data.SqlClient.SqlException>()).Which.Message.Should().Contain("CK_contx_contx_type");
     }
@@ -302,7 +292,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Enums_are_stored_as_lowercase_text()
     {
-        var contentId = await SeedContentAsync("enum-text");
+        var contentId = await SeedContentAsync();
         await fixture.WithTestDbAsync(async db =>
         {
             NewVersion(db, contentId, "pl", 1, VersionState.InReview);
@@ -345,7 +335,7 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var written = new DateTimeOffset(2026, 11, 30, 15, 4, 5, TimeSpan.FromHours(2)).AddTicks(1234567);
         var id = await fixture.WithTestDbAsync(async db =>
         {
-            var content = db.Seed<Content>(new { Slug = "utc-roundtrip", Type = ContentType.Article, CreatedAt = written, UpdatedAt = written });
+            var content = db.Seed<Content>(new { Type = ContentType.Article, CreatedAt = written, UpdatedAt = written });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             return content.Id;
         });
@@ -369,25 +359,25 @@ public class SchemaTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var baseTime = new DateTimeOffset(2026, 11, 30, 10, 0, 0, TimeSpan.Zero);
         await fixture.WithTestDbAsync(async db =>
         {
-            foreach (var (slug, minutes) in new[] { ("t-c", 30), ("t-a", 0), ("t-b", 15), ("t-d", 45) })
-                db.Seed<Content>(new { Slug = slug, Type = ContentType.Article, CreatedAt = baseTime.AddMinutes(minutes), UpdatedAt = baseTime.AddMinutes(minutes) });
+            foreach (var (name, minutes) in new[] { ("t-c", 30), ("t-a", 0), ("t-b", 15), ("t-d", 45) })
+                db.Seed<Content>(new { Type = ContentType.Article, CreatedAt = baseTime.AddMinutes(minutes), UpdatedAt = baseTime.AddMinutes(minutes) }).Id.Value.Named(name);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
         var threshold = new DateTimeOffset(2026, 11, 30, 12, 15, 0, TimeSpan.FromHours(2));
-        var slugs = await fixture.WithTestDbAsync(db => db.Contents.AsNoTracking()
-            .Where(c => c.CreatedAt >= threshold).OrderByDescending(c => c.CreatedAt).Select(c => c.Slug)
+        var ids = await fixture.WithTestDbAsync(db => db.Contents.AsNoTracking()
+            .Where(c => c.CreatedAt >= threshold).OrderByDescending(c => c.CreatedAt).Select(c => c.Id)
             .ToListAsync(TestContext.Current.CancellationToken));
 
-        slugs.Select(s => s.Value).Should().Equal("t-d", "t-c", "t-b");
+        ids.Select(id => TestNames.NameOf(id.Value)).Should().Equal("t-d", "t-c", "t-b");
     }
 
     private sealed record ColumnInfo(string TableName, string ColumnName, string DataType);
 
-    private async Task<ContentId> SeedContentAsync(string slug)
+    private async Task<ContentId> SeedContentAsync()
         => await fixture.WithTestDbAsync(async db =>
         {
-            var content = db.Seed<Content>(new { Slug = slug, Type = ContentType.Article, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
+            var content = db.Seed<Content>(new { Type = ContentType.Article, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             return content.Id;
         });

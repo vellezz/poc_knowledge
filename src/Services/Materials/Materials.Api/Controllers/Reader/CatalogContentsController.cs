@@ -28,11 +28,11 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
         return ReaderResponses.Ok(value);
     }
 
-    [HttpGet("{slug}")]
+    [HttpGet("{contentId:guid}")]
     [ProducesResponseType<ReadingContentDetail>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Get([Required] string? experience, [Required] string? language, string slug, CancellationToken cancellationToken)
+    public async Task<IResult> Get([Required] string? experience, [Required] string? language, Guid contentId, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetPublishedContentQuery(experience, language, slug), cancellationToken);
+        var result = await sender.Send(new GetPublishedContentQuery(experience, language, contentId), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }
@@ -41,16 +41,16 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     [ProducesResponseType<IReadOnlyList<ContentSummary>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Batch([Required] string? experience, [Required] string? language, ContentBatchRequest body, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetContentBatchQuery(experience, language, body.Ids, body.Slugs), cancellationToken);
+        var result = await sender.Send(new GetContentBatchQuery(experience, language, body.Ids), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }
 
-    [HttpGet("{slug}/offline")]
+    [HttpGet("{contentId:guid}/offline")]
     [ProducesResponseType<OfflinePackage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Offline([Required] string? experience, [Required] string? language, string slug, CancellationToken cancellationToken)
+    public async Task<IResult> Offline([Required] string? experience, [Required] string? language, Guid contentId, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetOfflinePackageQuery(experience, language, slug), cancellationToken);
+        var result = await sender.Send(new GetOfflinePackageQuery(experience, language, contentId), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }

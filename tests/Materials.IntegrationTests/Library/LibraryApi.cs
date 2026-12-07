@@ -27,14 +27,14 @@ internal sealed record SeededCourse(Guid CourseId, Guid CourseVersionId, IReadOn
 internal static class LibraryApi
 {
     public static Task<SeededContent> SeedRuleAsync(
-        MaterialsAppFixture fixture, string slug, int? percent, int? minSec, Guid[]? quizzes = null,
+        MaterialsAppFixture fixture, string name, int? percent, int? minSec, Guid[]? quizzes = null,
         string language = "pl", string experience = "mental")
         => fixture.WithTestDbAsync(async db =>
         {
-            var content = db.Seed<Content>(new { Slug = slug, Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0 });
-            var version = AddVersion(db, content.Id.Value, language, VersionState.Published, true, null, experience, quizzes ?? [], percent, minSec, title: slug);
+            var content = db.Seed<Content>(new { Type = ContentType.Article, CreatedAt = T0, UpdatedAt = T0 });
+            var version = AddVersion(db, content.Id.Value, language, VersionState.Published, true, null, experience, quizzes ?? [], percent, minSec, title: name);
             await db.SaveChangesAsync(Ct);
-            return new SeededContent(content.Id.Value, version.Id.Value, language);
+            return new SeededContent(content.Id.Value.Named(name), version.Id.Value, language);
         });
 
     public static Task<SeededContent> AddLanguageAsync(
@@ -48,14 +48,14 @@ internal static class LibraryApi
         });
 
     public static Task<SeededCourse> SeedCourseAsync(
-        MaterialsAppFixture fixture, string slug, Guid[] lessonContentIds, string experience = "mental", string language = "pl",
+        MaterialsAppFixture fixture, string name, Guid[] lessonContentIds, string experience = "mental", string language = "pl",
         VersionState state = VersionState.Published, bool everPublished = true)
         => fixture.WithTestDbAsync(async db =>
         {
-            var course = db.Seed<Course>(new { Slug = slug, CreatedAt = T0, UpdatedAt = T0 });
+            var course = db.Seed<Course>(new { CreatedAt = T0, UpdatedAt = T0 });
             var (version, lessons) = AddCourseVersion(db, course.Id.Value, 1, language, experience, state, everPublished, lessonContentIds);
             await db.SaveChangesAsync(Ct);
-            return new SeededCourse(course.Id.Value, version.Id.Value, lessons, language);
+            return new SeededCourse(course.Id.Value.Named(name), version.Id.Value, lessons, language);
         });
 
     public static Task<SeededCourse> AddCourseVersionAsync(

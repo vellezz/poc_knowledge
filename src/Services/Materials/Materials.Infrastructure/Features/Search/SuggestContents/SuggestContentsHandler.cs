@@ -25,8 +25,8 @@ internal sealed class SuggestContentsHandler(ISearchIndex index, ReaderDictionar
         return result.Hits
             .Where(h => foundContents.ContainsKey(h.Id) || foundCourses.ContainsKey(h.Id))
             .Select(h => foundCourses.TryGetValue(h.Id, out var course)
-                ? new Suggestion(EnumText.ToText(h.Kind), course.Slug, course.Title)
-                : new Suggestion(EnumText.ToText(h.Kind), foundContents[h.Id].Slug, foundContents[h.Id].Title))
+                ? new Suggestion(EnumText.ToText(h.Kind), course.Id, course.Title)
+                : new Suggestion(EnumText.ToText(h.Kind), h.Id, foundContents[h.Id].Title))
             .ToList();
     }
 }

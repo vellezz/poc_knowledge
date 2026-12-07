@@ -26,12 +26,12 @@ internal sealed class ListReviewDueHandler(MaterialsDbContext db, TimeProvider c
             from v in db.ContentVersions.AsNoTracking()
             join c in db.Contents on v.ContentId equals c.Id
             where v.State == VersionState.Published && v.ReviewDueAt != null && v.ReviewDueAt <= until
-            select new { v.ContentId, c.Slug, v.Id, v.Language, v.Title, ReviewDueAt = v.ReviewDueAt!.Value };
+            select new { v.ContentId, v.Id, v.Language, v.Title, ReviewDueAt = v.ReviewDueAt!.Value };
         var courses =
             from v in db.CourseVersions.AsNoTracking()
             join c in db.Courses on v.CourseId equals c.Id
             where v.State == VersionState.Published && v.ReviewDueAt != null && v.ReviewDueAt <= until
-            select new { v.CourseId, c.Slug, v.Id, v.Language, v.Title, ReviewDueAt = v.ReviewDueAt!.Value };
+            select new { v.CourseId, v.Id, v.Language, v.Title, ReviewDueAt = v.ReviewDueAt!.Value };
         if (page.After is { } after)
         {
             var lastDue = after.ReviewDueAt;
@@ -45,9 +45,9 @@ internal sealed class ListReviewDueHandler(MaterialsDbContext db, TimeProvider c
         var dueCourses = await courses.OrderBy(r => r.ReviewDueAt).ThenBy(r => r.Id).Take(page.Limit + 1).ToListAsync(cancellationToken);
         // The cursor is compared by SQL Server, so the two lists are merged in its order of identifiers: SqlGuid compares the way the server does.
         var rows = dueContents
-            .Select(r => new ReviewDueItem(EnumText.ToText(SubjectKind.Content), r.ContentId.Value, null, r.Slug.Value, r.Id.Value, r.Language.Value, r.Title, r.ReviewDueAt))
+            .Select(r => new ReviewDueItem(EnumText.ToText(SubjectKind.Content), r.ContentId.Value, null, r.Id.Value, r.Language.Value, r.Title, r.ReviewDueAt))
             .Concat(dueCourses.Select(r => new ReviewDueItem(
-                EnumText.ToText(SubjectKind.Course), null, r.CourseId.Value, r.Slug.Value, r.Id.Value, r.Language.Value, r.Title, r.ReviewDueAt)))
+                EnumText.ToText(SubjectKind.Course), null, r.CourseId.Value, r.Id.Value, r.Language.Value, r.Title, r.ReviewDueAt)))
             .OrderBy(r => r.ReviewDueAt).ThenBy(r => new SqlGuid(r.VersionId))
             .Take(page.Limit + 1).ToList();
         return new Page<ReviewDueItem>([.. rows.Take(page.Limit)], page.NextCursor(rows, r => new DueKey(r.ReviewDueAt, r.VersionId)));

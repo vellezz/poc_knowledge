@@ -37,5 +37,8 @@ public sealed class VersionReference
     internal static VersionReference Internal(ReferenceKind kind, string code)
         => new(kind, null, code, ReferencePlacement.Body, null, false);
 
+    internal static VersionReference ToContent(Guid contentId)
+        => new(ReferenceKind.Content, contentId, null, ReferencePlacement.Body, null, false);
+
     internal VersionReference Copy() => new(Kind, ExternalId, Code, Placement, Role, RequiredForCompletion);
 }

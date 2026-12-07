@@ -7,13 +7,11 @@ namespace Materials.Application.Features.Contents.CreateContent;
 
 internal sealed class CreateContentHandler(IContentRepository contents, TimeProvider clock) : IRequestHandler<CreateContentCommand, Result<Guid>>
 {
-    public async Task<Result<Guid>> Handle(CreateContentCommand command, CancellationToken cancellationToken)
+    public Task<Result<Guid>> Handle(CreateContentCommand command, CancellationToken cancellationToken)
     {
-        if (!Slug.Create(command.Slug).TryGetValue(out var slug, out var invalid)) return invalid;
-        if (!EnumText.TryParse<ContentType>(command.Type, out var type)) return ContentErrors.UnknownType;
-        if (await contents.SlugExistsAsync(slug, cancellationToken)) return ContentErrors.SlugTaken(slug);
-        var content = Content.Create(slug, type, clock.GetUtcNow());
+        if (!EnumText.TryParse<ContentType>(command.Type, out var type)) return Task.FromResult<Result<Guid>>(ContentErrors.UnknownType);
+        var content = Content.Create(type, clock.GetUtcNow());
         contents.Add(content);
-        return content.Id.Value;
+        return Task.FromResult<Result<Guid>>(content.Id.Value);
     }
 }

@@ -14,21 +14,12 @@ public class ContentCommandTests
     [Fact]
     public async Task Creating_a_content_adds_it_at_the_clock_time()
     {
-        var result = await _app.SendAsync(new CreateContentCommand("sen", "audio"));
+        var result = await _app.SendAsync(new CreateContentCommand("audio"));
 
         _app.Contents.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            Id = ContentId.From(result.Ok()), Slug = Slug.Create("sen").Ok(), Type = ContentType.Audio, CreatedAt = FakeClock.T0,
+            Id = ContentId.From(result.Ok()), Type = ContentType.Audio, CreatedAt = FakeClock.T0,
         });
-    }
-
-    [Fact]
-    public async Task A_taken_slug_is_409_and_adds_nothing()
-    {
-        _app.Content("sen");
-
-        (await _app.SendAsync(new CreateContentCommand("sen", "article"))).Failure!.Code.Should().Be("slug_taken");
-        _app.Contents.Items.Should().ContainSingle();
     }
 
     [Fact]

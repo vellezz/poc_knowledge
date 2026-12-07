@@ -30,7 +30,7 @@ internal sealed class ListContentsHandler(MaterialsDbContext db) : IRequestHandl
 
         if (!string.IsNullOrWhiteSpace(q))
         {
-            contents = contents.Where(c => ((string)c.Slug).Contains(q) || db.ContentVersions.Any(v => v.ContentId == c.Id && v.Title.Contains(q)));
+            contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id && v.Title.Contains(q)));
         }
 
         if (page.After is { } after)
@@ -41,7 +41,7 @@ internal sealed class ListContentsHandler(MaterialsDbContext db) : IRequestHandl
         }
 
         var rows = await contents.OrderByDescending(c => c.UpdatedAt).ThenBy(c => c.Id).Take(page.Limit + 1)
-            .Select(c => new { c.Id, c.Slug, c.Type, c.CreatedAt, c.UpdatedAt })
+            .Select(c => new { c.Id, c.Type, c.CreatedAt, c.UpdatedAt })
             .ToListAsync(cancellationToken);
         var shown = rows.Take(page.Limit).ToList();
         var ids = shown.Select(c => c.Id).ToList();
@@ -52,7 +52,7 @@ internal sealed class ListContentsHandler(MaterialsDbContext db) : IRequestHandl
             .ToLookup(v => v.ContentId);
         return new Page<ContentListItem>(
             [.. shown.Select(c => new ContentListItem(
-                c.Id.Value, c.Slug.Value, EnumText.ToText(c.Type), c.CreatedAt, c.UpdatedAt,
+                c.Id.Value, EnumText.ToText(c.Type), c.CreatedAt, c.UpdatedAt,
                 [.. versions[c.Id].OrderBy(v => v.Language.Value, StringComparer.Ordinal).ThenByDescending(v => v.VersionNo.Value)
                     .Select(v => new ContentListVersion(v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title))]))],
             page.NextCursor(rows, c => new UpdatedKey(c.UpdatedAt, c.Id.Value)));

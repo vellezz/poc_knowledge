@@ -6,6 +6,4 @@ namespace Materials.Domain.Courses;
 public static class CourseErrors
 {
     public static Failure NotFound(Guid courseId) => Failure.NotFound($"Kurs {courseId} nie istnieje.");
-
-    public static Failure SlugTaken(Slug slug) => Failure.Conflict(CatalogErrorCodes.SlugTaken, $"Slug '{slug}' jest już zajęty.");
 }

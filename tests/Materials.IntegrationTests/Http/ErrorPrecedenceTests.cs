@@ -19,7 +19,7 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private HttpClient WithoutSub(string? experience, string? language)
         => fixture.CreateClient(new TestIdentity([TestIdentity.ScopeClaim(TestIdentity.ReaderScopes)], language, experience));
 
-    public static TheoryData<string> ReaderReads => [Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/sen", Routes.Catalog.Sync, Routes.Me.Favorites, $"{Routes.Me.Courses}/{Guid.Empty}"];
+    public static TheoryData<string> ReaderReads => [Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/{Guid.Empty}", Routes.Catalog.Sync, Routes.Me.Favorites, $"{Routes.Me.Courses}/{Guid.Empty}"];
 
     [Theory]
     [MemberData(nameof(ReaderReads))]
@@ -138,7 +138,7 @@ public class ErrorPrecedenceTests(MaterialsAppFixture fixture) : IAsyncLifetime
     public async Task A_malformed_body_wins_over_a_missing_experience_and_language()
     {
         using var client = Reader(null, null);
-        var batch = await client.PostAsync(Routes.Catalog.ContentsBatch, new StringContent("{\"slugs\":", Encoding.UTF8, "application/json"), Ct);
+        var batch = await client.PostAsync(Routes.Catalog.ContentsBatch, new StringContent("{\"ids\":", Encoding.UTF8, "application/json"), Ct);
         await batch.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");
         var events = await client.PostAsync(Routes.Me.Events, new StringContent("{\"events\":[", Encoding.UTF8, "application/json"), Ct);
         await events.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bad_request");

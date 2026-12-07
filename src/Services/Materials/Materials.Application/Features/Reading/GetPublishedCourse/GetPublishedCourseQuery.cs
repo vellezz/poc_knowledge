@@ -4,4 +4,4 @@ using MediatR;
 
 namespace Materials.Application.Features.Reading.GetPublishedCourse;
 
-public sealed record GetPublishedCourseQuery(string? Experience, string? Language, string Slug) : IRequest<Result<ReadingCourseDetail>>;
+public sealed record GetPublishedCourseQuery(string? Experience, string? Language, Guid CourseId) : IRequest<Result<ReadingCourseDetail>>;

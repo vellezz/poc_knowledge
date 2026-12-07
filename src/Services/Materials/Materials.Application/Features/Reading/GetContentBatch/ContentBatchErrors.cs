@@ -7,5 +7,5 @@ public static class ContentBatchErrors
 {
     public const int MaxBatchSize = 100;
 
-    public static readonly Failure TooLarge = QueryParameter.Invalid($"Można pobrać najwyżej {MaxBatchSize} materiałów naraz (ids i slugs łącznie).");
+    public static readonly Failure TooLarge = QueryParameter.Invalid($"Można pobrać najwyżej {MaxBatchSize} materiałów naraz.");
 }

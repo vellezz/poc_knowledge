@@ -35,9 +35,9 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         return ValueTask.CompletedTask;
     }
 
-    private async Task<(Guid ContentId, Guid VersionId)> VersionAsync(string slug, params string[] path)
+    private async Task<(Guid ContentId, Guid VersionId)> VersionAsync(string name, params string[] path)
     {
-        var (contentId, versionId, rowVersion) = await CreateDraftAsync(_operator, slug);
+        var (contentId, versionId, rowVersion) = await CreateDraftAsync(_operator, name);
         await SaveOkAsync(_operator, versionId, rowVersion, Command("Treść.") with { Experiences = ["mental"], CompletionPercent = 100 });
         foreach (var to in path)
         {
@@ -47,7 +47,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         return (contentId, versionId);
     }
 
-    private Task<(Guid ContentId, Guid VersionId)> ApprovedAsync(string slug = "sen") => VersionAsync(slug, "in_review", "approved");
+    private Task<(Guid ContentId, Guid VersionId)> ApprovedAsync(string name = "sen") => VersionAsync(name, "in_review", "approved");
 
     private Task<Guid> InsertVersionAsync(Guid contentId, int versionNo, VersionState state, Guid? id = null)
         => fixture.WithTestDbAsync(async db =>

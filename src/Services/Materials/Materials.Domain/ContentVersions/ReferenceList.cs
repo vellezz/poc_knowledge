@@ -13,6 +13,7 @@ internal static class ReferenceList
         [
             .. body.Select(reference => reference switch
             {
+                { Kind: ReferenceKind.Content, ExternalId: { } contentId } => VersionReference.ToContent(contentId),
                 { ExternalId: { } id } => External(reference.Kind, id, ReferencePlacement.Body, ReferenceDefaults.RoleFor(reference.Kind), required),
                 { Code: { } code } => VersionReference.Internal(reference.Kind, code),
                 _ => throw new ArgumentException($"Odwołanie {reference.Kind} nie ma ani kodu, ani identyfikatora.", nameof(body)),

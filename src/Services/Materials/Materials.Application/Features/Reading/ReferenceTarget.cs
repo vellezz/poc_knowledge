@@ -23,7 +23,14 @@ public sealed record ReferenceTarget(ReferenceKind? Kind, Guid? ExternalId, stri
 
         if (string.IsNullOrEmpty(code)) return Failure.BadRequest(CatalogErrors.InvalidParameter, "Parametr code jest wymagany.");
         ReferenceKind? referenceKind = isMedia ? null : EnumText.Parse<ReferenceKind>(kind!);
-        if (referenceKind is ReferenceKind.Content or ReferenceKind.Term)
+        if (referenceKind is ReferenceKind.Content)
+        {
+            return Guid.TryParseExact(code, "D", out var contentId)
+                ? new ReferenceTarget(referenceKind, contentId, null)
+                : Failure.BadRequest(CatalogErrorCodes.InvalidCode, $"Kod '{code}' nie jest identyfikatorem materiału (GUID).");
+        }
+
+        if (referenceKind is ReferenceKind.Term)
         {
             return code.Length > MaxTextCodeLength
                 ? Failure.BadRequest(CatalogErrors.InvalidParameter, $"Parametr code może mieć najwyżej {MaxTextCodeLength} znaków.")

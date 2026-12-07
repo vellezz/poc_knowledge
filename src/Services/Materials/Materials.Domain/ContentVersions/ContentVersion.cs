@@ -102,12 +102,12 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
         if (brokenReferences.Count > 0) return EditorialVersionErrors.BrokenReferences(brokenReferences);
         MarkPublished(actor, comment, now);
         Raise(new ContentVersionPublished(
-            ContentId, content.Slug, content.Type, Id, Language,
+            ContentId, content.Type, Id, Language,
             [.. _experiences.Select(e => e.Code)], [.. _tags.Select(t => t.Code)], IsMajorChange, now));
         return Result.Success();
     }
 
-    protected override IDomainEvent Withdrawn(Slug subjectSlug, DateTimeOffset now) => new ContentVersionWithdrawn(ContentId, subjectSlug, Id, Language, now);
+    protected override IDomainEvent Withdrawn(DateTimeOffset now) => new ContentVersionWithdrawn(ContentId, Id, Language, now);
 
     private void Write(ContentRevision revision, MarkupResult markup)
     {

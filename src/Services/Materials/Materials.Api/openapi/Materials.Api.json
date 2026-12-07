@@ -101,7 +101,7 @@
         }
       }
     },
-    "/v1/catalog/contents/{slug}": {
+    "/v1/catalog/contents/{contentId}": {
       "get": {
         "tags": [
           "CatalogContents"
@@ -125,11 +125,12 @@
             }
           },
           {
-            "name": "slug",
+            "name": "contentId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -208,7 +209,7 @@
         }
       }
     },
-    "/v1/catalog/contents/{slug}/offline": {
+    "/v1/catalog/contents/{contentId}/offline": {
       "get": {
         "tags": [
           "CatalogContents"
@@ -232,11 +233,12 @@
             }
           },
           {
-            "name": "slug",
+            "name": "contentId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -343,7 +345,7 @@
         }
       }
     },
-    "/v1/catalog/courses/{slug}": {
+    "/v1/catalog/courses/{courseId}": {
       "get": {
         "tags": [
           "CatalogCourses"
@@ -367,11 +369,12 @@
             }
           },
           {
-            "name": "slug",
+            "name": "courseId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -1243,26 +1246,6 @@
           "EditorialCourses"
         ],
         "operationId": "EditorialCourses_Create",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCourseRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCourseRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCourseRequest"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "201": {
             "description": "Created",
@@ -2850,22 +2833,13 @@
             },
             "description": "Identyfikatory materiałów.",
             "nullable": true
-          },
-          "slugs": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Slugi materiałów.",
-            "nullable": true
           }
         },
-        "description": "Ciało `POST /v1/catalog/contents/batch`: identyfikatory albo slugi materiałów."
+        "description": "Ciało `POST /v1/catalog/contents/batch`: identyfikatory materiałów."
       },
       "ContentDetail": {
         "required": [
           "id",
-          "slug",
           "type",
           "createdAt",
           "updatedAt",
@@ -2876,9 +2850,6 @@
           "id": {
             "type": "string",
             "format": "uuid"
-          },
-          "slug": {
-            "type": "string"
           },
           "type": {
             "type": "string"
@@ -2902,7 +2873,6 @@
       "ContentListItem": {
         "required": [
           "id",
-          "slug",
           "type",
           "createdAt",
           "updatedAt",
@@ -2913,9 +2883,6 @@
           "id": {
             "type": "string",
             "format": "uuid"
-          },
-          "slug": {
-            "type": "string"
           },
           "type": {
             "type": "string"
@@ -3064,7 +3031,6 @@
       "ContentSummary": {
         "required": [
           "id",
-          "slug",
           "type",
           "versionId",
           "language",
@@ -3083,9 +3049,6 @@
           "id": {
             "type": "string",
             "format": "uuid"
-          },
-          "slug": {
-            "type": "string"
           },
           "type": {
             "type": "string"
@@ -3216,7 +3179,6 @@
       "CourseDetail": {
         "required": [
           "id",
-          "slug",
           "createdAt",
           "updatedAt",
           "versions"
@@ -3226,9 +3188,6 @@
           "id": {
             "type": "string",
             "format": "uuid"
-          },
-          "slug": {
-            "type": "string"
           },
           "createdAt": {
             "type": "string",
@@ -3265,7 +3224,6 @@
       "CourseListItem": {
         "required": [
           "id",
-          "slug",
           "createdAt",
           "updatedAt",
           "versions"
@@ -3275,9 +3233,6 @@
           "id": {
             "type": "string",
             "format": "uuid"
-          },
-          "slug": {
-            "type": "string"
           },
           "createdAt": {
             "type": "string",
@@ -3401,7 +3356,6 @@
       "CourseSummary": {
         "required": [
           "id",
-          "slug",
           "courseVersionId",
           "language",
           "title",
@@ -3418,9 +3372,6 @@
           "id": {
             "type": "string",
             "format": "uuid"
-          },
-          "slug": {
-            "type": "string"
           },
           "courseVersionId": {
             "type": "string",
@@ -3723,16 +3674,10 @@
       },
       "CreateContentRequest": {
         "required": [
-          "slug",
           "type"
         ],
         "type": "object",
         "properties": {
-          "slug": {
-            "type": "string",
-            "description": "Slug materiału.",
-            "nullable": true
-          },
           "type": {
             "type": "string",
             "description": "Typ materiału.",
@@ -3740,20 +3685,6 @@
           }
         },
         "description": "Ciało tworzenia materiału."
-      },
-      "CreateCourseRequest": {
-        "required": [
-          "slug"
-        ],
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string",
-            "description": "Slug kursu.",
-            "nullable": true
-          }
-        },
-        "description": "Ciało tworzenia kursu."
       },
       "CreateCourseVersionRequest": {
         "required": [
@@ -5000,7 +4931,6 @@
           "kind",
           "contentId",
           "courseId",
-          "slug",
           "versionId",
           "language",
           "title",
@@ -5020,9 +4950,6 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
-          },
-          "slug": {
-            "type": "string"
           },
           "versionId": {
             "type": "string",
@@ -5435,7 +5362,7 @@
       "Suggestion": {
         "required": [
           "kind",
-          "slug",
+          "id",
           "title"
         ],
         "type": "object",
@@ -5443,8 +5370,9 @@
           "kind": {
             "type": "string"
           },
-          "slug": {
-            "type": "string"
+          "id": {
+            "type": "string",
+            "format": "uuid"
           },
           "title": {
             "type": "string"
@@ -5969,7 +5897,6 @@
           "kind",
           "contentId",
           "courseId",
-          "slug",
           "versionId",
           "language",
           "state",
@@ -5989,9 +5916,6 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
-          },
-          "slug": {
-            "type": "string"
           },
           "versionId": {
             "type": "string",

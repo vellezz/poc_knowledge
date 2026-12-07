@@ -10,6 +10,8 @@ internal enum FieldKind
 
     ExternalId,
 
+    ContentId,
+
     HttpsUrl,
 
     Choice,
@@ -64,7 +66,7 @@ internal static class BlockSpecs
         new("audio", BlockContent.Empty, Required("media", FieldKind.ExternalId), Optional("title")),
         new("stat", BlockContent.Empty, Required("value"), Required("label")),
         new("attachment", BlockContent.Empty, Required("media", FieldKind.ExternalId), Required("label")),
-        new("content", BlockContent.Empty, Required("code", FieldKind.Code)),
+        new("content", BlockContent.Empty, Required("code", FieldKind.ContentId)),
         new("link", BlockContent.Empty, Required("url", FieldKind.HttpsUrl), Required("title"), Optional("source")),
         new("embed", BlockContent.Empty, RequiredChoice("kind", "quiz", "exercise", "test", "tool"), Required("code", FieldKind.ExternalId)),
     }.ToFrozenDictionary(spec => spec.Name, StringComparer.Ordinal);

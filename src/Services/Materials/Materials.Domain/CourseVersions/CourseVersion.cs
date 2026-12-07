@@ -84,7 +84,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
     }
 
     internal Result Publish(
-        Course course, EditorialActor actor, string? comment, MarkupResult body, IReadOnlyList<ValidationError> brokenReferences,
+        EditorialActor actor, string? comment, MarkupResult body, IReadOnlyList<ValidationError> brokenReferences,
         IReadOnlySet<ContentId> publishedLessons, DateTimeOffset now)
     {
         if (CheckPublishable(actor, comment, _experiences.Count > 0).TryGetFailure(out var failure)) return failure;
@@ -94,12 +94,12 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         if (UnpublishedLessons(publishedLessons) is { Count: > 0 } unpublished) return CourseVersionErrors.LessonsNotPublished(Language, unpublished);
         MarkPublished(actor, comment, now);
         Raise(new CourseVersionPublished(
-            CourseId, course.Slug, Id, Language,
+            CourseId, Id, Language,
             [.. _experiences.Select(e => e.Code)], [.. _tags.Select(t => t.Code)], IsMajorChange, now));
         return Result.Success();
     }
 
-    protected override IDomainEvent Withdrawn(Slug subjectSlug, DateTimeOffset now) => new CourseVersionWithdrawn(CourseId, subjectSlug, Id, Language, now);
+    protected override IDomainEvent Withdrawn(DateTimeOffset now) => new CourseVersionWithdrawn(CourseId, Id, Language, now);
 
     // A course has no bibliography and no reader state for a checklist, so its body can use neither.
     private static IEnumerable<ValidationError> UnsupportedIn(MarkupResult body)

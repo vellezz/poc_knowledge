@@ -9,8 +9,6 @@ internal sealed class ContentRepository(MaterialsDbContext db) : IContentReposit
     public Task<Content?> GetAsync(ContentId id, CancellationToken ct)
         => db.Contents.SingleOrDefaultAsync(c => c.Id == id, ct);
 
-    public Task<bool> SlugExistsAsync(Slug slug, CancellationToken ct) => db.Contents.IgnoreQueryFilters().AnyAsync(c => c.Slug == slug, ct);
-
     public void Add(Content content) => db.Contents.Add(content);
 
     public async Task<ContentUsage> FindUsageAsync(ContentId id, CancellationToken ct)

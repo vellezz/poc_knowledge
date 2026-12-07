@@ -3,4 +3,4 @@ using Materials.Domain.BuildingBlocks;
 
 namespace Materials.Application.Features.Contents.CreateContent;
 
-public sealed record CreateContentCommand(string? Slug, string? Type) : ICommand<Result<Guid>>;
+public sealed record CreateContentCommand(string? Type) : ICommand<Result<Guid>>;

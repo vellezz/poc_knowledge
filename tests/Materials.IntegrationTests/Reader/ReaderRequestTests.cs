@@ -13,7 +13,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    public static TheoryData<string> ReaderUrls => [Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/sen", $"{Routes.Catalog.Contents}/sen/offline", Routes.Catalog.Courses, $"{Routes.Catalog.Courses}/kurs", Routes.Catalog.Sync, $"{Routes.Catalog.References}?kind=content&code=sen", $"{Routes.Catalog.Search}?q=sen", $"{Routes.Catalog.Suggest}?q=sen", Routes.Me.Favorites, Routes.Me.History, Routes.Me.Continue, $"{Routes.Me.Contents}/{Guid.Empty}/state", Routes.Me.Courses, $"{Routes.Me.Courses}/{Guid.Empty}"];
+    public static TheoryData<string> ReaderUrls => [Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/{Guid.Empty}", $"{Routes.Catalog.Contents}/{Guid.Empty}/offline", Routes.Catalog.Courses, $"{Routes.Catalog.Courses}/{Guid.Empty}", Routes.Catalog.Sync, $"{Routes.Catalog.References}?kind=content&code={Guid.Empty}", $"{Routes.Catalog.Search}?q=sen", $"{Routes.Catalog.Suggest}?q=sen", Routes.Me.Favorites, Routes.Me.History, Routes.Me.Continue, $"{Routes.Me.Contents}/{Guid.Empty}/state", Routes.Me.Courses, $"{Routes.Me.Courses}/{Guid.Empty}"];
 
     private HttpClient ReaderWith(string? experience, string? language) => fixture.CreateClient(TestIdentity.ReaderWith(experience, language));
 
@@ -45,7 +45,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         using var client = ReaderWith("mental", language);
         await (await client.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
-        await (await client.PostAsJsonAsync(Routes.Catalog.ContentsBatch, new { slugs = new[] { "sen" } }, Ct))
+        await (await client.PostAsJsonAsync(Routes.Catalog.ContentsBatch, new { ids = new[] { Guid.Empty } }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
         await (await client.GetAsync(Routes.Me.Favorites, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_language");
     }
@@ -60,7 +60,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         using var client = ReaderWith(experience, "pl");
         await (await client.GetAsync(Routes.Catalog.Contents, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
-        await (await client.PostAsJsonAsync(Routes.Catalog.ContentsBatch, new { slugs = new[] { "sen" } }, Ct))
+        await (await client.PostAsJsonAsync(Routes.Catalog.ContentsBatch, new { ids = new[] { Guid.Empty } }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
         await (await client.GetAsync(Routes.Me.Favorites, Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_experience");
         await (await client.PostAsJsonAsync(Routes.Me.Events, new { events = Array.Empty<object>() }, Ct))
@@ -127,7 +127,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
                  {
                      await reader.GetAsync(Routes.Catalog.Contents, Ct),
                      await admin.GetAsync(Routes.Editorial.Contents, Ct),
-                     await admin.PostAsJsonAsync(Routes.Editorial.Contents, new { slug = "sen", type = "article" }, Ct),
+                     await admin.PostAsJsonAsync(Routes.Editorial.Contents, new { type = "article" }, Ct),
                  })
         {
             var problem = await response.ShouldBeProblemAsync(HttpStatusCode.ServiceUnavailable, "retry_later");

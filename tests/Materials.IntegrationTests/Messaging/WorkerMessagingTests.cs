@@ -56,7 +56,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         received.Message.GetProperty("contentId").GetGuid().Should().Be(contentId);
         received.Message.GetProperty("versionId").GetGuid().Should().Be(versionId);
         received.Message.GetProperty("language").GetString().Should().Be("pl");
-        await Eventually.ThatAsync(async () => (await _reader.SearchSlugsAsync("melatonina")).SequenceEqual(["sen"]), Patience, "materiał w indeksie");
+        await Eventually.ThatAsync(async () => (await _reader.SearchNamesAsync("melatonina")).SequenceEqual(["sen"]), Patience, "materiał w indeksie");
         await Eventually.ThatAsync(async () => await fixture.App.OutboxCountAsync() == 0, Patience, "outbox opróżniony przez Workera");
     }
 
@@ -68,10 +68,10 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
         await SaveCourseOkAsync(_operator, versionId, rowVersion, CourseCommand("Kurs o melatoninie", Module("Moduł", lesson)) with { Experiences = ["mental"] });
 
         await CourseThroughAsync(_operator, versionId);
-        await Eventually.ThatAsync(async () => (await _reader.SearchSlugsAsync("melatoninie")).SequenceEqual(["kurs"]), Patience, "kurs w indeksie");
+        await Eventually.ThatAsync(async () => (await _reader.SearchNamesAsync("melatoninie")).SequenceEqual(["kurs"]), Patience, "kurs w indeksie");
 
         await CourseTransitionOkAsync(_operator, versionId, "withdrawn");
-        await Eventually.ThatAsync(async () => (await _reader.SearchSlugsAsync("melatoninie")).Count == 0, Patience, "kurs usunięty z indeksu");
+        await Eventually.ThatAsync(async () => (await _reader.SearchNamesAsync("melatoninie")).Count == 0, Patience, "kurs usunięty z indeksu");
         await Eventually.ThatAsync(async () => await fixture.App.OutboxCountAsync() == 0, Patience, "outbox opróżniony przez Workera");
     }
 
@@ -120,7 +120,7 @@ public class WorkerMessagingTests(MessagingFixture fixture) : IAsyncLifetime
             await fixture.App.UnpauseSearchEngineAsync();
         }
 
-        await Eventually.ThatAsync(async () => (await _reader.SearchSlugsAsync("melatonina")).SequenceEqual(["sen"]), Patience, "materiał w indeksie po ponowieniu");
+        await Eventually.ThatAsync(async () => (await _reader.SearchNamesAsync("melatonina")).SequenceEqual(["sen"]), Patience, "materiał w indeksie po ponowieniu");
         await fixture.Search.WaitForAsync(contentId, fixture.Search.Failures(contentId) + 1, Patience);
         await Task.Delay(TimeSpan.FromSeconds(2), Ct);
         await probe.Invoking(p => p.NextAsync(TimeSpan.FromSeconds(3))).Should().ThrowAsync<TimeoutException>("ponowienia konsumenta nie publikują zdarzenia drugi raz");

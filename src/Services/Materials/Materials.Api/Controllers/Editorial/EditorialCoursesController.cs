@@ -23,9 +23,9 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [HttpPost]
     [Authorize(Policy = MaterialsScopes.ContentWrite)]
     [ProducesResponseType<CreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Create(CreateCourseRequest body, CancellationToken cancellationToken)
+    public async Task<IResult> Create(CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new CreateCourseCommand(body.Slug), cancellationToken);
+        var result = await sender.Send(new CreateCourseCommand(), cancellationToken);
         if (!result.TryGetValue(out var id, out var failure)) return Problem(failure);
         return TypedResults.Created(Url.Action(nameof(Get), new { id }), new CreatedResponse(id));
     }

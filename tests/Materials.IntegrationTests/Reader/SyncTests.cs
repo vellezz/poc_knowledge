@@ -37,10 +37,10 @@ public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     private static List<Guid> RemovedCourses(JsonElement sync) => [.. sync.GetProperty("removedCourses").EnumerateArray().Select(e => e.GetGuid())];
 
-    private async Task<(Guid CourseId, Guid VersionId)> PublishCourseAsync(string slug, Guid lesson, string experience = "mental")
+    private async Task<(Guid CourseId, Guid VersionId)> PublishCourseAsync(string name, Guid lesson, string experience = "mental")
     {
-        var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_operator, slug);
-        await SaveCourseOkAsync(_operator, versionId, rowVersion, CourseCommand(slug, Module("Moduł", lesson)) with { Experiences = [experience] });
+        var (courseId, versionId, rowVersion) = await CreateCourseDraftAsync(_operator, name);
+        await SaveCourseOkAsync(_operator, versionId, rowVersion, CourseCommand(name, Module("Moduł", lesson)) with { Experiences = [experience] });
         await CourseThroughAsync(_operator, versionId);
         return (courseId, versionId);
     }
@@ -60,7 +60,7 @@ public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
         ChangedCourses(first).Should().BeEquivalentTo([kept.CourseId, withdrawn.CourseId, deleted.CourseId]);
         RemovedCourses(first).Should().BeEmpty();
         var summary = first.GetProperty("changedCourses").EnumerateArray().Single(c => c.GetProperty("id").GetGuid() == kept.CourseId);
-        (summary.GetProperty("slug").GetString(), summary.GetProperty("courseVersionId").GetGuid(), summary.GetProperty("lessonCount").GetInt32())
+        (summary.GetProperty("title").GetString(), summary.GetProperty("courseVersionId").GetGuid(), summary.GetProperty("lessonCount").GetInt32())
             .Should().Be(("zostaje", kept.VersionId, 1));
 
         await CourseTransitionOkAsync(_operator, withdrawn.VersionId, "withdrawn");
@@ -90,7 +90,7 @@ public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
         Removed(sync).Should().BeEmpty();
         Next(sync).Should().NotBeNullOrEmpty();
         var summary = sync.GetProperty("changed").EnumerateArray().First();
-        summary.GetProperty("slug").GetString().Should().NotBeNull();
+        summary.GetProperty("title").GetString().Should().NotBeNull();
         summary.GetProperty("versionId").GetGuid().Should().NotBeEmpty();
     }
 
@@ -189,9 +189,9 @@ public class SyncTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await WithdrawAsync(_operator, removedVersion);
         var ids = await InsertManyPublishedAsync(fixture, "m", 1200);
         var courseIds = new List<Guid>();
-        foreach (var slug in new[] { "kurs-a", "kurs-b", "kurs-c" })
+        foreach (var name in new[] { "kurs-a", "kurs-b", "kurs-c" })
         {
-            var courseId = await CreateCourseAsync(_operator, slug);
+            var courseId = await CreateCourseAsync(_operator, name);
             await InsertCourseVersionAsync(fixture, courseId, "pl", 1, VersionState.Published, ids[0]);
             courseIds.Add(courseId);
         }

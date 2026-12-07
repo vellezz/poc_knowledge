@@ -13,15 +13,12 @@ public sealed class Course : AggregateRoot<CourseId>
     {
     }
 
-    private Course(CourseId id, Slug slug, DateTimeOffset now)
+    private Course(CourseId id, DateTimeOffset now)
         : base(id)
     {
-        Slug = slug;
         CreatedAt = now;
         UpdatedAt = now;
     }
-
-    public Slug Slug { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -31,7 +28,7 @@ public sealed class Course : AggregateRoot<CourseId>
 
     public bool IsDeleted { get; private set; }
 
-    public static Course Create(Slug slug, DateTimeOffset now) => new(CourseId.New(), slug, now);
+    public static Course Create(DateTimeOffset now) => new(CourseId.New(), now);
 
     public Result<CourseVersion> StartVersion(
         LanguageCode language, VersionLine line, CourseVersion? source, EditorialActor actor, DateTimeOffset now)

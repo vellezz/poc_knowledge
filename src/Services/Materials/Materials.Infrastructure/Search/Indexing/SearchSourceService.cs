@@ -14,7 +14,7 @@ namespace Materials.Infrastructure.Search.Indexing;
 
 // What the index holds of a published content or course. Type is the content type; a course has none. ModuleTitles belong to a course only.
 public sealed record IndexableSubject(
-    SubjectKind Kind, Guid Id, Guid VersionId, LanguageCode Language, string Slug, ContentType? Type, string Title, string? Summary,
+    SubjectKind Kind, Guid Id, Guid VersionId, LanguageCode Language, ContentType? Type, string Title, string? Summary,
     IReadOnlyList<string> TagNames, IReadOnlyList<string> TagCodes, IReadOnlyList<string>? ModuleTitles, string BodyText,
     IReadOnlyList<ExperienceCode> Experiences, string? Level, string? AgeBand, DateTimeOffset PublishedAt);
 
@@ -56,7 +56,7 @@ public sealed class SearchSourceService(MaterialsDbContext db, IMarkupProcessor 
                 join c in db.Contents on v.ContentId equals c.Id
                 select new
                 {
-                    v.Id, v.ContentId, v.Language, c.Slug, c.Type, v.Title, v.Summary, v.Body.Markdown, v.Level, v.AgeBand,
+                    v.Id, v.ContentId, v.Language, c.Type, v.Title, v.Summary, v.Body.Markdown, v.Level, v.AgeBand,
                     PublishedAt = v.PublishedAt!.Value,
                     Experiences = v.Experiences.Select(e => e.Code).ToList(),
                     TagCodes = v.Tags.Select(t => t.Code).ToList(),
@@ -65,7 +65,7 @@ public sealed class SearchSourceService(MaterialsDbContext db, IMarkupProcessor 
             .ToListAsync(ct);
         var tags = await ReaderTags.ForContentVersionsAsync(db, [.. rows.Select(r => r.Id.Value)], language, ct);
         return [.. rows.Select(r => Subject(
-            SubjectKind.Content, r.ContentId.Value, r.Id.Value, r.Language, r.Slug, r.Type, r.Title, r.Summary, null, r.Markdown,
+            SubjectKind.Content, r.ContentId.Value, r.Id.Value, r.Language, r.Type, r.Title, r.Summary, null, r.Markdown,
             tags.GetValueOrDefault(r.Id.Value), r.TagCodes, r.Experiences, r.Level, r.AgeBand, r.PublishedAt))];
     }
 
@@ -78,7 +78,7 @@ public sealed class SearchSourceService(MaterialsDbContext db, IMarkupProcessor 
                 join c in db.Courses on v.CourseId equals c.Id
                 select new
                 {
-                    v.Id, v.CourseId, v.Language, c.Slug, v.Title, v.Summary, v.Body.Markdown, v.Level, v.AgeBand,
+                    v.Id, v.CourseId, v.Language, v.Title, v.Summary, v.Body.Markdown, v.Level, v.AgeBand,
                     PublishedAt = v.PublishedAt!.Value,
                     Experiences = v.Experiences.Select(e => e.Code).ToList(),
                     TagCodes = v.Tags.Select(t => t.Code).ToList(),
@@ -88,18 +88,18 @@ public sealed class SearchSourceService(MaterialsDbContext db, IMarkupProcessor 
             .ToListAsync(ct);
         var tags = await ReaderTags.ForCourseVersionsAsync(db, [.. rows.Select(r => r.Id.Value)], language, ct);
         return [.. rows.Select(r => Subject(
-            SubjectKind.Course, r.CourseId.Value, r.Id.Value, r.Language, r.Slug, null, r.Title, r.Summary, r.ModuleTitles, r.Markdown,
+            SubjectKind.Course, r.CourseId.Value, r.Id.Value, r.Language, null, r.Title, r.Summary, r.ModuleTitles, r.Markdown,
             tags.GetValueOrDefault(r.Id.Value), r.TagCodes, r.Experiences, r.Level, r.AgeBand, r.PublishedAt))];
     }
 
     // The plain text is not stored: it is computed from the markdown each time the document is built.
     private IndexableSubject Subject(
-        SubjectKind kind, Guid id, Guid versionId, LanguageCode language, Slug slug, ContentType? type, string title, string? summary,
+        SubjectKind kind, Guid id, Guid versionId, LanguageCode language, ContentType? type, string title, string? summary,
         IReadOnlyList<string>? moduleTitles, string markdown,
         IReadOnlyList<ReadingTagDto>? tags, IReadOnlyList<DictionaryCode> tagCodes, IReadOnlyList<ExperienceCode> experiences,
         string? level, string? ageBand, DateTimeOffset publishedAt)
         => new(
-            kind, id, versionId, language, slug.Value, type, title, summary,
+            kind, id, versionId, language, type, title, summary,
             [.. (tags ?? []).Select(t => t.Name)],
             [.. tagCodes.Select(t => t.Value).Order(StringComparer.Ordinal)],
             moduleTitles,

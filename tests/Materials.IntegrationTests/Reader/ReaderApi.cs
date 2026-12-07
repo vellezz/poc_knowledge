@@ -20,10 +20,10 @@ internal static class ReaderApi
         => Command(body, title) with { Experiences = experiences.Length == 0 ? ["mental"] : experiences, CompletionPercent = 100 };
 
     public static async Task<(Guid ContentId, Guid VersionId)> PublishAsync(
-        HttpClient op, string slug, SaveVersionInput? command = null, string language = "pl", string type = "article")
+        HttpClient op, string name, SaveVersionInput? command = null, string language = "pl", string type = "article")
     {
-        var contentId = await CreateContentAsync(op, slug, type);
-        var versionId = await PublishVersionAsync(op, contentId, command ?? Publishable(slug), language);
+        var contentId = await CreateContentAsync(op, name, type);
+        var versionId = await PublishVersionAsync(op, contentId, command ?? Publishable(name), language);
         return (contentId, versionId);
     }
 
@@ -93,8 +93,6 @@ internal static class ReaderApi
 
     public static List<JsonElement> Items(this JsonElement page) => [.. page.GetProperty("items").EnumerateArray()];
 
-    public static List<string> Slugs(this IEnumerable<JsonElement> summaries) => [.. summaries.Select(s => s.GetProperty("slug").GetString()!)];
-
     public static List<Guid> Ids(this IEnumerable<JsonElement> summaries) => [.. summaries.Select(s => s.GetProperty("id").GetGuid())];
 
     public static string? NextCursor(this JsonElement page)
@@ -119,14 +117,14 @@ internal static class ReaderApi
     }
 
     public static Task<Guid> InsertPublishedAsync(
-        MaterialsAppFixture fixture, string slug, string title, DateTimeOffset publishedAt,
+        MaterialsAppFixture fixture, string name, string title, DateTimeOffset publishedAt,
         string language = "pl", string experience = "mental", ContentType type = ContentType.Article,
         string? level = null, string? ageBand = null, params string[] tags)
         => fixture.WithTestDbAsync(async db =>
         {
-            var content = InsertContent(db, slug, title, publishedAt, language, experience, type, level, ageBand, tags);
+            var content = InsertContent(db, title, publishedAt, language, experience, type, level, ageBand, tags);
             await db.SaveChangesAsync(Ct);
-            return content.Id.Value;
+            return content.Id.Value.Named(name);
         });
 
     public static Task<List<Guid>> InsertManyPublishedAsync(
@@ -137,16 +135,16 @@ internal static class ReaderApi
             var interval = step ?? TimeSpan.FromSeconds(1);
             var ids = new List<Guid>();
             for (var i = 0; i < count; i++)
-                ids.Add(InsertContent(db, $"{prefix}-{i:000}", $"{prefix} {i:000}", start - (interval * i), "pl", "mental", ContentType.Article, null, null, []).Id.Value);
+                ids.Add(InsertContent(db, $"{prefix} {i:000}", start - (interval * i), "pl", "mental", ContentType.Article, null, null, []).Id.Value.Named($"{prefix}-{i:000}"));
             await db.SaveChangesAsync(Ct);
             return ids;
         });
 
     private static Content InsertContent(
-        MaterialsDbContext db, string slug, string title, DateTimeOffset publishedAt,
+        MaterialsDbContext db, string title, DateTimeOffset publishedAt,
         string language, string experience, ContentType type, string? level, string? ageBand, string[] tags)
     {
-        var content = db.Seed<Content>(new { Slug = slug, Type = type, CreatedAt = publishedAt, UpdatedAt = publishedAt });
+        var content = db.Seed<Content>(new { Type = type, CreatedAt = publishedAt, UpdatedAt = publishedAt });
         var version = db.Seed<ContentVersion>(new
         {
             ContentId = content.Id, Language = language, VersionNo = 1, State = VersionState.Published,

@@ -12,7 +12,7 @@ internal sealed class GetOfflinePackageHandler(ReaderDictionary dictionary, Cont
     public async Task<Result<OfflinePackage>> Handle(GetOfflinePackageQuery query, CancellationToken cancellationToken)
     {
         if (!(await dictionary.CheckAsync(query.Experience, query.Language, cancellationToken)).TryGetValue(out var reader, out var invalidReader)) return invalidReader;
-        if (await details.FindAsync(reader, query.Slug, cancellationToken) is not { } row) return Failure.NotFound($"Materiał '{query.Slug}' nie istnieje.");
+        if (await details.FindAsync(reader, query.ContentId, cancellationToken) is not { } row) return Failure.NotFound($"Materiał {query.ContentId} nie istnieje.");
         if (!row.Summary.AllowOffline) return Failure.Conflict(CatalogErrors.OfflineNotAllowed, "Ten materiał nie jest dostępny do pobrania offline.");
         var (detail, photoMediaIds) = await details.DetailAsync(row, reader.Language, cancellationToken);
         var media = detail.MediaCodes.Concat(photoMediaIds.Select(ExternalId.Format)).Distinct(StringComparer.Ordinal).ToList();
