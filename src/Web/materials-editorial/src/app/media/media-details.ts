@@ -14,6 +14,8 @@ interface Texts {
   transcript: string;
 }
 
+const sameTexts = (one: Texts, other: Texts) => one.alt === other.alt && one.caption === other.caption && one.transcript === other.transcript;
+
 /** A file of the registry: preview, texts in every language, where it is used, deletion. */
 @Component({
   selector: 'app-media-details',
@@ -123,9 +125,15 @@ export class MediaDetails {
 
   protected readonly language = signal('pl');
   protected readonly own = computed(() => this.file()?.texts.find(text => text.language === this.language()));
-  private readonly stored = computed<Texts>(() => ({ alt: this.own()?.alt ?? '', caption: this.own()?.caption ?? '', transcript: this.own()?.transcript ?? '' }));
-  protected readonly texts = linkedSignal(() => this.stored());
-  protected readonly changed = computed(() => JSON.stringify(this.texts()) !== JSON.stringify(this.stored()));
+  private readonly stored = computed<Texts>(
+    () => ({ alt: this.own()?.alt ?? '', caption: this.own()?.caption ?? '', transcript: this.own()?.transcript ?? '' }),
+    { equal: sameTexts }, // reading the file again must not take away what is being typed
+  );
+  protected readonly texts = linkedSignal({
+    source: () => ({ code: this.code(), language: this.language(), stored: this.stored() }),
+    computation: ({ stored }) => stored,
+  });
+  protected readonly changed = computed(() => !sameTexts(this.texts(), this.stored()));
 
   protected readonly busy = signal(false);
   protected readonly error = linkedSignal<unknown, unknown>({ source: this.code, computation: () => null });

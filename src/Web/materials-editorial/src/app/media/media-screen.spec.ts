@@ -1,13 +1,14 @@
+import { getDebugNode } from '@angular/core';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { fakeApi } from '../fake-api.fixture';
 import { MediaScreen } from './media-screen';
 
 const FILE = { code: 'M1', kind: 'image', status: 'ready', originalFileName: 'sen.jpg', sizeBytes: 2048 };
 
-async function open(uses: unknown[]) {
+async function open(uses: unknown[], alt: string | null = 'Śpiąca osoba') {
   const calls = fakeApi({
     'GET /v1/media': { items: [FILE], nextCursor: null },
-    'GET /v1/media/M1': { ...FILE, texts: [{ language: 'pl', alt: 'Śpiąca osoba', caption: null, transcript: null, hasSubtitles: false }] },
+    'GET /v1/media/M1': { ...FILE, texts: [{ language: 'pl', alt, caption: null, transcript: null, hasSubtitles: false }] },
     'GET /v1/materials/editorial/where-used': { items: uses },
     'PUT /v1/media/M1/texts/pl': {},
   });
@@ -37,6 +38,36 @@ describe('media', () => {
     button('Zapisz teksty').click();
     await settle();
     expect(calls.find(call => call.key.startsWith('PUT'))?.body).toEqual({ alt: 'Osoba śpiąca w łóżku' });
+  });
+
+  it('keeps the texts being typed when the file is read again', async () => {
+    const { calls, page, settle, button } = await open([]);
+    const [alt, caption] = [...page.querySelectorAll<HTMLInputElement>('app-media-details form input')];
+    caption.value = 'Podpis';
+    caption.dispatchEvent(new Event('input'));
+    const details = getDebugNode(page.querySelector('app-media-details')!)!.componentInstance as { detail: { reload(): void } };
+    const before = calls.length;
+    details.detail.reload();
+    await settle();
+    expect(calls.length).toBeGreaterThan(before);
+    expect(caption.value).toBe('Podpis');
+    expect(alt.value).toBe('Śpiąca osoba');
+    expect(button('Zapisz teksty').disabled).toBe(false);
+  });
+
+  it('does not carry unsaved texts over to another language', async () => {
+    const { page, settle, button } = await open([], null);
+    const caption = () => page.querySelectorAll<HTMLInputElement>('app-media-details form input')[1];
+    button('angielski').click();
+    await settle();
+    caption().value = 'Caption';
+    caption().dispatchEvent(new Event('input'));
+    await settle();
+    button('polski').click();
+    await settle();
+    button('angielski').click();
+    await settle();
+    expect(caption().value).toBe('');
   });
 
   it('does not let a used file be deleted and leads to the place that uses it', async () => {
