@@ -1,0 +1,26 @@
+import { Component, computed, inject, input, resource } from '@angular/core';
+import { MEDIA_KINDS, MEDIA_STATES, nameOf } from '../core/labels';
+import { MediaPreviews } from './media-previews';
+
+@Component({
+  selector: 'app-media-thumb',
+  template: `
+    @if (preview.hasValue() && preview.value(); as media) {
+      <img [src]="media.url" alt="" loading="lazy" />
+    } @else {
+      <span>{{ text() }}</span>
+    }
+  `,
+})
+export class MediaThumb {
+  readonly code = input.required<string>();
+  readonly kind = input.required<string>();
+  readonly status = input('ready');
+  private readonly previews = inject(MediaPreviews);
+
+  protected readonly preview = resource({
+    params: () => (this.kind() === 'image' && this.status() === 'ready' ? this.code() : undefined),
+    loader: ({ params }) => this.previews.get(params, 'image'),
+  });
+  protected readonly text = computed(() => (this.status() === 'ready' ? nameOf(MEDIA_KINDS, this.kind()) : nameOf(MEDIA_STATES, this.status())));
+}

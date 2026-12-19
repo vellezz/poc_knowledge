@@ -1,0 +1,67 @@
+<div class="toolbar" role="toolbar" aria-label="Narzędzia edytora">
+  <fieldset class="plain row" [disabled]="!editable() || !!refusal()" (mousedown)="keepSelection($event)">
+    <button type="button" class="tool" title="Cofnij" aria-label="Cofnij" (click)="run('undo')">↶</button>
+    <button type="button" class="tool" title="Ponów" aria-label="Ponów" (click)="run('redo')">↷</button>
+    <span class="separator"></span>
+    <select #styleBox aria-label="Styl akapitu" (change)="setStyle(styleBox.value)">
+      @for (option of styles; track option.value) {
+        <option [value]="option.value" [selected]="option.value === style()">{{ option.label }}</option>
+      }
+    </select>
+    <button type="button" class="tool" title="Pogrubienie" aria-label="Pogrubienie" [attr.aria-pressed]="active('bold')" (click)="run('toggleBold')"><b>B</b></button>
+    <button type="button" class="tool" title="Kursywa" aria-label="Kursywa" [attr.aria-pressed]="active('italic')" (click)="run('toggleItalic')"><i>I</i></button>
+    <button type="button" class="tool" title="Lista punktowana" aria-label="Lista punktowana" [attr.aria-pressed]="active('bulletList')" (click)="run('toggleBulletList')">•≡</button>
+    <button type="button" class="tool" title="Lista numerowana" aria-label="Lista numerowana" [attr.aria-pressed]="active('orderedList')" (click)="run('toggleOrderedList')">1≡</button>
+    <span class="separator"></span>
+    <button type="button" class="tool wide" (click)="link('url')">Link</button>
+    @if (!course()) {
+      <button type="button" class="tool wide" (click)="link('cite')">Źródło</button>
+    }
+    <button type="button" class="tool wide" (click)="link('term')">Pojęcie</button>
+    @if (active('link')) {
+      <button type="button" class="tool wide" (click)="unlink()">Usuń odnośnik</button>
+    }
+    <span class="separator"></span>
+    <button type="button" class="insert" [attr.aria-expanded]="menu()" (click)="menu.set(!menu())">+ Wstaw</button>
+  </fieldset>
+  @if (menu()) {
+    <div class="palette" (mousedown)="keepSelection($event)">
+      @for (group of palette(); track group.group) {
+        <div class="palette-group">
+          <span>{{ group.group }}</span>
+          <div class="row wrap">
+            @for (item of group.items; track item.name) {
+              <button type="button" (click)="insert(item.name)">{{ item.label }}</button>
+            }
+          </div>
+        </div>
+      }
+      <p class="muted">Element pojawi się pod kursorem. Zaznaczony tekst trafi do środka ramki, kroków lub wniosków.</p>
+    </div>
+  }
+</div>
+<div class="workspace">
+  <div class="canvas">
+    @if (refusal(); as reason) {
+      <div class="problem" role="alert"><strong>{{ reason }}</strong> Panel nie otworzył treści do edycji, żeby zapis niczego nie skasował.</div>
+    }
+    <div #page class="page" [hidden]="!!refusal()"></div>
+    <div class="status">Słowa: {{ words() }}</div>
+  </div>
+  <aside>
+    <div class="tabs" role="tablist">
+      @for (option of allTabs(); track option.id) {
+        <button type="button" role="tab" [attr.aria-selected]="tab() === option.id" (click)="tab.set(option.id)">{{ option.label }}</button>
+      }
+    </div>
+    <div class="tab-body">
+      @if (tab() === 'element' && editor(); as current) {
+        <app-element-panel [editor]="current" [element]="element()" [editable]="editable()" (pickMedia)="pickMedia($event)" (pickContent)="pickContent()" />
+      }
+      <ng-content />
+    </div>
+  </aside>
+</div>
+<app-media-picker [owner]="owner()" [language]="language()" />
+<app-content-picker />
+<app-link-dialog [language]="language()" [sources]="sources()" [citable]="!course()" />

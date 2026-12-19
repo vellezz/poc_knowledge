@@ -1,3 +1,34 @@
-import { Component } from '@angular/core';
-@Component({ selector: 'app-root', template: '' })
-export class App {}
+import { Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { TokenBridge } from './core/token-bridge';
+import { QuestionDialog } from './core/ui';
+
+@Component({
+  selector: 'app-root',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, QuestionDialog],
+  template: `
+    <header class="top">
+      <strong>Panel redakcyjny</strong>
+      <nav aria-label="Panel redakcyjny">
+        <a routerLink="/materials" routerLinkActive="current" ariaCurrentWhenActive="page">Materiały</a>
+        <a routerLink="/courses" routerLinkActive="current" ariaCurrentWhenActive="page">Kursy</a>
+        <a routerLink="/media" routerLinkActive="current" ariaCurrentWhenActive="page">Media</a>
+      </nav>
+    </header>
+    @switch (bridge.state()) {
+      @case ('no-host') {
+        <p class="notice" role="alert">Panel działa wewnątrz aplikacji głównej. Otwórz go z jej menu.</p>
+      }
+      @case ('no-answer') {
+        <p class="notice" role="alert">Aplikacja główna nie przekazała danych logowania. Odśwież stronę albo zaloguj się ponownie.</p>
+      }
+    }
+    @if (bridge.state() !== 'no-host') {
+      <router-outlet />
+    }
+    <app-question />
+  `,
+})
+export class App {
+  protected readonly bridge = inject(TokenBridge);
+}
