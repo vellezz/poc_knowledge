@@ -118,6 +118,14 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         return Result.Success();
     }
 
+    /// <summary>A draft nobody needs goes away with its log; a version that anybody has reviewed or read stays.</summary>
+    public Result CheckDiscardable(EditorialActor actor)
+    {
+        if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
+        if (State != VersionState.Draft) return EditorialVersionErrors.NotDiscardable;
+        return Result.Success();
+    }
+
     internal void WithdrawAsSuperseded(EditorialActor publisher, DateTimeOffset now) => MarkWithdrawn(publisher, WorkflowComments.Superseded, now);
 
     internal void WithdrawWithDeletedSubject(EditorialActor actor, DateTimeOffset now)

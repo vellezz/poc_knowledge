@@ -7,7 +7,8 @@ namespace Media.Application.Features;
 
 public sealed record ListMediaQuery(string? Kind, string? Q, string? Cursor, int? Limit) : IRequest<Result<Page<MediaListItem>>>;
 
-public sealed record MediaListItem(string Code, string Kind, string ContentType, long SizeBytes, string OriginalFileName, DateTimeOffset CreatedAt, string Status);
+public sealed record MediaListItem(string Code, string Kind, string ContentType, long SizeBytes, string OriginalFileName, DateTimeOffset CreatedAt, string Status,
+    IReadOnlyList<string> AltLanguages);
 
 internal sealed class ListMediaHandler(IMediaFileRepository files) : IRequestHandler<ListMediaQuery, Result<Page<MediaListItem>>>
 {
@@ -19,7 +20,8 @@ internal sealed class ListMediaHandler(IMediaFileRepository files) : IRequestHan
         var rows = await files.ListAsync(kind, query.Q, page.After, page.Limit + 1, cancellationToken);
         var items = rows.Take(page.Limit)
             .Select(f => new MediaListItem(
-                f.Code.Value, MediaKindNames.Of(f.Kind), f.ContentType.Value, f.SizeBytes, f.OriginalFileName, f.CreatedAt, MediaStatusNames.Of(f)))
+                f.Code.Value, MediaKindNames.Of(f.Kind), f.ContentType.Value, f.SizeBytes, f.OriginalFileName, f.CreatedAt, MediaStatusNames.Of(f),
+                [.. f.Texts.Where(t => !string.IsNullOrEmpty(t.Alt)).Select(t => t.Language.Value).Order(StringComparer.Ordinal)]))
             .ToList();
         return new Page<MediaListItem>(items, page.NextCursor(rows, f => new MediaPageKey(f.CreatedAt, f.Id)));
     }

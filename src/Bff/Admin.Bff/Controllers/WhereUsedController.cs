@@ -14,4 +14,11 @@ public sealed class WhereUsedController(IMaterialsApi materials) : ControllerBas
     {
         return materials.EditorialWhereUsedFindAsync(kind, code, cancellationToken);
     }
+
+    [HttpGet("media")]
+    [ProducesResponseType<ItemListOfstring>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<ItemListOfstring> FindUsedMedia([FromQuery] string[]? codes, CancellationToken cancellationToken)
+    {
+        return materials.EditorialWhereUsedFindUsedMediaAsync(codes, cancellationToken);
+    }
 }

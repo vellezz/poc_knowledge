@@ -289,6 +289,10 @@ namespace Admin.Bff.Clients.Media
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Status { get; set; }
 
+        [JsonPropertyName("altLanguages")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> AltLanguages { get; set; } = new System.Collections.ObjectModel.Collection<string>();
+
         private IDictionary<string, object> _additionalProperties;
 
         [JsonExtensionData]

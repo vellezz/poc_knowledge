@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Contents.ListContents;
 
-internal sealed class ListContentsHandler(MaterialsDbContext db) : IRequestHandler<ListContentsQuery, Result<Page<ContentListItem>>>
+internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider clock) : IRequestHandler<ListContentsQuery, Result<Page<ContentListItem>>>
 {
     public async Task<Result<Page<ContentListItem>>> Handle(ListContentsQuery query, CancellationToken cancellationToken)
     {
@@ -25,12 +25,14 @@ internal sealed class ListContentsHandler(MaterialsDbContext db) : IRequestHandl
 
         var contents = db.Contents.AsNoTracking();
         if (type is not null) contents = contents.Where(c => c.Type == type);
-        // One version has to meet all three, so a published material of another experience is not found.
-        if (state is not null || language is not null || experience is not null)
+        // One version has to meet all the conditions, so a published material of another experience is not found.
+        if (state is not null || language is not null || experience is not null || query.Stale is true || query.ReviewOverdue is true)
         {
-            contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id
-                && (state == null || v.State == state) && (language == null || v.Language == language)
-                && (experience == null || v.Experiences.Any(e => e.Code == experience))));
+            var matching = db.ContentVersions.Where(v => (state == null || v.State == state) && (language == null || v.Language == language)
+                && (experience == null || v.Experiences.Any(e => e.Code == experience)));
+            if (query.Stale is true) matching = matching.WhereStale(db);
+            if (query.ReviewOverdue is true) matching = matching.WhereReviewOverdue(clock);
+            contents = contents.Where(c => matching.Any(v => v.ContentId == c.Id));
         }
 
         if (!string.IsNullOrWhiteSpace(q))

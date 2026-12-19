@@ -2,6 +2,7 @@ using System.Net.Mime;
 using Materials.Api.Http;
 using Materials.Application;
 using Materials.Application.Features;
+using Materials.Application.Features.Reading.FindUsedMedia;
 using Materials.Application.Features.Reading.FindWhereUsed;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -18,6 +19,15 @@ public sealed class EditorialWhereUsedController(ISender sender) : ApiController
     public async Task<IResult> Find(string? kind, string? code, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new FindWhereUsedQuery(kind, code), cancellationToken);
+        if (!result.TryGetValue(out var items, out var failure)) return Problem(failure);
+        return TypedResults.Ok(items);
+    }
+
+    [HttpGet("media")]
+    [ProducesResponseType<ItemList<string>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IResult> FindUsedMedia([FromQuery] string[]? codes, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new FindUsedMediaQuery(codes), cancellationToken);
         if (!result.TryGetValue(out var items, out var failure)) return Problem(failure);
         return TypedResults.Ok(items);
     }

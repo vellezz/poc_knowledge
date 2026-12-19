@@ -47,14 +47,18 @@ internal sealed class ListCoursesHandler(MaterialsDbContext db) : IRequestHandle
         var ids = shown.Select(c => c.Id).ToList();
         var versions = (await db.CourseVersions.AsNoTracking()
                 .Where(v => ids.Contains(v.CourseId))
-                .Select(v => new { v.CourseId, v.Id, v.Language, v.VersionNo, v.State, v.Title })
+                .Select(v => new { v.CourseId, v.Id, v.Language, v.VersionNo, v.State, v.Title, v.ReviewDueAt, v.IsMajorChange, v.SourceVersionId, Experiences = v.Experiences.Select(e => e.Code).ToList() })
                 .ToListAsync(cancellationToken))
             .ToLookup(v => v.CourseId);
+        var facts = versions.ToDictionary(g => g.Key,
+            g => g.Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange)).ToList());
         return new Page<CourseListItem>(
             [.. shown.Select(c => new CourseListItem(
                 c.Id.Value, c.CreatedAt, c.UpdatedAt,
                 [.. versions[c.Id].OrderBy(v => v.Language.Value, StringComparer.Ordinal).ThenByDescending(v => v.VersionNo.Value)
-                    .Select(v => new CourseListVersion(v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title))]))],
+                    .Select(v => new CourseListVersion(v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title,
+                        [.. v.Experiences.Select(e => e.Value).Order(StringComparer.Ordinal)], v.ReviewDueAt,
+                        StaleCheck.IsStale(v.SourceVersionId?.Value, facts[v.CourseId])))]))],
             page.NextCursor(rows, c => new UpdatedKey(c.UpdatedAt, c.Id.Value)));
     }
 }

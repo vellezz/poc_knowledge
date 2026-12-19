@@ -20,5 +20,9 @@ public interface IEditorialVersionRepository<TVersion, TId, TSubjectId>
 
     Task<bool> IsStaleAsync(TVersion version, CancellationToken ct);
 
+    Task<bool> IsSourceOfAnotherAsync(TId id, CancellationToken ct);
+
     void Add(TVersion version);
+
+    void Remove(TVersion version);
 }

@@ -56,6 +56,20 @@ public sealed class MediaApiTests(MediaAppFixture app)
     }
 
     [Fact]
+    public async Task The_list_names_the_languages_an_image_is_described_in()
+    {
+        using var client = app.Client(Editor);
+        var upload = await client.PostAsync("/v1/media", Form("PNG"u8.ToArray(), "image/png", "opis-zz3.png"), Ct);
+        var code = (await upload.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString();
+        async Task<JsonElement> Languages() => (await client.GetFromJsonAsync<JsonElement>("/v1/media?q=opis-zz3", Ct)).GetProperty("items")[0].GetProperty("altLanguages");
+        (await Languages()).GetArrayLength().Should().Be(0);
+
+        (await client.PutAsJsonAsync($"/v1/media/{code}/texts/pl", new { alt = "Okno" }, Ct)).EnsureSuccessStatusCode();
+
+        (await Languages()).EnumerateArray().Select(l => l.GetString()).Should().Equal("pl");
+    }
+
+    [Fact]
     public async Task An_upload_answers_201_with_the_location_and_the_code()
     {
         using var client = app.Client(Editor);

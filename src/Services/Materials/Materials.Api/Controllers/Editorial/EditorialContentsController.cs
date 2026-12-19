@@ -4,6 +4,7 @@ using Materials.Api.Requests;
 using Materials.Api.Responses;
 using Materials.Application;
 using Materials.Application.Features.Contents;
+using Materials.Application.Features.Contents.CountContents;
 using Materials.Application.Features.Contents.CreateContent;
 using Materials.Application.Features.Contents.DeleteContent;
 using Materials.Application.Features.Contents.GetContent;
@@ -33,11 +34,21 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [HttpGet]
     [ProducesResponseType<Page<ContentListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List(
-        string? state, string? language, string? type, string? experience, string? q, string? cursor, int? limit, CancellationToken cancellationToken)
+        string? state, string? language, string? type, string? experience, bool? stale, bool? reviewOverdue, string? q, string? cursor, int? limit,
+        CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListContentsQuery(state, language, type, experience, q, cursor, limit), cancellationToken);
+        var result = await sender.Send(new ListContentsQuery(state, language, type, experience, stale, reviewOverdue, q, cursor, limit), cancellationToken);
         if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
         return TypedResults.Ok(page);
+    }
+
+    [HttpGet("counts")]
+    [ProducesResponseType<ContentCounts>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IResult> Counts(CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new CountContentsQuery(), cancellationToken);
+        if (!result.TryGetValue(out var counts, out var failure)) return Problem(failure);
+        return TypedResults.Ok(counts);
     }
 
     [HttpGet("{id:guid}")]

@@ -23,9 +23,16 @@ public sealed class ContentsController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<PageOfContentListItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfContentListItem> List(
         [FromQuery] string? state, [FromQuery] string? language, [FromQuery] string? type, [FromQuery] string? experience,
-        [FromQuery] string? q, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
+        [FromQuery] bool? stale, [FromQuery] bool? reviewOverdue, [FromQuery] string? q, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
     {
-        return materials.EditorialContentsListAsync(state, language, type, experience, q, cursor, limit, cancellationToken);
+        return materials.EditorialContentsListAsync(state, language, type, experience, stale, reviewOverdue, q, cursor, limit, cancellationToken);
+    }
+
+    [HttpGet("counts")]
+    [ProducesResponseType<ContentCounts>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<ContentCounts> Counts(CancellationToken cancellationToken)
+    {
+        return materials.EditorialContentsCountsAsync(cancellationToken);
     }
 
     [HttpGet("{id:guid}")]

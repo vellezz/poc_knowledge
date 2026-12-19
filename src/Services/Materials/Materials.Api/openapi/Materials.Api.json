@@ -1106,6 +1106,20 @@
             }
           },
           {
+            "name": "stale",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "reviewOverdue",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "schema": {
@@ -1143,6 +1157,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageOfContentListItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/editorial/contents/counts": {
+      "get": {
+        "tags": [
+          "EditorialContents"
+        ],
+        "operationId": "EditorialContents_Counts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCounts"
                 }
               }
             }
@@ -1526,6 +1560,28 @@
                 }
               }
             }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "EditorialCourseVersions"
+        ],
+        "operationId": "EditorialCourseVersions_Discard",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -2536,6 +2592,28 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "EditorialVersions"
+        ],
+        "operationId": "EditorialVersions_Discard",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
       }
     },
     "/v1/editorial/versions/{id}/transitions": {
@@ -2687,6 +2765,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ItemListOfWhereUsedItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/editorial/where-used/media": {
+      "get": {
+        "tags": [
+          "EditorialWhereUsed"
+        ],
+        "operationId": "EditorialWhereUsed_FindUsedMedia",
+        "parameters": [
+          {
+            "name": "codes",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemListOfstring"
                 }
               }
             }
@@ -2850,6 +2960,52 @@
           }
         },
         "description": "Ciało `POST /v1/catalog/contents/batch`: identyfikatory materiałów."
+      },
+      "ContentCounts": {
+        "required": [
+          "inReview",
+          "staleTranslations",
+          "reviewOverdue"
+        ],
+        "type": "object",
+        "properties": {
+          "inReview": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "staleTranslations": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "reviewOverdue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          }
+        }
       },
       "ContentDetail": {
         "required": [
@@ -3287,7 +3443,10 @@
           "language",
           "versionNo",
           "state",
-          "title"
+          "title",
+          "experiences",
+          "reviewDueAt",
+          "isStale"
         ],
         "type": "object",
         "properties": {
@@ -3315,6 +3474,20 @@
           },
           "title": {
             "type": "string"
+          },
+          "experiences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reviewDueAt": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "isStale": {
+            "type": "boolean"
           }
         }
       },
@@ -4113,6 +4286,20 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MyCourseDto"
+            }
+          }
+        }
+      },
+      "ItemListOfstring": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }

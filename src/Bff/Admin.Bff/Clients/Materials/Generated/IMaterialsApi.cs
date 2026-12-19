@@ -31,6 +31,8 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="language">language parameter</param>
         /// <param name="type">type parameter</param>
         /// <param name="experience">experience parameter</param>
+        /// <param name="stale">stale parameter</param>
+        /// <param name="reviewOverdue">reviewOverdue parameter</param>
         /// <param name="q">q parameter</param>
         /// <param name="cursor">cursor parameter</param>
         /// <param name="limit">limit parameter</param>
@@ -39,7 +41,14 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/contents")]
-        Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] bool? stale = default, [Query] bool? reviewOverdue = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Get("/v1/editorial/contents/counts")]
+        Task<ContentCounts> EditorialContentsCountsAsync(CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -121,6 +130,13 @@ namespace Admin.Bff.Clients.Materials
         [Headers("Accept: application/json", "Content-Type: application/json")]
         [Put("/v1/editorial/course-versions/{id}")]
         Task<IApiResponse<SavedCourseVersionResponse>> EditorialCourseVersionsSaveAsync(System.Guid id, [Body] SaveCourseVersionInput body, [Header("If-Match")] string if_Match, CancellationToken cancellationToken = default);
+
+        /// <param name="id">id parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Delete("/v1/editorial/course-versions/{id}")]
+        Task EditorialCourseVersionsDiscardAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="body">body parameter</param>
@@ -326,6 +342,13 @@ namespace Admin.Bff.Clients.Materials
         Task<IApiResponse<SavedVersionResponse>> EditorialVersionsSaveAsync(System.Guid id, [Body] SaveVersionInput body, [Header("If-Match")] string if_Match, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Delete("/v1/editorial/versions/{id}")]
+        Task EditorialVersionsDiscardAsync(System.Guid id, CancellationToken cancellationToken = default);
+
+        /// <param name="id">id parameter</param>
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
@@ -360,6 +383,14 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/where-used")]
         Task<ItemListOfWhereUsedItem> EditorialWhereUsedFindAsync([Query] string? kind = default, [Query] string? code = default, CancellationToken cancellationToken = default);
 
+        /// <param name="codes">codes parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Get("/v1/editorial/where-used/media")]
+        Task<ItemListOfstring> EditorialWhereUsedFindUsedMediaAsync([Query(CollectionFormat.Multi)] IEnumerable<string>? codes = default, CancellationToken cancellationToken = default);
+
     }
 
 
@@ -392,6 +423,30 @@ namespace Admin.Bff.Clients.Materials
     using System = global::System;
 
     
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContentCounts
+    {
+
+        [JsonPropertyName("inReview")]
+        public int InReview { get; set; }
+
+        [JsonPropertyName("staleTranslations")]
+        public int StaleTranslations { get; set; }
+
+        [JsonPropertyName("reviewOverdue")]
+        public int ReviewOverdue { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContentDetail
@@ -642,6 +697,17 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("title")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Title { get; set; }
+
+        [JsonPropertyName("experiences")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Experiences { get; set; } = new System.Collections.ObjectModel.Collection<string>();
+
+        [JsonPropertyName("reviewDueAt")]
+        [JsonConverter(typeof(DateFormatConverter))]
+        public System.DateTimeOffset? ReviewDueAt { get; set; }
+
+        [JsonPropertyName("isStale")]
+        public bool IsStale { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -1108,6 +1174,25 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("items")]
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<LanguageDto> Items { get; set; } = new System.Collections.ObjectModel.Collection<LanguageDto>();
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ItemListOfstring
+    {
+
+        [JsonPropertyName("items")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Items { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
         private IDictionary<string, object> _additionalProperties;
 

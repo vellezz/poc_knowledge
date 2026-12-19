@@ -38,6 +38,15 @@ public sealed class CourseVersionsController(IMaterialsApi materials) : Controll
         return Ok(response.Content);
     }
 
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
+    public async Task<IActionResult> Discard(Guid id, CancellationToken cancellationToken)
+    {
+        await materials.EditorialCourseVersionsDiscardAsync(id, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/transitions")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]

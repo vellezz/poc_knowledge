@@ -7,6 +7,7 @@ using Materials.Application;
 using Materials.Application.Editorial;
 using Materials.Application.Features;
 using Materials.Application.Features.ContentVersions.CompareVersions;
+using Materials.Application.Features.ContentVersions.DiscardVersion;
 using Materials.Application.Features.ContentVersions.GetVersion;
 using Materials.Application.Features.ContentVersions.GetWorkflowLog;
 using Materials.Application.Features.ContentVersions.SaveVersion;
@@ -45,6 +46,16 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
         if (!result.TryGetValue(out var saved, out var failure)) return Problem(failure);
         Response.Headers.ETag = $"\"{saved.Version.RowVersion}\"";
         return TypedResults.Ok(new SavedVersionResponse(saved.Version.RowVersion, saved.BodyMarkdown, saved.IsStale));
+    }
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(Policy = MaterialsScopes.ContentWrite)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IResult> Discard(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new DiscardVersionCommand(id), cancellationToken);
+        if (result.TryGetFailure(out var failure)) return Problem(failure);
+        return TypedResults.NoContent();
     }
 
     [HttpPost("{id:guid}/transitions")]

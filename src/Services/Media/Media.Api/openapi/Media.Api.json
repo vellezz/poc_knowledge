@@ -691,7 +691,8 @@
           "sizeBytes",
           "originalFileName",
           "createdAt",
-          "status"
+          "status",
+          "altLanguages"
         ],
         "type": "object",
         "properties": {
@@ -725,6 +726,12 @@
           },
           "status": {
             "type": "string"
+          },
+          "altLanguages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

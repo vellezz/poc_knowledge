@@ -1,6 +1,6 @@
 namespace Materials.Domain.Common;
 
-public readonly record struct VersionNo
+public readonly record struct VersionNo : IComparable<VersionNo>
 {
     private VersionNo(int value) => Value = value;
 
@@ -15,6 +15,8 @@ public readonly record struct VersionNo
         ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
         return new VersionNo(value);
     }
+
+    public int CompareTo(VersionNo other) => Value.CompareTo(other.Value);
 
     public override string ToString() => Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }

@@ -42,7 +42,12 @@ internal abstract class EditorialVersionRepository<TVersion, TId, TSubjectId>(Ma
     public Task<bool> IsStaleAsync(TVersion version, CancellationToken ct)
         => StaleCheck.IsStaleAsync<TVersion, TId>(Of(SubjectOf(version)), version.SourceVersionId?.Value, ct);
 
+    public Task<bool> IsSourceOfAnotherAsync(TId id, CancellationToken ct)
+        => Versions.AnyAsync(v => v.SourceVersionId != null && v.SourceVersionId.Value.Equals(id), ct);
+
     public void Add(TVersion version) => Versions.Add(version);
+
+    public void Remove(TVersion version) => Versions.Remove(version);
 
     protected abstract TSubjectId SubjectOf(TVersion version);
 
