@@ -31,25 +31,25 @@ internal sealed class FindWhereUsedHandler(MaterialsDbContext db) : IRequestHand
             var mediaId = target.ExternalId!.Value;
             var contents = await contentVersions
                 .Where(x => x.State != VersionState.Withdrawn && x.Media.Any(m => m.MediaId == mediaId))
-                .Select(x => new { x.ContentId, VersionId = x.Id, x.Language, x.VersionNo, x.State })
+                .Select(x => new { x.ContentId, VersionId = x.Id, x.Language, x.VersionNo, x.State, x.Title })
                 .ToListAsync(cancellationToken);
             var courses = await courseVersions
                 .Where(x => x.State != VersionState.Withdrawn && x.Media.Any(m => m.MediaId == mediaId))
-                .Select(x => new { x.CourseId, VersionId = x.Id, x.Language, x.VersionNo, x.State })
+                .Select(x => new { x.CourseId, VersionId = x.Id, x.Language, x.VersionNo, x.State, x.Title })
                 .ToListAsync(cancellationToken);
             usages =
             [
                 .. contents.Select(r => new Usage(
-                    SubjectKind.Content, r.ContentId.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, ReferencePlacement.Body)),
+                    SubjectKind.Content, r.ContentId.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, ReferencePlacement.Body, r.Title)),
                 .. courses.Select(r => new Usage(
-                    SubjectKind.Course, r.CourseId.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, ReferencePlacement.Body)),
+                    SubjectKind.Course, r.CourseId.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, ReferencePlacement.Body, r.Title)),
             ];
             persons = [.. (await db.People.AsNoTracking()
                     .Where(p => p.PhotoMediaId == mediaId)
-                    .Select(p => new { p.Code, p.Language })
+                    .Select(p => new { p.Code, p.Language, p.Name })
                     .ToListAsync(cancellationToken))
                 .OrderBy(p => p.Code.Value, StringComparer.Ordinal).ThenBy(p => p.Language.Value, StringComparer.Ordinal)
-                .Select(p => new WhereUsedItem(PersonKind, null, null, null, p.Language.Value, null, null, p.Code.Value))];
+                .Select(p => new WhereUsedItem(PersonKind, null, null, null, p.Language.Value, null, null, p.Name, p.Code.Value))];
         }
         else
         {
@@ -57,21 +57,21 @@ internal sealed class FindWhereUsedHandler(MaterialsDbContext db) : IRequestHand
             var contents = await contentVersions
                 .SelectMany(x => x.References.AsQueryable().Where(matches), (x, r) => new
                 {
-                    x.ContentId, VersionId = x.Id, x.Language, x.VersionNo, x.State, r.Placement,
+                    x.ContentId, VersionId = x.Id, x.Language, x.VersionNo, x.State, x.Title, r.Placement,
                 })
                 .Distinct()
                 .ToListAsync(cancellationToken);
             var courseMatches = target.MatchesInCourse();
             var courses = await courseVersions
                 .Where(x => x.References.AsQueryable().Any(courseMatches))
-                .Select(x => new { x.CourseId, VersionId = x.Id, x.Language, x.VersionNo, x.State })
+                .Select(x => new { x.CourseId, VersionId = x.Id, x.Language, x.VersionNo, x.State, x.Title })
                 .ToListAsync(cancellationToken);
             usages =
             [
                 .. contents.Select(r => new Usage(
-                    SubjectKind.Content, r.ContentId.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, r.Placement)),
+                    SubjectKind.Content, r.ContentId.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, r.Placement, r.Title)),
                 .. courses.Select(r => new Usage(
-                    SubjectKind.Course, r.CourseId.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, ReferencePlacement.Body)),
+                    SubjectKind.Course, r.CourseId.Value, r.VersionId.Value, r.Language.Value, r.VersionNo.Value, r.State, ReferencePlacement.Body, r.Title)),
             ];
         }
 
@@ -81,11 +81,11 @@ internal sealed class FindWhereUsedHandler(MaterialsDbContext db) : IRequestHand
                 EnumText.ToText(u.Kind),
                 u.Kind == SubjectKind.Content ? u.SubjectId : null,
                 u.Kind == SubjectKind.Course ? u.SubjectId : null,
-                u.VersionId, u.Language, EnumText.ToText(u.State), EnumText.ToText(u.Placement))), .. persons]);
+                u.VersionId, u.Language, EnumText.ToText(u.State), EnumText.ToText(u.Placement), u.Title)), .. persons]);
     }
 
     private const string PersonKind = "person";
 
     private sealed record Usage(
-        SubjectKind Kind, Guid SubjectId, Guid VersionId, string Language, int VersionNo, VersionState State, ReferencePlacement Placement);
+        SubjectKind Kind, Guid SubjectId, Guid VersionId, string Language, int VersionNo, VersionState State, ReferencePlacement Placement, string Title);
 }

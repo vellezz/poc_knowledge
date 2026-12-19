@@ -1092,6 +1092,20 @@
             }
           },
           {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "experience",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "schema": {
@@ -2909,7 +2923,10 @@
           "language",
           "versionNo",
           "state",
-          "title"
+          "title",
+          "experiences",
+          "reviewDueAt",
+          "isStale"
         ],
         "type": "object",
         "properties": {
@@ -2937,6 +2954,20 @@
           },
           "title": {
             "type": "string"
+          },
+          "experiences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reviewDueAt": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "isStale": {
+            "type": "boolean"
           }
         }
       },
@@ -4155,7 +4186,9 @@
         "required": [
           "id",
           "contentId",
-          "order"
+          "order",
+          "type",
+          "versions"
         ],
         "type": "object",
         "properties": {
@@ -4178,6 +4211,47 @@
               }
             ],
             "format": "int32"
+          },
+          "type": {
+            "type": "string"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LessonVersionDto"
+            }
+          }
+        }
+      },
+      "LessonVersionDto": {
+        "required": [
+          "language",
+          "versionNo",
+          "state",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string"
+          },
+          "versionNo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
           }
         }
       },
@@ -5907,7 +5981,8 @@
           "versionId",
           "language",
           "state",
-          "placement"
+          "placement",
+          "title"
         ],
         "type": "object",
         "properties": {
@@ -5939,6 +6014,9 @@
           "placement": {
             "type": "string",
             "nullable": true
+          },
+          "title": {
+            "type": "string"
           },
           "personCode": {
             "type": "string",

@@ -11,6 +11,7 @@ public class EditorialRelayTests
 
     [Theory]
     [InlineData("/v1/materials/editorial/contents?state=draft&language=pl", "/v1/editorial/contents", "?state=draft&language=pl")]
+    [InlineData("/v1/materials/editorial/contents?type=audio&experience=mental", "/v1/editorial/contents", "?type=audio&experience=mental")]
     [InlineData("/v1/materials/editorial/courses?q=sen", "/v1/editorial/courses", "?q=sen")]
     [InlineData("/v1/materials/editorial/experiences", "/v1/editorial/experiences", "")]
     [InlineData("/v1/materials/editorial/languages", "/v1/editorial/languages", "")]

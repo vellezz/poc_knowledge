@@ -5,7 +5,7 @@ using MediatR;
 
 namespace Media.Application.Features;
 
-public sealed record ListMediaQuery(string? Kind, string? Cursor, int? Limit) : IRequest<Result<Page<MediaListItem>>>;
+public sealed record ListMediaQuery(string? Kind, string? Q, string? Cursor, int? Limit) : IRequest<Result<Page<MediaListItem>>>;
 
 public sealed record MediaListItem(string Code, string Kind, string ContentType, long SizeBytes, string OriginalFileName, DateTimeOffset CreatedAt, string Status);
 
@@ -16,7 +16,7 @@ internal sealed class ListMediaHandler(IMediaFileRepository files) : IRequestHan
         if (!MediaKindNames.Parse(query.Kind).TryGetValue(out var kind, out var invalidKind)) return invalidKind;
         if (!PageRequest<MediaPageKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
 
-        var rows = await files.ListAsync(kind, page.After, page.Limit + 1, cancellationToken);
+        var rows = await files.ListAsync(kind, query.Q, page.After, page.Limit + 1, cancellationToken);
         var items = rows.Take(page.Limit)
             .Select(f => new MediaListItem(
                 f.Code.Value, MediaKindNames.Of(f.Kind), f.ContentType.Value, f.SizeBytes, f.OriginalFileName, f.CreatedAt, MediaStatusNames.Of(f)))

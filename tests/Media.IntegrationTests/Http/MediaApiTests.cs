@@ -43,6 +43,19 @@ public sealed class MediaApiTests(MediaAppFixture app)
     }
 
     [Fact]
+    public async Task The_list_finds_files_by_a_part_of_their_name()
+    {
+        using var client = app.Client(Editor);
+        (await client.PostAsync("/v1/media", Form("PNG"u8.ToArray(), "image/png", "Oddech 100%-xq7.png"), Ct)).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var found = await client.GetFromJsonAsync<JsonElement>("/v1/media?q=" + Uri.EscapeDataString("oddech 100%-XQ7"), Ct);
+        var none = await client.GetFromJsonAsync<JsonElement>("/v1/media?kind=audio&q=xq7", Ct);
+
+        found.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("originalFileName").GetString()).Should().Equal("Oddech 100%-xq7.png");
+        none.GetProperty("items").GetArrayLength().Should().Be(0);
+    }
+
+    [Fact]
     public async Task An_upload_answers_201_with_the_location_and_the_code()
     {
         using var client = app.Client(Editor);

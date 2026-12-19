@@ -103,7 +103,7 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
         }
 
         await using var read = sql.CreateDb();
-        (await new MediaFileRepository(read).ListAsync(MediaKind.Video, null, 10, Ct)).Should().ContainSingle().Which
+        (await new MediaFileRepository(read).ListAsync(MediaKind.Video, null, null, 10, Ct)).Should().ContainSingle().Which
             .Should().Match<MediaFile>(f => f.Code == code && f.SizeBytes == 6_000_000_000 && f.Vimeo!.State == VimeoState.Uploading);
     }
 
@@ -153,8 +153,8 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
 
         await using var db = sql.CreateDb();
         var repository = new MediaFileRepository(db);
-        var first = await repository.ListAsync(MediaKind.Attachment, null, 1, Ct);
-        var next = await repository.ListAsync(MediaKind.Attachment, new MediaPageKey(first[0].CreatedAt, first[0].Id), 1, Ct);
+        var first = await repository.ListAsync(MediaKind.Attachment, null, null, 1, Ct);
+        var next = await repository.ListAsync(MediaKind.Attachment, null, new MediaPageKey(first[0].CreatedAt, first[0].Id), 1, Ct);
 
         first.Single().Id.Should().Be(newer.Id);
         next.Single().Id.Should().Be(older.Id);

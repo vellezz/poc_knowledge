@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Shared\*.cs;..\..\Shared\TestHost.cs" LinkBase="Shared" />
+    <Compile Include="..\Reader\MediaContentTests.cs" LinkBase="Reader" />
   </ItemGroup>
 </Project>

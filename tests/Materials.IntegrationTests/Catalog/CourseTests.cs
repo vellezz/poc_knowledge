@@ -53,6 +53,26 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_lesson_of_the_editorial_detail_tells_the_type_the_titles_and_the_states_of_its_content()
+    {
+        var content = await CreateContentAsync(_author, "oddech", "audio");
+        var (pl, plRow) = await CreateVersionAsync(_author, content);
+        await SaveOkAsync(_author, pl, plRow, Command("Akapit.", "Oddech 4-7-8"));
+        await CreateVersionAsync(_author, content, "en", pl);
+        await SetStateAsync(fixture, pl, VersionState.Published);
+        var (_, version, rowVersion) = await CreateCourseDraftAsync(_author);
+        await SaveCourseOkAsync(_author, version, rowVersion, CourseCommand("Kurs", Module("Tydzień 1", content)));
+
+        var lesson = (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{version}")).GetProperty("modules")[0].GetProperty("lessons")[0];
+
+        lesson.GetProperty("contentId").GetGuid().Should().Be(content);
+        lesson.GetProperty("type").GetString().Should().Be("audio");
+        lesson.GetProperty("versions").EnumerateArray()
+            .Select(v => (v.GetProperty("language").GetString(), v.GetProperty("versionNo").GetInt32(), v.GetProperty("state").GetString(), v.GetProperty("title").GetString()))
+            .Should().Equal(("en", 1, "draft", "Oddech 4-7-8"), ("pl", 1, "published", "Oddech 4-7-8"));
+    }
+
+    [Fact]
     public async Task A_reviewer_cannot_create_a_course_or_a_version()
     {
         (await _reviewer.PostAsync(Routes.Editorial.Courses, null, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);

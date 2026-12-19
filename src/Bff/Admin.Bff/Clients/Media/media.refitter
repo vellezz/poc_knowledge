@@ -11,6 +11,7 @@
     "^/v1/media$",
     "^/v1/media/videos$",
     "^/v1/media/lookup$",
+    "^/v1/media/resolve$",
     "^/v1/media/[{]code[}]"
   ],
   "trimUnusedSchema": true,

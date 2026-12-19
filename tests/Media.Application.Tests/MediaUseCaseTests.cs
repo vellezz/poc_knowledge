@@ -314,8 +314,8 @@ public sealed class MediaUseCaseTests
         var newest = _files.Seed("image/png", createdAt: FakeClock.T0.AddMinutes(3));
         var handler = new ListMediaHandler(_files);
 
-        var first = (await handler.Handle(new ListMediaQuery("image", null, 2), CancellationToken.None)).Ok();
-        var second = (await handler.Handle(new ListMediaQuery("image", first.NextCursor, 2), CancellationToken.None)).Ok();
+        var first = (await handler.Handle(new ListMediaQuery("image", null, null, 2), CancellationToken.None)).Ok();
+        var second = (await handler.Handle(new ListMediaQuery("image", null, first.NextCursor, 2), CancellationToken.None)).Ok();
 
         first.Items.Select(i => i.Code).Should().Equal(newest.Code.Value, middle.Code.Value);
         second.Items.Select(i => i.Code).Should().Equal(oldest.Code.Value);
@@ -325,7 +325,7 @@ public sealed class MediaUseCaseTests
     [Fact]
     public async Task The_list_refuses_an_unknown_kind()
     {
-        (await new ListMediaHandler(_files).Handle(new ListMediaQuery("film", null, null), CancellationToken.None)).Failed()
+        (await new ListMediaHandler(_files).Handle(new ListMediaQuery("film", null, null, null), CancellationToken.None)).Failed()
             .Kind.Should().Be(FailureKind.Validation);
     }
 }

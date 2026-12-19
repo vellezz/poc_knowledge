@@ -19,10 +19,11 @@ internal sealed class MediaFileRepository(MediaDbContext db) : IMediaFileReposit
         return await db.Files.AsNoTracking().Where(f => ids.Contains(f.Id)).ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<MediaFile>> ListAsync(MediaKind? kind, MediaPageKey? after, int take, CancellationToken ct)
+    public async Task<IReadOnlyList<MediaFile>> ListAsync(MediaKind? kind, string? name, MediaPageKey? after, int take, CancellationToken ct)
     {
         var files = db.Files.AsNoTracking();
         if (kind is { } wanted) files = files.Where(f => f.Kind == wanted);
+        if (!string.IsNullOrWhiteSpace(name)) files = files.Where(f => f.OriginalFileName.Contains(name));
         if (after is not null)
             files = files.Where(f => f.CreatedAt < after.CreatedAt || (f.CreatedAt == after.CreatedAt && f.Id.CompareTo(after.Id) < 0));
         return await files.OrderByDescending(f => f.CreatedAt).ThenByDescending(f => f.Id).Take(take).ToListAsync(ct);

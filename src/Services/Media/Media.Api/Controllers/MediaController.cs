@@ -46,12 +46,12 @@ public sealed class MediaController(ISender sender) : ApiControllerBase
         return TypedResults.Created($"/v1/media/{video.Code}", video);
     }
 
-    /// <summary>Lista plików od najnowszych, do wyboru w panelu.</summary>
+    /// <summary>Lista plików od najnowszych, do wyboru w panelu; <c>q</c> szuka w oryginalnej nazwie pliku.</summary>
     [HttpGet]
     [ProducesResponseType<Page<MediaListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> List(string? kind, string? cursor, int? limit, CancellationToken cancellationToken)
+    public async Task<IResult> List(string? kind, string? q, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListMediaQuery(kind, cursor, limit), cancellationToken);
+        var result = await sender.Send(new ListMediaQuery(kind, q, cursor, limit), cancellationToken);
         if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
         return TypedResults.Ok(page);
     }

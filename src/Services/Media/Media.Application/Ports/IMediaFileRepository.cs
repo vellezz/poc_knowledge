@@ -10,8 +10,8 @@ public interface IMediaFileRepository
 
     Task<IReadOnlyList<MediaFile>> FindManyAsync(IReadOnlyCollection<MediaCode> codes, CancellationToken ct);
 
-    /// <summary>Newest first; <paramref name="take"/> rows after <paramref name="after"/>.</summary>
-    Task<IReadOnlyList<MediaFile>> ListAsync(MediaKind? kind, MediaPageKey? after, int take, CancellationToken ct);
+    /// <summary>Newest first; <paramref name="name"/> is a part of the original file name; <paramref name="take"/> rows after <paramref name="after"/>.</summary>
+    Task<IReadOnlyList<MediaFile>> ListAsync(MediaKind? kind, string? name, MediaPageKey? after, int take, CancellationToken ct);
 
     /// <summary>The longest waiting file whose next check is due, kept from other workers for <paramref name="lease"/>; null when none is due.</summary>
     Task<MediaFile?> ClaimForVimeoAsync(DateTimeOffset now, TimeSpan lease, CancellationToken ct);

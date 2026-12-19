@@ -4,6 +4,7 @@ using Admin.Bff.Clients.Materials;
 using Admin.Bff.Clients.Media;
 using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
 namespace Admin.Bff.Controllers;
@@ -48,9 +49,22 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
 
     [HttpGet]
     [ProducesResponseType<PageOfMediaListItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<PageOfMediaListItem> List([FromQuery] string? kind, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
+    public Task<PageOfMediaListItem> List(
+        [FromQuery] string? kind, [FromQuery] string? q, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
     {
-        return media.MediaListAsync(kind, cursor, limit, cancellationToken);
+        return media.MediaListAsync(kind, q, cursor, limit, cancellationToken);
+    }
+
+    /// <summary>Tymczasowe adresy plików do podglądu w panelu.</summary>
+    [HttpPost("resolve")]
+    [ProducesResponseType<ResolveResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
+    public async Task<ResolveResult> Resolve(
+        [FromBody] ResolveRequest body, [FromServices] IOptions<PublicAddressOptions> address, CancellationToken cancellationToken)
+    {
+        var resolved = await media.MediaResolveResolveAsync(body, cancellationToken);
+        MediaUrls.MakeAbsolute(resolved, address.Value.PublicBaseUrl ?? new Uri($"{Request.Scheme}://{Request.Host}"));
+        return resolved;
     }
 
     [HttpGet("{code}")]

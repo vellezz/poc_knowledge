@@ -126,8 +126,10 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var draftVersion = await DraftVersionAsync(_operator, draftContent, Publishable("Szkic", body), "en");
         await PublishAsync(_operator, "inne-medium", Publishable("Inne", "![x](media:0000000000000000000009)"));
 
-        var usages = Usages(await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?kind=media&code={SampleIds.FazySnu}"));
+        var json = await _reviewer.ReadOkAsync($"{Routes.Editorial.WhereUsed}?kind=media&code={SampleIds.FazySnu}");
+        var usages = Usages(json);
 
+        json.Items().Select(i => i.GetProperty("title").GetString()).Should().BeEquivalentTo("Opublikowany", "Szkic");
         usages.Should().BeEquivalentTo([
             (published, "opublikowany", publishedVersion, "pl", "published", "body"),
             (draftContent, "szkic", draftVersion, "en", "draft", "body"),
@@ -151,6 +153,7 @@ public class ReferenceQueryTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var person = json.Items().Should().ContainSingle().Which;
         person.GetProperty("kind").GetString().Should().Be("person");
         person.GetProperty("personCode").GetString().Should().Be("anna");
+        person.GetProperty("title").GetString().Should().Be("Anna");
         person.GetProperty("language").GetString().Should().Be("pl");
         person.GetProperty("versionId").ValueKind.Should().Be(JsonValueKind.Null);
     }

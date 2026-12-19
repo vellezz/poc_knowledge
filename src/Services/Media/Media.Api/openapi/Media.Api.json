@@ -175,11 +175,18 @@
         "tags": [
           "Media"
         ],
-        "summary": "Lista plików od najnowszych, do wyboru w panelu.",
+        "summary": "Lista plików od najnowszych, do wyboru w panelu; `q` szuka w oryginalnej nazwie pliku.",
         "operationId": "Media_List",
         "parameters": [
           {
             "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
             "in": "query",
             "schema": {
               "type": "string"

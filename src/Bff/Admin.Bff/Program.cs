@@ -162,7 +162,24 @@ builder.Services
         http.Timeout = Timeout.InfiniteTimeSpan;
     })
     .AddHeaderPropagation();
+// A file plays for as long as the editor listens, so no time limit and no retries here; a broken one is asked for again with Range.
+builder.Services.AddHttpClient(MediaContentController.ClientName, (provider, http) =>
+{
+    http.BaseAddress = provider.GetRequiredService<IOptions<MediaServiceOptions>>().Value.BaseAddress;
+    http.Timeout = Timeout.InfiniteTimeSpan;
+});
+builder.Services.AddOptions<PublicAddressOptions>().Bind(builder.Configuration)
+    .Validate(options => options.PublicBaseUrl is null or { IsAbsoluteUri: true, Scheme: "http" or "https" },
+        "PublicBaseUrl musi być bezwzględnym adresem http albo https.")
+    .ValidateOnStart();
 builder.Services.AddScoped<MediaChecks>();
+
+// The panel runs on an origin of its own; its token travels in a header, so no credentials are allowed.
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+    .AllowAnyMethod()
+    .AllowAnyHeader()
+    .SetPreflightMaxAge(TimeSpan.FromMinutes(10))));
 
 var app = builder.Build();
 
@@ -171,6 +188,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
     StatusCodeSelector = exception => exception is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError,
 });
 app.UseStatusCodePages();
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseHeaderPropagation();

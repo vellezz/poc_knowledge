@@ -29,6 +29,8 @@ namespace Admin.Bff.Clients.Materials
 
         /// <param name="state">state parameter</param>
         /// <param name="language">language parameter</param>
+        /// <param name="type">type parameter</param>
+        /// <param name="experience">experience parameter</param>
         /// <param name="q">q parameter</param>
         /// <param name="cursor">cursor parameter</param>
         /// <param name="limit">limit parameter</param>
@@ -37,7 +39,7 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/contents")]
-        Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -483,6 +485,17 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("title")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Title { get; set; }
+
+        [JsonPropertyName("experiences")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Experiences { get; set; } = new System.Collections.ObjectModel.Collection<string>();
+
+        [JsonPropertyName("reviewDueAt")]
+        [JsonConverter(typeof(DateFormatConverter))]
+        public System.DateTimeOffset? ReviewDueAt { get; set; }
+
+        [JsonPropertyName("isStale")]
+        public bool IsStale { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -1207,6 +1220,44 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("order")]
         public int Order { get; set; }
+
+        [JsonPropertyName("type")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Type { get; set; }
+
+        [JsonPropertyName("versions")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<LessonVersionDto> Versions { get; set; } = new System.Collections.ObjectModel.Collection<LessonVersionDto>();
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class LessonVersionDto
+    {
+
+        [JsonPropertyName("language")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Language { get; set; }
+
+        [JsonPropertyName("versionNo")]
+        public int VersionNo { get; set; }
+
+        [JsonPropertyName("state")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string State { get; set; }
+
+        [JsonPropertyName("title")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Title { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -2181,6 +2232,10 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("placement")]
         public string Placement { get; set; }
+
+        [JsonPropertyName("title")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Title { get; set; }
 
         [JsonPropertyName("personCode")]
         public string PersonCode { get; set; }

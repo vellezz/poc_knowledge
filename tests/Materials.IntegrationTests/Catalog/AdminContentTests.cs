@@ -289,6 +289,45 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         _ = ruchEn;
     }
 
+    [Fact]
+    public async Task The_content_list_filters_by_type_and_experience()
+    {
+        var (_, sen, senRow) = await CreateDraftAsync(_author, "sen");
+        await SaveOkAsync(_author, sen, senRow, Command("Akapit.") with { Experiences = ["mental", "fizjo"] });
+        var (_, ruch, ruchRow) = await CreateDraftAsync(_author, "ruch");
+        await SaveOkAsync(_author, ruch, ruchRow, Command("Akapit.") with { Experiences = ["fizjo"] });
+        await CreateContentAsync(_author, "nagranie", "audio");
+
+        async Task<List<string>> Names(string query) => (await GetJsonAsync(_author, $"{Routes.Editorial.Contents}?" + query))
+            .GetProperty("items").EnumerateArray().Names();
+
+        (await Names("type=audio")).Should().BeEquivalentTo(["nagranie"]);
+        (await Names("experience=mental")).Should().BeEquivalentTo(["sen"]);
+        (await Names("experience=fizjo&type=article")).Should().BeEquivalentTo(["sen", "ruch"]);
+        (await Names("experience=fizjo&state=published")).Should().BeEmpty();
+        await (await _author.GetAsync($"{Routes.Editorial.Contents}?type=podcast", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
+    }
+
+    [Fact]
+    public async Task The_content_list_shows_the_experiences_the_review_date_and_stale_translations()
+    {
+        var (contentId, pl, row) = await CreateDraftAsync(_author);
+        await SaveOkAsync(_author, pl, row, Command("Akapit.") with { Experiences = ["mental", "fizjo"], ReviewDueAt = new DateOnly(2027, 5, 1) });
+        await CreateVersionAsync(_author, contentId, "en", pl);
+        await SetStateAsync(fixture, pl, VersionState.Published);
+        var (newer, _) = await CreateVersionAsync(_author, contentId, "pl", pl);
+        await SetStateAsync(fixture, pl, VersionState.Withdrawn); // one published version per language
+        await SetStateAsync(fixture, newer, VersionState.Published, isMajorChange: true);
+
+        var versions = (await GetJsonAsync(_author, Routes.Editorial.Contents)).GetProperty("items")[0].GetProperty("versions").EnumerateArray()
+            .ToDictionary(v => (v.GetProperty("language").GetString(), v.GetProperty("versionNo").GetInt32()));
+
+        versions[("pl", 1)].GetProperty("experiences").EnumerateArray().Select(e => e.GetString()).Should().Equal("fizjo", "mental");
+        versions[("pl", 1)].GetProperty("reviewDueAt").GetString().Should().Be("2027-05-01");
+        versions[("en", 1)].GetProperty("isStale").GetBoolean().Should().BeTrue();
+        versions[("pl", 2)].GetProperty("isStale").GetBoolean().Should().BeFalse();
+    }
+
     [Theory]
     [InlineData("cursor=nie-kursor", "invalid_cursor")]
     [InlineData("cursor=eyJ4IjoxfQ", "invalid_cursor")] // {"x":1}

@@ -29,8 +29,9 @@ namespace Admin.Bff.Clients.Media
         [Post("/v1/media")]
         Task<MediaSummary> MediaUploadAsync([Query] System.Guid? contentId = default, [Query] System.Guid? courseId = default, StreamPart? file = default, CancellationToken cancellationToken = default);
 
-        /// <summary>Lista plików od najnowszych, do wyboru w panelu.</summary>
+        /// <summary>Lista plików od najnowszych, do wyboru w panelu; `q` szuka w oryginalnej nazwie pliku.</summary>
         /// <param name="kind">kind parameter</param>
+        /// <param name="q">q parameter</param>
         /// <param name="cursor">cursor parameter</param>
         /// <param name="limit">limit parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -38,7 +39,7 @@ namespace Admin.Bff.Clients.Media
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/media")]
-        Task<PageOfMediaListItem> MediaListAsync([Query] string? kind = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfMediaListItem> MediaListAsync([Query] string? kind = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <summary>Rejestruje wideo i zwraca adres, na który panel wysyła plik protokołem tus prosto do Vimeo. `contentId` albo `courseId` jak przy wgraniu pliku.</summary>
         /// <param name="body">body parameter</param>
@@ -76,6 +77,15 @@ namespace Admin.Bff.Clients.Media
         [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/media/lookup")]
         Task<LookupResult> MediaLookupAsync([Body] LookupRequest body, CancellationToken cancellationToken = default);
+
+        /// <summary>Tymczasowe, podpisane adresy plików z tekstami w języku czytelnika.</summary>
+        /// <param name="body">body parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json", "Content-Type: application/json")]
+        [Post("/v1/media/resolve")]
+        Task<ResolveResult> MediaResolveResolveAsync([Body] ResolveRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Zapisuje teksty pliku w języku (zastępuje poprzednie).</summary>
         /// <param name="code">code parameter</param>
@@ -462,6 +472,118 @@ namespace Admin.Bff.Clients.Media
         /// </summary>
         [JsonPropertyName("sizeBytes")]
         public long SizeBytes { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ResolvedMedia
+    {
+
+        [JsonPropertyName("code")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Code { get; set; }
+
+        [JsonPropertyName("kind")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Kind { get; set; }
+
+        [JsonPropertyName("contentType")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string ContentType { get; set; }
+
+        [JsonPropertyName("sizeBytes")]
+        public long? SizeBytes { get; set; }
+
+        [JsonPropertyName("url")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Uri Url { get; set; }
+
+        [JsonPropertyName("expiresAt")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset ExpiresAt { get; set; }
+
+        [JsonPropertyName("alt")]
+        public string Alt { get; set; }
+
+        [JsonPropertyName("caption")]
+        public string Caption { get; set; }
+
+        [JsonPropertyName("transcript")]
+        public string Transcript { get; set; }
+
+        [JsonPropertyName("subtitlesUrl")]
+        public System.Uri SubtitlesUrl { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Kody plików, dla których czytelnik dostaje adresy.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ResolveRequest
+    {
+
+        /// <summary>
+        /// Kody plików; kod w złym formacie, nieistniejący albo usunięty trafia do `missing`.
+        /// </summary>
+        [JsonPropertyName("codes")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Codes { get; set; } = new System.Collections.ObjectModel.Collection<string>();
+
+        /// <summary>
+        /// Język tekstów (alt, podpis, transkrypcja, napisy).
+        /// </summary>
+        [JsonPropertyName("language")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Language { get; set; }
+
+        /// <summary>
+        /// `view` (oglądanie i odtwarzanie) albo `download` (paczka offline).
+        /// </summary>
+        [JsonPropertyName("purpose")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Purpose { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ResolveResult
+    {
+
+        [JsonPropertyName("items")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<ResolvedMedia> Items { get; set; } = new System.Collections.ObjectModel.Collection<ResolvedMedia>();
+
+        [JsonPropertyName("missing")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Missing { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
         private IDictionary<string, object> _additionalProperties;
 

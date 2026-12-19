@@ -208,7 +208,7 @@ public sealed class VideoUseCaseTests
         var image = _files.Seed("image/png", createdAt: FakeClock.T0.AddMinutes(-1));
 
         var lookup = (await new LookupMediaHandler(_files).Handle(new LookupMediaQuery([video.Code.Value, image.Code.Value]), CancellationToken.None)).Ok();
-        var list = (await new ListMediaHandler(_files).Handle(new ListMediaQuery(null, null, null), CancellationToken.None)).Ok();
+        var list = (await new ListMediaHandler(_files).Handle(new ListMediaQuery(null, null, null, null), CancellationToken.None)).Ok();
         var detail = (await new GetMediaHandler(_files).Handle(new GetMediaQuery(video.Code.Value), CancellationToken.None)).Ok();
 
         lookup.Found.ToDictionary(f => f.Code, f => f.Status).Should().BeEquivalentTo(

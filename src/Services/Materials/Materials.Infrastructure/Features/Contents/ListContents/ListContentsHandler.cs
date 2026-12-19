@@ -18,14 +18,19 @@ internal sealed class ListContentsHandler(MaterialsDbContext db) : IRequestHandl
     {
         if (!QueryParameter.OptionalEnum<VersionState>(query.State, "state").TryGetValue(out var state, out var invalidState)) return invalidState;
         if (!QueryParameter.Optional(query.Language, "language", LanguageCode.Create).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
+        if (!QueryParameter.OptionalEnum<ContentType>(query.Type, "type").TryGetValue(out var type, out var invalidType)) return invalidType;
+        if (!QueryParameter.Optional(query.Experience, "experience", ExperienceCode.Create).TryGetValue(out var experience, out var invalidExperience)) return invalidExperience;
         if (!QueryParameter.OptionalText(query.Q, "q").TryGetValue(out var q, out var invalidQ)) return invalidQ;
         if (!PageRequest<UpdatedKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
 
         var contents = db.Contents.AsNoTracking();
-        if (state is not null || language is not null)
+        if (type is not null) contents = contents.Where(c => c.Type == type);
+        // One version has to meet all three, so a published material of another experience is not found.
+        if (state is not null || language is not null || experience is not null)
         {
             contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id
-                && (state == null || v.State == state) && (language == null || v.Language == language)));
+                && (state == null || v.State == state) && (language == null || v.Language == language)
+                && (experience == null || v.Experiences.Any(e => e.Code == experience))));
         }
 
         if (!string.IsNullOrWhiteSpace(q))
@@ -47,14 +52,18 @@ internal sealed class ListContentsHandler(MaterialsDbContext db) : IRequestHandl
         var ids = shown.Select(c => c.Id).ToList();
         var versions = (await db.ContentVersions.AsNoTracking()
                 .Where(v => ids.Contains(v.ContentId))
-                .Select(v => new { v.ContentId, v.Id, v.Language, v.VersionNo, v.State, v.Title })
+                .Select(v => new { v.ContentId, v.Id, v.Language, v.VersionNo, v.State, v.Title, v.ReviewDueAt, v.IsMajorChange, v.SourceVersionId, Experiences = v.Experiences.Select(e => e.Code).ToList() })
                 .ToListAsync(cancellationToken))
             .ToLookup(v => v.ContentId);
+        var facts = versions.ToDictionary(g => g.Key,
+            g => g.Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange)).ToList());
         return new Page<ContentListItem>(
             [.. shown.Select(c => new ContentListItem(
                 c.Id.Value, EnumText.ToText(c.Type), c.CreatedAt, c.UpdatedAt,
                 [.. versions[c.Id].OrderBy(v => v.Language.Value, StringComparer.Ordinal).ThenByDescending(v => v.VersionNo.Value)
-                    .Select(v => new ContentListVersion(v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title))]))],
+                    .Select(v => new ContentListVersion(v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title,
+                        [.. v.Experiences.Select(e => e.Value).Order(StringComparer.Ordinal)], v.ReviewDueAt,
+                        StaleCheck.IsStale(v.SourceVersionId?.Value, facts[v.ContentId])))]))],
             page.NextCursor(rows, c => new UpdatedKey(c.UpdatedAt, c.Id.Value)));
     }
 }
