@@ -11,6 +11,7 @@ import type { DocNode, LinkKind } from './body';
 import { ElementPanel } from './element-panel';
 import { LinkDialog, type SourceRef } from './link-dialog';
 import { type ElementAt, elementAt, extensions, type GalleryImage } from './nodes';
+import { fitPasted } from './paste';
 import { readBody } from './read-body';
 import { writeMarkdown } from './write-markdown';
 
@@ -119,6 +120,8 @@ export class ContentEditor {
     PALETTE.map(({ group, items }) => ({ group, items: items.filter(item => !this.course() || item.name !== 'checklist') })),
   );
   protected readonly menu = signal(false);
+  /** What the last paste left out. */
+  protected readonly losses = signal('');
   protected readonly allTabs = computed(() => [{ id: 'element', label: 'Element' }, ...this.tabs()]);
 
   protected readonly element = computed(() => this.read(editor => elementAt(editor), null));
@@ -139,6 +142,11 @@ export class ContentEditor {
   /** The given markdown is what the service has. */
   markStored(markdown: string): void {
     this.stored.set(markdown);
+  }
+
+  /** Puts the cursor at the end of the text. */
+  focus(): void {
+    this.editor()?.commands.focus('end');
   }
 
   /** Goes to the element written at the given line of the markdown. */
@@ -167,13 +175,21 @@ export class ContentEditor {
       return null;
     }
     this.refusal.set(null);
+    this.losses.set('');
     let last: ElementAt | null = null;
     const editor = new Editor({
       element,
       content: content as JSONContent,
       editable: this.editable(),
       extensions: extensions({ preview: (code, kind) => this.previews.get(code, kind), contentTitle: id => this.titleOfContent(id) }),
-      editorProps: { attributes: { 'aria-label': 'Treść', role: 'textbox', 'aria-multiline': 'true' } },
+      editorProps: {
+        attributes: { 'aria-label': 'Treść', role: 'textbox', 'aria-multiline': 'true' },
+        transformPastedHTML: source => {
+          const { html, losses } = fitPasted(source);
+          this.losses.set(losses);
+          return html;
+        },
+      },
       onUpdate: ({ editor }) => this.document.set(editor.getJSON() as DocNode),
       onTransaction: () => this.changes.update(count => count + 1),
       onSelectionUpdate: ({ editor }) => {

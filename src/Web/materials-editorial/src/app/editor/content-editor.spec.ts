@@ -62,6 +62,22 @@ describe('editor of a body', () => {
     expect(markdown()).toBe('---\n\nXA\n\nDłuższy\n');
   });
 
+  it('keeps the addresses and headings of a pasted page and says what it left out', async () => {
+    const editor = await open(EMPTY);
+    editor.editor()!.view.pasteHTML(
+      '<h1>Sen</h1><h2>Pora</h2><p><a href="https://x.pl/a">link</a> <a href="http://y.pl">stary</a></p><p><img src="file:///a.png"></p>',
+      new Event('paste') as ClipboardEvent,
+    );
+    await fixture.whenStable();
+    expect(markdown()).toMatch(/^## Sen.*\n\n### Pora.*\n\n\[link\]\(https:\/\/x\.pl\/a\) stary\n/);
+    const note = (fixture.nativeElement as HTMLElement).querySelector('.losses')!.textContent;
+    expect(note).toContain('Obrazy (1)');
+    expect(note).toContain('Linki bez https (1)');
+    editor.editor()!.view.pasteHTML('<h2>Dalej</h2>', new Event('paste') as ClipboardEvent);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.losses')).toBeNull();
+  });
+
   it('refuses a body with an unknown element', async () => {
     const editor = await open('{"schemaVersion":1,"blocks":[{"type":"hologram"}]}');
     expect(editor.refusal()).toBeTruthy();

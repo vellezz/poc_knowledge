@@ -48,6 +48,9 @@
     @if (refusal(); as reason) {
       <div class="problem" role="alert"><strong>{{ reason }}</strong> Panel nie otworzył treści do edycji, żeby zapis niczego nie skasował.</div>
     }
+    @if (losses()) {
+      <p class="comment losses" role="status">{{ losses() }} <button type="button" class="link" (click)="losses.set('')">Zamknij</button></p>
+    }
     @if (preview()) {
       <header class="page preview-head">
         <h1>{{ title() || 'Bez tytułu' }}</h1>

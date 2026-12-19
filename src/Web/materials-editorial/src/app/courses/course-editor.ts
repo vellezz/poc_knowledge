@@ -5,7 +5,7 @@ import { type CommonForm, commonForm, commonInput, CommonSettings } from '../cor
 import { Dictionaries } from '../core/dictionaries';
 import { Permissions } from '../core/permissions';
 import { Problem } from '../core/ui';
-import { VersionBar } from '../core/version-bar';
+import { type Gap, VersionBar } from '../core/version-bar';
 import { type VersionCalls, VersionScreen } from '../core/version-screen';
 import { WorkflowLog } from '../core/workflow-log';
 import { ContentEditor } from '../editor/content-editor';
@@ -48,6 +48,8 @@ const inputOf = (form: CourseForm, bodyMarkdown: string): Schemas['SaveCourseVer
         [dirty]="dirty()"
         [busy]="busy()"
         [status]="status()"
+        [missing]="missing()"
+        (fill)="view.set('program')"
         [preview]="preview()"
         (previewChange)="preview.set($event)"
         (discard)="discard()"
@@ -156,6 +158,20 @@ export class CourseEditor extends VersionScreen<Schemas['CourseVersionDetail'], 
           : 'Każda lekcja jest opublikowana.';
       return { name, note };
     });
+  });
+
+  /** The conditions of publication, as the service checks them. */
+  protected readonly missing = computed<Gap[]>(() => {
+    const form = this.form();
+    const language = this.stored()?.language;
+    if (!form || !language) return [];
+    const gaps: Gap[] = [];
+    if (!form.experiences.length) gaps.push({ text: 'Wybierz experience', place: 'program' });
+    if (!form.modules.length) gaps.push({ text: 'Dodaj moduł z lekcją', place: 'program' });
+    else if (form.modules.some(({ lessons }) => !lessons.length)) gaps.push({ text: 'Dodaj lekcję do każdego modułu', place: 'program' });
+    const waiting = form.modules.flatMap(({ lessons }) => lessons).filter(lesson => lessonState(lesson, language) !== 'published').length;
+    if (waiting) gaps.push({ text: `Opublikuj materiały z lekcji (${waiting})`, place: 'program', later: true });
+    return gaps;
   });
 
   protected showLine(line: number): void {

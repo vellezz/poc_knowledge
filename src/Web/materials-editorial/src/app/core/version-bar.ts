@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, type ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Dictionaries } from './dictionaries';
 import { newestOf, STATES, type VersionLike } from './labels';
@@ -36,6 +36,14 @@ export interface Transition {
   comment: string;
 }
 
+/** Something a version needs before the next step, and the place on the screen where it is given. */
+export interface Gap {
+  text: string;
+  place: string;
+  /** Needed only for publication, so it does not hold the review. */
+  later?: boolean;
+}
+
 /** The bar over an edited version of a material or a course: title, state, languages, saving and the workflow. */
 @Component({
   selector: 'app-version-bar',
@@ -43,7 +51,7 @@ export interface Transition {
   template: `
     <div class="version-bar">
       <a class="back" [routerLink]="back()" aria-label="Wróć do listy">‹</a>
-      <input #box class="title" aria-label="Tytuł" placeholder="Tytuł" maxlength="300" [readonly]="!editable()" [value]="title()" (input)="titleChange.emit(box.value)" />
+      <input #box #titleBox class="title" aria-label="Tytuł" placeholder="Tytuł" maxlength="300" [readonly]="!editable()" [value]="title()" (input)="titleChange.emit(box.value)" />
       @if (line().length > 1) {
         <span class="info">{{ kind() }}</span>
         <select #picked class="versions" aria-label="Wersja" (change)="open(picked)">
@@ -56,6 +64,15 @@ export interface Transition {
       }
       <app-state [state]="version()?.state" [stale]="stale()" />
       <span class="info" role="status">{{ status() }}</span>
+      @if (gaps().length) {
+        <button #gapsButton type="button" class="gaps" popovertarget="version-gaps">Do uzupełnienia: {{ gaps().length }}</button>
+        <div id="version-gaps" class="more" popover>
+          <strong>Przed publikacją potrzeba jeszcze</strong>
+          @for (gap of gaps(); track gap.text) {
+            <button type="button" popovertarget="version-gaps" (click)="show(gap)">{{ gap.text }}</button>
+          }
+        </div>
+      }
       <span class="grow"></span>
       <div class="languages" role="group" aria-label="Język">
         @for (option of languages(); track option.code) {
@@ -105,6 +122,9 @@ export class VersionBar {
   readonly dirty = input(false);
   readonly busy = input(false);
   readonly status = input('');
+  readonly missing = input<readonly Gap[]>([]);
+  /** The place of a gap to show. */
+  readonly fill = output<string>();
   readonly titleChange = output<string>();
   readonly save = output<void>();
   readonly act = output<Transition>();
@@ -114,6 +134,9 @@ export class VersionBar {
   readonly remove = output<void>();
   readonly preview = input(false);
   readonly previewChange = output<boolean>();
+
+  private readonly titleBox = viewChild.required<ElementRef<HTMLInputElement>>('titleBox');
+  private readonly gapsButton = viewChild<ElementRef<HTMLButtonElement>>('gapsButton');
 
   private readonly ask = inject(Ask);
   private readonly dictionaries = inject(Dictionaries);
@@ -125,6 +148,11 @@ export class VersionBar {
   protected stateName = (state: string) => STATES[state]?.label.toLowerCase() ?? state;
 
   protected readonly actions = computed(() => (ACTIONS[this.version()?.state ?? ''] ?? []).filter(action => this.permissions.can(action.needs)));
+  protected readonly gaps = computed<readonly Gap[]>(() =>
+    ['draft', 'in_review', 'approved'].includes(this.version()?.state ?? '')
+      ? [...(this.title().trim() ? [] : [{ text: 'Wpisz tytuł', place: 'title' }]), ...this.missing()]
+      : [],
+  );
   /** Versions of the language on the screen, the newest first. */
   protected readonly line = computed(() =>
     this.versions()
@@ -161,6 +189,11 @@ export class VersionBar {
       !this.line().some(({ state }) => ['draft', 'in_review', 'approved'].includes(state)),
   );
 
+  protected show({ place }: Gap): void {
+    if (place === 'title') this.titleBox().nativeElement.focus();
+    else this.fill.emit(place);
+  }
+
   protected async open(box: HTMLSelectElement): Promise<void> {
     const opened = await this.router.navigate([this.back(), this.owner(), box.value]);
     if (opened === false) box.value = this.version()?.id ?? '';
@@ -183,6 +216,7 @@ export class VersionBar {
   }
 
   protected async start(action: Action): Promise<void> {
+    if (action.code === 'submit' && this.gaps().some(gap => !gap.later)) return this.gapsButton()?.nativeElement.click();
     const comment = await this.ask.ask({ title: action.title, text: action.text, action: action.label, danger: action.danger, comment: action.comment });
     if (comment !== null) this.act.emit({ action: action.code, comment });
   }

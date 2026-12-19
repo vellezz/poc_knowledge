@@ -86,3 +86,25 @@ test('two editors of one draft: the later save is refused and loses no text', as
   await other.title.fill(name('trzeci'));
   await other.save();
 });
+
+test('an unfinished material says what it needs and a pasted page keeps its links', async ({ panel }) => {
+  await panel.open();
+  await panel.button('Nowy materiał').click();
+  await panel.button('Utwórz').click();
+  await expect(panel.title).toBeVisible();
+
+  await panel.button('Wyślij do recenzji').click();
+  await panel.frame.getByRole('button', { name: 'Ustaw warunek ukończenia' }).click();
+  await expect(panel.tab('Ukończenie')).toHaveAttribute('aria-selected', 'true');
+  await panel.expectState('Szkic');
+
+  await panel.text.evaluate(text => {
+    const data = new DataTransfer();
+    data.setData('text/html', '<h1>Tytuł</h1><p><a href="https://example.com/sen">link</a><img src="file:///a.png"></p>');
+    text.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(panel.text.locator('h2')).toHaveText('Tytuł');
+  await expect(panel.frame.getByText('Obrazy (1) nie zostały wklejone')).toBeVisible();
+  await panel.title.fill('Bez ukończenia');
+  await panel.save();
+});

@@ -35,7 +35,8 @@ const attributes = (names: string[]) =>
       name,
       {
         default: '',
-        parseHTML: (element: HTMLElement) => element.getAttribute(`data-${name}`) ?? '',
+        // Null leaves what the rule of the element found, or else the default.
+        parseHTML: (element: HTMLElement) => element.getAttribute(`data-${name}`),
         renderHTML: (values: Record<string, unknown>) => ({ [`data-${name}`]: values[name] }),
       },
     ]),
@@ -132,7 +133,7 @@ const Link = Mark.create({
   inclusive: false,
   addAttributes: () => attributes(['kind', 'target']),
   parseHTML: () => [
-    { tag: 'a[data-kind]' },
+    { tag: 'a[data-kind][data-target]' },
     { tag: 'a[href^="https:"]', getAttrs: (node: HTMLElement) => ({ kind: 'url', target: node.getAttribute('href') }) },
   ],
   renderHTML: ({ HTMLAttributes }) => ['a', HTMLAttributes, 0],

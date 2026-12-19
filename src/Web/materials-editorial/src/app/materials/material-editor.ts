@@ -5,7 +5,7 @@ import { CONTENT_TYPES, nameOf } from '../core/labels';
 import { Permissions } from '../core/permissions';
 import { Problem } from '../core/ui';
 import { Usages, usagesOf } from '../core/usages';
-import { VersionBar } from '../core/version-bar';
+import { type Gap, VersionBar } from '../core/version-bar';
 import { type VersionCalls, VersionScreen } from '../core/version-screen';
 import { WorkflowLog } from '../core/workflow-log';
 import { ContentEditor } from '../editor/content-editor';
@@ -37,6 +37,8 @@ const TABS = [
         [dirty]="dirty()"
         [busy]="busy()"
         [status]="status()"
+        [missing]="missing()"
+        (fill)="fill($event)"
         [preview]="preview()"
         (previewChange)="preview.set($event)"
         (discard)="discard()"
@@ -125,6 +127,24 @@ export class MaterialEditor extends VersionScreen<Schemas['VersionDetail'], Mate
       ...(this.form()?.followUps ?? []).filter(item => item.kind === 'quiz' && item.code).map(item => item.code),
     ]),
   ]);
+
+  /** The conditions of publication, as the service checks them, and a text to review. */
+  protected readonly missing = computed<Gap[]>(() => {
+    const form = this.form();
+    const editor = this.editor();
+    if (!form || !editor) return [];
+    const gaps: Gap[] = [];
+    if (!editor.refusal() && !editor.written().markdown.trim()) gaps.push({ text: 'Napisz treść', place: 'text' });
+    if (!form.experiences.length) gaps.push({ text: 'Wybierz experience', place: 'material' });
+    const quiz = form.requiredQuizCodes.some(code => this.quizCodes().includes(code)) || form.followUps.some(item => item.requiredForCompletion);
+    if (form.completionPercent === null && !quiz) gaps.push({ text: 'Ustaw warunek ukończenia', place: 'completion' });
+    return gaps;
+  });
+
+  protected fill(place: string): void {
+    if (place === 'text') this.editor()?.focus();
+    else this.tab.set(place);
+  }
 
   protected readonly calls: VersionCalls<MaterialForm> = {
     save: (form, markdown, rowVersion) =>

@@ -220,6 +220,10 @@ a.button.chosen { border-color: var(--accent); background: #e3f4ea; }
 .version-bar .versions { width: auto; border-color: #4a5468; background: var(--dark); color: #fff; font-size: 12px; }
 .more { position-area: bottom span-left; margin: 6px 0; padding: 8px; border: 1px solid #4a5468; border-radius: 10px; background: var(--dark); }
 .more button { display: block; width: 100%; white-space: nowrap; }
+.more strong { display: block; margin: 0 4px 8px; font-size: 12px; }
+.version-bar .gaps { border-color: #e0b45c; color: #ffe2a8; }
+#version-gaps button { text-align: left; }
+.losses { max-width: 760px; margin: 0 auto 12px; }
 .version-bar .grow { flex-basis: 90px; }
 .more button + button { margin-top: 6px; }
 app-state { display: inline-flex; gap: 4px; }

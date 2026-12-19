@@ -7,7 +7,7 @@ import { MaterialEditor } from './material-editor';
 
 const VERSION = {
   id: 'v1', contentId: 'c1', language: 'pl', versionNo: 3, state: 'draft', title: 'Sen', summary: null, durationSec: null, level: null, ageBand: null,
-  reviewComment: 'Popraw źródła', reviewDueAt: '2027-01-15T00:00:00+00:00', isMajorChange: false, isStale: false, completionPercent: 90, completionMinSec: null,
+  reviewComment: 'Popraw źródła', reviewDueAt: '2027-01-15T00:00:00+00:00', isMajorChange: false, isStale: false, completionPercent: 90 as number | null, completionMinSec: null,
   minAppVersion: null, allowOffline: false, offlineSizeBytes: null, bodyMarkdown: '', bodyText: '', rowVersion: 'R1',
   bodyJson: '{"schemaVersion":1,"blocks":[{"type":"paragraph","spans":[{"text":"Treść."}]}]}',
   experiences: ['mental'], tags: ['sen'], persons: [], sources: [], followUps: [], requiredQuizCodes: [], references: [], mediaCodes: [],
@@ -94,6 +94,22 @@ describe('editor of a material', () => {
     const written = calls.filter((call: Call) => !call.key.startsWith('GET') && !call.key.includes('media'));
     expect(written.map(call => call.key)).toEqual([PUT, 'POST /v1/materials/editorial/versions/v1/transitions']);
     expect(written[1].body).toEqual({ action: 'submit', comment: 'Gotowe' });
+  });
+
+  it('says what is missing before the review and leads there', async () => {
+    const { calls, page, press, button, rename } = await open({}, { title: '', bodyJson: '{"schemaVersion":1,"blocks":[]}', experiences: [], completionPercent: null });
+    const gaps = () => [...page.querySelectorAll('#version-gaps button')].map(one => one.textContent);
+    expect(gaps()).toEqual(['Wpisz tytuł', 'Napisz treść', 'Wybierz experience', 'Ustaw warunek ukończenia']);
+    await press('Wyślij do recenzji');
+    expect(TestBed.inject(Ask).question()).toBeNull();
+    expect(calls.some(call => call.key.endsWith('/transitions'))).toBe(false);
+
+    await press('Wpisz tytuł');
+    expect(document.activeElement === page.querySelector('input.title') || !page.isConnected).toBe(true);
+    await press('Ustaw warunek ukończenia');
+    expect(page.querySelector('[role=tab][aria-selected=true]')!.textContent).toBe('Ukończenie');
+    await rename('Sen');
+    expect(button('Do uzupełnienia: 3')).toBeDefined();
   });
 
   it('does not send for review what could not be saved', async () => {
