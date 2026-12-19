@@ -15,6 +15,7 @@ ustawienia wdrożenia.
 - Redaktor wgrywa wideo, a czytelnik ogląda je w playerze aplikacji. Blok `:::video` daje się opublikować.
 - Audio działa w jednym z dwóch trybów, wybranym w konfiguracji: A (`Storage`), plik leży w magazynie, albo C (`Vimeo`),
   serwis sam robi z niego MP4 i audio żyje w Vimeo, jak wideo. Tryby się nie łączą.
+- Pliki w magazynie są pogrupowane per materiał albo kurs i mają czytelne nazwy.
 - Parametry nowych funkcji są w appsettings, bo plan konta Vimeo nie jest jeszcze znany.
 - Aplikacja nie rozróżnia magazynów: zawsze dostaje kod, adres i czas ważności.
 
@@ -56,6 +57,32 @@ każdej mają własną podsekcję. Walidowana przy starcie jest tylko sekcja wyb
 | Gotowość `/healthz` | lista obiektów | odczyt właściwości kontenera | katalog istnieje i daje się wylistować |
 
 Kontener i udział zakłada wdrożenie, nigdy serwis. Usunięcie nieistniejącego obiektu nie jest błędem w żadnym z nich.
+
+### Katalogi i nazwy plików
+
+Ten sam układ obowiązuje w S3, Blob i na DFS:
+
+```
+materials/{contentId}/oddech-4-7-8-2oWtZKk4FOd1qicROYSEI3.png
+materials/{contentId}/relaksacja-57E8Ajp3mbYxokJpIaVtv0.mp3
+materials/{contentId}/relaksacja-57E8Ajp3mbYxokJpIaVtv0.pl.vtt
+courses/{courseId}/okladka-….webp
+shared/2026/12/jan-kowalski-….jpg
+```
+
+- Katalog nazywa się identyfikatorem, a nie tytułem, bo tytuł się zmienia i bywa inny w każdym języku.
+- Nazwa to oryginalna nazwa pliku bez polskich znaków, spacji i znaków specjalnych, małymi literami, skrócona do 60 znaków, plus kod
+  pliku i rozszerzenie wynikające z typu. Kod daje unikalność, gdy dwa pliki nazywają się tak samo. Gdy z nazwy nic nie zostaje,
+  jest nią rodzaj pliku (`image`, `audio`, `attachment`).
+- Wgranie przyjmuje opcjonalny parametr `contentId` albo `courseId` (GUID; oba naraz → 422). Dotyczy to `POST /v1/media` i
+  `POST /v1/media/videos`. Admin BFF przekazuje go dalej, a rejestr nie sprawdza, czy taki materiał istnieje, bo serwisy się
+  nie wołają. Wgranie bez wskazania, np. zdjęcie osoby, trafia do `shared/{rok}/{miesiąc}`.
+- Katalog mówi, gdzie plik wgrano, a nie gdzie go użyto. Plik użyty w drugim materiale zostaje na miejscu i nadal działa po kodzie;
+  użycia pokazuje „gdzie użyto”.
+- Napisy i obiekty tymczasowe konwersji leżą obok swojego pliku; napisy wideo w katalogu jego materiału. Film w Vimeo dostaje
+  tytuł z oryginalnej nazwy pliku.
+- Klucz jest zapisany przy pliku, więc pliki wgrane wcześniej zostają w `files/` i działają bez przenoszenia. Kolumny kluczy
+  są wydłużane w tej samej migracji.
 
 ### Odczyt z DFS przez BFF
 
