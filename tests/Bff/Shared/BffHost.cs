@@ -40,7 +40,7 @@ public sealed class BffHost(StubDownstream downstream, params (string Key, strin
         // One stub answers every downstream service; a test tells them apart by the host of the request.
         builder.ConfigureTestServices(services =>
         {
-            foreach (var client in new[] { "Materials", "Media", "MediaUpload" })
+            foreach (var client in new[] { "Materials", "Media", "MediaUpload", "MediaContent" })
                 services.AddHttpClient(client).ConfigurePrimaryHttpMessageHandler(() => downstream);
         });
     }

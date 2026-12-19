@@ -156,6 +156,17 @@ media.AddStandardResilienceHandler().Configure(options =>
 });
 media.AddHeaderPropagation();
 
+// A file plays for as long as the reader listens, so no time limit and no retries here; a broken one is asked for again with Range.
+builder.Services.AddHttpClient(MediaContentController.ClientName, (provider, http) =>
+{
+    http.BaseAddress = provider.GetRequiredService<IOptions<MediaServiceOptions>>().Value.BaseAddress;
+    http.Timeout = Timeout.InfiniteTimeSpan;
+});
+builder.Services.AddOptions<PublicAddressOptions>().Bind(builder.Configuration)
+    .Validate(options => options.PublicBaseUrl is null or { IsAbsoluteUri: true, Scheme: "http" or "https" },
+        "PublicBaseUrl musi być bezwzględnym adresem http albo https.")
+    .ValidateOnStart();
+
 var app = builder.Build();
 
 app.UseExceptionHandler(new ExceptionHandlerOptions

@@ -11,7 +11,8 @@ namespace Fizjo.Bff.Controllers;
 
 [ApiController]
 [Route("v1/materials")]
-public sealed class CatalogController(IMaterialsApi materials, IMediaApi media, IOptions<JsonOptions> json) : ControllerBase
+public sealed class CatalogController(IMaterialsApi materials, IMediaApi media, IOptions<JsonOptions> json, IOptions<PublicAddressOptions> address)
+    : ControllerBase
 {
     private const string View = "view";
     private const string Download = "download";
@@ -152,7 +153,9 @@ public sealed class CatalogController(IMaterialsApi materials, IMediaApi media, 
         Response.Headers.CacheControl = "no-store";
         List<string> asked = [.. codes.OfType<string>().Distinct(StringComparer.Ordinal)];
         if (asked.Count == 0) return new ResolveResult();
-        return await media.MediaResolveResolveAsync(new ResolveRequest { Codes = asked, Language = language, Purpose = purpose }, cancellationToken);
+        var resolved = await media.MediaResolveResolveAsync(new ResolveRequest { Codes = asked, Language = language, Purpose = purpose }, cancellationToken);
+        MediaUrls.MakeAbsolute(resolved, address.Value.PublicBaseUrl ?? new Uri($"{Request.Scheme}://{Request.Host}"));
+        return resolved;
     }
 
     // File() evaluates If-None-Match against the entity tag and answers 304 by itself.

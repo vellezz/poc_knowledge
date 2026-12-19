@@ -22,9 +22,13 @@ public class MediaAddressTests
         mediaCodes,
     });
 
-    private static StubDownstream Services(string materials, HttpStatusCode materialsStatus = HttpStatusCode.OK)
+    // The addresses of a DFS share, relative to the service; the one of S3 is whole.
+    private const string ResolvedOnShare =
+        """{"items":[{"code":"1vBzKnY4HTEUe0WykeWiuJ","kind":"audio","contentType":"audio/mpeg","sizeBytes":3,"url":"v1/media/content/materials/M/a.mp3?purpose=view&expires=9&signature=s","expiresAt":"2026-12-07T12:00:00+00:00","subtitlesUrl":"v1/media/content/materials/M/a.pl.vtt?purpose=view&expires=9&signature=t"}],"missing":[]}""";
+
+    private static StubDownstream Services(string materials, HttpStatusCode materialsStatus = HttpStatusCode.OK, string resolved = Resolved)
         => new((request, _) => Task.FromResult(request.RequestUri!.Host == "media.test"
-            ? StubDownstream.Response(HttpStatusCode.OK, Resolved)
+            ? StubDownstream.Response(HttpStatusCode.OK, resolved)
             : StubDownstream.Response(materialsStatus, materials,
                 materialsStatus == HttpStatusCode.OK ? "application/json" : "application/problem+json")));
 
@@ -112,5 +116,55 @@ public class MediaAddressTests
         var resolve = Body(ToRegistry(stub).Single());
         resolve.GetProperty("purpose").GetString().Should().Be("download");
         resolve.GetProperty("codes").EnumerateArray().Select(c => c.GetString()).Should().Equal(Image, Photo);
+    }
+
+    [Theory]
+    [InlineData("https://mental.test", "https://mental.test/")]
+    [InlineData("https://mental.test/api/", "https://mental.test/api/")]
+    [InlineData("", "http://localhost/")] // the host of the request
+    public async Task A_relative_address_becomes_an_address_of_this_bff(string publicBaseUrl, string expected)
+    {
+        await using var bff = new BffHost(Services(Content(Image), resolved: ResolvedOnShare), ("PublicBaseUrl", publicBaseUrl));
+
+        var item = await FirstItemAsync(bff, $"/v1/materials/contents/{Id}/media", body => body);
+
+        item.GetProperty("url").GetString().Should().Be(expected + "v1/media/content/materials/M/a.mp3?purpose=view&expires=9&signature=s");
+        item.GetProperty("subtitlesUrl").GetString().Should().Be(expected + "v1/media/content/materials/M/a.pl.vtt?purpose=view&expires=9&signature=t");
+    }
+
+    [Fact]
+    public async Task An_absolute_address_is_not_changed()
+    {
+        await using var bff = new BffHost(Services(Content(Image)), ("PublicBaseUrl", "https://mental.test"));
+
+        var item = await FirstItemAsync(bff, $"/v1/materials/contents/{Id}/media", body => body);
+
+        item.GetProperty("url").GetString().Should().Be("http://s3.test/a");
+        item.TryGetProperty("subtitlesUrl", out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task The_offline_package_has_absolute_addresses_too()
+    {
+        var package = $$"""{"content":{{Content(Image)}},"mediaCodes":["{{Image}}"],"sizeBytes":10}""";
+        await using var bff = new BffHost(Services(package, resolved: ResolvedOnShare), ("PublicBaseUrl", "https://mental.test"));
+
+        var item = await FirstItemAsync(bff, $"/v1/materials/contents/{Id}/offline", body => body.GetProperty("media"));
+
+        item.GetProperty("url").GetString().Should().StartWith("https://mental.test/v1/media/content/");
+    }
+
+    [Fact]
+    public async Task A_public_address_that_is_not_http_stops_the_start()
+    {
+        await using var bff = new BffHost(Services(Content(Image)), ("PublicBaseUrl", "mental.test"));
+
+        bff.Invoking(b => b.CreateClient()).Should().Throw<Exception>().WithMessage("*PublicBaseUrl*");
+    }
+
+    private static async Task<JsonElement> FirstItemAsync(BffHost bff, string path, Func<JsonElement, JsonElement> resolved)
+    {
+        var body = JsonDocument.Parse(await bff.Client().GetStringAsync(path, Ct)).RootElement;
+        return resolved(body).GetProperty("items")[0];
     }
 }
