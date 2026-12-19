@@ -1,3 +1,4 @@
+using Azure.Storage.Blobs;
 using Media.Application.Ports;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,7 @@ public static class StorageModule
         return Provider(configuration) switch
         {
             StorageProvider.S3 => services.AddS3(configuration),
+            StorageProvider.AzureBlob => services.AddAzureBlob(configuration),
             var other => throw new InvalidOperationException($"{ProviderKey}: magazyn '{other}' nie jest obsługiwany."),
         };
     }
@@ -38,6 +40,18 @@ public static class StorageModule
         return services.AddStorageImplementation<S3MediaStorage>();
     }
 
+    private static IServiceCollection AddAzureBlob(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<AzureBlobStorageOptions>()
+            .Bind(configuration.GetSection(AzureBlobStorageOptions.Section))
+            .ValidateDataAnnotations()
+            .Validate(o => CanSign(o.ConnectionString), "Storage:AzureBlob:ConnectionString musi zawierać nazwę i klucz konta.")
+            .Validate(o => string.IsNullOrWhiteSpace(o.PublicEndpoint) || IsHttpUrl(o.PublicEndpoint),
+                "Storage:AzureBlob:PublicEndpoint musi być adresem http lub https.")
+            .ValidateOnStart();
+        return services.AddStorageImplementation<AzureBlobMediaStorage>();
+    }
+
     private static IServiceCollection AddStorageImplementation<TStorage>(this IServiceCollection services)
         where TStorage : class, IMediaStorage, IStorageProbe
     {
@@ -45,6 +59,18 @@ public static class StorageModule
         services.AddSingleton<IMediaStorage>(sp => sp.GetRequiredService<TStorage>());
         services.AddSingleton<IStorageProbe>(sp => sp.GetRequiredService<TStorage>());
         return services;
+    }
+
+    private static bool CanSign(string connectionString)
+    {
+        try
+        {
+            return new BlobServiceClient(connectionString).CanGenerateAccountSasUri;
+        }
+        catch (Exception e) when (e is FormatException or ArgumentException)
+        {
+            return false;
+        }
     }
 
     private static bool IsHttpUrl(string value)

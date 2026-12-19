@@ -57,6 +57,33 @@ public sealed class StorageModuleTests
         FluentActions.Invoking(() => Build(settings)).Should().Throw<InvalidOperationException>().WithMessage("*Storage:Provider*Ftp*");
     }
 
+    [Fact]
+    public void The_azure_provider_needs_only_its_own_section()
+    {
+        using var provider = Build(Azure("DefaultEndpointsProtocol=https;AccountName=media;AccountKey=a2V5;EndpointSuffix=core.windows.net"));
+
+        provider.GetService<IMediaStorage>().Should().BeOfType<AzureBlobMediaStorage>();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("to nie jest connection string")]
+    [InlineData("BlobEndpoint=https://media.blob.core.windows.net;SharedAccessSignature=sv=1")] // no account key, so nothing can be signed
+    public void An_azure_connection_string_without_an_account_key_is_rejected(string connectionString)
+    {
+        using var provider = Build(Azure(connectionString));
+
+        provider.Invoking(p => p.GetRequiredService<IOptions<AzureBlobStorageOptions>>().Value).Should().Throw<OptionsValidationException>()
+            .WithMessage("*ConnectionString*").Which.Message.Should().NotContain("SharedAccessSignature");
+    }
+
+    private static Dictionary<string, string?> Azure(string connectionString) => new()
+    {
+        ["Storage:Provider"] = "AzureBlob",
+        ["Storage:AzureBlob:ConnectionString"] = connectionString,
+        ["Storage:AzureBlob:Container"] = "media",
+    };
+
     private static Dictionary<string, string?> Valid() => new()
     {
         ["Storage:Provider"] = "S3",

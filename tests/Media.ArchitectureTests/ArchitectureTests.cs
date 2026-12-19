@@ -25,16 +25,17 @@ public sealed class ArchitectureTests
     {
         References(typeof(MediaApplication).Assembly).Should().NotContain(name =>
             name.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal) || name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
-            || name.StartsWith("AWSSDK", StringComparison.Ordinal) || name == "Media.Infrastructure");
+            || name.StartsWith("AWSSDK", StringComparison.Ordinal) || name.StartsWith("Azure", StringComparison.Ordinal) || name == "Media.Infrastructure");
     }
 
     [Fact]
-    public void Only_the_infrastructure_storage_uses_amazon_types()
+    public void Only_the_infrastructure_storage_uses_the_types_of_a_storage_sdk()
     {
         typeof(DependencyInjection).Assembly.GetTypes()
             .Where(t => t.Namespace != "Media.Infrastructure.Storage")
             .Where(t => t.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
-                .Any(f => f.FieldType.Namespace?.StartsWith("Amazon", StringComparison.Ordinal) == true))
+                .Any(f => f.FieldType.Namespace is { } ns
+                    && (ns.StartsWith("Amazon", StringComparison.Ordinal) || ns.StartsWith("Azure", StringComparison.Ordinal))))
             .Should().BeEmpty();
     }
 
