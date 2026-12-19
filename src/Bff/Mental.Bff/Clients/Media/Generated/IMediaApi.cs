@@ -76,7 +76,7 @@ namespace Mental.Bff.Clients.Media
         public string ContentType { get; set; }
 
         [JsonPropertyName("sizeBytes")]
-        public long SizeBytes { get; set; }
+        public long? SizeBytes { get; set; }
 
         [JsonPropertyName("url")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]

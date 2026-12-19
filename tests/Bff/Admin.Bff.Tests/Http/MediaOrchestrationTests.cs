@@ -21,6 +21,15 @@ public class MediaOrchestrationTests
     private static HttpResponseMessage Lookup(params string[] missing)
         => StubDownstream.Response(HttpStatusCode.OK, JsonSerializer.Serialize(new { found = Array.Empty<object>(), missing }));
 
+    private static HttpResponseMessage LookupOfProcessing(params string[] missing)
+        => StubDownstream.Response(HttpStatusCode.OK, JsonSerializer.Serialize(new
+        {
+            found = new[] { Found(Present, "ready"), Found("5RfaRXuFzQnGkfFCFAWgKL", "processing") },
+            missing,
+        }));
+
+    private static object Found(string code, string status) => new { code, kind = "video", contentType = "video/mp4", sizeBytes = 3, status };
+
     private static HttpResponseMessage? Materials(HttpRequestMessage request) => request.RequestUri!.AbsolutePath switch
     {
         "/v1/editorial/versions/" + VersionId or "/v1/editorial/course-versions/" + VersionId =>
@@ -48,6 +57,61 @@ public class MediaOrchestrationTests
         problem.GetProperty("codes").EnumerateArray().Select(c => c.GetString()).Should().Equal(Gone);
         To(stub, "media.test").Single().Body.Should().Contain(Present).And.Contain(Gone);
         To(stub, "materials.test").Should().NotContain(r => r.Uri.AbsolutePath.EndsWith("/transitions", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("versions")]
+    [InlineData("course-versions")]
+    public async Task Publishing_a_version_with_a_file_that_is_not_ready_is_409_media_not_ready(string versions)
+    {
+        var stub = Services(_ => LookupOfProcessing(), Materials);
+        await using var bff = new BffHost(stub);
+
+        var response = await bff.Client().PostAsJsonAsync($"/v1/materials/editorial/{versions}/{VersionId}/transitions", new { action = "publish" }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        problem.GetProperty("code").GetString().Should().Be("media_not_ready");
+        problem.GetProperty("codes").EnumerateArray().Select(c => c.GetString()).Should().Equal("5RfaRXuFzQnGkfFCFAWgKL");
+        To(stub, "materials.test").Should().NotContain(r => r.Uri.AbsolutePath.EndsWith("/transitions", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_missing_file_is_reported_before_one_that_is_not_ready()
+    {
+        await using var bff = new BffHost(Services(_ => LookupOfProcessing(Gone), Materials));
+
+        var response = await bff.Client().PostAsJsonAsync($"/v1/materials/editorial/versions/{VersionId}/transitions", new { action = "publish" }, Ct);
+
+        (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString().Should().Be("missing_media");
+    }
+
+    [Fact]
+    public async Task A_video_is_registered_through_the_bff()
+    {
+        var stub = Services(_ => StubDownstream.Response(HttpStatusCode.Created, $$"""{"code":"{{Present}}","uploadUrl":"https://tus.test/v1"}"""), _ => null);
+        await using var bff = new BffHost(stub);
+
+        var response = await bff.Client().PostAsJsonAsync($"/v1/media/videos?courseId={VersionId}",
+            new { fileName = "film.mp4", contentType = "video/mp4", sizeBytes = 5_000_000_000 }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Headers.Location!.ToString().Should().Be($"/v1/media/{Present}");
+        (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("uploadUrl").GetString().Should().Be("https://tus.test/v1");
+        stub.Last.Uri.PathAndQuery.Should().Be($"/v1/media/videos?courseId={VersionId}");
+        stub.Last.Body.Should().Contain("5000000000").And.Contain("film.mp4");
+    }
+
+    [Fact]
+    public async Task A_refused_video_passes_with_its_code()
+    {
+        var stub = Services(_ => StubDownstream.Response(HttpStatusCode.UnprocessableEntity, """{"status":422,"code":"video_not_supported"}""", "application/problem+json"), _ => null);
+        await using var bff = new BffHost(stub);
+
+        var response = await bff.Client().PostAsJsonAsync("/v1/media/videos", new { fileName = "film.mp4", contentType = "video/mp4", sizeBytes = 5 }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("video_not_supported");
     }
 
     [Fact]

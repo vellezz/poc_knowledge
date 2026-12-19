@@ -223,6 +223,65 @@
         }
       }
     },
+    "/v1/media/videos": {
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Rejestruje wideo i zwraca adres, na który panel wysyła plik protokołem tus prosto do Vimeo. `contentId` albo `courseId` jak przy wgraniu pliku.",
+        "operationId": "Media_RegisterVideo",
+        "parameters": [
+          {
+            "name": "contentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "courseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterVideoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterVideoRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterVideoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisteredVideo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/media/{code}": {
       "get": {
         "tags": [
@@ -570,6 +629,7 @@
           "originalFileName",
           "createdAt",
           "createdBy",
+          "status",
           "texts"
         ],
         "type": "object",
@@ -605,6 +665,9 @@
           "createdBy": {
             "type": "string"
           },
+          "status": {
+            "type": "string"
+          },
           "texts": {
             "type": "array",
             "items": {
@@ -620,7 +683,8 @@
           "contentType",
           "sizeBytes",
           "originalFileName",
-          "createdAt"
+          "createdAt",
+          "status"
         ],
         "type": "object",
         "properties": {
@@ -651,6 +715,9 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "status": {
+            "type": "string"
           }
         }
       },
@@ -659,7 +726,8 @@
           "code",
           "kind",
           "contentType",
-          "sizeBytes"
+          "sizeBytes",
+          "status"
         ],
         "type": "object",
         "properties": {
@@ -683,6 +751,9 @@
               }
             ],
             "format": "int64"
+          },
+          "status": {
+            "type": "string"
           }
         }
       },
@@ -756,6 +827,54 @@
           }
         }
       },
+      "RegisteredVideo": {
+        "required": [
+          "code",
+          "uploadUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "RegisterVideoRequest": {
+        "required": [
+          "fileName",
+          "contentType",
+          "sizeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "description": "Nazwa pliku; staje się też tytułem filmu."
+          },
+          "contentType": {
+            "type": "string",
+            "description": "`video/mp4`, `video/quicktime` albo `video/webm`."
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Rozmiar pliku w bajtach.",
+            "format": "int64"
+          }
+        },
+        "description": "Wideo, którego plik panel wyśle prosto do Vimeo."
+      },
       "ResolvedMedia": {
         "required": [
           "code",
@@ -788,9 +907,16 @@
               },
               {
                 "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
               }
             ],
-            "format": "int64"
+            "format": "int64",
+            "nullable": true
           },
           "url": {
             "type": "string",

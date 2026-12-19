@@ -31,6 +31,12 @@ public static class MediaErrors
 
     public static Failure NotFound(string code) => Failure.NotFound($"Plik '{code}' nie istnieje.") with { Code = MediaErrorCodes.MediaNotFound };
 
+    public static Failure VideoNotSupported()
+        => Failure.Validation(ValidationError.ForField("contentType", MediaErrorCodes.VideoNotSupported, "To wdrożenie nie obsługuje wideo: Vimeo nie jest skonfigurowane."))
+            with { Code = MediaErrorCodes.VideoNotSupported };
+
+    public static Failure VideoPlatformBusy() => Failure.Unavailable(MediaErrorCodes.RetryLater, "Vimeo chwilowo nie przyjmuje filmów; spróbuj ponownie za chwilę.");
+
     public static Failure ContentNotFound() => Failure.NotFound("Plik nie istnieje.") with { Code = MediaErrorCodes.MediaNotFound };
 
     public static Failure AddressRefused() => Failure.Forbidden("Adres pliku wygasł albo ma zły podpis.");

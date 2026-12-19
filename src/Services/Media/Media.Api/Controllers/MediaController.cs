@@ -33,6 +33,19 @@ public sealed class MediaController(ISender sender) : ApiControllerBase
         return TypedResults.Created($"/v1/media/{summary.Code}", summary);
     }
 
+    /// <summary>Rejestruje wideo i zwraca adres, na który panel wysyła plik protokołem tus prosto do Vimeo. <c>contentId</c> albo <c>courseId</c> jak przy wgraniu pliku.</summary>
+    [HttpPost("videos")]
+    [Authorize(Policy = MediaScopes.Write)]
+    [ProducesResponseType<RegisteredVideo>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    public async Task<IResult> RegisterVideo(
+        [FromQuery] Guid? contentId, [FromQuery] Guid? courseId, RegisterVideoRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(
+            new RegisterVideoCommand(request.FileName, request.ContentType, request.SizeBytes, contentId, courseId), cancellationToken);
+        if (!result.TryGetValue(out var video, out var failure)) return Problem(failure);
+        return TypedResults.Created($"/v1/media/{video.Code}", video);
+    }
+
     /// <summary>Lista plików od najnowszych, do wyboru w panelu.</summary>
     [HttpGet]
     [ProducesResponseType<Page<MediaListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]

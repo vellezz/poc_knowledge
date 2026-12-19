@@ -10,6 +10,12 @@ public sealed record LookupRequest(IReadOnlyList<string> Codes);
 /// <param name="Purpose"><c>view</c> (oglądanie i odtwarzanie) albo <c>download</c> (paczka offline).</param>
 public sealed record ResolveRequest(IReadOnlyList<string> Codes, string Language, string Purpose);
 
+/// <summary>Wideo, którego plik panel wyśle prosto do Vimeo.</summary>
+/// <param name="FileName">Nazwa pliku; staje się też tytułem filmu.</param>
+/// <param name="ContentType"><c>video/mp4</c>, <c>video/quicktime</c> albo <c>video/webm</c>.</param>
+/// <param name="SizeBytes">Rozmiar pliku w bajtach.</param>
+public sealed record RegisterVideoRequest(string FileName, string ContentType, long SizeBytes);
+
 /// <summary>Teksty pliku w jednym języku.</summary>
 /// <param name="Alt">Tekst alternatywny (wymagany dla obrazu, do 300 znaków).</param>
 /// <param name="Caption">Podpis (do 500 znaków).</param>

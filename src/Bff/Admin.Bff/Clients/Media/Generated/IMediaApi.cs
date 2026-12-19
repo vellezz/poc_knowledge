@@ -40,6 +40,17 @@ namespace Admin.Bff.Clients.Media
         [Get("/v1/media")]
         Task<PageOfMediaListItem> MediaListAsync([Query] string? kind = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
+        /// <summary>Rejestruje wideo i zwraca adres, na który panel wysyła plik protokołem tus prosto do Vimeo. `contentId` albo `courseId` jak przy wgraniu pliku.</summary>
+        /// <param name="body">body parameter</param>
+        /// <param name="contentId">contentId parameter</param>
+        /// <param name="courseId">courseId parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json", "Content-Type: application/json")]
+        [Post("/v1/media/videos")]
+        Task<RegisteredVideo> MediaRegisterVideoAsync([Body] RegisterVideoRequest body, [Query] System.Guid? contentId = default, [Query] System.Guid? courseId = default, CancellationToken cancellationToken = default);
+
         /// <summary>Plik z tekstami we wszystkich językach.</summary>
         /// <param name="code">code parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -218,6 +229,10 @@ namespace Admin.Bff.Clients.Media
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string CreatedBy { get; set; }
 
+        [JsonPropertyName("status")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Status { get; set; }
+
         [JsonPropertyName("texts")]
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<MediaTextsDto> Texts { get; set; } = new System.Collections.ObjectModel.Collection<MediaTextsDto>();
@@ -260,6 +275,10 @@ namespace Admin.Bff.Clients.Media
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.DateTimeOffset CreatedAt { get; set; }
 
+        [JsonPropertyName("status")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Status { get; set; }
+
         private IDictionary<string, object> _additionalProperties;
 
         [JsonExtensionData]
@@ -289,6 +308,10 @@ namespace Admin.Bff.Clients.Media
 
         [JsonPropertyName("sizeBytes")]
         public long SizeBytes { get; set; }
+
+        [JsonPropertyName("status")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Status { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -378,6 +401,67 @@ namespace Admin.Bff.Clients.Media
 
         [JsonPropertyName("nextCursor")]
         public string NextCursor { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class RegisteredVideo
+    {
+
+        [JsonPropertyName("code")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Code { get; set; }
+
+        [JsonPropertyName("uploadUrl")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Uri UploadUrl { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Wideo, którego plik panel wyśle prosto do Vimeo.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class RegisterVideoRequest
+    {
+
+        /// <summary>
+        /// Nazwa pliku; staje się też tytułem filmu.
+        /// </summary>
+        [JsonPropertyName("fileName")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string FileName { get; set; }
+
+        /// <summary>
+        /// `video/mp4`, `video/quicktime` albo `video/webm`.
+        /// </summary>
+        [JsonPropertyName("contentType")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string ContentType { get; set; }
+
+        /// <summary>
+        /// Rozmiar pliku w bajtach.
+        /// </summary>
+        [JsonPropertyName("sizeBytes")]
+        public long SizeBytes { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 

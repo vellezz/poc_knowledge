@@ -4,7 +4,10 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Media.Application;
+using Media.Application.Ports;
 using Media.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Media.IntegrationTests.Http;
 
@@ -82,6 +85,64 @@ public sealed class MediaApiTests(MediaAppFixture app)
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"field\":\"courseId\"");
+    }
+
+    [Fact]
+    public async Task Without_vimeo_a_video_is_422_video_not_supported()
+    {
+        using var client = app.Client(Editor);
+
+        using var response = await client.PostAsJsonAsync("/v1/media/videos", Video, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"code\":\"video_not_supported\"");
+    }
+
+    [Fact]
+    public async Task A_video_is_registered_played_and_deleted()
+    {
+        var vimeo = new StubVimeo();
+        await using var factory = app.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddSingleton<IVideoPlatform>(vimeo)));
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestIdentity.Token([.. Editor, MediaScopes.Access]));
+        var content = Guid.NewGuid();
+
+        using var created = await client.PostAsJsonAsync($"/v1/media/videos?contentId={content}", Video, Ct);
+
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(Ct));
+        var body = await created.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var code = body.GetProperty("code").GetString()!;
+        body.GetProperty("uploadUrl").GetString().Should().Be("https://tus.test/v1");
+        created.Headers.Location!.ToString().Should().Be($"/v1/media/{code}");
+        (await client.GetFromJsonAsync<JsonElement>($"/v1/media/{code}", Ct)).GetProperty("status").GetString().Should().Be("uploading");
+        using var resolved = await client.PostAsJsonAsync("/v1/media/resolve", new { codes = new[] { code }, language = "pl", purpose = "view" }, Ct);
+        (await resolved.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("missing")[0].GetString().Should().Be(code);
+
+        (await client.DeleteAsync($"/v1/media/{code}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        vimeo.Deleted.Should().Equal("v1");
+    }
+
+    private static readonly object Video = new { fileName = "film.mp4", contentType = "video/mp4", sizeBytes = 5_000_000_000 };
+
+    private sealed class StubVimeo : IVideoPlatform
+    {
+        public List<string> Deleted { get; } = [];
+
+        public bool Enabled => true;
+
+        public Task<VideoUpload> CreateAsync(string title, long sizeBytes, CancellationToken ct) => Task.FromResult(new VideoUpload("v1", new Uri("https://tus.test/v1")));
+
+        public Task UploadAsync(Uri uploadUrl, Stream content, long sizeBytes, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<VideoStatus> GetStatusAsync(string videoId, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<VideoLink?> GetLinkAsync(string videoId, VideoLinkKind kind, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task DeleteAsync(string videoId, CancellationToken ct)
+        {
+            Deleted.Add(videoId);
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]

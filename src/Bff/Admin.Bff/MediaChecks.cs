@@ -8,14 +8,28 @@ namespace Admin.Bff;
 public sealed class MediaChecks(IMediaApi media, ProblemDetailsFactory problems)
 {
     public const string MissingMedia = "missing_media";
+    public const string MediaNotReady = "media_not_ready";
     public const string MediaInUse = "media_in_use";
 
-    public async Task<IReadOnlyList<string>> MissingAsync(IEnumerable<string?> codes, CancellationToken cancellationToken)
+    private const string Ready = "ready";
+
+    public async Task<MediaCheck> CheckAsync(IEnumerable<string?> codes, CancellationToken cancellationToken)
     {
         List<string> asked = [.. codes.OfType<string>().Distinct(StringComparer.Ordinal)];
-        if (asked.Count == 0) return [];
+        if (asked.Count == 0) return new MediaCheck([], []);
         var result = await media.MediaLookupAsync(new LookupRequest { Codes = asked }, cancellationToken);
-        return [.. result.Missing];
+        return new MediaCheck([.. result.Missing], [.. result.Found.Where(f => f.Status != Ready).Select(f => f.Code)]);
+    }
+
+    /// <summary>Why a version with these files cannot be published, or null when it can.</summary>
+    public async Task<ObjectResult?> RefusePublicationAsync(HttpContext context, IEnumerable<string?> codes, CancellationToken cancellationToken)
+    {
+        var check = await CheckAsync(codes, cancellationToken);
+        if (check.Missing.Count > 0)
+            return Problem(context, StatusCodes.Status409Conflict, MissingMedia, "Wersja wskazuje pliki, których nie ma w rejestrze.", "codes", check.Missing);
+        if (check.NotReady.Count > 0)
+            return Problem(context, StatusCodes.Status409Conflict, MediaNotReady, "Wersja wskazuje pliki, które nie są jeszcze gotowe.", "codes", check.NotReady);
+        return null;
     }
 
     public ObjectResult Problem(HttpContext context, int status, string code, string detail, string listName, object list)
@@ -26,3 +40,5 @@ public sealed class MediaChecks(IMediaApi media, ProblemDetailsFactory problems)
         return new ObjectResult(problem) { StatusCode = status, ContentTypes = { "application/problem+json" } };
     }
 }
+
+public sealed record MediaCheck(IReadOnlyList<string> Missing, IReadOnlyList<string> NotReady);

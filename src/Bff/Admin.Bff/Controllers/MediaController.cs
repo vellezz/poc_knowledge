@@ -34,6 +34,18 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
         return await RelayBodyAsync(clients, HttpMethod.Post, $"v1/media{folder}", cancellationToken);
     }
 
+    /// <summary>Rejestruje wideo; panel wysyła plik na <c>uploadUrl</c> protokołem tus, prosto do Vimeo.</summary>
+    [HttpPost("videos")]
+    [ProducesResponseType<RegisteredVideo>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, MediaTypeNames.Application.ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
+    public async Task<IActionResult> RegisterVideo(
+        [FromQuery] Guid? contentId, [FromQuery] Guid? courseId, [FromBody] RegisterVideoRequest body, CancellationToken cancellationToken)
+    {
+        var video = await media.MediaRegisterVideoAsync(body, contentId, courseId, cancellationToken);
+        return Created($"/v1/media/{video.Code}", video);
+    }
+
     [HttpGet]
     [ProducesResponseType<PageOfMediaListItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfMediaListItem> List([FromQuery] string? kind, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)

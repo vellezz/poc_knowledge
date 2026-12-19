@@ -9,6 +9,7 @@
   "outputFilename": "IMediaApi.cs",
   "includePathMatches": [
     "^/v1/media$",
+    "^/v1/media/videos$",
     "^/v1/media/lookup$",
     "^/v1/media/[{]code[}]"
   ],

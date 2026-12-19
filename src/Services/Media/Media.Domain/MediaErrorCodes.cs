@@ -12,5 +12,7 @@ public static class MediaErrorCodes
 
     public const string VideoNotSupported = "video_not_supported";
 
+    public const string RetryLater = "retry_later";
+
     public const string InvalidValue = "invalid_value";
 }

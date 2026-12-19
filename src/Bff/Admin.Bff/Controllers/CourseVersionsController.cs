@@ -49,9 +49,7 @@ public sealed class CourseVersionsController(IMaterialsApi materials) : Controll
         {
             var version = await materials.EditorialCourseVersionsGetAsync(id, cancellationToken);
             await version.EnsureSuccessStatusCodeAsync();
-            var missing = await checks.MissingAsync(version.Content!.MediaCodes, cancellationToken);
-            if (missing.Count > 0)
-                return checks.Problem(HttpContext, StatusCodes.Status409Conflict, MediaChecks.MissingMedia, "Wersja wskazuje pliki, których nie ma w rejestrze.", "codes", missing);
+            if (await checks.RefusePublicationAsync(HttpContext, version.Content!.MediaCodes, cancellationToken) is { } refusal) return refusal;
         }
 
         return Ok(await materials.EditorialCourseVersionsTransitionAsync(id, body, cancellationToken));

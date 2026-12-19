@@ -119,6 +119,17 @@ public sealed class MediaFile : Entity<Guid>
 
     public void Delete(DateTimeOffset now) => DeletedAt = now;
 
+    /// <summary>The keys of every object the file may have in the storage; some may have no object.</summary>
+    public IEnumerable<string> StorageKeys()
+    {
+        yield return StorageKey;
+        if (Vimeo is not null) yield return MediaKey.Converted(StorageKey);
+        foreach (var texts in _texts)
+        {
+            if (texts.SubtitlesStorageKey is { } subtitles) yield return subtitles;
+        }
+    }
+
     /// <summary>The stored audio waits for the worker, which turns it into a video and sends it to Vimeo.</summary>
     public void SendToVimeo(DateTimeOffset now) => Vimeo = new VimeoAsset(null, VimeoState.Pending, now);
 

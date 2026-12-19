@@ -1,5 +1,6 @@
 using System.Text;
 using Media.Application.Features;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Media.Application.Tests;
 
@@ -7,6 +8,7 @@ public sealed class MediaUseCaseTests
 {
     private readonly FakeMediaFileRepository _files = new();
     private readonly FakeMediaStorage _storage = new();
+    private readonly FakeVideoPlatform _vimeo = new();
     private readonly FakeCurrentUser _user = new();
     private readonly FakeClock _clock = new();
 
@@ -210,7 +212,7 @@ public sealed class MediaUseCaseTests
         var summary = (await UploadAsync("audio/mpeg")).Ok();
         await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(summary.Code, "pl", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt"), CancellationToken.None);
 
-        (await new DeleteMediaHandler(_files, _storage, _clock).Handle(new DeleteMediaCommand(summary.Code), CancellationToken.None)).Ok();
+        (await new DeleteMediaHandler(_files, _storage, _vimeo, _clock, NullLogger<DeleteMediaHandler>.Instance).Handle(new DeleteMediaCommand(summary.Code), CancellationToken.None)).Ok();
 
         _storage.Objects.Should().BeEmpty();
         (await new GetMediaHandler(_files).Handle(new GetMediaQuery(summary.Code), CancellationToken.None)).Failed().Code.Should().Be(MediaErrorCodes.MediaNotFound);
@@ -237,7 +239,7 @@ public sealed class MediaUseCaseTests
         var image = _files.Seed("image/png");
         var audio = _files.Seed("audio/mpeg");
         var attachment = _files.Seed("application/pdf");
-        var handler = new ResolveMediaHandler(_files, _storage, _clock);
+        var handler = new ResolveMediaHandler(_files, _storage, _vimeo, _clock);
 
         var view = (await handler.Handle(new ResolveMediaQuery([image.Code.Value, audio.Code.Value, attachment.Code.Value], "pl", "view"), CancellationToken.None)).Ok();
         var download = (await handler.Handle(new ResolveMediaQuery([image.Code.Value], "pl", "download"), CancellationToken.None)).Ok();
@@ -259,7 +261,7 @@ public sealed class MediaUseCaseTests
         deleted.Delete(FakeClock.T0);
         var unknown = MediaCode.New().Value;
 
-        var result = (await new ResolveMediaHandler(_files, _storage, _clock).Handle(
+        var result = (await new ResolveMediaHandler(_files, _storage, _vimeo, _clock).Handle(
             new ResolveMediaQuery(["zly-kod", unknown, deleted.Code.Value], "pl", "view"), CancellationToken.None)).Ok();
 
         result.Items.Should().BeEmpty();
@@ -272,7 +274,7 @@ public sealed class MediaUseCaseTests
         var audio = _files.Seed("audio/mpeg");
         audio.SetTexts(LanguageCode.Create("pl").Ok(), null, "podpis", "transkrypcja");
         audio.SetSubtitles(LanguageCode.Create("pl").Ok(), 10);
-        var handler = new ResolveMediaHandler(_files, _storage, _clock);
+        var handler = new ResolveMediaHandler(_files, _storage, _vimeo, _clock);
 
         var polish = (await handler.Handle(new ResolveMediaQuery([audio.Code.Value], "pl", "view"), CancellationToken.None)).Ok().Items.Single();
         var english = (await handler.Handle(new ResolveMediaQuery([audio.Code.Value], "en", "view"), CancellationToken.None)).Ok().Items.Single();
@@ -287,7 +289,7 @@ public sealed class MediaUseCaseTests
     [InlineData("pl", "stream")]
     public async Task Resolve_refuses_a_malformed_language_or_purpose(string language, string purpose)
     {
-        var failure = (await new ResolveMediaHandler(_files, _storage, _clock).Handle(new ResolveMediaQuery([], language, purpose), CancellationToken.None)).Failed();
+        var failure = (await new ResolveMediaHandler(_files, _storage, _vimeo, _clock).Handle(new ResolveMediaQuery([], language, purpose), CancellationToken.None)).Failed();
 
         failure.Kind.Should().Be(FailureKind.Validation);
     }
@@ -297,7 +299,7 @@ public sealed class MediaUseCaseTests
     {
         var codes = Enumerable.Range(0, MediaCodeList.MaxCount + 1).Select(_ => MediaCode.New().Value).ToList();
 
-        (await new ResolveMediaHandler(_files, _storage, _clock).Handle(new ResolveMediaQuery(codes, "pl", "view"), CancellationToken.None)).Failed()
+        (await new ResolveMediaHandler(_files, _storage, _vimeo, _clock).Handle(new ResolveMediaQuery(codes, "pl", "view"), CancellationToken.None)).Failed()
             .Kind.Should().Be(FailureKind.Validation);
     }
 

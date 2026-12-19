@@ -35,7 +35,7 @@ public sealed class PersonsController(IMaterialsApi materials) : ControllerBase
     public async Task<IActionResult> Upsert(
         string code, string language, [FromBody] PersonInput body, [FromServices] MediaChecks checks, CancellationToken cancellationToken)
     {
-        var missing = await checks.MissingAsync([body.PhotoMediaCode], cancellationToken);
+        var missing = (await checks.CheckAsync([body.PhotoMediaCode], cancellationToken)).Missing;
         if (missing.Count > 0)
             return checks.Problem(HttpContext, StatusCodes.Status422UnprocessableEntity, MediaChecks.MissingMedia, "Zdjęcia nie ma w rejestrze.", "codes", missing);
         var response = await materials.EditorialPersonsUpsertAsync(code, language, body, cancellationToken);
