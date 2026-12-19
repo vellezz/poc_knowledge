@@ -3,10 +3,11 @@
 Serwis domenowy materiałów (baza wiedzy aplikacji zdrowotnej) i trzy BFF-y przed nim. Serwis odpowiada za katalog treści
 (materiały i kursy, wersje, obieg redakcyjny, słowniki, wyszukiwanie w Meilisearch), bibliotekę użytkownika (ulubione,
 postęp, ukończenia, oceny, zapisy na kursy) i zdarzenia integracyjne (outbox i inbox MassTransit na RabbitMQ). Pliki
-trzyma osobny rejestr mediów (`src/Services/Media`): pliki w SeaweedFS (S3), teksty per język i tymczasowe adresy S3.
+trzyma osobny rejestr mediów (`src/Services/Media`): pliki w S3, Azure Blob albo na DFS,
+wideo w Vimeo, teksty per język i tymczasowe adresy.
 Serwisy wołają wyłącznie BFF-y i nie wołają się nawzajem; aplikacja mobilna i panel redakcyjny rozmawiają z BFF-ami.
 
-Stos: .NET 10, EF Core + SQL Server, MediatR, MassTransit 8.5 + RabbitMQ, Meilisearch, SeaweedFS (S3),
+Stos: .NET 10, EF Core + SQL Server, MediatR, MassTransit 8.5 + RabbitMQ, Meilisearch, SeaweedFS (S3), ffmpeg,
 Refit/Refitter w BFF-ach, xUnit v3. Układ projektów i reguły kodu pochodzą ze wzorca organizacji (czysta architektura,
 jeden projekt na BFF); zasady i decyzje: `docs/superpowers/plans/2026-12-02-template-alignment.md`.
 
@@ -23,8 +24,9 @@ src/
                                Filters, Http (wspólna obsługa HTTP), Program.cs, openapi/Materials.Api.json
     Materials.Worker/          konsumenci MassTransit i dostarczanie outboxa
   Services/Media/
-    Media.Domain/  Media.Application/  Media.Infrastructure/ (Persistence, Storage S3, Migrations)
+    Media.Domain/  Media.Application/  Media.Infrastructure/ (Persistence, Storage, Vimeo, Conversion, Migrations)
     Media.Api/                 kontrolery, Program.cs, openapi/Media.Api.json
+    Media.Worker/              pliki w drodze do Vimeo: konwersja audio (ffmpeg), stan filmów
   Bff/
     Mental.Bff/  Fizjo.Bff/  Admin.Bff/   samodzielne: kontrolery, Clients/{Materials,Media} (Refitter), Program.cs
 tests/
@@ -42,7 +44,7 @@ Zależności między projektami pilnują testy architektury (`tests/Materials.Ar
 
 ## Docker
 
-Całe rozwiązanie w kontenerach (infrastruktura, oba serwisy, Worker i trzy BFF-y). Migracji nic nie stosuje
+Całe rozwiązanie w kontenerach (infrastruktura, oba serwisy z ich Workerami i trzy BFF-y). Migracji nic nie stosuje
 automatycznie: przy pierwszym uruchomieniu i po każdej nowej migracji stosuje się je ręcznie, zanim ruszą serwisy:
 
 ```
@@ -62,16 +64,19 @@ curl "http://localhost:18110/dev/token?sub=czytelnik-1"        # token czytelnik
 
 - Każdy host ma `Dockerfile` w swoim katalogu (budowany z katalogu głównego repozytorium, np.
   `docker build -f src/Bff/Admin.Bff/Dockerfile -t admin-bff .`). Obraz uruchomieniowy to chiseled `aspnet:10.0-noble-chiseled-extra`
-  (bez powłoki, użytkownik nie-root, port 8080), jak we wzorcu organizacji.
+  (bez powłoki, użytkownik nie-root, port 8080), jak we wzorcu organizacji. Wyjątkiem jest `Media.Worker`: ma ffmpeg z pakietów
+  dystrybucji, więc stoi na `aspnet:10.0-noble` (też nie-root).
 - Serwisy same nie migrują baz i nie ma kontenera z migracjami; w każdym środowisku migracje stosuje się ręcznie
   (`dotnet ef database update` albo skrypt SQL z `dotnet ef migrations script --idempotent`).
 - Kubełek `media` zakłada jednorazowy kontener `seaweedfs-init`.
 - Uwierzytelnianie: środowisko `Development` z kluczem testowym (`Auth:SigningKey`) i wystawcą `http://dev-auth.local`
   zamiast CIAM; token wystawia BFF (sekcja „Token bez CIAM”), a `tools/dev-token.cs` robi to samo z linii poleceń
   (wszyscy odbiorcy i zakresy).
-- Adresy tymczasowe plików wskazują `http://localhost:8333` (`Storage__PublicEndpoint`), więc pobiera się je z komputera.
-- Żaden host nie zapisuje plików lokalnie: wgranie idzie strumieniem z Admin BFF przez rejestr do S3
+- Adresy tymczasowe plików wskazują `http://localhost:8333` (`Storage__S3__PublicEndpoint`), więc pobiera się je z komputera.
+- Żaden host nie zapisuje plików lokalnie: wgranie idzie strumieniem z Admin BFF przez rejestr do magazynu
   (`docs/contracts/bff-media.md`).
+- Vimeo jest lokalnie wyłączone. Włącza je zmienna `VIMEO_ACCESS_TOKEN` przy `docker compose up`, a audio w Vimeo dodatkowo
+  `AUDIO_PROVIDER=Vimeo`.
 
 ## Token bez CIAM (lokalnie i na środowisku testowym)
 
@@ -107,6 +112,7 @@ dotnet run --project src/Services/Materials/Materials.Api
 dotnet run --project src/Services/Materials/Materials.Worker
 dotnet ef database update --project src/Services/Media/Media.Infrastructure --connection "<ConnectionStrings:Media>"
 dotnet run --project src/Services/Media/Media.Api
+dotnet run --project src/Services/Media/Media.Worker      # tylko z Vimeo; ffmpeg w PATH albo Ffmpeg__Path
 dotnet run --project src/Bff/Mental.Bff      # i/lub Fizjo.Bff, Admin.Bff
 ```
 
@@ -114,7 +120,7 @@ Serwis nie migruje bazy przy starcie. Compose jest tylko do pracy lokalnej (domy
 Domyślne dane z compose: SQL Server `sa` / `Materials_Dev_1!` na `localhost,1433`, RabbitMQ `materials` / `materials-dev`, klucz główny
 Meilisearch `materials-dev-master-key`. Rejestr mediów używa tego samego SQL Servera (własna baza, schemat `media`) i
 SeaweedFS z compose; kubełek `media` zakłada `seaweedfs-init` (rejestr go nie zakłada). SeaweedFS z compose nie sprawdza
-kluczy, ale rejestr ich wymaga: lokalnie dowolne, np. `Storage__AccessKey=dev`, `Storage__SecretKey=dev`.
+kluczy, ale rejestr ich wymaga: lokalnie dowolne, np. `Storage__S3__AccessKey=dev`, `Storage__S3__SecretKey=dev`.
 
 ## Konfiguracja hostów
 
@@ -128,14 +134,27 @@ Sekrety (hasła, klucze) tylko ze zmiennych środowiskowych albo magazynu sekret
 | `Auth:Authority`, `Auth:Audiences` | tak | nie | walidacja JWT użytkownika (metadane OIDC); `Audiences` to odbiorcy serwisu |
 | `Auth:SigningKey` | tylko testy i praca lokalna | nie | klucz symetryczny HS256; poza środowiskami `Development` i `Testing` serwis z nim nie wystartuje |
 
-Rejestr mediów (`Media.Api`):
+Rejestr mediów (`Media.Api` i `Media.Worker`). `Storage`, `Audio` i `Vimeo` muszą być w obu takie same:
 
-| Klucz | Znaczenie |
-|---|---|
-| `ConnectionStrings:Media` | baza rejestru (schemat `media`) |
-| `Auth:Authority`, `Auth:Audiences`, `Auth:SigningKey` | jak w serwisie materiałów; `Audiences` to odbiorcy rejestru |
-| `Storage:ServiceUrl`, `Bucket`, `AccessKey`, `SecretKey` | magazyn S3 (SeaweedFS), wymagane; zły albo brakujący adres zatrzymuje start |
-| `Storage:PublicEndpoint` | adres S3 widoczny dla aplikacji (podpis adresów tymczasowych); pusty = `ServiceUrl` |
+| Klucz | Api | Worker | Znaczenie |
+|---|---|---|---|
+| `ConnectionStrings:Media` | tak | tak | baza rejestru (schemat `media`) |
+| `Auth:Authority`, `Auth:Audiences`, `Auth:SigningKey` | tak | nie | jak w serwisie materiałów; `Audiences` to odbiorcy rejestru |
+| `Storage:Provider` | tak | tak | `S3` (domyślnie), `AzureBlob` albo `Dfs`; jeden na wdrożenie, sprawdzana jest tylko jego sekcja |
+| `Storage:S3:ServiceUrl`, `Bucket`, `AccessKey`, `SecretKey` | tak | tak | wymagane dla `S3`; zły albo brakujący adres zatrzymuje start |
+| `Storage:S3:PublicEndpoint` | tak | nie | adres S3 widoczny dla aplikacji (podpis adresów tymczasowych); pusty = `ServiceUrl` |
+| `Storage:AzureBlob:ConnectionString`, `Container` | tak | tak | wymagane dla `AzureBlob`; connection string z kluczem konta, bo nim podpisuje się adresy SAS |
+| `Storage:AzureBlob:PublicEndpoint` | tak | nie | adres Blob widoczny dla aplikacji, gdy jest inny niż w connection stringu |
+| `Storage:Dfs:RootPath`, `UrlSigningKey` | tak | tak | wymagane dla `Dfs`: katalog, pod którym zamontowano udział, i klucz podpisu adresów (co najmniej 32 bajty) |
+| `Audio:Provider` | tak | tak | `Storage` (domyślnie): audio w magazynie; `Vimeo`: worker robi z audio film i wysyła go do Vimeo |
+| `Vimeo:AccessToken` | tak | tak | token konta; bez niego wideo jest wyłączone, a `Audio:Provider=Vimeo` zatrzymuje start |
+| `Vimeo:PrivacyView`, `PrivacyEmbed` | tak | tak | prywatność nowych filmów (`nobody`, `private`) |
+| `Vimeo:MaxVideoBytes`, `DownloadMaxHeight` | tak | nie | limit wideo (5 GB); największa wersja w paczce offline (720) |
+| `Vimeo:LinkCacheFraction` | tak | nie | przez jaką część ważności adres z Vimeo jest wydawany ponownie (0,5); oszczędza limit zapytań |
+| `Vimeo:Resilience` | tak | tak | opcjonalnie: limity czasu, ponowienia, wyłącznik |
+| `Vimeo:AbandonedUploadAfter` | nie | tak | po jakim czasie znika wideo, którego plik nie dotarł (doba) |
+| `Worker:PollInterval`, `StatusCheckInterval`, `RetryDelay`, `MaxAttempts`, `ConversionTimeout` | nie | tak | rytm pracy (10 s, 30 s), ponowienia konwersji (od 1 min, dwa razy dłużej za każdym razem, 5 prób), limit jednej (30 min) |
+| `Ffmpeg:Path`, `VideoSize`, `FrameRate`, `AudioBitrate` | nie | tak | program i parametry filmu z audio |
 
 BFF-y (`Mental.Bff`, `Fizjo.Bff`, `Admin.Bff`):
 
@@ -147,6 +166,7 @@ BFF-y (`Mental.Bff`, `Fizjo.Bff`, `Admin.Bff`):
 | `Downstream:Materials:Resilience` | opcjonalnie: limity czasu, ponowienia, wyłącznik |
 | `Downstream:Media:BaseAddress` | bezwzględny adres http/https rejestru mediów (wymagany) |
 | `Downstream:Media:Resilience` | opcjonalnie, jak dla serwisu materiałów |
+| `PublicBaseUrl` | tylko Mental i Fizjo: publiczny adres BFF-a w adresach plików z DFS; pusty = adres żądania (za proxy ustawić) |
 
 Host z brakującą albo złą wartością nie wstaje. BFF przekazuje token użytkownika bez zmian, więc ten sam token musi mieć w `aud`
 odbiorców BFF-a, serwisu materiałów i rejestru mediów (wartości z ich `Auth:Audiences`). Szczegóły:
@@ -163,7 +183,7 @@ dotnet test tests/Materials.Domain.Tests
 dotnet test tests/Materials.Application.Tests
 dotnet test tests/Materials.IntegrationTests      # Docker: Testcontainers (SQL Server, RabbitMQ, Meilisearch)
 dotnet test tests/Media.Domain.Tests              # analogicznie Media.Application.Tests, Media.ArchitectureTests
-dotnet test tests/Media.IntegrationTests          # Docker: Testcontainers (SQL Server, SeaweedFS)
+dotnet test tests/Media.IntegrationTests          # Docker: Testcontainers (SQL Server, SeaweedFS, Azurite) i obraz z ffmpeg
 dotnet test tests/Bff/Mental.Bff.Tests            # analogicznie Fizjo.Bff.Tests, Admin.Bff.Tests (bez Dockera)
 ```
 
@@ -211,7 +231,18 @@ Zatwierdzić zmienione pliki; różnica jest częścią przeglądu zmiany kontra
 - **Rejestr mediów.** Nowy host `Media.Api` z własną bazą (migracja `Initial`) i magazynem; serwis materiałów nie ma już
   sekcji `Storage` ani sondy S3. BFF-y wymagają `Downstream__Media__BaseAddress`, a tokeny — odbiorcy rejestru i zakresów
   `media.*` (`docs/contracts/bff-media.md`).
-- **Magazyn plików.** Kubełek zakłada wdrożenie (np. Job Kubernetes albo hook Helm przed instalacją), nigdy rejestr. Obraz
+- **Magazyny mediów i Vimeo.**
+  - Klucze `Storage:*` przeszły do `Storage:S3:*` (np. `Storage__Bucket` → `Storage__S3__Bucket`); ze starymi rejestr nie wstanie.
+  - Przed nową wersją zastosować ręcznie migracje rejestru `LongerStorageKeys` i `VimeoVideos`.
+  - Nowy host `Media.Worker` jest potrzebny tylko z Vimeo. Może mieć kilka podów: pliki dzielą między siebie przez bazę.
+  - Zmiana `Storage:Provider` nie przenosi plików; trzeba je skopiować pod tymi samymi kluczami przed przełączeniem.
+  - Po powrocie `Audio:Provider` do `Storage` token Vimeo i worker muszą zostać, dopóki są tam pliki.
+  - Konto Vimeo: plan Standard lub wyższy, token z zakresami `public`, `private`, `upload`, `edit`, `delete`, `video_files`.
+- **DFS w Kubernetes.** Udział montuje się (np. sterownikiem CSI SMB) w `Storage:Dfs:RootPath` w podach `Media.Api` i `Media.Worker`,
+  z prawem zapisu dla użytkownika obrazu (`$APP_UID`, 1654; przy CIFS opcje `uid`, `gid`). `UrlSigningKey` musi być ten sam we
+  wszystkich podach. `/healthz` sprawdza, czy katalog istnieje i daje się wylistować;
+  pustego katalogu bez zamontowanego udziału nie rozpozna.
+- **Magazyn plików.** Kubełek (w Azure kontener) zakłada wdrożenie (np. Job Kubernetes albo hook Helm przed instalacją), nigdy rejestr. Obraz
   SeaweedFS jest przypięty (`chrislusf/seaweedfs:4.53`); compose nie włącza uwierzytelniania S3, więc nadaje się tylko lokalnie.
 - **Odporność.** Wyłącznie mechanizmy bibliotek: komenda przegrywająca wyścig współbieżności — potok Polly v8
   (`AddResiliencePipeline`, 3 próby); Meilisearch — `AddResilienceHandler` (limity czasu, ponowienia odczytów, wyłącznik);
@@ -229,6 +260,7 @@ sprawdza zależności, więc awaria bazy czy brokera nie restartuje podów. Co w
 |---|---|---|
 | Api | `/health` | `/healthz`: SQL Server, magazyn (gdy skonfigurowany) |
 | Worker | `/health` | `/healthz`: SQL Server, RabbitMQ, magazyn (gdy skonfigurowany) |
+| `Media.Api`, `Media.Worker` | `/health` | `/healthz`: SQL Server, wybrany magazyn (bez Vimeo) |
 | BFF-y | `/health` | `/healthz`: bez zależności (serwis obsługuje wyłącznik) |
 
 Api i Worker (port kontenera `8080`):

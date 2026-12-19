@@ -1,9 +1,11 @@
 # Kontrakt BFF ↔ rejestr mediów
 
-Rejestr mediów (`src/Services/Media/Media.Api`) trzyma pliki redakcyjne (obrazy, audio, załączniki) w magazynie S3
-(SeaweedFS), ich teksty per język (tekst alternatywny, podpis, transkrypcja) i napisy WebVTT audio. Wołają go wyłącznie
-BFF-y. Serwis materiałów zna tylko kody plików (`media:<kod>`, `mediaCodes`, `photoMediaCode`); wszystko, co wymaga
-materiałów i rejestru naraz, spina BFF. Projekt: `docs/superpowers/specs/2026-12-07-media-registry-design.md`.
+Rejestr mediów (`src/Services/Media/Media.Api`) trzyma pliki redakcyjne (obrazy, audio, załączniki) w magazynie wybranym
+dla wdrożenia (S3, Azure Blob albo DFS), wideo w Vimeo, a także teksty per język (tekst alternatywny, podpis,
+transkrypcja) i napisy WebVTT audio i wideo. Audio zależnie od wdrożenia leży w magazynie albo w Vimeo. Wołają go
+wyłącznie BFF-y. Serwis materiałów zna tylko kody plików (`media:<kod>`, `mediaCodes`, `photoMediaCode`); wszystko, co wymaga
+materiałów i rejestru naraz, spina BFF. Projekty:
+`docs/superpowers/specs/2026-12-07-media-registry-design.md`, `docs/superpowers/specs/2026-12-19-media-providers-design.md`.
 
 ## Kod pliku
 
@@ -18,7 +20,7 @@ rejestru).
 | Zakres | Do czego |
 |---|---|
 | `media.read` | lista, szczegóły pliku, `lookup` |
-| `media.write` | wgranie, teksty, napisy (razem z `media.read`) |
+| `media.write` | wgranie, rejestracja wideo, teksty, napisy (razem z `media.read`) |
 | `media.delete` | usunięcie pliku (razem z `media.read`) |
 | `media.access` | `resolve`: tymczasowe adresy dla czytelnika (BFF-y Mental i Fizjo) |
 
@@ -26,46 +28,88 @@ rejestru).
 
 | Endpoint | Odpowiedź |
 |---|---|
-| `POST /v1/media` (multipart, część `file`) | 201 `{ code, kind, contentType, sizeBytes }`, `Location: /v1/media/{code}` |
-| `GET /v1/media?kind=&cursor=&limit=` | strona plików od najnowszych |
-| `GET /v1/media/{code}` | plik z tekstami we wszystkich językach (`hasSubtitles` per język) |
-| `DELETE /v1/media/{code}` | 204; obiekty w magazynie znikają, wydane adresy przestają działać |
+| `POST /v1/media?contentId=&courseId=` (multipart, część `file`) | 201 `{ code, kind, contentType, sizeBytes, status }`, `Location: /v1/media/{code}` |
+| `POST /v1/media/videos?contentId=&courseId=` `{ fileName, contentType, sizeBytes }` | 201 `{ code, uploadUrl }`, `Location: /v1/media/{code}` |
+| `GET /v1/media?kind=&cursor=&limit=` | strona plików od najnowszych, każdy ze `status` |
+| `GET /v1/media/{code}` | plik ze `status` i tekstami we wszystkich językach (`hasSubtitles` per język) |
+| `DELETE /v1/media/{code}` | 204; obiekty w magazynie i film w Vimeo znikają, wydane adresy przestają działać |
 | `PUT /v1/media/{code}/texts/{language}` | 204; `{ alt, caption, transcript }` (brak pola = `null`) |
 | `DELETE /v1/media/{code}/texts/{language}` | 204 |
 | `PUT /v1/media/{code}/texts/{language}/subtitles` (multipart, część `file`, typ `text/vtt`) | 204 |
 | `DELETE /v1/media/{code}/texts/{language}/subtitles` | 204 |
-| `POST /v1/media/lookup` `{ codes }` | `{ found: [{ code, kind, contentType, sizeBytes }], missing: [kod] }` |
+| `POST /v1/media/lookup` `{ codes }` | `{ found: [{ code, kind, contentType, sizeBytes, status }], missing: [kod] }` |
 | `POST /v1/media/resolve` `{ codes, language, purpose }` | `{ items: [{ code, kind, contentType, sizeBytes, url, expiresAt, alt, caption, transcript, subtitlesUrl }], missing }` |
+| `GET`, `HEAD /v1/media/content/{klucz}?purpose=&expires=&signature=` | bajty pliku z DFS, bez tokenu (uprawnieniem jest podpis); przy innym magazynie 404 |
 
 - Dozwolone typy: obrazy `image/jpeg|png|webp|gif|svg+xml`, audio `audio/mpeg|mp4|aac|ogg|wav`, załączniki
-  `application/pdf` i typy biurowe OOXML. Wideo nie jest przyjmowane (docelowo zewnętrzny dostawca).
-- Limity: obraz 20 MB, załącznik 50 MB, audio 300 MB, napisy 2 MB; tekst alternatywny 300, podpis 500, transkrypcja
+  `application/pdf` i typy biurowe OOXML; wideo `video/mp4|quicktime|webm`, tylko przez `POST /v1/media/videos`.
+- Limity: obraz 20 MB, załącznik 50 MB, audio 300 MB, wideo `Vimeo:MaxVideoBytes` (domyślnie 5 GB), napisy 2 MB; tekst alternatywny 300, podpis 500, transkrypcja
   100 000 znaków. Tekst alternatywny jest wymagany dla obrazu.
 - `lookup` i `resolve`: najwyżej 500 kodów, powtórzenia liczą się raz, kod w złym formacie trafia do `missing`.
+- `contentId` albo `courseId` (GUID) wskazuje katalog pliku w magazynie: `materials/{contentId}/…`, `courses/{courseId}/…`,
+  a bez nich `shared/{rok}/{miesiąc}/…`. Oba naraz → 422. Rejestr nie sprawdza, czy materiał istnieje. Nazwa obiektu to
+  oczyszczona nazwa pliku i jego kod, np. `oddech-4-7-8-2oWtZKk4FOd1qicROYSEI3.png`. Katalog mówi, gdzie plik wgrano, a nie gdzie
+  go użyto.
 - `resolve`: `purpose` `view` (obraz i załącznik 15 min, audio 4 h) albo `download` (4 h, `Content-Disposition:
-  attachment`). Teksty i `subtitlesUrl` w języku `language`; brak tekstów w tym języku → pola `null`.
+  attachment`). Dla plików z Vimeo czas ważności podaje Vimeo. Teksty i `subtitlesUrl` w języku `language`; brak tekstów w tym języku → pola `null`.
+
+## Stan pliku
+
+| `status` | Znaczenie |
+|---|---|
+| `ready` | plik da się wydać czytelnikowi; plik z magazynu jest taki od razu |
+| `pending` | audio czeka na konwersję do Vimeo |
+| `uploading` | wideo albo audio jest wysyłane do Vimeo |
+| `processing` | Vimeo przetwarza film |
+| `failed` | konwersja albo Vimeo odmówiły; pozycję trzeba usunąć i wgrać ponownie |
+
+Stan zmienia `Media.Worker`. Panel odczytuje go z `GET /v1/media/{code}`.
+
+**Wideo.** Panel rejestruje plik (`POST /v1/media/videos`), a potem wysyła go protokołem tus prosto na `uploadUrl` w Vimeo,
+bez tokenu; plik nie przechodzi przez BFF ani rejestr. Wideo, którego plik nie dotarł w czasie `Vimeo:AbandonedUploadAfter`
+(domyślnie doba), znika z rejestru.
+
+**Audio** wgrywa się zawsze przez `POST /v1/media`. `Audio:Provider` rejestru decyduje, co dalej: `Storage` zostawia plik w
+magazynie, `Vimeo` robi z niego film z czarnym obrazem, a po `ready` usuwa wgrany plik. Zmiana ustawienia dotyczy nowych plików.
+
+## Co dostaje czytelnik
+
+| Plik | `view` | `download` (offline) |
+|---|---|---|
+| obraz, załącznik, audio w magazynie | plik z magazynu | plik z magazynu |
+| audio w Vimeo | HLS | MP4, najmniejszy |
+| wideo | HLS | MP4, najwyżej `Vimeo:DownloadMaxHeight` |
+
+`contentType` i `sizeBytes` opisują to, co jest pod `url`: dla HLS typ to `application/vnd.apple.mpegurl`, a `sizeBytes`
+jest `null`. Napisy (`subtitlesUrl`) zawsze pochodzą z magazynu. Plik inny niż `ready` i plik, dla którego Vimeo nie dało
+adresu, jest w `missing`.
 
 ## Kody błędów
 
 | Status | `code` | Kiedy |
 |---|---|---|
 | 404 | `media_not_found` | nie ma pliku o tym kodzie (także usuniętego) |
+| 403 | `forbidden` | zły podpis albo czas adresu pliku z DFS |
 | 404 | `not_found` | plik nie ma tekstów albo napisów w tym języku (usunięcie) |
 | 413 | `media_too_large` | plik ponad limit swojego rodzaju |
 | 422 | `unsupported_media_type` | typ spoza listy (także napisy inne niż `text/vtt`) |
-| 422 | `validation_failed` (`subtitles_not_allowed` w `errors[]`) | napisy dla pliku, który nie jest audio |
+| 422 | `video_not_supported` | wideo, gdy wdrożenie nie ma tokenu Vimeo |
+| 422 | `validation_failed` (`subtitles_not_allowed` w `errors[]`) | napisy dla pliku, który nie jest audio ani wideo |
 | 422 | `validation_failed` (`invalid_value` w `errors[]`) | zły język, za długi tekst, brak tekstu alternatywnego obrazu, za dużo kodów |
 | 409 | `concurrency_conflict` | równoległa zmiana tego samego pliku |
+| 503 | `retry_later` | Vimeo nie przyjmuje teraz filmów (rejestracja wideo) |
 
 ## Admin BFF
 
-Trasy rejestru pod tą samą ścieżką: `/v1/media/…` (wgranie, lista, szczegóły, teksty, napisy). Problemy rejestru
+Trasy rejestru pod tą samą ścieżką: `/v1/media/…` (wgranie, rejestracja wideo, lista, szczegóły, teksty, napisy; `contentId` i
+`courseId` przechodzą dalej). Problemy rejestru
 przechodzą bez zmian (`DownstreamExceptionFilter`). Wgranie: limit ciała 301 MB; osobny klient bez całkowitego limitu
 czasu potoku odporności (przerwanie żądania przez panel je anuluje).
 
 Wgranie pliku i napisów jest strumieniowe na całej drodze, bo kontenery nie mają lokalnego miejsca na pliki: Admin BFF
 przekazuje ciało multipart do rejestru bez parsowania, a rejestr czyta część `file` wprost z żądania (`MultipartReader`,
-bez wiązania formularza) i wysyła ją do S3 wgraniem wieloczęściowym (w pamięci jedna część, 8 MB). Rozmiar rejestr liczy
+bez wiązania formularza) i wysyła ją do magazynu (S3 i Blob częściami, w pamięci jedna, 8 MB; DFS do pliku
+tymczasowego, potem zmiana nazwy). Rozmiar rejestr liczy
 w trakcie; po przekroczeniu limitu rodzaju przerywa wgranie i odpowiada 413. Napisy (do 2 MB) rejestr czyta do pamięci,
 żeby poznać rozmiar przed zapisem. Brak części `file` → 422 `validation_failed`.
 
@@ -73,15 +117,13 @@ Sprawdzenia spinające materiały i rejestr:
 
 | Akcja | Sprawdzenie | Odmowa |
 |---|---|---|
-| `POST /v1/materials/editorial/versions/{id}/transitions` i `…/course-versions/{id}/transitions` z `action: publish` | pobranie wersji, `lookup` jej `mediaCodes` | 409 `missing_media`, `codes`: brakujące kody; publikacja nie jest wołana |
+| `POST /v1/materials/editorial/versions/{id}/transitions` i `…/course-versions/{id}/transitions` z `action: publish` | pobranie wersji, `lookup` jej `mediaCodes` | 409 `missing_media`, `codes`: brakujące kody; inaczej 409 `media_not_ready`, `codes`: pliki inne niż `ready`; publikacja nie jest wołana |
 | `PUT /v1/materials/editorial/persons/{code}/{language}` z `photoMediaCode` | `lookup` zdjęcia | 422 `missing_media`, `codes` |
 | `DELETE /v1/media/{code}` | `GET /v1/editorial/where-used?kind=media&code=` w materiałach | 409 `media_in_use`, `usages`: pozycje „gdzie użyto”; rejestr nie jest wołany |
 
 Inne akcje przejścia nie wołają rejestru. Usunięcie blokują wersje materiałów i kursów w stanie szkic, w recenzji,
 zatwierdzona i opublikowana oraz osoby, których zdjęciem jest plik; wersje wycofane nie blokują (ich treść traci plik, a
 odczyt zwraca go w `missing`). Między sprawdzeniem a akcją nie ma transakcji; okno wyścigu jest akceptowane.
-
-Wersja z blokiem `:::video` nie przejdzie sprawdzenia przed publikacją, dopóki rejestr nie obsłuży wideo.
 
 ## BFF-y czytelnika (Mental, Fizjo)
 
@@ -93,5 +135,8 @@ Wersja z blokiem `:::video` nie przejdzie sprawdzenia przed publikacją, dopóki
 
 - Odpowiedź tras `media` to `{ items, missing }` z rejestru. Brak kodów → `{ items: [], missing: [] }` bez wołania rejestru.
 - `Cache-Control: no-store`, bez ETagu (adresy wygasają). Błąd materiałów (np. 404) przechodzi bez wołania rejestru.
-- Plik brakujący w rejestrze (usunięty, wideo) jest w `missing`; aplikacja pomija go w widoku.
-- Bajty plików nie przechodzą przez BFF ani serwis: aplikacja pobiera je prosto z magazynu po `url`.
+- Plik usunięty albo jeszcze niegotowy jest w `missing`; aplikacja pomija go w widoku.
+- Przy S3, Azure Blob i Vimeo bajty nie przechodzą przez BFF ani serwis: aplikacja pobiera je po `url` prosto od dostawcy.
+- DFS nie jest dostępny z zewnątrz, więc ruch idzie aplikacja → BFF → rejestr → DFS. Rejestr wydaje adres względny, a BFF
+  robi z niego bezwzględny ze swoim `PublicBaseUrl` (pusty: adres żądania). Trasa BFF-a `GET`, `HEAD /v1/media/content/{klucz}`
+  nie wymaga tokenu, przekazuje `Range` i nagłówki warunkowe i niczego nie buforuje (200, 206, 304, 403, 404, 416).

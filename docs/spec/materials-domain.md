@@ -11,7 +11,7 @@ Dokument opisuje domenę materiałów (bazę wiedzy) aplikacji zdrowotnej: serwi
 
 - **Zakres:** serwis materiałów (moduły Katalog i Aktywność), wyszukiwanie, powiązanie z rejestrem mediów oraz funkcje, które serwis udostępnia panelowi redakcyjnemu. Ekrany panelu nie są tu opisane.
 - **Poza zakresem:** serwis testów, serwis ćwiczeń, grywalizacja, personalizacja i zalecenia, analityka. Domena zna je tylko przez kody i zdarzenia.
-- **Stos:** .NET, MSSQL, Entity Framework, Meilisearch, magazyn obiektowy zgodny z S3.
+- **Stos:** .NET, MSSQL, Entity Framework, Meilisearch, magazyn plików S3, Azure Blob albo DFS, Vimeo dla wideo.
 - **Nazewnictwo:** w formacie treści i w API jednostką treści jest „blok”.
 - **Reguły nadrzędne:** serwisy domenowe nie wołają się nawzajem (tylko zdarzenia przez outbox); dane materiałów zmienia wyłącznie panel redakcyjny; experience i języki są słownikami (kody, nie typy wyliczeniowe); markdown jest źródłem prawdy, a parsuje go tylko serwer.
 
@@ -72,8 +72,10 @@ flowchart TB
 
     MAT --> SQL[("MSSQL<br/>dwa konteksty EF")]
     MAT --> MEI["Meilisearch<br/>indeks na język"]
-    MED --> MAG[("Magazyn plików<br/>S3 dziś, Azure Blob po migracji")]
+    MED --> MAG[("Magazyn plików<br/>S3, Azure Blob albo DFS")]
+    MED --> VIM["Vimeo<br/>wideo, opcjonalnie audio"]
     APP --> MAG
+    APP --> VIM
 
     MAT --> EVT["Zdarzenia: ContentPublished, ContentCompleted, CourseCompleted i inne"]
     EVT --> GRY["Grywalizacja"]
@@ -88,11 +90,11 @@ BFF-y są orkiestratorami: każdy pobiera dane z właściwych serwisów domenowy
 
 Ścieżka dostępu do mediów ma trzy kroki:
 
-1.  **Wgranie:** redaktor wgrywa plik w panelu, BFF administracyjny przekazuje go do rejestru mediów, a rejestr zapisuje plik w magazynie i zwraca kod.
+1.  **Wgranie:** redaktor wgrywa plik w panelu, BFF administracyjny przekazuje go do rejestru mediów, a rejestr zapisuje plik w magazynie i zwraca kod. Wideo panel rejestruje tą samą drogą, ale sam plik wysyła prosto do Vimeo.
 
 2.  **Adres:** BFF experience, składając ekran, prosi rejestr mediów o tymczasowe adresy dla kodów plików użytych w materiale.
 
-3.  **Pobranie:** aplikacja mobilna pobiera lub odtwarza plik wprost z magazynu, z pominięciem BFF i serwisu materiałów.
+3.  **Pobranie:** aplikacja mobilna pobiera lub odtwarza plik wprost z magazynu albo z Vimeo, z pominięciem BFF i serwisu materiałów. Wyjątkiem jest DFS (niżej).
 
 ### Dlaczego aplikacja pobiera pliki bezpośrednio z magazynu
 
@@ -120,7 +122,7 @@ Aplikacja pobiera pliki wprost z magazynu, bo przesyłanie ich przez BFF obcią�
 
 - Magazyn sprawdza podpis i czas ważności przy każdym żądaniu.
 
-- Mechanizm jest ten sam w obu implementacjach magazynu: podpisany adres S3 (obsługiwany przez SeaweedFS) i SAS w Azure Blob Storage.
+- Mechanizm jest ten sam w każdym magazynie: podpisany adres S3 (obsługiwany przez SeaweedFS), SAS w Azure Blob Storage i adres podpisany przez rejestr dla DFS. Adresy filmów wydaje Vimeo, też z czasem ważności.
 
 **Świadomie przyjęte ograniczenia**
 
@@ -132,7 +134,9 @@ Aplikacja pobiera pliki wprost z magazynu, bo przesyłanie ich przez BFF obcią�
 
 Ograniczenia są akceptowalne, bo pliki to treści redakcyjne bez danych osobowych. Gdyby pojawiły się pliki wymagające kontroli przy każdym pobraniu, np. pliki samych użytkowników, pobieranie przejmuje rejestr mediów, który sprawdza token przy każdym żądaniu i przesyła plik z magazynu.
 
-**Wymóg wdrożeniowy:** interfejs magazynu musi być dostępny z internetu pod stałym adresem z szyfrowaniem, bo podpis jest liczony dla tego adresu.
+**Wyjątek: DFS.** Udział CIFS/SMB zamontowany do poda nie jest wystawiony na zewnątrz, więc przy tym magazynie plik przechodzi drogą aplikacja → BFF → rejestr mediów → DFS, z obsługą zakresów i bez buforowania. Skutkiem jest połączenie zajęte w BFF i w rejestrze na czas odtwarzania; wdrożenie BFF-a je przerywa.
+
+**Wymóg wdrożeniowy:** interfejs magazynu S3 i Azure Blob musi być dostępny z internetu pod stałym adresem z szyfrowaniem, bo podpis jest liczony dla tego adresu. Magazyn jest jeden na wdrożenie, wybrany w konfiguracji.
 
 **Serwis testów i serwis ćwiczeń są w planach i nie mają jeszcze implementacji.** Domena materiałów musi działać bez nich, więc do czasu ich powstania:
 
@@ -216,7 +220,7 @@ Pełna lista funkcjonalności domeny, pogrupowana według modułu i odbiorcy.
 
 - Spis plików użytych w każdej wersji.
 
-- Magazyn plików za własnym interfejsem: implementacja S3, wymienialna na Azure Blob Storage.
+- Magazyn plików za własnym interfejsem: S3, Azure Blob Storage albo DFS, zamiennie. Wideo w Vimeo; audio w magazynie albo w Vimeo, zależnie od konfiguracji.
 
 ### Katalog: powiązania
 
@@ -737,7 +741,7 @@ Aplikacja jest projektowana w podejściu mobile first i najpewniej będzie wył�
 
 - Dane zależne od języka to kopie rekordu z kolumną `Language`.
 
-- Pliki trafiają do wspólnego magazynu obiektowego za własnym interfejsem: implementacja S3 (SeaweedFS w Kubernetes), wymienialna na Azure Blob Storage.
+- Pliki trafiają do wspólnego magazynu obiektowego za własnym interfejsem: S3 (SeaweedFS w Kubernetes), Azure Blob Storage albo DFS, po jednym na wdrożenie. Wideo przechowuje Vimeo.
 
 - Panel ma pełny edytor dokumentowy WYSIWYG, obejmujący wszystkie elementy formatu.
 
