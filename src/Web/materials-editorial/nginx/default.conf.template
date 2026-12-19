@@ -1,0 +1,34 @@
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+
+    # Only the main applications may show the panel in a frame.
+    add_header Content-Security-Policy "frame-ancestors ${HOST_ORIGINS}" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok";
+    }
+
+    location = /config.json {
+        default_type application/json;
+        expires -1;
+        return 200 '{"apiUrl":"${ADMIN_BFF_URL}","hostOrigins":"${HOST_ORIGINS}","devTokenUrl":"${DEV_TOKEN_URL}"}';
+    }
+
+    location / {
+        expires -1;
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Names with a hash of the content never change.
+    location ~* "-[A-Z0-9]{8}\.(js|css)$" {
+        expires 1y;
+    }
+}

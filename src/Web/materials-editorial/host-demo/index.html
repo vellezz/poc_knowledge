@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Aplikacja główna (strona testowa)</title>
+<style>
+  body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 14px system-ui, sans-serif; }
+  header { display: flex; gap: 12px; align-items: center; padding: 8px 16px; background: #fff; border-bottom: 1px solid #d9dde4; }
+  iframe { flex: 1; border: 0; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Aplikacja główna</strong>
+  <label>Użytkownik
+    <select id="user">
+      <option value="admin">admin</option>
+      <option value="author">author</option>
+      <option value="reviewer">reviewer</option>
+      <option value="publisher">publisher</option>
+    </select>
+  </label>
+  <span id="log" role="status"></span>
+</header>
+<iframe id="panel" title="Panel redakcyjny" allow="fullscreen; clipboard-write"></iframe>
+<script>
+  // What the main application has to do: show the panel, answer its "ready" and "token-expired" with a token.
+  const panelOrigin = 'http://localhost:18120';
+  const tokenUrl = 'http://localhost:18112/dev/token';
+  const frame = document.getElementById('panel');
+  const user = document.getElementById('user');
+
+  async function sendToken() {
+    const response = await fetch(`${tokenUrl}?userType=${user.value}`);
+    const { accessToken } = await response.json();
+    frame.contentWindow.postMessage({ type: 'materials-editorial:token', token: accessToken }, panelOrigin);
+    document.getElementById('log').textContent = `token wysłany ${new Date().toLocaleTimeString()}`;
+  }
+
+  window.addEventListener('message', event => {
+    if (event.origin !== panelOrigin || event.source !== frame.contentWindow) return;
+    if (event.data?.type === 'materials-editorial:ready' || event.data?.type === 'materials-editorial:token-expired') sendToken();
+  });
+  user.addEventListener('change', sendToken);
+  frame.src = `${panelOrigin}/${location.hash}`;
+</script>
+</body>
+</html>

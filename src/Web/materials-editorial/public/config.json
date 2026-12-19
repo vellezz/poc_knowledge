@@ -1,0 +1,5 @@
+{
+  "apiUrl": "http://localhost:18112",
+  "hostOrigins": "http://localhost:18121",
+  "devTokenUrl": "http://localhost:18112/dev/token"
+}

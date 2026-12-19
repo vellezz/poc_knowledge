@@ -159,8 +159,27 @@ services:
     environment:
       <<: *bff
       Auth__Audiences__0: admin-bff
+      Cors__AllowedOrigins__0: http://localhost:18120 # the panel
+      Cors__AllowedOrigins__1: http://localhost:18121 # the test host fetches the test token
+      Cors__AllowedOrigins__2: http://localhost:4200  # ng serve
     ports: ["18112:8080"]
     depends_on: [materials-api, media-api]
+
+  # The editorial panel (an iframe) and a test page that plays the main application.
+  editorial:
+    build: { context: src/Web/materials-editorial }
+    environment:
+      ADMIN_BFF_URL: http://localhost:18112
+      HOST_ORIGINS: http://localhost:18121
+      DEV_TOKEN_URL: http://localhost:18112/dev/token
+    ports: ["18120:8080"]
+    depends_on: [admin-bff]
+
+  editorial-host:
+    image: nginxinc/nginx-unprivileged:1.29-alpine
+    volumes: ["./src/Web/materials-editorial/host-demo:/usr/share/nginx/html:ro"]
+    ports: ["18121:8080"]
+    depends_on: [editorial]
 
 volumes:
   mssql-data:
