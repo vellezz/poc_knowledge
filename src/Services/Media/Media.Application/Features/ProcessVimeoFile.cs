@@ -112,24 +112,28 @@ internal sealed partial class ProcessVimeoFileHandler(
         var input = await storage.GetConverterInputAsync(file.StorageKey, settings.ConversionTimeout + LeaseMargin, ct);
         await converter.ConvertToMp4Async(input, (mp4, token) => storage.UploadAsync(converted, mp4, Mp4, token), ct);
 
+        if (!await UploadAsync(file, converted, ct))
+        {
+            await CleanUpAsync(file);
+            return;
+        }
+
+        // Before the state changes: a removal that fails repeats the attempt instead of spoiling a video that is already there.
+        await storage.DeleteAsync(converted, ct);
+        file.VimeoProcessing(clock.GetUtcNow() + settings.StatusCheckInterval);
+        if ((await files.SaveChangesAsync(ct)).TryGetFailure(out _)) await CleanUpAsync(file);
+    }
+
+    // False when the file has been deleted in the meantime. The object is closed on return; an open file on a share cannot be removed.
+    private async Task<bool> UploadAsync(MediaFile file, string converted, CancellationToken ct)
+    {
         await using var stored = await storage.OpenReadAsync(converted, ct);
         var video = await videos.CreateAsync(file.OriginalFileName, stored.SizeBytes, ct);
         file.VimeoUploadStarted(video.VideoId);
-        if ((await files.SaveChangesAsync(ct)).TryGetFailure(out _))
-        {
-            await CleanUpAsync(file);
-            return;
-        }
+        if ((await files.SaveChangesAsync(ct)).TryGetFailure(out _)) return false;
 
         await videos.UploadAsync(video.UploadUrl, stored.Content, stored.SizeBytes, ct);
-        file.VimeoProcessing(clock.GetUtcNow() + settings.StatusCheckInterval);
-        if ((await files.SaveChangesAsync(ct)).TryGetFailure(out _))
-        {
-            await CleanUpAsync(file);
-            return;
-        }
-
-        await storage.DeleteAsync(converted, ct);
+        return true;
     }
 
     // Also after a conflict: the file has been deleted in the meantime, before its video and its MP4 were there to delete.

@@ -25,7 +25,7 @@ internal sealed partial class MediaFileRemover(
         {
             await videos.DeleteAsync(videoId, ct);
         }
-        catch (VideoPlatformBusyException e)
+        catch (Exception e) when (e is VideoPlatformBusyException or HttpRequestException)
         {
             LogVideoLeft(logger, videoId, file.Code.Value, e); // the file is deleted for everyone; only its private video stays in the account
         }

@@ -151,6 +151,23 @@ public sealed class ProcessVimeoFileTests
     }
 
     [Fact]
+    public async Task A_converted_object_that_cannot_be_removed_repeats_the_attempt()
+    {
+        var audio = await UploadAsync();
+        _storage.DeleteFails = new IOException("magazyn");
+        await ProcessAsync();
+        audio.Vimeo.Should().Match<VimeoAsset>(v => v.State == VimeoState.Pending && v.Attempts == 1);
+
+        _storage.DeleteFails = null;
+        _clock.Now = audio.Vimeo!.NextCheckAt!.Value;
+        await ProcessAsync();
+
+        audio.Vimeo!.State.Should().Be(VimeoState.Processing);
+        _storage.Objects.Keys.Should().Equal(audio.StorageKey);
+        _vimeo.Videos.Keys.Should().Equal("v2");
+    }
+
+    [Fact]
     public async Task A_file_that_fails_for_good_while_sending_leaves_no_video()
     {
         var audio = await UploadAsync();

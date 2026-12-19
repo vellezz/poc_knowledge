@@ -187,11 +187,13 @@ public sealed class VideoUseCaseTests
         _storage.Objects.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task A_file_is_deleted_also_when_vimeo_does_not_answer()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // e.g. a revoked token
+    public async Task A_file_is_deleted_also_when_vimeo_does_not_answer_or_refuses(bool refuses)
     {
         var video = await ReadyVideoAsync();
-        _vimeo.Fails = new VideoPlatformBusyException(FakeClock.T0.AddMinutes(1));
+        _vimeo.Fails = refuses ? new HttpRequestException("401") : new VideoPlatformBusyException(FakeClock.T0.AddMinutes(1));
 
         (await DeleteAsync(video)).Ok();
 
