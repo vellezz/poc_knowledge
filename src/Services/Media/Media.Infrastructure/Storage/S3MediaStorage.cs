@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace Media.Infrastructure.Storage;
 
-public sealed class S3MediaStorage : IMediaStorage, IDisposable
+public sealed class S3MediaStorage : IMediaStorage, IStorageProbe, IDisposable
 {
     private const string SigningRegion = "us-east-1";
 
@@ -72,7 +72,7 @@ public sealed class S3MediaStorage : IMediaStorage, IDisposable
     public async Task DeleteAsync(string key, CancellationToken ct)
         => await _client.DeleteObjectAsync(_bucket, key, ct);
 
-    internal async Task ProbeAsync(CancellationToken ct)
+    public async Task ProbeAsync(CancellationToken ct)
         => await _client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = _bucket, MaxKeys = 1 }, ct);
 
     public void Dispose()

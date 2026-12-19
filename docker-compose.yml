@@ -109,12 +109,13 @@ services:
       <<: *dotnet
       ConnectionStrings__Media: Server=mssql,1433;Database=media;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True
       Auth__Audiences__0: media-api
-      Storage__ServiceUrl: http://seaweedfs:8333
+      Storage__Provider: S3
+      Storage__S3__ServiceUrl: http://seaweedfs:8333
       # Adresy tymczasowe są podpisywane na adres widoczny z komputera, z którego aplikacja je pobiera.
-      Storage__PublicEndpoint: http://localhost:8333
-      Storage__Bucket: media
-      Storage__AccessKey: dev
-      Storage__SecretKey: dev
+      Storage__S3__PublicEndpoint: http://localhost:8333
+      Storage__S3__Bucket: media
+      Storage__S3__AccessKey: dev
+      Storage__S3__SecretKey: dev
     ports: ["18101:8080"]
     depends_on:
       mssql: { condition: service_healthy }

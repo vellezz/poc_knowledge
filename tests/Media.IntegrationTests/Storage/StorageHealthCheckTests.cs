@@ -4,7 +4,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Media.IntegrationTests.Storage;
 
-public sealed class S3StorageHealthCheckTests(SeaweedFsFixture fixture) : IClassFixture<SeaweedFsFixture>
+public sealed class StorageHealthCheckTests(SeaweedFsFixture fixture) : IClassFixture<SeaweedFsFixture>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -36,10 +36,10 @@ public sealed class S3StorageHealthCheckTests(SeaweedFsFixture fixture) : IClass
     {
         await fixture.CreateBucketAsync("media-temporary", Ct);
         using var storage = fixture.CreateStorage(Copy(o => o.Bucket = "media-temporary"));
-        (await RunAsync(new S3StorageHealthCheck(storage))).Status.Should().Be(HealthStatus.Healthy);
+        (await RunAsync(new StorageHealthCheck(storage))).Status.Should().Be(HealthStatus.Healthy);
 
         using var other = fixture.CreateStorage(Copy(o => o.Bucket = "media-gone"));
-        (await RunAsync(new S3StorageHealthCheck(other))).Status.Should().Be(HealthStatus.Unhealthy);
+        (await RunAsync(new StorageHealthCheck(other))).Status.Should().Be(HealthStatus.Unhealthy);
     }
 
     private S3StorageOptions Copy(Action<S3StorageOptions> change)
@@ -57,10 +57,10 @@ public sealed class S3StorageHealthCheckTests(SeaweedFsFixture fixture) : IClass
     private async Task<HealthCheckResult> CheckAsync(S3StorageOptions options)
     {
         using var storage = fixture.CreateStorage(options);
-        return await RunAsync(new S3StorageHealthCheck(storage));
+        return await RunAsync(new StorageHealthCheck(storage));
     }
 
-    private static Task<HealthCheckResult> RunAsync(S3StorageHealthCheck check)
+    private static Task<HealthCheckResult> RunAsync(StorageHealthCheck check)
         => check.CheckHealthAsync(
-            new HealthCheckContext { Registration = new HealthCheckRegistration(S3StorageHealthCheck.Name, check, null, null) }, Ct);
+            new HealthCheckContext { Registration = new HealthCheckRegistration(StorageHealthCheck.Name, check, null, null) }, Ct);
 }

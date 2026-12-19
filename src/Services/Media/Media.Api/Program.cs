@@ -47,7 +47,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<MediaDbContext>(MediaDbContext.HealthCheckName)
-    .AddCheck<S3StorageHealthCheck>(S3StorageHealthCheck.Name);
+    .AddCheck<StorageHealthCheck>(StorageHealthCheck.Name);
 
 var app = builder.Build();
 

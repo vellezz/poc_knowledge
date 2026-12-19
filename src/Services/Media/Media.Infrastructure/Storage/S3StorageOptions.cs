@@ -4,7 +4,7 @@ namespace Media.Infrastructure.Storage;
 
 public sealed class S3StorageOptions
 {
-    public const string Section = "Storage";
+    public const string Section = "Storage:S3";
 
     [Required]
     public string ServiceUrl { get; set; } = string.Empty;

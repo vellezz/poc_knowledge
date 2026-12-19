@@ -2,7 +2,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Media.Infrastructure.Storage;
 
-public sealed class S3StorageHealthCheck(S3MediaStorage storage) : IHealthCheck
+public sealed class StorageHealthCheck(IStorageProbe storage) : IHealthCheck
 {
     public const string Name = "storage";
 

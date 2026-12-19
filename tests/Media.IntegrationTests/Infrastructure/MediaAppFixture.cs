@@ -29,11 +29,11 @@ public sealed class MediaAppFixture : IAsyncLifetime
         _factory = new TestHost<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("ConnectionStrings:Media", _sql.GetConnectionString());
-            builder.UseSetting("Storage:ServiceUrl", Storage.Options.ServiceUrl);
-            builder.UseSetting("Storage:PublicEndpoint", Storage.Options.PublicEndpoint);
-            builder.UseSetting("Storage:Bucket", Storage.Options.Bucket);
-            builder.UseSetting("Storage:AccessKey", Storage.Options.AccessKey);
-            builder.UseSetting("Storage:SecretKey", Storage.Options.SecretKey);
+            builder.UseSetting("Storage:S3:ServiceUrl", Storage.Options.ServiceUrl);
+            builder.UseSetting("Storage:S3:PublicEndpoint", Storage.Options.PublicEndpoint);
+            builder.UseSetting("Storage:S3:Bucket", Storage.Options.Bucket);
+            builder.UseSetting("Storage:S3:AccessKey", Storage.Options.AccessKey);
+            builder.UseSetting("Storage:S3:SecretKey", Storage.Options.SecretKey);
             builder.UseSetting("Auth:Authority", TestIdentity.Issuer);
             builder.UseSetting("Auth:Audiences:0", TestIdentity.Audience);
             builder.UseSetting("Auth:SigningKey", TestIdentity.SigningKey);
