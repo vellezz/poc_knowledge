@@ -1,59 +1,74 @@
-# MaterialsEditorial
+# Panel redakcyjny (mikrofrontend)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.2.
+Edycja materiałów, kursów i mediów. Aplikacja główna pokazuje panel w `<iframe>` i przekazuje mu token użytkownika przez
+`postMessage`; panel rozmawia tylko z Admin BFF. Angular 22 (sygnały, `resource`, `computed`; bez RxJS w kodzie panelu),
+edytor na Tiptap/ProseMirror. Projekt: `docs/superpowers/specs/2026-12-07-editorial-microfrontend-design.md`.
 
-## Development server
+## Osadzenie w aplikacji głównej
 
-To start a local development server, run:
+| Kierunek | Wiadomość | Kiedy |
+|---|---|---|
+| panel → aplikacja | `{ type: 'materials-editorial:ready' }` | panel się uruchomił i czeka na token |
+| panel → aplikacja | `{ type: 'materials-editorial:token-expired' }` | Admin BFF odpowiedział 401; panel czeka na nowy token i ponawia żądanie |
+| aplikacja → panel | `{ type: 'materials-editorial:token', token: '…' }` | odpowiedź na obie wiadomości; wolno też wysłać nowy token wcześniej |
 
-```bash
-ng serve
+```html
+<iframe id="panel" title="Panel redakcyjny" src="https://panel.example" allow="fullscreen; clipboard-write"></iframe>
+<script>
+  const origin = 'https://panel.example';
+  const frame = document.getElementById('panel');
+  addEventListener('message', async event => {
+    if (event.origin !== origin || event.source !== frame.contentWindow) return;
+    if (!['materials-editorial:ready', 'materials-editorial:token-expired'].includes(event.data?.type)) return;
+    frame.contentWindow.postMessage({ type: 'materials-editorial:token', token: await currentToken() }, origin);
+  });
+</script>
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- Nasłuch trzeba założyć, zanim ramka dostanie adres. Po `token-expired` aplikacja musi oddać **nowy** token.
+- Panel przyjmuje token tylko od okna nadrzędnego i tylko z domen z `hostOrigins`. Trzyma go wyłącznie w pamięci.
+- Brak odpowiedzi przez 30 s panel pokazuje jako błąd logowania.
+- Token musi mieć w `aud` Admin BFF i oba serwisy; przyciski widzi każdy, a o uprawnieniach rozstrzygają zakresy w serwisach.
+- Pełny przykład: `host-demo/index.html`.
 
-## Code scaffolding
+## Konfiguracja
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Obraz (nginx) tworzy `config.json` przy starcie ze zmiennych środowiska, więc ten sam obraz działa wszędzie:
 
-```bash
-ng generate component component-name
-```
+| Zmienna | Znaczenie |
+|---|---|
+| `ADMIN_BFF_URL` | publiczny adres Admin BFF |
+| `HOST_ORIGINS` | domeny aplikacji głównych rozdzielone spacją; idą też do nagłówka CSP `frame-ancestors` |
+| `DEV_TOKEN_URL` | tylko lokalnie: adres tokenu testowego, gdy panel otwarto poza ramką |
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Admin BFF musi mieć domenę panelu w `Cors:AllowedOrigins`. Sonda: `/healthz`.
 
-```bash
-ng generate --help
-```
+## Praca
 
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+Node 24 (`engines` w `package.json`).
 
 ```bash
-ng test
+npm ci
+npm start                              # http://localhost:4200, ustawienia z public/config.json (Admin BFF na 18112)
+npm test                               # Vitest
+npm run build
+npm run api                            # typy API z openapi/admin-bff.json
+BROWSER_CHANNEL=chrome npm run smoke   # Playwright na stosie z docker compose; zakłada i usuwa własne dane
 ```
 
-## Running end-to-end tests
+Bez `BROWSER_CHANNEL` smoke używa przeglądarki z `npx playwright install chromium`.
 
-For end-to-end (e2e) testing, run:
+`openapi/admin-bff.json` odświeża test `OpenApiDocumentTests` z `tests/Bff/Admin.Bff.Tests` (ze zmienną `UPDATE_OPENAPI=1`); potem
+`npm run api`.
 
-```bash
-ng e2e
-```
+## Układ
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+| Katalog | Co w nim jest |
+|---|---|
+| `src/app/core` | konfiguracja, token, klient API, błędy, stronicowanie, wspólne elementy ekranów |
+| `src/app/editor` | edytor treści: odczyt `bodyJson`, zapis markdownu, węzły Tiptap, panel elementu |
+| `src/app/materials`, `courses`, `media` | ekrany |
 
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Treść edytor czyta z `bodyJson` (zna wszystkie elementy formatu) i zapisuje jako markdown. Gdy napotka element, którego nie
+zna, odmawia edycji, żeby zapis niczego nie skasował. Nowy element formatu wymaga zmiany w `read-body.ts`, `write-markdown.ts` i
+`nodes.ts`.

@@ -172,7 +172,8 @@ logiki, walidacji i własnego parsowania parametrów. BFF-y nie mają bazy i nie
   `dotnet refitter --settings-file src/Bff/{Projekt}/Clients/Materials/materials.refitter` i zatwierdzić wynik; test
   `GeneratedClientTests` projektu testów BFF-a nie przechodzi, gdy zatwierdzony klient różni się od wygenerowanego.
 - **Dokument OpenAPI BFF-a:** generowany w locie (`/openapi/public.json`) i przeglądany w Scalarze (`/scalar`), tylko przy
-  `OpenApi:Enabled=true`; nie jest zatwierdzany w repozytorium.
+  `OpenApi:Enabled=true`. W repozytorium jest tylko dokument Admin BFF (`src/Web/materials-editorial/openapi/admin-bff.json`), bo
+  powstają z niego typy panelu; test `OpenApiDocumentTests` nie przechodzi, gdy plik się zestarzeje (`UPDATE_OPENAPI=1` go odświeża).
 - **Odpowiedzi:** sukces — status serwisu i typowana treść (204 bez treści; nieznane pola zostają). `null` jest pomijany
   tylko w odpowiedziach czytelnika (Mental, Fizjo — tak jak serwis w `/v1/catalog` i `/v1/me`); Admin.Bff oddaje `null`
   tak, jak zapisał go serwis. Problem serwisu (`ApiException` klienta) — status, `Content-Type` i treść **bez zmian**,
@@ -190,6 +191,9 @@ logiki, walidacji i własnego parsowania parametrów. BFF-y nie mają bazy i nie
 - **Admin.Bff:** `If-Match` panelu przechodzi do serwisu bez zmian (brak → 428 od serwisu), `ETag` odczytu i zapisu
   wersji wraca bez zmian; parametr `language` list redakcji to zwykły filtr zapytania (nie `Accept-Language`). Brak pola
   wymaganego w zapisie redakcji rozstrzyga serwis (422 `validation_failed` z `errors[]`), nie BFF.
+- **Admin.Bff i panel:** panel redakcyjny (`src/Web/materials-editorial`) woła BFF z przeglądarki, z innej domeny; dopuszczone
+  domeny podaje `Cors:AllowedOrigins`. Lista materiałów oddaje `experiences` i `isStale` każdej wersji, szczegóły wersji kursu
+  tytuły lekcji, a „gdzie użyto” id materiału albo kursu do zbudowania odnośnika.
 - **Token — wymaganie wobec CIAM:** BFF przekazuje token klienta **bez zmian**, więc ten sam token musi mieć w `aud`
   **oba** odbiorców: BFF-a (`mental-bff`, `fizjo-bff` albo `admin-bff`) i serwisu (wartość z `Auth:Audiences` serwisu). Token tylko
   dla BFF-a dostaje 401 od serwisu (przekazane klientowi z `WWW-Authenticate`), token tylko dla serwisu — 401 od BFF-a.

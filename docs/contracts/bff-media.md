@@ -22,7 +22,7 @@ rejestru).
 | `media.read` | lista, szczegóły pliku, `lookup` |
 | `media.write` | wgranie, rejestracja wideo, teksty, napisy (razem z `media.read`) |
 | `media.delete` | usunięcie pliku (razem z `media.read`) |
-| `media.access` | `resolve`: tymczasowe adresy dla czytelnika (BFF-y Mental i Fizjo) |
+| `media.access` | `resolve`: tymczasowe adresy dla czytelnika (BFF-y Mental i Fizjo) i podglądy w panelu redakcyjnym |
 
 ## Endpointy rejestru
 
@@ -30,7 +30,7 @@ rejestru).
 |---|---|
 | `POST /v1/media?contentId=&courseId=` (multipart, część `file`) | 201 `{ code, kind, contentType, sizeBytes, status }`, `Location: /v1/media/{code}` |
 | `POST /v1/media/videos?contentId=&courseId=` `{ fileName, contentType, sizeBytes }` | 201 `{ code, uploadUrl }`, `Location: /v1/media/{code}` |
-| `GET /v1/media?kind=&cursor=&limit=` | strona plików od najnowszych, każdy ze `status` |
+| `GET /v1/media?kind=&q=&cursor=&limit=` | strona plików od najnowszych, każdy ze `status`; `q` szuka w nazwie pliku |
 | `GET /v1/media/{code}` | plik ze `status` i tekstami we wszystkich językach (`hasSubtitles` per język) |
 | `DELETE /v1/media/{code}` | 204; obiekty w magazynie i film w Vimeo znikają, wydane adresy przestają działać |
 | `PUT /v1/media/{code}/texts/{language}` | 204; `{ alt, caption, transcript }` (brak pola = `null`) |
@@ -101,8 +101,11 @@ adresu, jest w `missing`.
 
 ## Admin BFF
 
-Trasy rejestru pod tą samą ścieżką: `/v1/media/…` (wgranie, rejestracja wideo, lista, szczegóły, teksty, napisy; `contentId` i
-`courseId` przechodzą dalej). Problemy rejestru
+Trasy rejestru pod tą samą ścieżką: `/v1/media/…` (wgranie, rejestracja wideo, lista, szczegóły, teksty, napisy, `resolve`;
+`contentId` i `courseId` przechodzą dalej). `resolve` służy podglądom w panelu, więc każdy użytkownik redakcji potrzebuje
+zakresu `media.access`. Adresy plików z DFS prowadzą przez `GET`, `HEAD /v1/media/content/{klucz}` Admin BFF, na tych samych
+zasadach co w BFF-ach czytelnika (`PublicBaseUrl`, bez tokenu). Panel działa w przeglądarce z innej domeny: dopuszcza ją
+`Cors:AllowedOrigins`. Problemy rejestru
 przechodzą bez zmian (`DownstreamExceptionFilter`). Wgranie: limit ciała 301 MB; osobny klient bez całkowitego limitu
 czasu potoku odporności (przerwanie żądania przez panel je anuluje).
 

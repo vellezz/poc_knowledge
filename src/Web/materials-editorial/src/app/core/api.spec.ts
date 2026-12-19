@@ -7,7 +7,7 @@ import { HOST_WINDOW, TokenBridge } from './token-bridge';
 const HOST = 'https://app.test';
 
 function setup(host: { postMessage: ReturnType<typeof vi.fn> } | null, devTokenUrl = '') {
-  TestBed.configureTestingModule({ providers: [{ provide: HOST_WINDOW, useValue: host }] });
+  TestBed.configureTestingModule({ providers: [{ provide: HOST_WINDOW, useValue: () => host }] });
   TestBed.inject(Config).use({ apiUrl: 'https://bff.test/', hostOrigins: HOST, devTokenUrl });
   const bridge = TestBed.inject(TokenBridge);
   bridge.start();
@@ -46,6 +46,17 @@ describe('token and API', () => {
     expect(await call).toEqual({ items: [] });
     expect(fetched.mock.calls[0][0].headers.get('Authorization')).toBe('Bearer T1');
     expect(bridge.state()).toBe('ready');
+  });
+
+  it('works with a window of another origin, which lets nobody read its properties', () => {
+    const foreign = new Proxy(host, {
+      get(target, name) {
+        if (name !== 'postMessage') throw new DOMException(`Blocked: ${String(name)}`, 'SecurityError');
+        return target.postMessage;
+      },
+    });
+    expect(() => setup(foreign)).not.toThrow();
+    expect(host.postMessage).toHaveBeenCalledWith({ type: 'materials-editorial:ready' }, HOST);
   });
 
   it('ignores a token from a foreign origin and from another window', () => {

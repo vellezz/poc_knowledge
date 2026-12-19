@@ -10,7 +10,7 @@ import type { Owner } from '../media/media-upload';
 import type { DocNode, LinkKind } from './body';
 import { ElementPanel } from './element-panel';
 import { LinkDialog, type SourceRef } from './link-dialog';
-import { elementAt, extensions, type GalleryImage } from './nodes';
+import { type ElementAt, elementAt, extensions, type GalleryImage } from './nodes';
 import { readBody } from './read-body';
 import { writeMarkdown } from './write-markdown';
 
@@ -163,6 +163,7 @@ export class ContentEditor {
       return null;
     }
     this.refusal.set(null);
+    let last: ElementAt | null = null;
     const editor = new Editor({
       element,
       content: content as JSONContent,
@@ -172,7 +173,9 @@ export class ContentEditor {
       onUpdate: ({ editor }) => this.document.set(editor.getJSON() as DocNode),
       onTransaction: () => this.changes.update(count => count + 1),
       onSelectionUpdate: ({ editor }) => {
-        if (editor.state.selection instanceof NodeSelection && elementAt(editor)) this.tab.set('element');
+        const entered = elementAt(editor);
+        if (entered && (entered.pos !== last?.pos || entered.name !== last.name)) this.tab.set('element');
+        last = entered;
       },
     });
     this.document.set(editor.getJSON() as DocNode);

@@ -76,7 +76,7 @@ import { Dialog, Problem, StateBadge } from '../core/ui';
           </select>
         </label>
         <app-problem [error]="createError()" />
-        <div class="row end"><button type="submit" class="primary" [disabled]="creating()">Utwórz</button></div>
+        <div class="row end"><button type="submit" class="primary" [disabled]="creating() || !languages().length">Utwórz</button></div>
       </form>
     </app-dialog>
   `,

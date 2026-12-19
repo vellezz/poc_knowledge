@@ -1,10 +1,13 @@
 import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { Config } from './config';
 
-/** The window of the main application; null when the panel runs on its own. */
-export const HOST_WINDOW = new InjectionToken<Pick<Window, 'postMessage'> | null>('HOST_WINDOW', {
+/**
+ * The window of the main application; null when the panel runs on its own.
+ * A function, because Angular looks into the values it injects and the browser forbids that for a window of another origin.
+ */
+export const HOST_WINDOW = new InjectionToken<() => Pick<Window, 'postMessage'> | null>('HOST_WINDOW', {
   providedIn: 'root',
-  factory: () => (window.parent === window ? null : window.parent),
+  factory: () => () => (window.parent === window ? null : window.parent),
 });
 
 type Request = 'materials-editorial:ready' | 'materials-editorial:token-expired';
@@ -16,7 +19,7 @@ const ANSWER_TIMEOUT_MS = 30_000;
 @Injectable({ providedIn: 'root' })
 export class TokenBridge {
   private readonly config = inject(Config);
-  private readonly host = inject(HOST_WINDOW);
+  private readonly host = inject(HOST_WINDOW)();
   private token: string | null = null;
   private pending: PromiseWithResolvers<string> | null = null;
 

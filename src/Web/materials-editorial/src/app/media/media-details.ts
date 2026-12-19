@@ -135,7 +135,10 @@ export class MediaDetails {
     effect(onCleanup => {
       const file = this.file();
       if (!file || file.status === 'ready' || file.status === 'failed') return;
-      const timer = setTimeout(() => this.detail.reload(), POLL_MS);
+      const timer = setTimeout(() => {
+        this.detail.reload();
+        this.changedFile.emit();
+      }, POLL_MS);
       onCleanup(() => clearTimeout(timer));
     });
   }

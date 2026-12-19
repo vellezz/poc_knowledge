@@ -45,7 +45,7 @@ export function fakeApi(answers: Record<string, Answer>): Call[] {
     this.open = false;
     this.dispatchEvent(new Event('close'));
   };
-  TestBed.configureTestingModule({ providers: [provideRouter(routes, withComponentInputBinding()), { provide: HOST_WINDOW, useValue: host }] });
+  TestBed.configureTestingModule({ providers: [provideRouter(routes, withComponentInputBinding()), { provide: HOST_WINDOW, useValue: () => host }] });
   TestBed.inject(Config).use({ apiUrl: 'https://bff.test', hostOrigins: 'https://app.test' });
   TestBed.inject(TokenBridge).start();
   window.dispatchEvent(

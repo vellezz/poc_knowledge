@@ -29,6 +29,8 @@ src/
     Media.Worker/              pliki w drodze do Vimeo: konwersja audio (ffmpeg), stan filmów
   Bff/
     Mental.Bff/  Fizjo.Bff/  Admin.Bff/   samodzielne: kontrolery, Clients/{Materials,Media} (Refitter), Program.cs
+  Web/
+    materials-editorial/   panel redakcyjny (Angular) pokazywany w iframe aplikacji głównej; osobny README
 tests/
   Materials.Domain.Tests/  Materials.Application.Tests/  Materials.IntegrationTests/  Materials.ArchitectureTests/
   Media.Domain.Tests/  Media.Application.Tests/  Media.IntegrationTests/  Media.ArchitectureTests/
@@ -61,6 +63,8 @@ curl "http://localhost:18110/dev/token?sub=czytelnik-1"        # token czytelnik
 | `Materials.Api` | `http://localhost:18100` |
 | `Media.Api` | `http://localhost:18101` |
 | `Mental.Bff`, `Fizjo.Bff`, `Admin.Bff` | `http://localhost:18110`, `18111`, `18112` |
+| panel redakcyjny w testowej aplikacji głównej | `http://localhost:18121` |
+| sam panel (poza ramką bierze token testowy) | `http://localhost:18120` |
 
 - Każdy host ma `Dockerfile` w swoim katalogu (budowany z katalogu głównego repozytorium, np.
   `docker build -f src/Bff/Admin.Bff/Dockerfile -t admin-bff .`). Obraz uruchomieniowy to chiseled `aspnet:10.0-noble-chiseled-extra`
@@ -166,7 +170,8 @@ BFF-y (`Mental.Bff`, `Fizjo.Bff`, `Admin.Bff`):
 | `Downstream:Materials:Resilience` | opcjonalnie: limity czasu, ponowienia, wyłącznik |
 | `Downstream:Media:BaseAddress` | bezwzględny adres http/https rejestru mediów (wymagany) |
 | `Downstream:Media:Resilience` | opcjonalnie, jak dla serwisu materiałów |
-| `PublicBaseUrl` | tylko Mental i Fizjo: publiczny adres BFF-a w adresach plików z DFS; pusty = adres żądania (za proxy ustawić) |
+| `Cors:AllowedOrigins` | tylko Admin: domeny panelu redakcyjnego (lista); pusta = żadna przeglądarka z innej domeny |
+| `PublicBaseUrl` | publiczny adres BFF-a w adresach plików z DFS; pusty = adres żądania (za proxy ustawić) |
 
 Host z brakującą albo złą wartością nie wstaje. BFF przekazuje token użytkownika bez zmian, więc ten sam token musi mieć w `aud`
 odbiorców BFF-a, serwisu materiałów i rejestru mediów (wartości z ich `Auth:Audiences`). Szczegóły:

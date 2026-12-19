@@ -51,7 +51,7 @@ import { ACCEPTED, MediaUpload } from './media-upload';
           }
         </div>
         @if (selected(); as code) {
-          <aside class="card"><app-media-details [code]="code" (deleted)="selected.set(null); list.reload()" /></aside>
+          <aside class="card"><app-media-details [code]="code" (changedFile)="list.reload()" (deleted)="selected.set(null); list.reload()" /></aside>
         }
       </div>
     </main>

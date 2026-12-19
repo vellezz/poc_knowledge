@@ -87,6 +87,21 @@ describe('editor of a body', () => {
     expect(markdown()).toMatch(/^:::callout\{[^\n]*\}\nWażne\.\n:::/);
   });
 
+  it('opens the settings of a frame when the cursor enters it, and leaves the tab alone inside it', async () => {
+    const component = await open('{"schemaVersion":1,"blocks":[{"type":"paragraph","spans":[{"text":"A"}]}]}');
+    await insert('Ramka');
+    const editor = component.editor()!;
+    editor.commands.insertContent('Tekst ramki');
+    const inside = editor.state.selection.from;
+    editor.commands.setTextSelection(1);
+    component.tab.set('material');
+    editor.commands.setTextSelection(inside);
+    expect(component.tab()).toBe('element');
+    component.tab.set('material');
+    editor.commands.setTextSelection(inside - 2);
+    expect(component.tab()).toBe('material');
+  });
+
   it('has no checklist and no sources in the description of a course', async () => {
     await open(EMPTY, true);
     await press('+ Wstaw');

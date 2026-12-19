@@ -19,7 +19,7 @@ Doszły zmiany w API, bez których panel nie powstanie, oraz wideo, stany plikó
 ## Decyzje użytkownika
 
 - Osadzenie: **iframe**. Host wstawia `<iframe>` z adresem panelu i przekazuje token przez `postMessage`.
-- Edytor: **Tiptap (ProseMirror)** z własnymi węzłami bloków i własnym parserem/serializerem rozszerzonego markdownu.
+- Edytor: **Tiptap (ProseMirror)** z własnymi węzłami bloków, odczytem z `bodyJson` i własnym zapisem rozszerzonego markdownu.
 - Angular: sygnały, `resource`, `computed`; bez RxJS; `effect` tylko do efektów ubocznych poza Angularem (synchronizacja
   z edytorem Tiptap, `postMessage`, tytuł strony), nigdy do przepisywania stanu między sygnałami.
 
@@ -72,8 +72,10 @@ wierszu) oraz oznaczenia „brak opisu” i „nieużywany” na liście mediów
 ### Edytor treści
 
 - Model: dokument Tiptap ↔ rozszerzony markdown z `docs/spec/materials-domain.md` (sekcje „Format treści” i „Dozwolone
-  elementy składni”). Parser i serializer własne, czyste funkcje TypeScript, testowane tabelą przypadków i testem
-  „markdown → dokument → markdown” na przykładzie ze specyfikacji (bez strat, z zachowaniem `{#id}`).
+  elementy składni”). Czyste funkcje TypeScript, testowane tabelą przypadków i testem
+  „treść → dokument → markdown” na przykładzie ze specyfikacji (bez strat, z zachowaniem `{#id}`). Własny jest tylko zapis do
+  markdownu; treść panel czyta z `bodyJson` wersji (zmiana z 2026-12-19), bo serwis już ją rozłożył i drugi parser tego samego
+  formatu mógłby się z nim rozejść.
 - Węzły: nagłówki 2–5, akapit, listy (2 poziomy), cytat, linia, obraz `media:`, tabela do 3 kolumn oraz 15 bloków
   specjalnych (`callout`, `quote`, `steps`, `takeaways`, `checklist`, `expandable`, `faq`, `gallery`, `video`, `audio`,
   `stat`, `attachment`, `content`, `link`, `embed`). Znaczniki w tekście: pogrubienie, kursywa, link (`https:`,
