@@ -19,6 +19,14 @@ internal sealed class FakeMediaStorage : IMediaStorage
         return Task.FromResult(new Uri($"https://storage.test/{key}?purpose={purpose}&valid={validFor.TotalMinutes}"));
     }
 
+    public Task<StoredObject> OpenReadAsync(string key, CancellationToken ct)
+    {
+        var bytes = Objects[key].Bytes;
+        return Task.FromResult(new StoredObject(new MemoryStream(bytes), bytes.Length));
+    }
+
+    public Task<string> GetConverterInputAsync(string key, TimeSpan validFor, CancellationToken ct) => Task.FromResult($"input:{key}");
+
     public Task DeleteAsync(string key, CancellationToken ct)
     {
         Objects.Remove(key);

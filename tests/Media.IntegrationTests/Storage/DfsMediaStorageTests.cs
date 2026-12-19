@@ -72,6 +72,21 @@ public sealed class DfsMediaStorageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_stored_file_is_read_back_and_the_converter_gets_its_path()
+    {
+        await _storage.UploadAsync(Key, new MemoryStream([1, 2, 3]), "audio/mpeg", Ct);
+
+        await using (var stored = await _storage.OpenReadAsync(Key, Ct))
+        {
+            stored.SizeBytes.Should().Be(3);
+            stored.Content.ReadByte().Should().Be(1);
+        }
+
+        (await _storage.GetConverterInputAsync(Key, TimeSpan.FromMinutes(5), Ct)).Should().Be(_storage.FindPath(Key));
+        await _storage.Invoking(s => s.GetConverterInputAsync("brak.mp3", TimeSpan.FromMinutes(5), Ct)).Should().ThrowAsync<FileNotFoundException>();
+    }
+
+    [Fact]
     public async Task The_address_is_relative_without_a_leading_slash()
     {
         var url = await _storage.GetTemporaryUrlAsync(Key, TimeSpan.FromMinutes(5), UrlPurpose.View, Ct);

@@ -10,7 +10,8 @@ namespace Media.Application.Features;
 public sealed record UploadMediaCommand(
     Stream Content, string? ContentType, string? FileName, Guid? ContentId = null, Guid? CourseId = null) : IRequest<Result<MediaSummary>>;
 
-internal sealed class UploadMediaHandler(IMediaFileRepository files, IMediaStorage storage, ICurrentUser user, TimeProvider clock)
+internal sealed class UploadMediaHandler(
+    IMediaFileRepository files, IMediaStorage storage, MediaSettings settings, ICurrentUser user, TimeProvider clock)
     : IRequestHandler<UploadMediaCommand, Result<MediaSummary>>
 {
     public async Task<Result<MediaSummary>> Handle(UploadMediaCommand command, CancellationToken cancellationToken)
@@ -42,6 +43,8 @@ internal sealed class UploadMediaHandler(IMediaFileRepository files, IMediaStora
             await storage.DeleteAsync(key, CancellationToken.None);
             return invalid;
         }
+
+        if (type.Kind == MediaKind.Audio && settings.AudioProvider == AudioProvider.Vimeo) file.SendToVimeo(now);
 
         try
         {

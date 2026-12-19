@@ -19,6 +19,20 @@ x-materials: &materials
   Meilisearch__Url: http://meilisearch:7700
   Meilisearch__ApiKey: materials-dev-master-key
 
+# Wspólne dla media-api i media-worker: oba muszą widzieć ten sam magazyn i to samo konto Vimeo.
+x-media: &media
+  ConnectionStrings__Media: Server=mssql,1433;Database=media;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True
+  Storage__Provider: S3
+  Storage__S3__ServiceUrl: http://seaweedfs:8333
+  # Adresy tymczasowe są podpisywane na adres widoczny z komputera, z którego aplikacja je pobiera.
+  Storage__S3__PublicEndpoint: http://localhost:8333
+  Storage__S3__Bucket: media
+  Storage__S3__AccessKey: dev
+  Storage__S3__SecretKey: dev
+  # Wideo i audio w Vimeo: token ze zmiennej VIMEO_ACCESS_TOKEN (nigdy w repozytorium), audio dodatkowo z AUDIO_PROVIDER=Vimeo.
+  Audio__Provider: ${AUDIO_PROVIDER:-Storage}
+  Vimeo__AccessToken: ${VIMEO_ACCESS_TOKEN:-}
+
 services:
   mssql:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -106,17 +120,18 @@ services:
   media-api:
     build: { context: ., dockerfile: src/Services/Media/Media.Api/Dockerfile }
     environment:
-      <<: *dotnet
-      ConnectionStrings__Media: Server=mssql,1433;Database=media;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True
+      <<: [*dotnet, *media]
       Auth__Audiences__0: media-api
-      Storage__Provider: S3
-      Storage__S3__ServiceUrl: http://seaweedfs:8333
-      # Adresy tymczasowe są podpisywane na adres widoczny z komputera, z którego aplikacja je pobiera.
-      Storage__S3__PublicEndpoint: http://localhost:8333
-      Storage__S3__Bucket: media
-      Storage__S3__AccessKey: dev
-      Storage__S3__SecretKey: dev
     ports: ["18101:8080"]
+    depends_on:
+      mssql: { condition: service_healthy }
+      seaweedfs-init: { condition: service_completed_successfully }
+
+  media-worker:
+    build: { context: ., dockerfile: src/Services/Media/Media.Worker/Dockerfile }
+    environment:
+      <<: *media
+      ASPNETCORE_ENVIRONMENT: Development
     depends_on:
       mssql: { condition: service_healthy }
       seaweedfs-init: { condition: service_completed_successfully }

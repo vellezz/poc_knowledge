@@ -36,7 +36,7 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
         var port = _container.GetMappedPublicPort(S3Port);
         Options = new S3StorageOptions
         {
-            ServiceUrl = $"http://{_container.Hostname}:{port}",
+            ServiceUrl = $"http://localhost:{port}",
             PublicEndpoint = $"http://127.0.0.1:{port}",
             Bucket = "media-media",
             AccessKey = AccessKey,

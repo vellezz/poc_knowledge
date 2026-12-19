@@ -28,6 +28,21 @@ internal sealed class MediaFileRepository(MediaDbContext db) : IMediaFileReposit
         return await files.OrderByDescending(f => f.CreatedAt).ThenByDescending(f => f.Id).Take(take).ToListAsync(ct);
     }
 
+    // Nothing is locked: the update is conditional on the time that was read, so of two workers one changes no row and looks further.
+    public async Task<MediaFile?> ClaimForVimeoAsync(DateTimeOffset now, TimeSpan lease, CancellationToken ct)
+    {
+        while (true)
+        {
+            var due = await db.Files.AsNoTracking().Where(f => f.Vimeo!.NextCheckAt <= now)
+                .OrderBy(f => f.Vimeo!.NextCheckAt).Select(f => new { f.Id, f.Vimeo!.NextCheckAt }).FirstOrDefaultAsync(ct);
+            if (due is null) return null;
+
+            var claimed = await db.Files.Where(f => f.Id == due.Id && f.Vimeo!.NextCheckAt == due.NextCheckAt)
+                .ExecuteUpdateAsync(set => set.SetProperty(f => f.Vimeo!.NextCheckAt, now + lease), ct);
+            if (claimed == 1 && await db.Files.SingleOrDefaultAsync(f => f.Id == due.Id, ct) is { } file) return file;
+        }
+    }
+
     public void Add(MediaFile file) => db.Files.Add(file);
 
     public async Task<Result> SaveChangesAsync(CancellationToken ct)

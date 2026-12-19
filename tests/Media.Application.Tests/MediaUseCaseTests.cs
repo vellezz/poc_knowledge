@@ -8,6 +8,8 @@ public sealed class MediaUseCaseTests
 {
     private readonly FakeMediaFileRepository _files = new();
     private readonly FakeMediaStorage _storage = new();
+    private static readonly MediaSettings StorageAudio = new(AudioProvider.Storage, 1000);
+
     private readonly FakeVideoPlatform _vimeo = new();
     private readonly FakeCurrentUser _user = new();
     private readonly FakeClock _clock = new();
@@ -15,7 +17,7 @@ public sealed class MediaUseCaseTests
     private Task<Result<MediaSummary>> UploadAsync(string contentType = "image/png", string text = "obraz", string fileName = "sen.png")
     {
         var bytes = Encoding.UTF8.GetBytes(text);
-        return new UploadMediaHandler(_files, _storage, _user, _clock)
+        return new UploadMediaHandler(_files, _storage, StorageAudio, _user, _clock)
             .Handle(new UploadMediaCommand(new MemoryStream(bytes), contentType, fileName), CancellationToken.None);
     }
 
@@ -45,7 +47,7 @@ public sealed class MediaUseCaseTests
     [Fact]
     public async Task An_upload_counts_its_size_while_it_streams()
     {
-        var summary = (await new UploadMediaHandler(_files, _storage, _user, _clock)
+        var summary = (await new UploadMediaHandler(_files, _storage, StorageAudio, _user, _clock)
             .Handle(new UploadMediaCommand(new ForwardOnlyStream(3 * 1024 * 1024), "audio/mpeg", "oddech.mp3"), CancellationToken.None)).Ok();
 
         summary.SizeBytes.Should().Be(3 * 1024 * 1024);
@@ -55,7 +57,7 @@ public sealed class MediaUseCaseTests
     [Fact]
     public async Task An_image_over_its_limit_is_refused_while_it_streams_and_leaves_nothing()
     {
-        var failure = (await new UploadMediaHandler(_files, _storage, _user, _clock)
+        var failure = (await new UploadMediaHandler(_files, _storage, StorageAudio, _user, _clock)
             .Handle(new UploadMediaCommand(new ForwardOnlyStream(20 * 1024 * 1024 + 1), "image/png", "duzy.png"), CancellationToken.None)).Failed();
 
         failure.Code.Should().Be(MediaErrorCodes.MediaTooLarge);
@@ -92,7 +94,7 @@ public sealed class MediaUseCaseTests
     {
         var content = Guid.NewGuid();
 
-        var summary = (await new UploadMediaHandler(_files, _storage, _user, _clock).Handle(
+        var summary = (await new UploadMediaHandler(_files, _storage, StorageAudio, _user, _clock).Handle(
             new UploadMediaCommand(new MemoryStream([1]), "image/png", "sen.png", ContentId: content), CancellationToken.None)).Ok();
 
         _storage.Objects.Keys.Should().Equal($"materials/{content}/sen-{summary.Code}.png");
@@ -102,7 +104,7 @@ public sealed class MediaUseCaseTests
     [Fact]
     public async Task An_upload_with_a_content_and_a_course_stores_nothing()
     {
-        (await new UploadMediaHandler(_files, _storage, _user, _clock).Handle(
+        (await new UploadMediaHandler(_files, _storage, StorageAudio, _user, _clock).Handle(
             new UploadMediaCommand(new MemoryStream([1]), "image/png", "sen.png", Guid.NewGuid(), Guid.NewGuid()), CancellationToken.None))
             .Failed().Kind.Should().Be(FailureKind.Validation);
 
@@ -212,7 +214,7 @@ public sealed class MediaUseCaseTests
         var summary = (await UploadAsync("audio/mpeg")).Ok();
         await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(summary.Code, "pl", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt"), CancellationToken.None);
 
-        (await new DeleteMediaHandler(_files, _storage, _vimeo, _clock, NullLogger<DeleteMediaHandler>.Instance).Handle(new DeleteMediaCommand(summary.Code), CancellationToken.None)).Ok();
+        (await new DeleteMediaHandler(_files, new MediaFileRemover(_files, _storage, _vimeo, _clock, NullLogger<MediaFileRemover>.Instance)).Handle(new DeleteMediaCommand(summary.Code), CancellationToken.None)).Ok();
 
         _storage.Objects.Should().BeEmpty();
         (await new GetMediaHandler(_files).Handle(new GetMediaQuery(summary.Code), CancellationToken.None)).Failed().Code.Should().Be(MediaErrorCodes.MediaNotFound);

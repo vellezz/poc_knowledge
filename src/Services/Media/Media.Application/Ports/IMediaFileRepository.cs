@@ -13,6 +13,9 @@ public interface IMediaFileRepository
     /// <summary>Newest first; <paramref name="take"/> rows after <paramref name="after"/>.</summary>
     Task<IReadOnlyList<MediaFile>> ListAsync(MediaKind? kind, MediaPageKey? after, int take, CancellationToken ct);
 
+    /// <summary>The longest waiting file whose next check is due, kept from other workers for <paramref name="lease"/>; null when none is due.</summary>
+    Task<MediaFile?> ClaimForVimeoAsync(DateTimeOffset now, TimeSpan lease, CancellationToken ct);
+
     void Add(MediaFile file);
 
     /// <summary>Saves the tracked changes; a row changed by someone else in the meantime gives 409 concurrency_conflict.</summary>

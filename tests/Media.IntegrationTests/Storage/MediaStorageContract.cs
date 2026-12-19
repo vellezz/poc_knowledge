@@ -145,6 +145,30 @@ public abstract class MediaStorageContract : IDisposable
     }
 
     [Fact]
+    public async Task A_stored_object_is_read_back_with_its_size()
+    {
+        await UploadAsync("media/stored.bin", Bytes(3000));
+
+        await using var stored = await Storage.OpenReadAsync("media/stored.bin", Ct);
+
+        stored.SizeBytes.Should().Be(3000);
+        using var content = new MemoryStream();
+        await stored.Content.CopyToAsync(content, Ct);
+        content.ToArray().Should().Equal(Bytes(3000));
+    }
+
+    [Fact]
+    public async Task The_converter_reads_from_the_internal_address_and_not_the_public_one()
+    {
+        await UploadAsync("media/input.bin", Bytes(16));
+
+        var input = new Uri(await Storage.GetConverterInputAsync("media/input.bin", TimeSpan.FromMinutes(5), Ct));
+
+        input.GetLeftPart(UriPartial.Authority).Should().NotBe(new Uri(PublicEndpoint).GetLeftPart(UriPartial.Authority));
+        (await Http.GetByteArrayAsync(input, Ct)).Should().Equal(Bytes(16));
+    }
+
+    [Fact]
     public async Task The_url_is_computed_for_the_public_endpoint_not_the_internal_address()
     {
         var url = await UploadAsync("media/public.bin", Bytes(16));

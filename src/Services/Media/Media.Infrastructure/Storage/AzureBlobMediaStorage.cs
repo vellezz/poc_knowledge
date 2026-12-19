@@ -48,6 +48,18 @@ public sealed class AzureBlobMediaStorage : IMediaStorage, IStorageProbe
     }
 
     public Task<Uri> GetTemporaryUrlAsync(string key, TimeSpan validFor, UrlPurpose purpose, CancellationToken ct)
+        => Task.FromResult(Public(Sign(key, validFor, purpose)));
+
+    public Task<string> GetConverterInputAsync(string key, TimeSpan validFor, CancellationToken ct)
+        => Task.FromResult(Sign(key, validFor, UrlPurpose.View).AbsoluteUri);
+
+    public async Task<StoredObject> OpenReadAsync(string key, CancellationToken ct)
+    {
+        var stored = (await _container.GetBlobClient(key).DownloadStreamingAsync(cancellationToken: ct)).Value;
+        return new StoredObject(stored.Content, stored.Details.ContentLength);
+    }
+
+    private Uri Sign(string key, TimeSpan validFor, UrlPurpose purpose)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(validFor, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(validFor, MaxValidity);
@@ -57,7 +69,7 @@ public sealed class AzureBlobMediaStorage : IMediaStorage, IStorageProbe
             BlobName = key,
         };
         if (purpose == UrlPurpose.Download) sas.ContentDisposition = "attachment";
-        return Task.FromResult(Public(_container.GetBlobClient(key).GenerateSasUri(sas)));
+        return _container.GetBlobClient(key).GenerateSasUri(sas);
     }
 
     public async Task DeleteAsync(string key, CancellationToken ct)

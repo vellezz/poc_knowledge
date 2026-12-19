@@ -8,6 +8,9 @@ internal sealed class FakeMediaFileRepository : IMediaFileRepository
 
     public Exception? FailOnSave { get; set; }
 
+    /// <summary>The row has been changed or deleted by someone else.</summary>
+    public bool ConflictOnSave { get; set; }
+
     public int Saves { get; private set; }
 
     public Task<MediaFile?> FindAsync(MediaCode code, CancellationToken ct)
@@ -23,11 +26,19 @@ internal sealed class FakeMediaFileRepository : IMediaFileRepository
             .Where(f => after is null || f.CreatedAt < after.CreatedAt || (f.CreatedAt == after.CreatedAt && f.Id.CompareTo(after.Id) < 0))
             .Take(take).ToList());
 
+    public Task<MediaFile?> ClaimForVimeoAsync(DateTimeOffset now, TimeSpan lease, CancellationToken ct)
+    {
+        var file = Saved.Where(f => f.DeletedAt is null && f.Vimeo?.NextCheckAt <= now).MinBy(f => f.Vimeo!.NextCheckAt);
+        file?.RetryVimeoAt(now + lease, countsAsAttempt: false);
+        return Task.FromResult(file);
+    }
+
     public void Add(MediaFile file) => _pending.Add(file);
 
     public Task<Result> SaveChangesAsync(CancellationToken ct)
     {
         if (FailOnSave is { } failure) throw failure;
+        if (ConflictOnSave) return Task.FromResult<Result>(Failure.Conflict("concurrency_conflict", "zmienione"));
         Saves++;
         Saved.AddRange(_pending);
         _pending.Clear();

@@ -46,6 +46,14 @@ public sealed class DfsMediaStorage(IOptions<DfsStorageOptions> options, DfsUrlS
         return Task.CompletedTask;
     }
 
+    public Task<StoredObject> OpenReadAsync(string key, CancellationToken ct)
+    {
+        var file = new FileStream(ExistingPath(key), FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 0, useAsync: true);
+        return Task.FromResult(new StoredObject(file, file.Length));
+    }
+
+    public Task<string> GetConverterInputAsync(string key, TimeSpan validFor, CancellationToken ct) => Task.FromResult(ExistingPath(key));
+
     public Task ProbeAsync(CancellationToken ct)
     {
         _ = Directory.EnumerateFileSystemEntries(_root).FirstOrDefault(); // throws when the share is missing or cannot be listed
@@ -54,6 +62,8 @@ public sealed class DfsMediaStorage(IOptions<DfsStorageOptions> options, DfsUrlS
 
     /// <summary>The path of an existing file, or null; a key never leads outside the root.</summary>
     public string? FindPath(string key) => PathOf(key) is { } path && File.Exists(path) ? path : null;
+
+    private string ExistingPath(string key) => FindPath(key) ?? throw new FileNotFoundException($"Plik '{key}' nie istnieje w magazynie.");
 
     private string? PathOf(string key)
     {

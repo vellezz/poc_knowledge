@@ -216,6 +216,6 @@ public sealed class VideoUseCaseTests
     }
 
     private Task<Result> DeleteAsync(MediaFile file)
-        => new DeleteMediaHandler(_files, _storage, _vimeo, _clock, NullLogger<DeleteMediaHandler>.Instance)
+        => new DeleteMediaHandler(_files, new MediaFileRemover(_files, _storage, _vimeo, _clock, NullLogger<MediaFileRemover>.Instance))
             .Handle(new DeleteMediaCommand(file.Code.Value), CancellationToken.None);
 }

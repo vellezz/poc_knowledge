@@ -21,6 +21,7 @@ public sealed class S3MediaStorage : IMediaStorage, IStorageProbe, IDisposable
     private readonly TransferUtility _transfer;
     private readonly AmazonS3Client _publicClient;
     private readonly Protocol _publicProtocol;
+    private readonly Protocol _protocol;
     private static readonly TimeSpan MaxValidity = TimeSpan.FromDays(7);
 
     private readonly TimeProvider _clock;
@@ -35,7 +36,8 @@ public sealed class S3MediaStorage : IMediaStorage, IStorageProbe, IDisposable
         _transfer = new TransferUtility(_client);
         var publicEndpoint = string.IsNullOrWhiteSpace(value.PublicEndpoint) ? value.ServiceUrl : value.PublicEndpoint;
         _publicClient = CreateClient(value, publicEndpoint);
-        _publicProtocol = new Uri(publicEndpoint).Scheme == Uri.UriSchemeHttps ? Protocol.HTTPS : Protocol.HTTP;
+        _publicProtocol = ProtocolOf(publicEndpoint);
+        _protocol = ProtocolOf(value.ServiceUrl);
     }
 
     // The request body cannot be rewound and its length is unknown, so the SDK sends it as a multipart upload, holding
@@ -54,6 +56,18 @@ public sealed class S3MediaStorage : IMediaStorage, IStorageProbe, IDisposable
     }
 
     public async Task<Uri> GetTemporaryUrlAsync(string key, TimeSpan validFor, UrlPurpose purpose, CancellationToken ct)
+        => new(await SignAsync(_publicClient, _publicProtocol, key, validFor, purpose));
+
+    public async Task<string> GetConverterInputAsync(string key, TimeSpan validFor, CancellationToken ct)
+        => await SignAsync(_client, _protocol, key, validFor, UrlPurpose.View);
+
+    public async Task<StoredObject> OpenReadAsync(string key, CancellationToken ct)
+    {
+        var stored = await _client.GetObjectAsync(_bucket, key, ct);
+        return new StoredObject(stored.ResponseStream, stored.ContentLength);
+    }
+
+    private async Task<string> SignAsync(AmazonS3Client client, Protocol protocol, string key, TimeSpan validFor, UrlPurpose purpose)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(validFor, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(validFor, MaxValidity);
@@ -62,11 +76,11 @@ public sealed class S3MediaStorage : IMediaStorage, IStorageProbe, IDisposable
             BucketName = _bucket,
             Key = key,
             Verb = HttpVerb.GET,
-            Protocol = _publicProtocol,
+            Protocol = protocol,
             Expires = _clock.GetUtcNow().UtcDateTime.Add(validFor)
         };
         if (purpose == UrlPurpose.Download) request.ResponseHeaderOverrides.ContentDisposition = "attachment";
-        return new Uri(await _publicClient.GetPreSignedURLAsync(request));
+        return await client.GetPreSignedURLAsync(request);
     }
 
     public async Task DeleteAsync(string key, CancellationToken ct)
@@ -81,6 +95,8 @@ public sealed class S3MediaStorage : IMediaStorage, IStorageProbe, IDisposable
         _client.Dispose();
         _publicClient.Dispose();
     }
+
+    private static Protocol ProtocolOf(string address) => new Uri(address).Scheme == Uri.UriSchemeHttps ? Protocol.HTTPS : Protocol.HTTP;
 
     private static AmazonS3Client CreateClient(S3StorageOptions options, string serviceUrl)
         => new(new BasicAWSCredentials(options.AccessKey, options.SecretKey), new AmazonS3Config
