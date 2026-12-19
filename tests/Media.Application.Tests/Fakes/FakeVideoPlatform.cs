@@ -8,7 +8,7 @@ internal sealed class FakeVideoPlatform : IVideoPlatform
 
     public bool Enabled { get; set; } = true;
 
-    public List<(string Title, long SizeBytes)> Created { get; } = [];
+    public List<(MediaCode Code, string Title, long SizeBytes)> Created { get; } = [];
 
     /// <summary>Videos that exist now, with the bytes sent to them.</summary>
     public Dictionary<string, byte[]> Videos { get; } = [];
@@ -24,10 +24,10 @@ internal sealed class FakeVideoPlatform : IVideoPlatform
 
     public Func<Task>? BeforeUpload { get; set; }
 
-    public Task<VideoUpload> CreateAsync(string title, long sizeBytes, CancellationToken ct)
+    public Task<VideoUpload> CreateAsync(MediaCode code, string title, long sizeBytes, CancellationToken ct)
     {
         if (Fails is not null) throw Fails;
-        Created.Add((title, sizeBytes));
+        Created.Add((code, title, sizeBytes));
         var id = $"v{++_created}";
         Videos[id] = [];
         return Task.FromResult(new VideoUpload(id, new Uri($"https://tus.test/{id}")));

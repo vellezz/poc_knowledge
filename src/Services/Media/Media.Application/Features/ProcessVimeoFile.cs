@@ -128,7 +128,7 @@ internal sealed partial class ProcessVimeoFileHandler(
     private async Task<bool> UploadAsync(MediaFile file, string converted, CancellationToken ct)
     {
         await using var stored = await storage.OpenReadAsync(converted, ct);
-        var video = await videos.CreateAsync(file.OriginalFileName, stored.SizeBytes, ct);
+        var video = await videos.CreateAsync(file.Code, file.OriginalFileName, stored.SizeBytes, ct);
         file.VimeoUploadStarted(video.VideoId);
         if ((await files.SaveChangesAsync(ct)).TryGetFailure(out _)) return false;
 

@@ -1,3 +1,5 @@
+using Media.Domain;
+
 namespace Media.Application.Ports;
 
 /// <summary>Vimeo. It names its videos itself, wants their size up front and processes them in the background, so it is not a storage.</summary>
@@ -5,7 +7,8 @@ public interface IVideoPlatform
 {
     bool Enabled { get; }
 
-    Task<VideoUpload> CreateAsync(string title, long sizeBytes, CancellationToken ct);
+    /// <summary>The video carries the code of its file, so that it can be told whose it is in the account itself.</summary>
+    Task<VideoUpload> CreateAsync(MediaCode code, string title, long sizeBytes, CancellationToken ct);
 
     Task UploadAsync(Uri uploadUrl, Stream content, long sizeBytes, CancellationToken ct);
 

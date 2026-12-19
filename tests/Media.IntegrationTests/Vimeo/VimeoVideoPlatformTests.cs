@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Media.Application;
 using Media.Application.Ports;
+using Media.Domain;
 using Media.Infrastructure.Vimeo;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,7 +29,8 @@ public sealed class VimeoVideoPlatformTests : IDisposable
     {
         _answer = _ => Json("""{"uri":"/videos/123","upload":{"upload_link":"https://tus.vimeo.test/files/abc?token=t"}}""", HttpStatusCode.Created);
 
-        var created = await Platform().CreateAsync("Sen głęboki.mp4", 5000, Ct);
+        var code = MediaCode.New();
+        var created = await Platform().CreateAsync(code, "Sen głęboki.mp4", 5000, Ct);
 
         created.Should().Be(new VideoUpload("123", new Uri(UploadAddress)));
         var call = _calls.Single();
@@ -39,6 +41,7 @@ public sealed class VimeoVideoPlatformTests : IDisposable
         call.Authorization.Should().Be("bearer token-vimeo");
         var body = JsonDocument.Parse(call.Body).RootElement;
         body.GetProperty("name").GetString().Should().Be("Sen głęboki.mp4");
+        body.GetProperty("description").GetString().Should().Be($"materials-media: {code.Value}");
         body.GetProperty("upload").GetProperty("approach").GetString().Should().Be("tus");
         body.GetProperty("upload").GetProperty("size").GetInt64().Should().Be(5000);
         body.GetProperty("privacy").GetProperty("view").GetString().Should().Be("nobody");
@@ -218,7 +221,7 @@ public sealed class VimeoVideoPlatformTests : IDisposable
     {
         _answer = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
 
-        await Platform().Invoking(p => p.CreateAsync("a", 1, Ct)).Should().ThrowAsync<VideoPlatformBusyException>();
+        await Platform().Invoking(p => p.CreateAsync(MediaCode.New(), "a", 1, Ct)).Should().ThrowAsync<VideoPlatformBusyException>();
 
         _calls.Should().HaveCount(1);
     }

@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Media.Application;
 using Media.Application.Ports;
+using Media.Domain;
 using Media.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -130,7 +131,7 @@ public sealed class MediaApiTests(MediaAppFixture app)
 
         public bool Enabled => true;
 
-        public Task<VideoUpload> CreateAsync(string title, long sizeBytes, CancellationToken ct) => Task.FromResult(new VideoUpload("v1", new Uri("https://tus.test/v1")));
+        public Task<VideoUpload> CreateAsync(MediaCode code, string title, long sizeBytes, CancellationToken ct) => Task.FromResult(new VideoUpload("v1", new Uri("https://tus.test/v1")));
 
         public Task UploadAsync(Uri uploadUrl, Stream content, long sizeBytes, CancellationToken ct) => throw new NotSupportedException();
 

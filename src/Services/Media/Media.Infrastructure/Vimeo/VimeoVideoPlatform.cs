@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Media.Application.Ports;
+using Media.Domain;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -34,11 +35,12 @@ internal sealed partial class VimeoVideoPlatform(
 
     public bool Enabled => !string.IsNullOrWhiteSpace(_options.AccessToken);
 
-    public async Task<VideoUpload> CreateAsync(string title, long sizeBytes, CancellationToken ct)
+    public async Task<VideoUpload> CreateAsync(MediaCode code, string title, long sizeBytes, CancellationToken ct)
     {
         var body = new
         {
             Name = title.Length > TitleMaxLength ? title[..TitleMaxLength] : title,
+            Description = $"materials-media: {code.Value}",
             Upload = new { Approach = "tus", Size = sizeBytes },
             Privacy = new { View = _options.PrivacyView, Embed = _options.PrivacyEmbed },
         };

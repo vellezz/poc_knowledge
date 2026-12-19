@@ -238,6 +238,7 @@ Zatwierdzić zmienione pliki; różnica jest częścią przeglądu zmiany kontra
   - Zmiana `Storage:Provider` nie przenosi plików; trzeba je skopiować pod tymi samymi kluczami przed przełączeniem.
   - Po powrocie `Audio:Provider` do `Storage` token Vimeo i worker muszą zostać, dopóki są tam pliki.
   - Konto Vimeo: plan Standard lub wyższy, token z zakresami `public`, `private`, `upload`, `edit`, `delete`, `video_files`.
+  - Każdy film ma w opisie `materials-media: {kod}`; po tym poznaje się na koncie, do którego pliku należy. Opisu nie zmieniać.
 - **DFS w Kubernetes.** Udział montuje się (np. sterownikiem CSI SMB) w `Storage:Dfs:RootPath` w podach `Media.Api` i `Media.Worker`,
   z prawem zapisu dla użytkownika obrazu (`$APP_UID`, 1654; przy CIFS opcje `uid`, `gid`). `UrlSigningKey` musi być ten sam we
   wszystkich podach. `/healthz` sprawdza, czy katalog istnieje i daje się wylistować;

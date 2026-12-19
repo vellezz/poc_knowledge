@@ -67,7 +67,7 @@ public sealed class ProcessVimeoFileTests
         (await ProcessAsync()).Should().BeTrue();
 
         _ffmpeg.Inputs.Should().Equal($"input:{audio.StorageKey}");
-        _vimeo.Created.Should().Equal(("Relaksacja.mp3", FakeAudioConverter.Mp4.Length));
+        _vimeo.Created.Should().Equal((audio.Code, "Relaksacja.mp3", FakeAudioConverter.Mp4.Length));
         _vimeo.Videos["v1"].Should().Equal(FakeAudioConverter.Mp4);
         audio.Vimeo.Should().Match<VimeoAsset>(v => v.VideoId == "v1" && v.State == VimeoState.Processing && v.NextCheckAt == T0.AddSeconds(30));
         _storage.Objects.Keys.Should().Equal(audio.StorageKey);

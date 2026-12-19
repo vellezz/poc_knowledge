@@ -47,8 +47,8 @@ public sealed class VideoUseCaseTests
         var registered = (await RegisterAsync(contentId: content)).Ok();
 
         registered.UploadUrl.Should().Be(new Uri("https://tus.test/v1"));
-        _vimeo.Created.Should().Equal(("Film o śnie.mp4", 500));
         var file = _files.Saved.Single();
+        _vimeo.Created.Should().Equal((file.Code, "Film o śnie.mp4", 500));
         file.Code.Value.Should().Be(registered.Code);
         file.StorageKey.Should().Be($"materials/{content}/film-o-snie-{registered.Code}.mp4");
         file.CreatedBy.Should().Be("redaktor-1");

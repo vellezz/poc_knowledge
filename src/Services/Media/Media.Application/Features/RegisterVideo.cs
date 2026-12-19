@@ -24,10 +24,11 @@ internal sealed class RegisterVideoHandler(IMediaFileRepository files, IVideoPla
         if (!MediaFolder.Create(command.ContentId, command.CourseId, now).TryGetValue(out var folder, out var ambiguous)) return ambiguous;
         if (MediaFile.RefuseVideo(type, command.SizeBytes, settings.MaxVideoBytes, command.FileName) is { } refusal) return refusal;
 
+        var code = MediaCode.New();
         VideoUpload video;
         try
         {
-            video = await videos.CreateAsync(command.FileName!, command.SizeBytes, cancellationToken);
+            video = await videos.CreateAsync(code, command.FileName!, command.SizeBytes, cancellationToken);
         }
         catch (VideoPlatformBusyException)
         {
@@ -37,7 +38,6 @@ internal sealed class RegisterVideoHandler(IMediaFileRepository files, IVideoPla
         // A row that is not saved takes its video with it.
         try
         {
-            var code = MediaCode.New();
             var key = MediaKey.ForFile(folder, command.FileName, type, code);
             var registration = MediaFile.RegisterVideo(code, key, type, command.SizeBytes, settings.MaxVideoBytes, command.FileName, editor, video.VideoId, now);
             if (!registration.TryGetValue(out var file, out var invalid))
