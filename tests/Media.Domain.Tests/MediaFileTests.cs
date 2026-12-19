@@ -105,7 +105,7 @@ public sealed class MediaFileTests
     }
 
     [Fact]
-    public void Subtitles_are_allowed_only_for_audio()
+    public void Subtitles_are_not_allowed_for_an_image()
     {
         var image = Upload("image/png", 10).Ok();
 

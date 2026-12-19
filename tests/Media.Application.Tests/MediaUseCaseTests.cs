@@ -321,7 +321,7 @@ public sealed class MediaUseCaseTests
     [Fact]
     public async Task The_list_refuses_an_unknown_kind()
     {
-        (await new ListMediaHandler(_files).Handle(new ListMediaQuery("video", null, null), CancellationToken.None)).Failed()
+        (await new ListMediaHandler(_files).Handle(new ListMediaQuery("film", null, null), CancellationToken.None)).Failed()
             .Kind.Should().Be(FailureKind.Validation);
     }
 }

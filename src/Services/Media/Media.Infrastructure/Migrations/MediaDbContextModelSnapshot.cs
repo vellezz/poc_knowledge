@@ -87,7 +87,7 @@ namespace Media.Infrastructure.Migrations
 
                     b.ToTable("mfile_media_file", "media", t =>
                         {
-                            t.HasCheckConstraint("CK_mfile_mfile_kind", "mfile_kind IN ('image', 'audio', 'attachment')");
+                            t.HasCheckConstraint("CK_mfile_mfile_kind", "mfile_kind IN ('image', 'audio', 'attachment', 'video')");
                         });
                 });
 
@@ -143,7 +143,48 @@ namespace Media.Infrastructure.Migrations
                                 .HasConstraintName("FK_mtext_mfile_id");
                         });
 
+                    b.OwnsOne("Media.Domain.VimeoAsset", "Vimeo", b1 =>
+                        {
+                            b1.Property<Guid>("FileId")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("mfile_id");
+
+                            b1.Property<int>("Attempts")
+                                .HasColumnType("int")
+                                .HasColumnName("mfile_vimeo_attempts");
+
+                            b1.Property<DateTime?>("NextCheckAt")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("mfile_vimeo_next_check_at");
+
+                            b1.Property<string>("State")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("nvarchar(16)")
+                                .HasColumnName("mfile_vimeo_state");
+
+                            b1.Property<string>("VideoId")
+                                .HasMaxLength(50)
+                                .HasColumnType("nvarchar(50)")
+                                .HasColumnName("mfile_vimeo_id");
+
+                            b1.HasKey("FileId")
+                                .HasName("PK_mfile_media_file");
+
+                            b1.HasIndex("NextCheckAt")
+                                .HasDatabaseName("IX_mfile_mfile_vimeo_next_check_at")
+                                .HasFilter("[mfile_vimeo_next_check_at] IS NOT NULL");
+
+                            b1.ToTable("mfile_media_file", "media");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FileId")
+                                .HasConstraintName("FK_mfile_mfile_id");
+                        });
+
                     b.Navigation("Texts");
+
+                    b.Navigation("Vimeo");
                 });
 #pragma warning restore 612, 618
         }

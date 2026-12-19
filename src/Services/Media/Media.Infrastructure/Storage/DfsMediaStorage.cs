@@ -48,7 +48,7 @@ public sealed class DfsMediaStorage(IOptions<DfsStorageOptions> options, DfsUrlS
 
     public Task ProbeAsync(CancellationToken ct)
     {
-        ThrowIfNotMounted();
+        _ = Directory.EnumerateFileSystemEntries(_root).FirstOrDefault(); // throws when the share is missing or cannot be listed
         return Task.CompletedTask;
     }
 

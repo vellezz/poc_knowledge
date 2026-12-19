@@ -6,7 +6,7 @@ public static class MediaErrors
 {
     public static Failure UnsupportedMediaType(string? declared)
         => Failure.Validation(ValidationError.ForField("contentType", MediaErrorCodes.UnsupportedMediaType,
-            $"Typ '{declared}' nie jest dozwolony: obrazy JPEG, PNG, WebP, GIF, SVG, audio MPEG, MP4, AAC, OGG, WAV, załączniki PDF i OOXML."))
+            $"Typ '{declared}' nie jest dozwolony: obrazy JPEG, PNG, WebP, GIF, SVG, audio MPEG, MP4, AAC, OGG, WAV, załączniki PDF i OOXML; wideo MP4, MOV i WebM rejestruje się osobno."))
             with { Code = MediaErrorCodes.UnsupportedMediaType };
 
     public static Failure TooLarge(MediaKind kind, long maxBytes)
@@ -26,7 +26,7 @@ public static class MediaErrors
         => Failure.Validation(ValidationError.ForField("courseId", MediaErrorCodes.InvalidValue, "Plik wgrywa się dla materiału albo dla kursu, nie dla obu naraz."));
 
     public static Failure SubtitlesNotAllowed()
-        => Failure.Validation(ValidationError.ForField("subtitles", MediaErrorCodes.SubtitlesNotAllowed, "Napisy można dodać tylko do audio."))
+        => Failure.Validation(ValidationError.ForField("subtitles", MediaErrorCodes.SubtitlesNotAllowed, "Napisy można dodać tylko do audio i wideo."))
             with { Code = MediaErrorCodes.SubtitlesNotAllowed };
 
     public static Failure NotFound(string code) => Failure.NotFound($"Plik '{code}' nie istnieje.") with { Code = MediaErrorCodes.MediaNotFound };

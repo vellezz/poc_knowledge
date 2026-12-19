@@ -66,6 +66,48 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
     }
 
     [Fact]
+    public async Task The_state_in_vimeo_is_read_back_and_a_file_of_the_storage_has_none()
+    {
+        var now = new DateTimeOffset(2026, 12, 19, 10, 0, 0, TimeSpan.Zero);
+        var pending = await SaveAsync("audio/mpeg", now, f => f.SendToVimeo(now));
+        var processing = await SaveAsync("audio/mpeg", now, f =>
+        {
+            f.SendToVimeo(now);
+            f.VimeoUploadStarted("123");
+            f.RetryVimeoAt(now, countsAsAttempt: true);
+            f.VimeoProcessing(now.AddMinutes(1));
+        });
+        var stored = await SaveAsync("audio/mpeg", now);
+
+        await using var db = sql.CreateDb();
+        var files = new MediaFileRepository(db);
+
+        (await files.FindAsync(pending.Code, Ct))!.Vimeo.Should().BeEquivalentTo(
+            new { VideoId = (string?)null, State = VimeoState.Pending, Attempts = 0, NextCheckAt = (DateTimeOffset?)now });
+        (await files.FindAsync(processing.Code, Ct))!.Vimeo.Should().BeEquivalentTo(
+            new { VideoId = "123", State = VimeoState.Processing, Attempts = 1, NextCheckAt = (DateTimeOffset?)now.AddMinutes(1) });
+        (await files.FindAsync(stored.Code, Ct))!.Vimeo.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_video_is_saved_and_listed_by_its_kind()
+    {
+        var code = MediaCode.New();
+        MediaFile.RegisterVideo(code, $"shared/2026/12/film-{code}.mp4", MediaContentType.FromStored("video/mp4"), 6_000_000_000, long.MaxValue,
+            "film.mp4", "redaktor-1", "456", DateTimeOffset.UtcNow).TryGetValue(out var video, out _).Should().BeTrue();
+        await using (var db = sql.CreateDb())
+        {
+            var files = new MediaFileRepository(db);
+            files.Add(video!);
+            (await files.SaveChangesAsync(Ct)).IsSuccess.Should().BeTrue();
+        }
+
+        await using var read = sql.CreateDb();
+        (await new MediaFileRepository(read).ListAsync(MediaKind.Video, null, 10, Ct)).Should().ContainSingle().Which
+            .Should().Match<MediaFile>(f => f.Code == code && f.SizeBytes == 6_000_000_000 && f.Vimeo!.State == VimeoState.Uploading);
+    }
+
+    [Fact]
     public async Task Changed_texts_are_saved()
     {
         var saved = await SaveAsync("image/png", DateTimeOffset.UtcNow, f => f.SetTexts(Polish, "stary", null, null));

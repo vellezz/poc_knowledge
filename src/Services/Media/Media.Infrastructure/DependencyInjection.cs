@@ -1,6 +1,7 @@
 using Media.Application.Ports;
 using Media.Infrastructure.Persistence;
 using Media.Infrastructure.Storage;
+using Media.Infrastructure.Vimeo;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -15,6 +16,7 @@ public static class DependencyInjection
         services.AddDbContext<MediaDbContext>((sp, options) => MediaDbContext.Configure(options, ConnectionString(sp)));
         services.AddScoped<IMediaFileRepository, MediaFileRepository>();
         services.AddStorage(configuration);
+        services.AddVimeo(configuration);
         return services;
     }
 

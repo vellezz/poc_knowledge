@@ -10,5 +10,7 @@ public static class MediaErrorCodes
 
     public const string SubtitlesNotAllowed = "subtitles_not_allowed";
 
+    public const string VideoNotSupported = "video_not_supported";
+
     public const string InvalidValue = "invalid_value";
 }

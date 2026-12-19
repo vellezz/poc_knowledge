@@ -11,7 +11,7 @@ internal sealed class MediaFileConfiguration : IEntityTypeConfiguration<MediaFil
 
     public void Configure(EntityTypeBuilder<MediaFile> builder)
     {
-        builder.ToTable("mfile_media_file", t => t.HasCheckConstraint("CK_mfile_mfile_kind", "mfile_kind IN ('image', 'audio', 'attachment')"));
+        builder.ToTable("mfile_media_file", t => t.HasCheckConstraint("CK_mfile_mfile_kind", "mfile_kind IN ('image', 'audio', 'attachment', 'video')"));
 
         builder.HasKey(x => x.Id).HasName("PK_mfile_media_file");
 
@@ -28,6 +28,21 @@ internal sealed class MediaFileConfiguration : IEntityTypeConfiguration<MediaFil
         builder.Property(x => x.DeletedAt).HasColumnName("mfile_deleted_at");
         builder.Property<byte[]>("RowVersion").HasColumnName("mfile_row_version").IsRowVersion().IsRequired();
         builder.Ignore(x => x.Code);
+
+        // In the row of the file; a file of the storage has nulls here.
+        builder.OwnsOne(x => x.Vimeo, vimeo =>
+        {
+            vimeo.ToTable("mfile_media_file");
+            vimeo.WithOwner().HasForeignKey(FileId).HasConstraintName("FK_mfile_mfile_id");
+            vimeo.Property<Guid>(FileId).HasColumnName("mfile_id");
+            vimeo.HasKey(FileId).HasName("PK_mfile_media_file");
+            vimeo.Property(v => v.VideoId).HasColumnName("mfile_vimeo_id").HasMaxLength(50);
+            vimeo.Property(v => v.State).HasColumnName("mfile_vimeo_state").HasMaxLength(16)
+                .HasConversion(state => state.ToString().ToLowerInvariant(), text => Enum.Parse<VimeoState>(text, true));
+            vimeo.Property(v => v.Attempts).HasColumnName("mfile_vimeo_attempts");
+            vimeo.Property(v => v.NextCheckAt).HasColumnName("mfile_vimeo_next_check_at");
+            vimeo.HasIndex(v => v.NextCheckAt).HasFilter("[mfile_vimeo_next_check_at] IS NOT NULL").HasDatabaseName("IX_mfile_mfile_vimeo_next_check_at");
+        });
 
         // The editorial list: newest first, a page after the last row.
         builder.HasIndex(x => new { x.CreatedAt, x.Id }).IsDescending(true, true).HasDatabaseName("IX_mfile_mfile_created_at_mfile_id");

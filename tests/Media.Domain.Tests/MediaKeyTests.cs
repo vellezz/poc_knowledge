@@ -15,6 +15,9 @@ public sealed class MediaKeyTests
     [InlineData("C:\\zdjecia\\sen.png", "image/png", "sen-{C}.png")]
     [InlineData("😀😀.png", "image/png", "image-{C}.png")]
     [InlineData(null, "audio/mpeg", "audio-{C}.mp3")]
+    [InlineData("Film.MOV", "video/quicktime", "film-{C}.mov")]
+    [InlineData("film.mp4", "video/mp4", "film-{C}.mp4")]
+    [InlineData("🎬.webm", "video/webm", "video-{C}.webm")]
     public void A_key_is_readable_safe_and_unique(string? name, string type, string expected)
     {
         MediaKey.ForFile(Folder, name, MediaContentType.Create(type).Ok(), Code).Should()

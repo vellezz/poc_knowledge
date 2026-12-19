@@ -17,6 +17,7 @@ internal sealed class UploadMediaHandler(IMediaFileRepository files, IMediaStora
     {
         if (user.Subject is not { } editor) return AuthorizationFailures.EditorRequired;
         if (!MediaContentType.Create(command.ContentType).TryGetValue(out var type, out var unsupported)) return unsupported;
+        if (type.Kind == MediaKind.Video) return MediaErrors.UnsupportedMediaType(command.ContentType);
         var now = clock.GetUtcNow();
         if (!MediaFolder.Create(command.ContentId, command.CourseId, now).TryGetValue(out var folder, out var ambiguous)) return ambiguous;
         var code = MediaCode.New();

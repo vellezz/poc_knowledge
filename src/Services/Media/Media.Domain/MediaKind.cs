@@ -7,4 +7,6 @@ public enum MediaKind
     Audio,
 
     Attachment,
+
+    Video,
 }

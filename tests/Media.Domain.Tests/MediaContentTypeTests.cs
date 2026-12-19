@@ -9,6 +9,9 @@ public sealed class MediaContentTypeTests
     [InlineData("image/svg+xml", "image/svg+xml", MediaKind.Image)]
     [InlineData("audio/mpeg", "audio/mpeg", MediaKind.Audio)]
     [InlineData("audio/wav", "audio/wav", MediaKind.Audio)]
+    [InlineData("video/mp4", "video/mp4", MediaKind.Video)]
+    [InlineData("video/quicktime", "video/quicktime", MediaKind.Video)]
+    [InlineData("video/webm", "video/webm", MediaKind.Video)]
     [InlineData("application/pdf", "application/pdf", MediaKind.Attachment)]
     [InlineData("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", MediaKind.Attachment)]
     public void An_allowed_type_is_normalised_and_gives_its_kind(string declared, string value, MediaKind kind)
@@ -23,7 +26,7 @@ public sealed class MediaContentTypeTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("text/html")]
-    [InlineData("video/mp4")]
+    [InlineData("video/x-msvideo")]
     [InlineData("application/octet-stream")]
     public void Another_type_is_unsupported(string? declared)
     {
