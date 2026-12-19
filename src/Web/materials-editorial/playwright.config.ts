@@ -4,6 +4,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'smoke',
   fullyParallel: true,
+  workers: 4,
   timeout: 45_000,
   expect: { timeout: 10_000 },
   reporter: 'list',
