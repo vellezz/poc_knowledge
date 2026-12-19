@@ -1,6 +1,6 @@
 # Magazyny plików i Vimeo w serwisie mediów: projekt
 
-Data: 2026-12-19. Stan: do zatwierdzenia. Rozszerza `2026-12-07-media-registry-design.md`.
+Data: 2026-12-19. Stan: zatwierdzony. Rozszerza `2026-12-07-media-registry-design.md`.
 Oznaczenie *(propozycja)* to moja decyzja do potwierdzenia, reszta pochodzi z rozmowy albo z istniejących zasad.
 
 ## Po co
@@ -45,7 +45,8 @@ Audio: A (magazyn) i C (konwersja przez ffmpeg) wybrane jako zamienne tryby; B (
 
 ## Magazyn plików
 
-`IMediaStorage` zostaje bez zmian. `Storage:Provider` (`S3`, `AzureBlob`, `Dfs`) wybiera implementację, a ustawienia
+`IMediaStorage` zachowuje dzisiejsze metody i dostaje odczyt dla workera (strumień i wejście dla ffmpeg).
+`Storage:Provider` (`S3`, `AzureBlob`, `Dfs`) wybiera implementację, a ustawienia
 każdej mają własną podsekcję. Walidowana przy starcie jest tylko sekcja wybranego magazynu. Dzisiejsze klucze
 `Storage:*` przechodzą do `Storage:S3:*`.
 
@@ -82,11 +83,11 @@ shared/2026/12/jan-kowalski-….jpg
 - Napisy i obiekty tymczasowe konwersji leżą obok swojego pliku; napisy wideo w katalogu jego materiału. Film w Vimeo dostaje
   tytuł z oryginalnej nazwy pliku.
 - Klucz jest zapisany przy pliku, więc pliki wgrane wcześniej zostają w `files/` i działają bez przenoszenia. Kolumny kluczy
-  są wydłużane w tej samej migracji.
+  są wydłużane osobną migracją.
 
 ### Odczyt z DFS przez BFF
 
-1. `resolve` zwraca ścieżkę `/v1/media/content/{klucz}?purpose=&expires=&signature=`. Podpis to HMAC-SHA256 klucza obiektu,
+1. `resolve` zwraca ścieżkę `v1/media/content/{klucz}?purpose=&expires=&signature=`. Podpis to HMAC-SHA256 klucza obiektu,
    celu i czasu wygaśnięcia, liczony z `UrlSigningKey` wspólnego dla wszystkich podów.
 2. BFF czytelnika (Mental, Fizjo) zamienia adres względny na bezwzględny ze swoim `PublicBaseUrl`. Adres bezwzględny (S3,
    Blob, Vimeo) przekazuje bez zmian.
@@ -113,7 +114,8 @@ Wymagania konta: plan Standard lub wyższy (konto ma wyższy plan, nazwa do usta
 ### Stan pliku
 
 Plik dostaje opcjonalne dane Vimeo: identyfikator i stan `pending` (audio czeka na konwersję), `uploading`,
-`processing`, `ready`, `failed`. Wideo nie ma obiektu w magazynie, więc klucz magazynu staje się opcjonalny.
+`processing`, `ready`, `failed`. Wideo nie ma obiektu w magazynie, ale zachowuje klucz, bo
+wyznacza on katalog i nazwę napisów.
 API pokazuje `status`: `ready` dla pliku, który da się wydać czytelnikowi, inaczej stan Vimeo. Plik z magazynu (także audio
 w trybie A) jest `ready` od razu. Dochodzi migracja EF, stosowana ręcznie.
 
@@ -171,8 +173,8 @@ przejściu na `Storage` token Vimeo musi więc zostać, dopóki są tam pliki.
 
 Nowy host `src/Services/Media/Media.Worker`, jak `Materials.Worker`, z ffmpeg w obrazie. Konwersja nie obciąża wtedy API, a
 ffmpeg nie trafia do jego obrazu (chiseled). Worker bierze zadania z bazy: warunkowym `UPDATE` ustawia czas następnej
-próby, więc dwa pody nie wezmą tego samego pliku. Po błędzie próby są coraz rzadsze, a po
-`Worker:MaxAttempts` plik dostaje stan `failed`. Bez kolejki, bo
+próby, więc dwa pody nie wezmą tego samego pliku. Po nieudanej konwersji próby są coraz rzadsze, a po
+`Worker:MaxAttempts` plik dostaje stan `failed`. Sama niedostępność Vimeo tylko przesuwa termin. Bez kolejki, bo
 serwis mediów nie używa RabbitMQ. Worker działa tylko przy skonfigurowanym Vimeo.
 
 ## Konfiguracja
