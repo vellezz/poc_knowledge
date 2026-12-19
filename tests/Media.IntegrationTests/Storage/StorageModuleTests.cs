@@ -77,6 +77,32 @@ public sealed class StorageModuleTests
             .WithMessage("*ConnectionString*").Which.Message.Should().NotContain("SharedAccessSignature");
     }
 
+    [Fact]
+    public void The_dfs_provider_needs_only_its_own_section()
+    {
+        using var provider = Build(Dfs(new string('k', 32)));
+
+        provider.GetService<IMediaStorage>().Should().BeOfType<DfsMediaStorage>();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("za-krotki-klucz")]
+    public void A_dfs_signing_key_shorter_than_32_bytes_is_rejected(string key)
+    {
+        using var provider = Build(Dfs(key));
+
+        provider.Invoking(p => p.GetRequiredService<IOptions<DfsStorageOptions>>().Value).Should().Throw<OptionsValidationException>()
+            .WithMessage("*Storage:Dfs:UrlSigningKey*");
+    }
+
+    private static Dictionary<string, string?> Dfs(string key) => new()
+    {
+        ["Storage:Provider"] = "Dfs",
+        ["Storage:Dfs:RootPath"] = "/mnt/media",
+        ["Storage:Dfs:UrlSigningKey"] = key,
+    };
+
     private static Dictionary<string, string?> Azure(string connectionString) => new()
     {
         ["Storage:Provider"] = "AzureBlob",

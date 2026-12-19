@@ -5,6 +5,115 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/v1/media/content/{key}": {
+      "get": {
+        "tags": [
+          "MediaContent"
+        ],
+        "summary": "Plik z udziału DFS pod podpisanym adresem (tylko gdy magazynem jest DFS); obsługuje `Range`.",
+        "operationId": "MediaContent_Get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "purpose",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expires",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "signature",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "206": {
+            "description": "Partial Content"
+          }
+        }
+      },
+      "head": {
+        "tags": [
+          "MediaContent"
+        ],
+        "summary": "Nagłówki pliku bez treści.",
+        "operationId": "MediaContent_Head",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "purpose",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expires",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "signature",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/v1/media": {
       "post": {
         "tags": [
@@ -760,6 +869,9 @@
     }
   },
   "tags": [
+    {
+      "name": "MediaContent"
+    },
     {
       "name": "Media"
     },

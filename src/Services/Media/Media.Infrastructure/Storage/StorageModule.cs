@@ -1,3 +1,4 @@
+using System.Text;
 using Azure.Storage.Blobs;
 using Media.Application.Ports;
 using Microsoft.Extensions.Configuration;
@@ -16,6 +17,7 @@ public static class StorageModule
         {
             StorageProvider.S3 => services.AddS3(configuration),
             StorageProvider.AzureBlob => services.AddAzureBlob(configuration),
+            StorageProvider.Dfs => services.AddDfs(configuration),
             var other => throw new InvalidOperationException($"{ProviderKey}: magazyn '{other}' nie jest obsługiwany."),
         };
     }
@@ -50,6 +52,18 @@ public static class StorageModule
                 "Storage:AzureBlob:PublicEndpoint musi być adresem http lub https.")
             .ValidateOnStart();
         return services.AddStorageImplementation<AzureBlobMediaStorage>();
+    }
+
+    private static IServiceCollection AddDfs(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<DfsStorageOptions>()
+            .Bind(configuration.GetSection(DfsStorageOptions.Section))
+            .ValidateDataAnnotations()
+            .Validate(o => Encoding.UTF8.GetByteCount(o.UrlSigningKey) >= DfsStorageOptions.SigningKeyMinBytes,
+                $"Storage:Dfs:UrlSigningKey musi mieć co najmniej {DfsStorageOptions.SigningKeyMinBytes} bajty.")
+            .ValidateOnStart();
+        services.AddSingleton<DfsUrlSigner>();
+        return services.AddStorageImplementation<DfsMediaStorage>();
     }
 
     private static IServiceCollection AddStorageImplementation<TStorage>(this IServiceCollection services)
