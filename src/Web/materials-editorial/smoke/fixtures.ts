@@ -62,6 +62,21 @@ export class Panel {
     await expect(question).toBeHidden();
   }
 
+  /** Writes, reviews and publishes the version on the screen. */
+  async publish() {
+    for (const action of ['Wyślij do recenzji', 'Zatwierdź', 'Opublikuj']) await this.act(action);
+    await this.expectState('Opublikowana');
+  }
+
+  async expectVersion(no: number) {
+    await expect(this.frame.getByLabel('Wersja', { exact: true }).locator('option:checked')).toContainText(`wersja ${no} `);
+  }
+
+  /** Answers the question of the panel. */
+  async answer(action: string) {
+    await this.frame.getByRole('alertdialog').getByRole('button', { name: action, exact: true }).click();
+  }
+
   async expectState(name: string) {
     await expect(this.frame.locator('.version-bar app-state')).toHaveText(name);
   }
@@ -70,7 +85,7 @@ export class Panel {
 async function removeAll(request: APIRequestContext, paths: string[]) {
   const { accessToken } = await (await request.get(`${API}/dev/token?userType=admin`)).json();
   // A course goes before its lessons, a material before its files.
-  const order = ['/courses/', '/contents/', '/media/'];
+  const order = ['/courses/', '/contents/', '/tags/', '/persons/', '/terms/', '/media/'];
   const rank = (path: string) => order.findIndex(part => path.includes(part));
   for (const path of paths.sort((one, other) => rank(one) - rank(other))) {
     const response = await request.delete(API + path, { headers: { Authorization: `Bearer ${accessToken}` } });
@@ -84,8 +99,9 @@ export const test = base.extend<{ panel: Panel; name: (text: string) => string; 
     async ({ context, request }, use) => {
       const created: Promise<string>[] = [];
       context.on('response', response => {
-        if (response.request().method() !== 'POST' || !response.ok()) return;
         const path = new URL(response.url()).pathname;
+        if (response.request().method() === 'PUT' && response.status() === 201 && /\/(tags|terms|persons)\//.test(path)) created.push(Promise.resolve(path));
+        if (response.request().method() !== 'POST' || !response.ok()) return;
         if ([`${EDITORIAL}/contents`, `${EDITORIAL}/courses`].includes(path)) created.push(response.json().then(body => `${path}/${body.id}`));
         if (path === '/v1/media') created.push(response.json().then(body => `${path}/${body.code}`));
       });

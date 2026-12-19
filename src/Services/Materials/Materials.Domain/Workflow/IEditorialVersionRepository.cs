@@ -22,6 +22,9 @@ public interface IEditorialVersionRepository<TVersion, TId, TSubjectId>
 
     Task<bool> IsSourceOfAnotherAsync(TId id, CancellationToken ct);
 
+    /// <summary>The newest version of the language this one was translated from that has ever been published; null when there is none.</summary>
+    Task<TId?> FindCurrentSourceAsync(TVersion version, CancellationToken ct);
+
     void Add(TVersion version);
 
     void Remove(TVersion version);

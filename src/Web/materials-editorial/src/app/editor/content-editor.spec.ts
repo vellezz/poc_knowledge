@@ -48,6 +48,20 @@ describe('editor of a body', () => {
     expect(editor.changed()).toBe(false);
   });
 
+  it('moves the block with the cursor and keeps the cursor in it', async () => {
+    const block = (text: string) => ({ type: 'paragraph', spans: [{ text }] });
+    const editor = await open(JSON.stringify({ schemaVersion: 1, blocks: [block('A'), { type: 'divider' }, block('Dłuższy')] }));
+    editor.editor()!.commands.setTextSelection(1);
+    await press('Przesuń blok w dół');
+    expect(markdown()).toBe('---\n\nA\n\nDłuższy\n');
+    await press('Przesuń blok w dół');
+    await press('Przesuń blok w dół');
+    expect(markdown()).toBe('---\n\nDłuższy\n\nA\n');
+    await press('Przesuń blok w górę');
+    editor.editor()!.commands.insertContent('X');
+    expect(markdown()).toBe('---\n\nXA\n\nDłuższy\n');
+  });
+
   it('refuses a body with an unknown element', async () => {
     const editor = await open('{"schemaVersion":1,"blocks":[{"type":"hologram"}]}');
     expect(editor.refusal()).toBeTruthy();

@@ -1,30 +1,27 @@
 import { expect, test } from './fixtures';
 
-test('each role does its own step and the service refuses the others', async ({ panel, page, name }) => {
+test('each role is offered its own step only', async ({ panel, page, name }) => {
   const signIn = async (user: string) => {
     const sent = page.waitForResponse(response => response.url().includes(`/dev/token?userType=${user}`));
     await page.getByLabel('Użytkownik').selectOption(user);
     await sent;
     await expect(page.getByRole('status')).toContainText('token wysłany');
   };
-  const refused = async (action: string, state: string) => {
-    await panel.act(action);
-    await expect(panel.frame.getByRole('alert')).toBeVisible();
-    await panel.expectState(state);
-  };
+  const offered = (action: string) => panel.frame.locator('.version-bar').getByRole('button', { name: action, exact: true });
 
   await panel.open();
-  await expect(panel.frame.getByRole('table')).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('token wysłany'); // the first token must not come after the next one
   await signIn('author');
   await panel.writeMaterial(name('role'));
   await panel.act('Wyślij do recenzji');
   await panel.expectState('W recenzji');
-  await refused('Zatwierdź', 'W recenzji');
+  await expect(offered('Zatwierdź')).toHaveCount(0);
+  await expect(offered('Więcej')).toHaveCount(0);
 
   await signIn('reviewer');
   await panel.act('Zatwierdź');
   await panel.expectState('Zatwierdzona');
-  await refused('Opublikuj', 'Zatwierdzona');
+  await expect(offered('Opublikuj')).toHaveCount(0);
 
   await signIn('publisher');
   await panel.act('Opublikuj');

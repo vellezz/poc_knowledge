@@ -15,8 +15,10 @@ type Answer = unknown | ((call: Call) => unknown);
 
 export const refusal = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-/** The panel with a token already given and the answers of the API keyed by method and path. */
-export function fakeApi(answers: Record<string, Answer>): Call[] {
+const tokenWith = (scope: string) => `h.${btoa(JSON.stringify({ scope }))}.s`;
+
+/** The panel with a token already given and the answers of the API keyed by method and path; without scopes the token cannot be read. */
+export function fakeApi(answers: Record<string, Answer>, scopes?: string): Call[] {
   const calls: Call[] = [];
   const host = { postMessage: () => undefined };
   const all: Record<string, Answer> = {
@@ -24,6 +26,7 @@ export function fakeApi(answers: Record<string, Answer>): Call[] {
     'GET /v1/materials/editorial/experiences': { items: [{ code: 'mental', name: 'Mental' }] },
     'GET /v1/materials/editorial/tags': { items: [{ code: 'sen', language: 'pl', name: 'Sen' }] },
     'GET /v1/materials/editorial/persons': { items: [] },
+    'GET /v1/materials/editorial/where-used/media': { items: [] },
     'POST /v1/media/resolve': { items: [] },
     ...answers,
   };
@@ -49,7 +52,7 @@ export function fakeApi(answers: Record<string, Answer>): Call[] {
   TestBed.inject(Config).use({ apiUrl: 'https://bff.test', hostOrigins: 'https://app.test' });
   TestBed.inject(TokenBridge).start();
   window.dispatchEvent(
-    Object.assign(new Event('message'), { origin: 'https://app.test', source: host, data: { type: 'materials-editorial:token', token: 'T' } }),
+    Object.assign(new Event('message'), { origin: 'https://app.test', source: host, data: { type: 'materials-editorial:token', token: scopes === undefined ? 'T' : tokenWith(scopes) } }),
   );
   return calls;
 }

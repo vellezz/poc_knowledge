@@ -1,9 +1,10 @@
 import { Component, computed, effect, inject, input, linkedSignal, output, resource, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { Api, ok, type Schemas } from '../core/api';
+import { Api, ok } from '../core/api';
 import { Dictionaries } from '../core/dictionaries';
 import { fileSize, MEDIA_KINDS, MEDIA_STATES, nameOf } from '../core/labels';
+import { Permissions } from '../core/permissions';
 import { Ask, Problem } from '../core/ui';
+import { Usages, usagesOf } from '../core/usages';
 import { MediaPreviews } from './media-previews';
 
 const POLL_MS = 10_000;
@@ -19,7 +20,7 @@ const sameTexts = (one: Texts, other: Texts) => one.alt === other.alt && one.cap
 /** A file of the registry: preview, texts in every language, where it is used, deletion. */
 @Component({
   selector: 'app-media-details',
-  imports: [Problem, RouterLink],
+  imports: [Problem, Usages],
   template: `
     <app-problem [error]="detail.error()" />
     @if (file(); as current) {
@@ -38,25 +39,27 @@ const sameTexts = (one: Texts, other: Texts) => one.alt === other.alt && one.cap
       }
       <div class="row" role="group" aria-label="Język tekstów">
         @for (option of languages(); track option.code) {
-          <button type="button" class="chip" [attr.aria-pressed]="language() === option.code" (click)="language.set(option.code)">{{ option.name }}</button>
+          <button type="button" class="chip" [attr.aria-pressed]="language() === option.code" (click)="show(option.code)">{{ option.name }}</button>
         }
       </div>
       <form (submit)="$event.preventDefault(); save()">
         @if (current.kind === 'image') {
-          <label>Tekst alternatywny<input #alt maxlength="300" [value]="texts().alt" (input)="edit({ alt: alt.value })" /></label>
+          <label>Tekst alternatywny<input #alt [readonly]="!writable()" maxlength="300" [value]="texts().alt" (input)="edit({ alt: alt.value })" /></label>
         }
-        <label>Podpis<input #caption maxlength="500" [value]="texts().caption" (input)="edit({ caption: caption.value })" /></label>
+        <label>Podpis<input #caption [readonly]="!writable()" maxlength="500" [value]="texts().caption" (input)="edit({ caption: caption.value })" /></label>
         @if (timed()) {
-          <label>Transkrypcja<textarea #transcript rows="5" maxlength="100000" [value]="texts().transcript" (input)="edit({ transcript: transcript.value })"></textarea></label>
+          <label>Transkrypcja<textarea #transcript [readonly]="!writable()" rows="5" maxlength="100000" [value]="texts().transcript" (input)="edit({ transcript: transcript.value })"></textarea></label>
         }
         <div class="row end">
-          <button type="submit" class="primary" [disabled]="busy() || !changed()">Zapisz teksty</button>
+          @if (writable()) {
+            <button type="submit" class="primary" [disabled]="busy() || !unsaved()">Zapisz teksty</button>
+          }
         </div>
       </form>
       @if (timed()) {
         <div class="row between">
           <span>Napisy (WebVTT): {{ own()?.hasSubtitles ? 'dodane' : 'brak' }}</span>
-          <span class="row">
+          <span class="row" [hidden]="!writable()">
             <input #vtt type="file" accept=".vtt,text/vtt" hidden (change)="putSubtitles(vtt)" />
             <button type="button" [disabled]="busy()" (click)="vtt.click()">{{ own()?.hasSubtitles ? 'Zmień' : 'Dodaj' }}</button>
             @if (own()?.hasSubtitles) {
@@ -65,23 +68,14 @@ const sameTexts = (one: Texts, other: Texts) => one.alt === other.alt && one.cap
           </span>
         </div>
       }
-      <div class="field">
-        <span class="label">Gdzie użyto</span>
-        @for (use of uses(); track $index) {
-          @if (use.link) {
-            <a [routerLink]="use.link">{{ use.title }}</a>
-          } @else {
-            <span>{{ use.title }}</span>
-          }
-        } @empty {
-          <span class="muted">{{ usage.isLoading() ? 'Sprawdzanie…' : 'Plik nie jest używany w żadnej wersji.' }}</span>
-        }
-        <app-problem [error]="usage.error()" />
-      </div>
+      <app-usages [uses]="uses()" [loading]="usage.isLoading()" empty="Plik nie jest używany w żadnej wersji." />
+      <app-problem [error]="usage.error()" />
       <app-problem [error]="error()" />
-      <button type="button" class="danger" [disabled]="busy() || !usage.hasValue() || uses().length > 0" (click)="remove()">Usuń plik</button>
-      @if (uses().length) {
-        <p class="muted">Usunąć można tylko plik, którego nie używa żadna wersja ani osoba.</p>
+      @if (removable()) {
+        <button type="button" class="danger" [disabled]="busy() || !usage.hasValue() || uses().length > 0" (click)="remove()">Usuń plik</button>
+        @if (uses().length) {
+          <p class="muted">Usunąć można tylko plik, którego nie używa żadna wersja ani osoba.</p>
+        }
       }
     } @else if (detail.isLoading()) {
       <p class="muted">Wczytywanie…</p>
@@ -95,6 +89,7 @@ export class MediaDetails {
 
   private readonly api = inject(Api);
   private readonly ask = inject(Ask);
+  private readonly permissions = inject(Permissions);
   private readonly previews = inject(MediaPreviews);
   private readonly dictionaries = inject(Dictionaries);
 
@@ -121,7 +116,7 @@ export class MediaDetails {
   protected readonly size = computed(() => fileSize(this.file()?.sizeBytes));
   protected readonly timed = computed(() => ['audio', 'video'].includes(this.file()?.kind ?? ''));
   protected readonly languages = computed(() => (this.dictionaries.languages.hasValue() ? this.dictionaries.languages.value() : []));
-  protected readonly uses = computed(() => (this.usage.hasValue() ? this.usage.value().map(use) : []));
+  protected readonly uses = computed(() => (this.usage.hasValue() ? usagesOf(this.usage.value()) : []));
 
   protected readonly language = signal('pl');
   protected readonly own = computed(() => this.file()?.texts.find(text => text.language === this.language()));
@@ -133,7 +128,10 @@ export class MediaDetails {
     source: () => ({ code: this.code(), language: this.language(), stored: this.stored() }),
     computation: ({ stored }) => stored,
   });
-  protected readonly changed = computed(() => !sameTexts(this.texts(), this.stored()));
+  readonly unsaved = computed(() => !sameTexts(this.texts(), this.stored()));
+
+  protected readonly writable = computed(() => this.permissions.can('mediaWrite'));
+  protected readonly removable = computed(() => this.permissions.can('mediaDelete'));
 
   protected readonly busy = signal(false);
   protected readonly error = linkedSignal<unknown, unknown>({ source: this.code, computation: () => null });
@@ -149,6 +147,15 @@ export class MediaDetails {
       }, POLL_MS);
       onCleanup(() => clearTimeout(timer));
     });
+  }
+
+  /** Asks about texts not saved yet; true when there is nothing to lose or the user agrees to lose it. */
+  async canLeave(): Promise<boolean> {
+    return !this.unsaved() || this.ask.abandon();
+  }
+
+  protected async show(language: string): Promise<void> {
+    if (language !== this.language() && (await this.canLeave())) this.language.set(language);
   }
 
   protected edit(change: Partial<Texts>): void {
@@ -205,11 +212,4 @@ export class MediaDetails {
       this.busy.set(false);
     }
   }
-}
-
-function use(item: Schemas['WhereUsedItem']): { title: string; link: string[] | null } {
-  const title = `${item.title || 'Bez tytułu'}${item.language ? ` (${item.language.toUpperCase()})` : ''}`;
-  if (item.contentId && item.versionId) return { title, link: ['/materials', item.contentId, item.versionId] };
-  if (item.courseId && item.versionId) return { title, link: ['/courses', item.courseId, item.versionId] };
-  return { title, link: null };
 }

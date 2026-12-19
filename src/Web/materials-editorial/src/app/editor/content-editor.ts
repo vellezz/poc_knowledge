@@ -74,12 +74,16 @@ export interface EditorTab {
   selector: 'app-content-editor',
   imports: [ElementPanel, MediaPicker, ContentPicker, LinkDialog],
   templateUrl: './content-editor.html',
-  host: { '(keydown.escape)': 'menu.set(false)' },
+  host: { '(keydown.escape)': 'menu.set(false)', '[class.previewing]': 'preview()' },
 })
 export class ContentEditor {
   /** The stored body; another value replaces what is being edited. */
   readonly body = input.required<{ bodyJson: string }>();
   readonly editable = input(true);
+  /** Shows the text as on a phone of the reader, with nothing to edit. */
+  readonly preview = input(false);
+  readonly title = input('');
+  readonly summary = input('');
   readonly language = input('pl');
   readonly owner = input<Owner>(null);
   readonly sources = input<readonly SourceRef[]>([]);
@@ -129,7 +133,7 @@ export class ContentEditor {
       const editor = untracked(() => this.create(bodyJson, element));
       onCleanup(() => editor?.destroy());
     });
-    effect(() => this.editor()?.setEditable(this.editable(), false));
+    effect(() => this.editor()?.setEditable(this.editable() && !this.preview(), false));
   }
 
   /** The given markdown is what the service has. */
@@ -205,6 +209,30 @@ export class ContentEditor {
 
   protected run(command: 'undo' | 'redo' | 'toggleBold' | 'toggleItalic' | 'toggleBulletList' | 'toggleOrderedList'): void {
     this.editor()?.chain().focus()[command]().run();
+  }
+
+  /** Puts the block with the cursor one place higher or lower. */
+  protected move(step: -1 | 1): void {
+    const editor = this.editor();
+    if (!editor) return;
+    const { doc, selection, tr } = editor.state;
+    const index = selection.$from.index(0);
+    const other = index + step;
+    if (other < 0 || other >= doc.childCount) return;
+    let start = 0;
+    for (let at = 0; at < index; at++) start += doc.child(at).nodeSize;
+    const block = doc.child(index);
+    const target = step < 0 ? start - doc.child(other).nodeSize : start + doc.child(other).nodeSize;
+    tr.delete(start, start + block.nodeSize).insert(target, block);
+    const moved = target - start;
+    tr.setSelection(
+      selection instanceof NodeSelection
+        ? NodeSelection.create(tr.doc, selection.from + moved)
+        : TextSelection.create(tr.doc, selection.anchor + moved, selection.head + moved),
+    );
+    editor.view.dispatch(tr);
+    (editor.view.nodeDOM(target) as HTMLElement | null)?.scrollIntoView?.({ block: 'nearest' });
+    editor.view.focus();
   }
 
   protected async insert(name: string): Promise<void> {

@@ -53,7 +53,7 @@ test('a version goes through rejection, publication, withdrawal, a new version a
   await expect(panel.frame.getByText('Nieaktualne zalecenia')).toBeVisible();
 
   await panel.button('Nowa wersja').click();
-  await expect(panel.frame.getByText('wersja 2')).toBeVisible();
+  await panel.expectVersion(2);
   await panel.expectState('Szkic');
   await expect(panel.text).toContainText('Treść.');
   await panel.button('Utwórz wersję: English').click();

@@ -164,6 +164,21 @@ public class EditorialRelayTests
         downstream.Last.Method.Should().Be(HttpMethod.Delete);
     }
 
+    [Theory]
+    [InlineData("versions")]
+    [InlineData("course-versions")]
+    public async Task A_confirmed_translation_is_204(string versions)
+    {
+        var downstream = StubDownstream.Json(HttpStatusCode.NoContent, "");
+        await using var bff = new BffHost(downstream);
+
+        var response = await bff.Client().PostAsync($"/v1/materials/editorial/{versions}/{VersionId}/confirm-translation", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        downstream.Last.Method.Should().Be(HttpMethod.Post);
+        downstream.Last.Uri.AbsolutePath.Should().Be($"/v1/editorial/{versions}/{VersionId}/confirm-translation");
+    }
+
     [Fact]
     public async Task A_422_with_errors_passes_through_unchanged()
     {

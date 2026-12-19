@@ -4,7 +4,12 @@ import { STATES } from './labels';
 
 @Component({
   selector: 'app-state',
-  template: `<span [class]="'badge ' + (stale() ? 'stale' : view().tone)">{{ prefix() }}{{ stale() ? 'Nieaktualne' : view().label }}</span>`,
+  template: `
+    <span [class]="'badge ' + view().tone">{{ prefix() }}{{ view().label }}</span>
+    @if (stale()) {
+      <span class="badge stale">Nieaktualne</span>
+    }
+  `,
 })
 export class StateBadge {
   readonly state = input<string>();
@@ -70,6 +75,11 @@ export class Ask {
     return new Promise(resolve => {
       this.answer = resolve;
     });
+  }
+
+  /** Whether the user agrees to lose what was not saved. */
+  async abandon(): Promise<boolean> {
+    return (await this.ask({ title: 'Porzucić niezapisane zmiany?', text: 'Wpisane teksty przepadną.', action: 'Porzuć', danger: true })) !== null;
   }
 
   close(comment: string | null): void {

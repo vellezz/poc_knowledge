@@ -1,9 +1,11 @@
 import { getDebugNode } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Ask } from '../core/ui';
 import { fakeApi } from '../fake-api.fixture';
 import { MediaScreen } from './media-screen';
 
-const FILE = { code: 'M1', kind: 'image', status: 'ready', originalFileName: 'sen.jpg', sizeBytes: 2048 };
+const FILE = { code: 'M1', kind: 'image', status: 'ready', originalFileName: 'sen.jpg', sizeBytes: 2048, altLanguages: ['pl'] };
 
 async function open(uses: unknown[], alt: string | null = 'Śpiąca osoba') {
   const calls = fakeApi({
@@ -13,7 +15,7 @@ async function open(uses: unknown[], alt: string | null = 'Śpiąca osoba') {
     'PUT /v1/media/M1/texts/pl': {},
   });
   const harness = await RouterTestingHarness.create();
-  await harness.navigateByUrl('/media', MediaScreen);
+  const screen = await harness.navigateByUrl('/media', MediaScreen);
   const page = harness.routeNativeElement!;
   const settle = async () => {
     for (let round = 0; round < 5; round++) await new Promise(resolve => setTimeout(resolve, 10)).then(() => harness.fixture.whenStable());
@@ -22,7 +24,7 @@ async function open(uses: unknown[], alt: string | null = 'Śpiąca osoba') {
   page.querySelector<HTMLButtonElement>('button.tile')!.click();
   await settle();
   const button = (label: string) => [...page.querySelectorAll('button')].find(one => one.textContent?.trim() === label)!;
-  return { calls, page, settle, button };
+  return { calls, page, screen, settle, button };
 }
 
 describe('media', () => {
@@ -55,8 +57,8 @@ describe('media', () => {
     expect(button('Zapisz teksty').disabled).toBe(false);
   });
 
-  it('does not carry unsaved texts over to another language', async () => {
-    const { page, settle, button } = await open([], null);
+  it('asks before unsaved texts are lost and does not carry them over to another language', async () => {
+    const { page, screen, settle, button } = await open([], null);
     const caption = () => page.querySelectorAll<HTMLInputElement>('app-media-details form input')[1];
     button('angielski').click();
     await settle();
@@ -65,6 +67,18 @@ describe('media', () => {
     await settle();
     button('polski').click();
     await settle();
+    TestBed.inject(Ask).close(null);
+    await settle();
+    expect(caption().value).toBe('Caption');
+    const leaving = screen.canLeave();
+    TestBed.inject(Ask).close(null);
+    expect(await leaving).toBe(false);
+
+    button('polski').click();
+    await settle();
+    TestBed.inject(Ask).close('');
+    await settle();
+    expect(caption().value).toBe('');
     button('angielski').click();
     await settle();
     expect(caption().value).toBe('');
@@ -74,6 +88,13 @@ describe('media', () => {
     const { page, button } = await open([{ kind: 'version', contentId: 'c1', versionId: 'v1', language: 'pl', title: 'Sen' }]);
     expect(button('Usuń plik').disabled).toBe(true);
     expect(page.querySelector('app-media-details a')!.getAttribute('href')).toContain('/materials/c1/v1');
+  });
+
+  it('marks an image without a description in some language and a file nobody uses', async () => {
+    const { page } = await open([]);
+    const tile = page.querySelector('button.tile')!.textContent;
+    expect(tile).toContain('Brak opisu: EN');
+    expect(tile).toContain('Nieużywany');
   });
 
   it('lets an unused file be deleted', async () => {

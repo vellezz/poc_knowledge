@@ -139,6 +139,13 @@ namespace Admin.Bff.Clients.Materials
         Task EditorialCourseVersionsDiscardAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Post("/v1/editorial/course-versions/{id}/confirm-translation")]
+        Task EditorialCourseVersionsConfirmTranslationAsync(System.Guid id, CancellationToken cancellationToken = default);
+
+        /// <param name="id">id parameter</param>
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
@@ -347,6 +354,13 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Delete("/v1/editorial/versions/{id}")]
         Task EditorialVersionsDiscardAsync(System.Guid id, CancellationToken cancellationToken = default);
+
+        /// <param name="id">id parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Post("/v1/editorial/versions/{id}/confirm-translation")]
+        Task EditorialVersionsConfirmTranslationAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="body">body parameter</param>

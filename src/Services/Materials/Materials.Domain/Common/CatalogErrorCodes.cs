@@ -15,6 +15,8 @@ public static class CatalogErrorCodes
     public const string TooLarge = "too_large";
     public const string VersionNotEditable = "version_not_editable";
 
+    public const string NotTranslation = "not_translation";
+
     public const string VersionHasTranslation = "version_has_translation";
     public const string OpenVersionExists = "open_version_exists";
     public const string ConcurrencyConflict = "concurrency_conflict";

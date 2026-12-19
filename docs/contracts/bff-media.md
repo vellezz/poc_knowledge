@@ -30,7 +30,7 @@ rejestru).
 |---|---|
 | `POST /v1/media?contentId=&courseId=` (multipart, część `file`) | 201 `{ code, kind, contentType, sizeBytes, status }`, `Location: /v1/media/{code}` |
 | `POST /v1/media/videos?contentId=&courseId=` `{ fileName, contentType, sizeBytes }` | 201 `{ code, uploadUrl }`, `Location: /v1/media/{code}` |
-| `GET /v1/media?kind=&q=&cursor=&limit=` | strona plików od najnowszych, każdy ze `status`; `q` szuka w nazwie pliku |
+| `GET /v1/media?kind=&q=&cursor=&limit=` | strona plików od najnowszych, każdy ze `status` i `altLanguages` (języki, w których ma tekst alternatywny); `q` szuka w nazwie pliku |
 | `GET /v1/media/{code}` | plik ze `status` i tekstami we wszystkich językach (`hasSubtitles` per język) |
 | `DELETE /v1/media/{code}` | 204; obiekty w magazynie i film w Vimeo znikają, wydane adresy przestają działać |
 | `PUT /v1/media/{code}/texts/{language}` | 204; `{ alt, caption, transcript }` (brak pola = `null`) |

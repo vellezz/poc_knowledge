@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using Materials.Domain.Common;
 using Materials.IntegrationTests.Infrastructure;
@@ -53,6 +54,28 @@ public class ContentOverviewTests(MaterialsAppFixture fixture) : IAsyncLifetime
         counts.GetProperty("staleTranslations").GetInt32().Should().Be(1);
         counts.GetProperty("reviewOverdue").GetInt32().Should().Be(1);
     }
+
+    [Fact]
+    public async Task A_translation_confirmed_by_the_editor_is_no_longer_stale()
+    {
+        var (contentId, pl, _) = await CreateDraftAsync(_author);
+        await SetStateAsync(fixture, pl, VersionState.Published);
+        var (en, _) = await CreateVersionAsync(_author, contentId, "en", pl);
+        await (await ConfirmAsync(pl)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "version_not_editable");
+        var (newer, _) = await CreateVersionAsync(_author, contentId, "pl", pl);
+        await (await ConfirmAsync(newer)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "not_translation");
+        await SetStateAsync(fixture, pl, VersionState.Withdrawn);
+        await SetStateAsync(fixture, newer, VersionState.Published, isMajorChange: true);
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{en}")).GetProperty("isStale").GetBoolean().Should().BeTrue();
+
+        (await ConfirmAsync(en)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var version = await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{en}");
+        version.GetProperty("isStale").GetBoolean().Should().BeFalse();
+        version.GetProperty("sourceVersionId").GetGuid().Should().Be(newer);
+    }
+
+    private Task<HttpResponseMessage> ConfirmAsync(Guid versionId) => _author.PostAsync($"{Routes.Editorial.Versions}/{versionId}/confirm-translation", null, Ct);
 
     [Fact]
     public async Task Where_used_names_the_courses_a_content_is_a_lesson_of()

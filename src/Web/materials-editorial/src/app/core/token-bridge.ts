@@ -24,6 +24,7 @@ export class TokenBridge {
   private pending: PromiseWithResolvers<string> | null = null;
 
   readonly state = signal<'waiting' | 'ready' | 'no-host' | 'no-answer'>('waiting');
+  readonly scopes = signal<ReadonlySet<string> | null>(null);
 
   start(): void {
     window.addEventListener('message', event => this.receive(event));
@@ -70,6 +71,7 @@ export class TokenBridge {
 
   private accept(token: string): void {
     this.token = token;
+    this.scopes.set(scopesOf(token));
     this.state.set('ready');
     this.pending?.resolve(token);
     this.pending = null;
@@ -85,5 +87,16 @@ export class TokenBridge {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${response.status}`);
     this.accept(((await response.json()) as { accessToken: string }).accessToken);
+  }
+}
+
+/** Scopes of a JWT: the claim `scope` is a text with spaces or a list of such texts. */
+export function scopesOf(token: string): ReadonlySet<string> | null {
+  try {
+    const payload = token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/');
+    const { scope } = JSON.parse(atob(payload)) as { scope?: string | string[] };
+    return new Set([scope ?? []].flat().flatMap(value => value.split(' ')).filter(Boolean));
+  } catch {
+    return null;
   }
 }

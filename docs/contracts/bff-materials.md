@@ -287,6 +287,18 @@ usuwaniu opisuje `docs/contracts/bff-media.md`. Zmiany po stronie serwisu materi
 
 Serwis materiałów nie ma już magazynu plików (sekcji `Storage`, SDK S3 ani sondy S3).
 
+## Braki panelu redakcyjnego (2026-12-19)
+
+| Endpoint serwisu (BFF) | Zmiana |
+|---|---|
+| `DELETE /v1/editorial/versions/{id}`, `DELETE /v1/editorial/course-versions/{id}` (`…/materials/editorial/versions/{id}`, `…/course-versions/{id}`) | nowe: porzucenie szkicu, 204, zakres `materials.content.write`; inny stan → 409 `version_not_editable`, szkic będący źródłem innej wersji → 409 `version_has_translation` |
+| `POST /v1/editorial/versions/{id}/confirm-translation`, `POST /v1/editorial/course-versions/{id}/confirm-translation` (te same ścieżki w BFF) | nowe: redaktor potwierdza, że szkic tłumaczenia odpowiada obecnej wersji źródłowej; `sourceVersionId` wskazuje odtąd najnowszą wersję języka źródłowego, która była opublikowana, więc `isStale` znika. 204, zakres `materials.content.write`; nie szkic → 409 `version_not_editable`, nie tłumaczenie → 409 `not_translation` |
+| `GET /v1/editorial/contents` (`…/materials/editorial/contents`) | nowe filtry `stale` i `reviewOverdue` (`true`) |
+| `GET /v1/editorial/contents/counts` (`…/materials/editorial/contents/counts`) | nowe: `{ inReview, staleTranslations, reviewOverdue }`, liczby materiałów do liczników nad listą |
+| `GET /v1/editorial/courses` (`…/materials/editorial/courses`) | wersja w pozycji ma też `experiences`, `reviewDueAt` i `isStale` |
+| `GET /v1/editorial/where-used?kind=content` (`…/materials/editorial/where-used`) | wymienia też kursy, w których materiał jest lekcją (`placement: lesson`) |
+| `GET /v1/editorial/where-used/media?codes=&codes=` (`…/materials/editorial/where-used/media`) | nowe: `{ items: [kod] }`, te z podanych plików (najwyżej 100), których coś używa |
+
 ## Dokument OpenAPI
 
 - Plik: `src/Services/Materials/Materials.Api/openapi/Materials.Api.json` (OpenAPI 3.0, jeden dokument serwisu). Tworzy go

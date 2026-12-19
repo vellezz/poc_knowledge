@@ -45,6 +45,14 @@ internal abstract class EditorialVersionRepository<TVersion, TId, TSubjectId>(Ma
     public Task<bool> IsSourceOfAnotherAsync(TId id, CancellationToken ct)
         => Versions.AnyAsync(v => v.SourceVersionId != null && v.SourceVersionId.Value.Equals(id), ct);
 
+    public async Task<TId?> FindCurrentSourceAsync(TVersion version, CancellationToken ct)
+    {
+        if (version.SourceVersionId is not { } sourceId) return null;
+        var line = await Of(SubjectOf(version)).AsNoTracking().Select(v => new { v.Id, v.Language, v.VersionNo, v.State }).ToListAsync(ct);
+        var language = line.Single(v => v.Id.Equals(sourceId)).Language;
+        return line.Where(v => v.Language == language && (v.State is VersionState.Published or VersionState.Withdrawn)).MaxBy(v => v.VersionNo)?.Id;
+    }
+
     public void Add(TVersion version) => Versions.Add(version);
 
     public void Remove(TVersion version) => Versions.Remove(version);

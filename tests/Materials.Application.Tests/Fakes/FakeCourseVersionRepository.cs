@@ -31,5 +31,17 @@ internal sealed class FakeCourseVersionRepository : ICourseVersionRepository
         => Task.FromResult(TranslationStaleness.IsStale(version.SourceVersionId?.Value, [.. Items.Where(v => v.CourseId == version.CourseId)
             .Select(v => new VersionLineFact(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange))]));
 
+    public Task<bool> IsSourceOfAnotherAsync(CourseVersionId id, CancellationToken ct) => Task.FromResult(Items.Any(v => v.SourceVersionId == id));
+
+    public Task<CourseVersionId?> FindCurrentSourceAsync(CourseVersion version, CancellationToken ct)
+    {
+        var source = Items.SingleOrDefault(v => v.Id == version.SourceVersionId);
+        return Task.FromResult(Items
+            .Where(v => v.CourseId == version.CourseId && v.Language == source?.Language && (v.State is VersionState.Published or VersionState.Withdrawn))
+            .MaxBy(v => v.VersionNo)?.Id);
+    }
+
     public void Add(CourseVersion version) => Items.Add(version);
+
+    public void Remove(CourseVersion version) => Items.Remove(version);
 }

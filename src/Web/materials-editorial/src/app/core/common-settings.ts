@@ -39,6 +39,8 @@ export const commonForm = (version: StoredCommon): CommonForm => ({
   tags: version.tags,
 });
 
+const LEVELS = ['podstawowy', 'średni', 'zaawansowany'];
+
 /** An empty field means no value. */
 export const commonInput = (form: CommonForm) => ({
   ...form,
@@ -67,7 +69,14 @@ export const numberIn = (field: HTMLInputElement) => (field.value === '' || Numb
     <app-chip-picker label="Tagi" [options]="tags()" [selected]="form().tags" [disabled]="disabled()" (selectedChange)="patch({ tags: $event })" />
     <fieldset class="plain" [disabled]="disabled()">
       <div class="pair">
-        <label>Poziom<input #level maxlength="32" [value]="form().level" (input)="patch({ level: level.value })" /></label>
+        <label>Poziom
+          <select #level (change)="patch({ level: level.value })">
+            <option value="">Nie podano</option>
+            @for (option of levels(); track option) {
+              <option [value]="option" [selected]="option === form().level">{{ option }}</option>
+            }
+          </select>
+        </label>
         <label>Grupa wiekowa<input #age maxlength="32" [value]="form().ageBand" (input)="patch({ ageBand: age.value })" /></label>
         <label>Czas trwania (s)<input #duration type="number" min="0" [value]="form().durationSec ?? ''" (input)="patch({ durationSec: number(duration) })" /></label>
         <label>Termin przeglądu<input #review type="date" [value]="form().reviewDueAt" (input)="patch({ reviewDueAt: review.value })" /></label>
@@ -86,6 +95,8 @@ export class CommonSettings {
 
   protected readonly experiences = computed(() => (this.dictionaries.experiences.hasValue() ? this.dictionaries.experiences.value() : []));
   protected readonly tags = computed(() => (this.tagList.hasValue() ? this.tagList.value() : []));
+  /** A level written before the list existed stays on it. */
+  protected readonly levels = computed(() => [...new Set([...LEVELS, this.form().level])].filter(Boolean));
   protected number = numberIn;
 
   protected patch(change: Partial<CommonForm>): void {

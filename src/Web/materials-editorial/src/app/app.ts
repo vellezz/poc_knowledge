@@ -13,6 +13,7 @@ import { QuestionDialog } from './core/ui';
         <a routerLink="/materials" routerLinkActive="current" ariaCurrentWhenActive="page">Materiały</a>
         <a routerLink="/courses" routerLinkActive="current" ariaCurrentWhenActive="page">Kursy</a>
         <a routerLink="/media" routerLinkActive="current" ariaCurrentWhenActive="page">Media</a>
+        <a routerLink="/dictionaries" routerLinkActive="current" ariaCurrentWhenActive="page">Słowniki</a>
       </nav>
     </header>
     @switch (bridge.state()) {

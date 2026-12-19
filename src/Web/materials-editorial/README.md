@@ -1,6 +1,6 @@
 # Panel redakcyjny (mikrofrontend)
 
-Edycja materiałów, kursów i mediów. Aplikacja główna pokazuje panel w `<iframe>` i przekazuje mu token użytkownika przez
+Edycja materiałów, kursów, mediów i słowników. Aplikacja główna pokazuje panel w `<iframe>` i przekazuje mu token użytkownika przez
 `postMessage`; panel rozmawia tylko z Admin BFF. Angular 22 (sygnały, `resource`, `computed`; bez RxJS w kodzie panelu),
 edytor na Tiptap/ProseMirror. Projekt: `docs/superpowers/specs/2026-12-07-editorial-microfrontend-design.md`.
 
@@ -28,7 +28,7 @@ edytor na Tiptap/ProseMirror. Projekt: `docs/superpowers/specs/2026-12-07-editor
 - Nasłuch trzeba założyć, zanim ramka dostanie adres. Po `token-expired` aplikacja musi oddać **nowy** token.
 - Panel przyjmuje token tylko od okna nadrzędnego i tylko z domen z `hostOrigins`. Trzyma go wyłącznie w pamięci.
 - Brak odpowiedzi przez 30 s panel pokazuje jako błąd logowania.
-- Token musi mieć w `aud` Admin BFF i oba serwisy; przyciski widzi każdy, a o uprawnieniach rozstrzygają zakresy w serwisach.
+- Token musi mieć w `aud` Admin BFF i oba serwisy; panel czyta z niego zakresy (`scope`) i pokazuje tylko dozwolone akcje, a rozstrzygają serwisy.
 - Pełny przykład: `host-demo/index.html`.
 
 ## Konfiguracja
@@ -67,7 +67,8 @@ Bez `BROWSER_CHANNEL` smoke używa przeglądarki z `npx playwright install chrom
 |---|---|
 | `src/app/core` | konfiguracja, token, klient API, błędy, stronicowanie, wspólne elementy ekranów |
 | `src/app/editor` | edytor treści: odczyt `bodyJson`, zapis markdownu, węzły Tiptap, panel elementu |
-| `src/app/materials`, `courses`, `media` | ekrany |
+| `src/app/materials`, `courses`, `media`, `dictionaries` | ekrany; wspólna część edytorów materiału i kursu to `core/version-screen.ts` |
+| `src/app/compare` | porównanie dwóch wersji |
 
 Treść edytor czyta z `bodyJson` (zna wszystkie elementy formatu) i zapisuje jako markdown. Gdy napotka element, którego nie
 zna, odmawia edycji, żeby zapis niczego nie skasował. Nowy element formatu wymaga zmiany w `read-body.ts`, `write-markdown.ts` i

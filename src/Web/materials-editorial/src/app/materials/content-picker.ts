@@ -1,4 +1,4 @@
-import { Component, debounced, inject, signal, viewChild } from '@angular/core';
+import { Component, debounced, inject, input, signal, viewChild } from '@angular/core';
 import { Api, ok, type Schemas } from '../core/api';
 import { CONTENT_TYPES, nameOf, titleOf } from '../core/labels';
 import { paged } from '../core/paged';
@@ -16,8 +16,9 @@ type Content = Schemas['ContentListItem'];
         <app-problem [error]="list.error()" />
         <div class="choices">
           @for (content of list.items(); track content.id) {
-            <button type="button" (click)="choose(content)">
-              <strong>{{ title(content) }}</strong> <span class="muted">· {{ type(content) }}</span>
+            <button type="button" [disabled]="taken().includes(content.id)" (click)="choose(content)">
+              <strong>{{ title(content) }}</strong>
+              <span class="muted">· {{ type(content) }}{{ taken().includes(content.id) ? ' · ' + takenNote() : '' }}</span>
             </button>
           } @empty {
             <p class="muted">{{ list.loading() ? 'Wczytywanie…' : 'Brak materiałów.' }}</p>
@@ -31,6 +32,10 @@ type Content = Schemas['ContentListItem'];
   `,
 })
 export class ContentPicker {
+  /** Materials that cannot be chosen, and why. */
+  readonly taken = input<readonly string[]>([]);
+  readonly takenNote = input('');
+
   private readonly api = inject(Api);
   private readonly dialog = viewChild.required(Dialog);
   private answer: ((picked: Content | null) => void) | null = null;

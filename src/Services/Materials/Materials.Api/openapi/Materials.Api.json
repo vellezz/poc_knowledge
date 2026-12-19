@@ -1586,6 +1586,30 @@
         }
       }
     },
+    "/v1/editorial/course-versions/{id}/confirm-translation": {
+      "post": {
+        "tags": [
+          "EditorialCourseVersions"
+        ],
+        "operationId": "EditorialCourseVersions_ConfirmTranslation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/v1/editorial/course-versions/{id}/transitions": {
       "post": {
         "tags": [
@@ -2598,6 +2622,30 @@
           "EditorialVersions"
         ],
         "operationId": "EditorialVersions_Discard",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/editorial/versions/{id}/confirm-translation": {
+      "post": {
+        "tags": [
+          "EditorialVersions"
+        ],
+        "operationId": "EditorialVersions_ConfirmTranslation",
         "parameters": [
           {
             "name": "id",

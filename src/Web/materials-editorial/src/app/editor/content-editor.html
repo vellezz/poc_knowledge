@@ -13,6 +13,9 @@
     <button type="button" class="tool" title="Lista punktowana" aria-label="Lista punktowana" [attr.aria-pressed]="active('bulletList')" (click)="run('toggleBulletList')">•≡</button>
     <button type="button" class="tool" title="Lista numerowana" aria-label="Lista numerowana" [attr.aria-pressed]="active('orderedList')" (click)="run('toggleOrderedList')">1≡</button>
     <span class="separator"></span>
+    <button type="button" class="tool" title="Przesuń blok w górę" aria-label="Przesuń blok w górę" (click)="move(-1)">↑</button>
+    <button type="button" class="tool" title="Przesuń blok w dół" aria-label="Przesuń blok w dół" (click)="move(1)">↓</button>
+    <span class="separator"></span>
     <button type="button" class="tool wide" (click)="link('url')">Link</button>
     @if (!course()) {
       <button type="button" class="tool wide" (click)="link('cite')">Źródło</button>
@@ -44,6 +47,12 @@
   <div class="canvas">
     @if (refusal(); as reason) {
       <div class="problem" role="alert"><strong>{{ reason }}</strong> Panel nie otworzył treści do edycji, żeby zapis niczego nie skasował.</div>
+    }
+    @if (preview()) {
+      <header class="page preview-head">
+        <h1>{{ title() || 'Bez tytułu' }}</h1>
+        <p class="muted">{{ summary() }}</p>
+      </header>
     }
     <div #page class="page" [hidden]="!!refusal()"></div>
     <div class="status">Słowa: {{ words() }}</div>

@@ -1,13 +1,14 @@
 import { Component, computed, inject, input, model, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Dictionaries } from '../core/dictionaries';
-import { CONTENT_TYPES, nameOf, newestOf, titleOf, type VersionLike } from '../core/labels';
-import { StateBadge } from '../core/ui';
+import { CONTENT_TYPES, nameOf, newestOf, titleOf, type VersionName } from '../core/labels';
+import { Ask, StateBadge } from '../core/ui';
 import { ContentPicker } from '../materials/content-picker';
 
 export interface Lesson {
   contentId: string;
   type: string;
-  versions: VersionLike[];
+  versions: VersionName[];
 }
 
 export interface Module {
@@ -18,7 +19,7 @@ export interface Module {
 /** Modules of a course and their lessons. */
 @Component({
   selector: 'app-course-program',
-  imports: [StateBadge, ContentPicker],
+  imports: [StateBadge, ContentPicker, RouterLink],
   template: `
     @for (module of modules(); track $index; let at = $index, first = $first, last = $last) {
       <section class="card" [attr.aria-label]="module.title || 'Moduł ' + (at + 1)">
@@ -26,7 +27,8 @@ export interface Module {
           <input #title class="grow module-title" aria-label="Tytuł modułu" placeholder="Tytuł modułu" maxlength="300" [readonly]="disabled()" [value]="module.title" (input)="change(at, { title: title.value })" />
           <span class="muted">Lekcje: {{ module.lessons.length }}</span>
           @if (!disabled()) {
-            <button type="button" aria-label="Przesuń moduł w górę" [disabled]="first" (click)="moveModule(at)">↑</button>
+            <button type="button" aria-label="Przesuń moduł w górę" [disabled]="first" (click)="moveModule(at, -1)">↑</button>
+            <button type="button" aria-label="Przesuń moduł w dół" [disabled]="last" (click)="moveModule(at, 1)">↓</button>
             <button type="button" class="danger" aria-label="Usuń moduł" (click)="dropModule(at)">✕</button>
           }
         </div>
@@ -34,7 +36,7 @@ export interface Module {
           <div class="lesson">
             <span class="no">{{ at + 1 }}.{{ no + 1 }}</span>
             <span class="grow">
-              <strong>{{ name(lesson) }}</strong>
+              <a [routerLink]="['/materials', lesson.contentId]" [queryParams]="{ language: language() }">{{ name(lesson) }}</a>
               <small class="muted">{{ type(lesson) }}</small>
             </span>
             @for (language of languages(); track language.code) {
@@ -57,13 +59,17 @@ export interface Module {
     @if (!disabled()) {
       <button type="button" class="dashed" (click)="addModule()">Dodaj moduł</button>
     }
-    <app-content-picker />
+    <app-content-picker [taken]="taken()" takenNote="już w kursie" />
   `,
 })
 export class CourseProgram {
   readonly modules = model.required<Module[]>();
   readonly disabled = input(false);
+  readonly language = input('pl');
 
+  private readonly ask = inject(Ask);
+  /** A material can be a lesson of a course only once. */
+  protected readonly taken = computed(() => this.modules().flatMap(module => module.lessons.map(lesson => lesson.contentId)));
   private readonly picker = viewChild.required(ContentPicker);
   private readonly dictionaries = inject(Dictionaries);
   protected readonly languages = computed(() => (this.dictionaries.languages.hasValue() ? this.dictionaries.languages.value() : []));
@@ -77,28 +83,42 @@ export class CourseProgram {
   }
 
   protected addModule(): void {
-    this.modules.update(modules => [...modules, { title: '', lessons: [] }]);
+    this.modules.set([...this.modules(), { title: '', lessons: [] }]);
   }
 
-  protected dropModule(at: number): void {
-    this.modules.update(modules => modules.filter((_, index) => index !== at));
+  protected async dropModule(at: number): Promise<void> {
+    const { title, lessons } = this.modules()[at];
+    if (lessons.length) {
+      const answer = await this.ask.ask({
+        title: `Usunąć moduł „${title || 'bez tytułu'}”?`,
+        text: `Z kursu znikną też jego lekcje (${lessons.length}). Same materiały zostaną.`,
+        action: 'Usuń moduł',
+        danger: true,
+      });
+      if (answer === null) return;
+    }
+    this.modules.set(this.modules().filter((_, index) => index !== at));
   }
 
-  protected moveModule(at: number): void {
+  protected moveModule(at: number, step: -1 | 1): void {
     const modules = [...this.modules()];
-    modules.splice(at - 1, 0, ...modules.splice(at, 1));
+    modules.splice(at + step, 0, ...modules.splice(at, 1));
     this.modules.set(modules);
   }
 
   protected async add(at: number): Promise<void> {
     const content = await this.picker().pick();
-    // A material can be a lesson of a course only once.
-    if (!content || this.modules().some(module => module.lessons.some(lesson => lesson.contentId === content.id))) return;
-    this.change(at, { lessons: [...this.modules()[at].lessons, { contentId: content.id, type: content.type, versions: content.versions }] });
+    if (!content) return;
+    const lesson = { contentId: content.id, type: content.type, versions: content.versions };
+    this.arrangeLessons(at, [...this.modules()[at].lessons, lesson]);
   }
 
   protected drop(at: number, no: number): void {
-    this.change(at, { lessons: this.modules()[at].lessons.filter((_, index) => index !== no) });
+    this.arrangeLessons(at, this.modules()[at].lessons.filter((_, index) => index !== no));
+  }
+
+  private arrangeLessons(at: number, lessons: Lesson[]): void {
+    this.modules.set(this.modules().map((module, index) => (index === at ? { ...module, lessons } : module)));
   }
 
   /** One place up or down; from the edge of a module to the neighbouring one. */

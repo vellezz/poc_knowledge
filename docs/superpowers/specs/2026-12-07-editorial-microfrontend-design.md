@@ -9,12 +9,16 @@ Admin BFF. Ekrany według makiet „Makiety aplikacji – mental i fizjo” (pla
 - W zakresie: lista materiałów, edytor materiału (WYSIWYG z bocznym panelem: element, materiał, ukończenie, co dalej),
   lista i edytor kursu (moduły, lekcje, gotowość języków, treść kursu), media (lista, wgrywanie, teksty per język,
   napisy, gdzie użyto, usuwanie).
-- Poza zakresem (decyzja użytkownika): recenzja i porównanie wersji, tłumaczenie blok po bloku, słowniki. Przejścia
+- Poza pierwszym zakresem (decyzja użytkownika): recenzja i porównanie wersji, tłumaczenie blok po bloku, słowniki. Przejścia
   obiegu (wyślij do recenzji, opublikuj kurs) są dostępne jako przyciski akcji.
 - Antycele: logowanie w panelu, własny magazyn stanu, RxJS w kodzie panelu.
 
 Zmiana 2026-12-19: projekt uzgodniony z obecnym API (kursy, rejestr mediów, dostawcy magazynu, Vimeo) i z makietami.
 Doszły zmiany w API, bez których panel nie powstanie, oraz wideo, stany plików i podgląd.
+
+Zmiana po przeglądzie braków panelu (decyzja użytkownika): w zakresie są też słowniki, porównanie wersji, usuwanie materiałów i
+kursów, porzucanie szkicu, starsze wersje, potwierdzanie tłumaczeń, filtry i liczniki tego, co czeka, oraz autozapis. Opis w
+sekcji „Uzupełnienie po przeglądzie”. Poza zakresem zostaje tłumaczenie blok po bloku.
 
 ## Decyzje użytkownika
 
@@ -52,8 +56,8 @@ Każda zmiana serwisu to także odświeżony dokument OpenAPI, klienci BFF-ów i
 | Materiały | `GET /v1/editorial/where-used`: pozycja ma też `title` (tytuł wersji, dla osoby jej nazwisko) | „gdzie użyto” |
 | Rejestr mediów | `GET /v1/media`: parametr `q`, szuka w oryginalnej nazwie pliku | wybór pliku do treści |
 
-Odłożone: liczniki nad listą materiałów, filtry „nieaktualne tłumaczenia” i „po terminie przeglądu” (stan i termin widać w
-wierszu) oraz oznaczenia „brak opisu” i „nieużywany” na liście mediów (widać je w szczegółach pliku).
+Liczniki nad listą materiałów, filtry „nieaktualne tłumaczenia” i „po terminie przeglądu” oraz oznaczenia „brak opisu” i
+„nieużywany” na liście mediów doszły później (kontrakt: `docs/contracts/bff-materials.md`, „Braki panelu redakcyjnego”).
 
 ### Protokół postMessage
 
@@ -120,6 +124,25 @@ wierszu) oraz oznaczenia „brak opisu” i „nieużywany” na liście mediów
   (wyliczana ze stanów wersji lekcji w odpowiedzi kursu), publikacja przez przejście obiegu, ustawienia i treść kursu w edytorze.
 - **Media**: lista z filtrem rodzaju, wyszukiwaniem i stanem pliku, wgrywanie (także wideo), podgląd, teksty per język (alt,
   podpis, transkrypcja), napisy dla audio i wideo, „gdzie użyto” z tytułami, usuwanie (blokada 409 `media_in_use` pokazana z listą użyć).
+
+## Uzupełnienie po przeglądzie
+
+- **Uprawnienia**: panel czyta zakresy z tokenu i pokazuje tylko dozwolone akcje. To wyłącznie wygoda: rozstrzygają serwisy.
+  Token, którego nie da się odczytać, niczego nie ukrywa.
+- **Wersje**: lista wszystkich wersji języka w pasku edytora; wycofać można też wersję opublikowaną, nad którą czeka szkic. Szkic
+  można porzucić, jeśli nie jest jedyną wersją; cały materiał i kurs usuwa się z listy albo z menu „Więcej”.
+- **Nieaktualne tłumaczenie**: panel prowadzi do porównania wersji źródłowych; w szkicu tłumaczenia redaktor potwierdza, że jest
+  aktualne.
+- **Porównanie wersji** (`/materials/{id}/compare?left=&right=`, tak samo kursy): ustawienia i treść blok po bloku, ze zmienionymi
+  słowami; domyślnie tylko zmiany. Liczy je panel z dwóch odczytów wersji.
+- **Listy**: materiał opublikowany z nowszym szkicem pokazuje oba stany; filtry języka, nieaktualnych tłumaczeń i terminu
+  przeglądu z licznikami. Filtry żyją w pamięci panelu, więc zostają po powrocie z edytora.
+- **Autozapis**: szkic zapisuje się 20 s po ostatniej zmianie. Nieudany autozapis widać w pasku; powód pokazuje „Zapisz”.
+- **Podgląd**: ta sama treść bez edycji, w szerokości telefonu, z tytułem i streszczeniem. Wygląd przybliżony, aplikacja ma własny.
+- **Słowniki** (tagi, pojęcia, osoby): jeden kod, teksty per język, zdjęcie osoby z rejestru mediów; używanej pozycji serwis nie
+  pozwala usunąć.
+- **Media**: pytanie przed utratą niezapisanych tekstów; oznaczenia „brak opisu” i „nieużywany”.
+- Historia wersji pokazuje identyfikator konta, bo serwis nie ma katalogu użytkowników; nazwa wymagałaby danych z CIAM.
 
 ## Testy
 

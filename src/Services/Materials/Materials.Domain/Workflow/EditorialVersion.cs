@@ -126,6 +126,15 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         return Result.Success();
     }
 
+    /// <summary>The editor has brought the translation up to the given version of the source language.</summary>
+    public Result ConfirmTranslation(EditorialActor actor, TId? currentSourceVersionId)
+    {
+        if (CheckEditable(actor).TryGetFailure(out var failure)) return failure;
+        if (currentSourceVersionId is null) return EditorialVersionErrors.NotTranslation;
+        SourceVersionId = currentSourceVersionId;
+        return Result.Success();
+    }
+
     internal void WithdrawAsSuperseded(EditorialActor publisher, DateTimeOffset now) => MarkWithdrawn(publisher, WorkflowComments.Superseded, now);
 
     internal void WithdrawWithDeletedSubject(EditorialActor actor, DateTimeOffset now)

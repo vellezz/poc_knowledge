@@ -36,6 +36,9 @@ public static class EditorialVersionErrors
     public static readonly Failure SourceOfTranslation = Failure.Conflict(CatalogErrorCodes.VersionHasTranslation,
         "Z tego szkicu powstało tłumaczenie, więc nie można go porzucić.");
 
+    public static readonly Failure NotTranslation = Failure.Conflict(CatalogErrorCodes.NotTranslation,
+        "Wersja nie jest tłumaczeniem albo język źródłowy nie ma opublikowanej wersji.");
+
     public static Failure InvalidTransition(VersionState from, VersionState to)
         => Failure.Conflict(CatalogErrorCodes.InvalidTransition,
             $"Przejście ze stanu {EnumText.ToText(from)} do {EnumText.ToText(to)} nie jest dozwolone.");
