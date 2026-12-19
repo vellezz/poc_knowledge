@@ -10,8 +10,26 @@
         "tags": [
           "Media"
         ],
-        "summary": "Wgrywa plik (jedna część `file` formularza multipart); typ pliku bierze z nagłówka tej części.",
+        "summary": "Wgrywa plik (jedna część `file` formularza multipart); typ pliku bierze z nagłówka tej części. `contentId` albo `courseId` wyznacza katalog w magazynie.",
         "operationId": "Media_Upload",
+        "parameters": [
+          {
+            "name": "contentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "courseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {

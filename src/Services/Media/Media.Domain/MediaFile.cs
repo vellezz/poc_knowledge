@@ -11,13 +11,13 @@ public sealed class MediaFile : Entity<Guid>
     {
     }
 
-    private MediaFile(MediaCode code, MediaContentType type, long sizeBytes, string originalFileName, string createdBy, DateTimeOffset now)
+    private MediaFile(MediaCode code, string storageKey, MediaContentType type, long sizeBytes, string originalFileName, string createdBy, DateTimeOffset now)
         : base(code.Id)
     {
         Kind = type.Kind;
         ContentType = type;
         SizeBytes = sizeBytes;
-        StorageKey = FileKey(code);
+        StorageKey = storageKey;
         OriginalFileName = originalFileName;
         CreatedBy = createdBy;
         CreatedAt = now;
@@ -43,10 +43,8 @@ public sealed class MediaFile : Entity<Guid>
 
     public IReadOnlyList<MediaFileText> Texts => _texts;
 
-    public static string FileKey(MediaCode code) => $"files/{code.Value}";
-
     public static Result<MediaFile> Upload(
-        MediaCode code, MediaContentType type, long sizeBytes, string? originalFileName, string createdBy, DateTimeOffset now)
+        MediaCode code, string storageKey, MediaContentType type, long sizeBytes, string? originalFileName, string createdBy, DateTimeOffset now)
     {
         if (sizeBytes <= 0) return Failure.Validation(ValidationError.ForField("file", MediaErrorCodes.InvalidValue, "Plik jest pusty."));
         if (string.IsNullOrWhiteSpace(originalFileName) || originalFileName.Length > MediaLimits.FileNameMaxLength)
@@ -54,7 +52,7 @@ public sealed class MediaFile : Entity<Guid>
                 $"Nazwa pliku jest wymagana i ma najwyżej {MediaLimits.FileNameMaxLength} znaków."));
         if (sizeBytes > MediaLimits.MaxBytes(type.Kind)) return MediaErrors.TooLarge(type.Kind, MediaLimits.MaxBytes(type.Kind));
 
-        return new MediaFile(code, type, sizeBytes, originalFileName, createdBy, now);
+        return new MediaFile(code, storageKey, type, sizeBytes, originalFileName, createdBy, now);
     }
 
     public Result SetTexts(LanguageCode language, string? alt, string? caption, string? transcript)
@@ -82,16 +80,15 @@ public sealed class MediaFile : Entity<Guid>
         return Result.Success();
     }
 
-    /// <summary>The key of the subtitles object of a language; the caller stores the object under it.</summary>
-    public static string SubtitlesKey(MediaCode code, LanguageCode language) => $"subtitles/{code.Value}/{language.Value}.vtt";
-
+    /// <summary>The caller stores the object under the key the texts of the language have afterwards; replaced subtitles keep their key.</summary>
     public Result SetSubtitles(LanguageCode language, long sizeBytes)
     {
         if (Kind != MediaKind.Audio) return MediaErrors.SubtitlesNotAllowed();
         if (sizeBytes <= 0) return Failure.Validation(ValidationError.ForField("subtitles", MediaErrorCodes.InvalidValue, "Napisy są puste."));
         if (sizeBytes > MediaLimits.SubtitlesMaxBytes) return MediaErrors.SubtitlesTooLarge();
 
-        TextsFor(language).AttachSubtitles(SubtitlesKey(Code, language));
+        var texts = TextsFor(language);
+        texts.AttachSubtitles(texts.SubtitlesStorageKey ?? MediaKey.Subtitles(StorageKey, language));
         return Result.Success();
     }
 
@@ -102,6 +99,8 @@ public sealed class MediaFile : Entity<Guid>
         texts.DetachSubtitles();
         return Result.Success();
     }
+
+    public string? SubtitlesKey(LanguageCode language) => Find(language)?.SubtitlesStorageKey;
 
     public void Delete(DateTimeOffset now) => DeletedAt = now;
 

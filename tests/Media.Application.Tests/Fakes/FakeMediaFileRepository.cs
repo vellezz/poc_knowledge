@@ -36,7 +36,8 @@ internal sealed class FakeMediaFileRepository : IMediaFileRepository
 
     public MediaFile Seed(string contentType, long size = 100, DateTimeOffset? createdAt = null)
     {
-        var file = MediaFile.Upload(MediaCode.New(), MediaContentType.Create(contentType).Ok(), size, "plik", "redaktor-1", createdAt ?? FakeClock.T0).Ok();
+        var code = MediaCode.New();
+        var file = MediaFile.Upload(code, $"files/{code.Value}", MediaContentType.Create(contentType).Ok(), size, "plik", "redaktor-1", createdAt ?? FakeClock.T0).Ok();
         Saved.Add(file);
         return file;
     }

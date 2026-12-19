@@ -21,7 +21,7 @@ internal sealed class MediaFileConfiguration : IEntityTypeConfiguration<MediaFil
         builder.Property(x => x.ContentType).HasColumnName("mfile_content_type").HasMaxLength(100)
             .HasConversion(type => type.Value, text => MediaContentType.FromStored(text));
         builder.Property(x => x.SizeBytes).HasColumnName("mfile_size_bytes");
-        builder.Property(x => x.StorageKey).HasColumnName("mfile_storage_key").HasMaxLength(100);
+        builder.Property(x => x.StorageKey).HasColumnName("mfile_storage_key").HasMaxLength(MediaKey.MaxLength);
         builder.Property(x => x.OriginalFileName).HasColumnName("mfile_original_file_name").HasMaxLength(MediaLimits.FileNameMaxLength);
         builder.Property(x => x.CreatedBy).HasColumnName("mfile_created_by").HasMaxLength(64);
         builder.Property(x => x.CreatedAt).HasColumnName("mfile_created_at");
@@ -46,7 +46,7 @@ internal sealed class MediaFileConfiguration : IEntityTypeConfiguration<MediaFil
             texts.Property(t => t.Alt).HasColumnName("mtext_alt").HasMaxLength(MediaLimits.AltMaxLength);
             texts.Property(t => t.Caption).HasColumnName("mtext_caption").HasMaxLength(MediaLimits.CaptionMaxLength);
             texts.Property(t => t.Transcript).HasColumnName("mtext_transcript");
-            texts.Property(t => t.SubtitlesStorageKey).HasColumnName("mtext_subtitles_storage_key").HasMaxLength(100);
+            texts.Property(t => t.SubtitlesStorageKey).HasColumnName("mtext_subtitles_storage_key").HasMaxLength(MediaKey.MaxLength);
         });
         builder.Navigation(x => x.Texts).UsePropertyAccessMode(PropertyAccessMode.Field);
     }

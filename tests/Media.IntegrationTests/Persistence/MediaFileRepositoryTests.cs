@@ -3,6 +3,7 @@ using Media.Domain;
 using Media.Domain.BuildingBlocks;
 using Media.Infrastructure.Persistence;
 using Media.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 namespace Media.IntegrationTests.Persistence;
 
@@ -14,7 +15,8 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
 
     private async Task<MediaFile> SaveAsync(string contentType, DateTimeOffset createdAt, Action<MediaFile>? describe = null)
     {
-        var upload = MediaFile.Upload(MediaCode.New(), MediaContentType.Create(contentType).TryGetValue(out var t, out _) ? t : default,
+        var code = MediaCode.New();
+        var upload = MediaFile.Upload(code, $"shared/2026/12/plik-{code}.bin", MediaContentType.Create(contentType).TryGetValue(out var t, out _) ? t : default,
             100, "plik.bin", "redaktor-1", createdAt);
         upload.TryGetValue(out var file, out _).Should().BeTrue();
         describe?.Invoke(file!);
@@ -44,7 +46,23 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
         file.CreatedAt.Should().Be(now);
         file.Texts.Should().ContainSingle().Which.Should().Match<MediaFileText>(t =>
             t.Language == Polish && t.Caption == "podpis" && t.Transcript == "transkrypcja"
-            && t.SubtitlesStorageKey == $"subtitles/{saved.Code.Value}/pl.vtt");
+            && t.SubtitlesStorageKey == $"shared/2026/12/plik-{saved.Code}.pl.vtt");
+    }
+
+    // A file stored before the folders keeps the old keys of its row; new subtitles replace the old object.
+    [Fact]
+    public async Task Subtitles_of_a_file_stored_before_the_folders_keep_their_key()
+    {
+        var saved = await SaveAsync("audio/mpeg", DateTimeOffset.UtcNow, f => f.SetSubtitles(Polish, 10));
+        var old = $"subtitles/{saved.Code}/pl.vtt";
+        await using (var db = sql.CreateDb())
+            await db.Database.ExecuteSqlAsync($"UPDATE media.mtext_media_file_text SET mtext_subtitles_storage_key = {old} WHERE mfile_id = {saved.Id}", Ct);
+
+        await using var read = sql.CreateDb();
+        var file = await new MediaFileRepository(read).FindAsync(saved.Code, Ct);
+        file!.SetSubtitles(Polish, 20).IsSuccess.Should().BeTrue();
+
+        file.Texts.Single().SubtitlesStorageKey.Should().Be(old);
     }
 
     [Fact]

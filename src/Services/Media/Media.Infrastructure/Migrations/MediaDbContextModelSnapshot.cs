@@ -74,8 +74,8 @@ namespace Media.Infrastructure.Migrations
 
                     b.Property<string>("StorageKey")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
                         .HasColumnName("mfile_storage_key");
 
                     b.HasKey("Id")
@@ -121,8 +121,8 @@ namespace Media.Infrastructure.Migrations
                                 .HasColumnName("mtext_language");
 
                             b1.Property<string>("SubtitlesStorageKey")
-                                .HasMaxLength(100)
-                                .HasColumnType("nvarchar(100)")
+                                .HasMaxLength(200)
+                                .HasColumnType("nvarchar(200)")
                                 .HasColumnName("mtext_subtitles_storage_key");
 
                             b1.Property<string>("Transcript")

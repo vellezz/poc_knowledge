@@ -17,7 +17,9 @@ namespace Admin.Bff.Clients.Media
     [System.CodeDom.Compiler.GeneratedCode("Refitter", "2.4.4.0")]
     public partial interface IMediaApi
     {
-        /// <summary>Wgrywa plik (jedna część `file` formularza multipart); typ pliku bierze z nagłówka tej części.</summary>
+        /// <summary>Wgrywa plik (jedna część `file` formularza multipart); typ pliku bierze z nagłówka tej części. `contentId` albo `courseId` wyznacza katalog w magazynie.</summary>
+        /// <param name="contentId">contentId parameter</param>
+        /// <param name="courseId">courseId parameter</param>
         /// <param name="file">file parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>Created</returns>
@@ -25,7 +27,7 @@ namespace Admin.Bff.Clients.Media
         [Multipart]
         [Headers("Accept: application/json")]
         [Post("/v1/media")]
-        Task<MediaSummary> MediaUploadAsync(StreamPart? file = default, CancellationToken cancellationToken = default);
+        Task<MediaSummary> MediaUploadAsync([Query] System.Guid? contentId = default, [Query] System.Guid? courseId = default, StreamPart? file = default, CancellationToken cancellationToken = default);
 
         /// <summary>Lista plików od najnowszych, do wyboru w panelu.</summary>
         /// <param name="kind">kind parameter</param>

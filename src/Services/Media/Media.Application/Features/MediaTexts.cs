@@ -26,7 +26,7 @@ internal sealed class DeleteMediaTextsHandler(IMediaFileRepository files, IMedia
     {
         if (!LanguageCode.Create(command.Language).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
         if (await files.FindByTextAsync(command.Code, cancellationToken) is not { } file) return MediaErrors.NotFound(command.Code);
-        var subtitles = file.Texts.FirstOrDefault(t => t.Language == language)?.SubtitlesStorageKey;
+        var subtitles = file.SubtitlesKey(language);
         if (file.RemoveTexts(language).TryGetFailure(out var notFound)) return notFound;
         if ((await files.SaveChangesAsync(cancellationToken)).TryGetFailure(out var conflict)) return conflict;
         if (subtitles is not null) await storage.DeleteAsync(subtitles, cancellationToken);

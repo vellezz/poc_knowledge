@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Mime;
 using Admin.Bff.Clients.Materials;
 using Admin.Bff.Clients.Media;
+using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
@@ -24,9 +25,13 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
     [ProducesResponseType<MediaSummary>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
-    public async Task<IActionResult> Upload([FromServices] IHttpClientFactory clients, CancellationToken cancellationToken)
+    public async Task<IActionResult> Upload(
+        [FromQuery] Guid? contentId, [FromQuery] Guid? courseId, [FromServices] IHttpClientFactory clients, CancellationToken cancellationToken)
     {
-        return await RelayBodyAsync(clients, HttpMethod.Post, "v1/media", cancellationToken);
+        var folder = new QueryBuilder();
+        if (contentId is { } content) folder.Add(nameof(contentId), content.ToString());
+        if (courseId is { } course) folder.Add(nameof(courseId), course.ToString());
+        return await RelayBodyAsync(clients, HttpMethod.Post, $"v1/media{folder}", cancellationToken);
     }
 
     [HttpGet]

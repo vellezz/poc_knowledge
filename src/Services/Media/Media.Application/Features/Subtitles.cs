@@ -33,9 +33,9 @@ internal sealed class PutSubtitlesHandler(IMediaFileRepository files, IMediaStor
 
         if (file.SetSubtitles(language, subtitles.Length).TryGetFailure(out var invalid)) return invalid;
 
-        // The key of a language is fixed, so a new upload replaces the object; a row that is not saved leaves the previous row valid.
+        // Replaced subtitles keep their key, so a new upload replaces the object; a row that is not saved leaves the previous row valid.
         subtitles.Position = 0;
-        await storage.UploadAsync(MediaFile.SubtitlesKey(file.Code, language), subtitles, WebVtt, cancellationToken);
+        await storage.UploadAsync(file.SubtitlesKey(language)!, subtitles, WebVtt, cancellationToken);
         return await files.SaveChangesAsync(cancellationToken);
     }
 }
@@ -46,9 +46,10 @@ internal sealed class DeleteSubtitlesHandler(IMediaFileRepository files, IMediaS
     {
         if (!LanguageCode.Create(command.Language).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
         if (await files.FindByTextAsync(command.Code, cancellationToken) is not { } file) return MediaErrors.NotFound(command.Code);
+        var subtitles = file.SubtitlesKey(language);
         if (file.RemoveSubtitles(language).TryGetFailure(out var notFound)) return notFound;
         if ((await files.SaveChangesAsync(cancellationToken)).TryGetFailure(out var conflict)) return conflict;
-        await storage.DeleteAsync(MediaFile.SubtitlesKey(file.Code, language), cancellationToken);
+        await storage.DeleteAsync(subtitles!, cancellationToken);
         return Result.Success();
     }
 }

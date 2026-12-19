@@ -47,7 +47,7 @@ public sealed class MediaUseCaseTests
             .Handle(new UploadMediaCommand(new ForwardOnlyStream(3 * 1024 * 1024), "audio/mpeg", "oddech.mp3"), CancellationToken.None)).Ok();
 
         summary.SizeBytes.Should().Be(3 * 1024 * 1024);
-        _storage.Objects[$"files/{summary.Code}"].Bytes.Should().HaveCount(3 * 1024 * 1024);
+        _storage.Objects[$"shared/2026/12/oddech-{summary.Code}.mp3"].Bytes.Should().HaveCount(3 * 1024 * 1024);
     }
 
     [Fact]
@@ -74,15 +74,37 @@ public sealed class MediaUseCaseTests
     }
 
     [Fact]
-    public async Task An_upload_stores_the_object_under_files_and_saves_the_row()
+    public async Task An_upload_stores_the_object_under_its_key_and_saves_the_row()
     {
         var summary = (await UploadAsync()).Ok();
 
         summary.Kind.Should().Be("image");
         summary.ContentType.Should().Be("image/png");
         summary.SizeBytes.Should().Be(5);
-        _storage.Objects.Should().ContainKey($"files/{summary.Code}").WhoseValue.ContentType.Should().Be("image/png");
+        _storage.Objects.Should().ContainKey($"shared/2026/12/sen-{summary.Code}.png").WhoseValue.ContentType.Should().Be("image/png");
         _files.Saved.Should().ContainSingle(f => f.Code.Value == summary.Code && f.CreatedBy == "redaktor-1");
+    }
+
+    [Fact]
+    public async Task An_upload_for_a_content_is_stored_under_its_folder()
+    {
+        var content = Guid.NewGuid();
+
+        var summary = (await new UploadMediaHandler(_files, _storage, _user, _clock).Handle(
+            new UploadMediaCommand(new MemoryStream([1]), "image/png", "sen.png", ContentId: content), CancellationToken.None)).Ok();
+
+        _storage.Objects.Keys.Should().Equal($"materials/{content}/sen-{summary.Code}.png");
+        _files.Saved.Single().StorageKey.Should().Be($"materials/{content}/sen-{summary.Code}.png");
+    }
+
+    [Fact]
+    public async Task An_upload_with_a_content_and_a_course_stores_nothing()
+    {
+        (await new UploadMediaHandler(_files, _storage, _user, _clock).Handle(
+            new UploadMediaCommand(new MemoryStream([1]), "image/png", "sen.png", Guid.NewGuid(), Guid.NewGuid()), CancellationToken.None))
+            .Failed().Kind.Should().Be(FailureKind.Validation);
+
+        _storage.Objects.Should().BeEmpty();
     }
 
     [Fact]
@@ -144,7 +166,7 @@ public sealed class MediaUseCaseTests
             new MediaTextsDto("en", null, null, null, true),
             new MediaTextsDto("pl", null, "podpis", "transkrypcja", false),
         ]);
-        _storage.Objects.Should().ContainKey($"subtitles/{file.Code.Value}/en.vtt").WhoseValue.ContentType.Should().Be("text/vtt");
+        _storage.Objects.Should().ContainKey($"files/{file.Code.Value}.en.vtt").WhoseValue.ContentType.Should().Be("text/vtt");
     }
 
     [Fact]

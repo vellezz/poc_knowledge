@@ -59,6 +59,32 @@ public sealed class MediaApiTests(MediaAppFixture app)
     }
 
     [Fact]
+    public async Task An_upload_for_a_content_is_stored_in_the_folder_of_the_content()
+    {
+        var content = Guid.NewGuid();
+        using var client = app.Client(Editor);
+
+        using var response = await client.PostAsync($"/v1/media?contentId={content}", Form("PNG"u8.ToArray(), "image/png", "Sen głęboki.png"), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var code = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString()!;
+        (await ResolveAsync(code)).GetProperty("items")[0].GetProperty("url").GetString()
+            .Should().Contain($"/materials/{content}/sen-gleboki-{code}.png?");
+    }
+
+    [Fact]
+    public async Task An_upload_with_a_content_and_a_course_is_422()
+    {
+        using var client = app.Client(Editor);
+
+        using var response = await client.PostAsync(
+            $"/v1/media?contentId={Guid.NewGuid()}&courseId={Guid.NewGuid()}", Form("PNG"u8.ToArray(), "image/png"), Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Contain("\"field\":\"courseId\"");
+    }
+
+    [Fact]
     public async Task A_refused_type_is_422_with_its_code()
     {
         using var client = app.Client(Editor);

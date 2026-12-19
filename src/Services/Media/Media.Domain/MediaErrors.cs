@@ -22,6 +22,9 @@ public static class MediaErrors
     public static Failure FilePartMissing()
         => Failure.Validation(ValidationError.ForField("file", MediaErrorCodes.InvalidValue, "Żądanie multipart musi mieć część 'file' z plikiem."));
 
+    public static Failure AmbiguousFolder()
+        => Failure.Validation(ValidationError.ForField("courseId", MediaErrorCodes.InvalidValue, "Plik wgrywa się dla materiału albo dla kursu, nie dla obu naraz."));
+
     public static Failure SubtitlesNotAllowed()
         => Failure.Validation(ValidationError.ForField("subtitles", MediaErrorCodes.SubtitlesNotAllowed, "Napisy można dodać tylko do audio."))
             with { Code = MediaErrorCodes.SubtitlesNotAllowed };

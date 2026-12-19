@@ -138,6 +138,19 @@ public class MediaOrchestrationTests
         stub.Last.Authorization.Should().StartWith("Bearer ");
     }
 
+    [Theory]
+    [InlineData("contentId")]
+    [InlineData("courseId")]
+    public async Task An_upload_passes_the_content_or_the_course_to_the_registry(string parameter)
+    {
+        var stub = Services(_ => StubDownstream.Response(HttpStatusCode.Created, "{}"), _ => null);
+        await using var bff = new BffHost(stub);
+
+        await bff.Client().PostAsync($"/v1/media?{parameter}={VersionId}&other=1", new MultipartFormDataContent { { new ByteArrayContent([1]), "file", "sen.png" } }, Ct);
+
+        stub.Last.Uri.PathAndQuery.Should().Be($"/v1/media?{parameter}={VersionId}");
+    }
+
     [Fact]
     public async Task Subtitles_go_to_the_registry_as_the_same_multipart_body()
     {

@@ -8,18 +8,18 @@ public sealed class MediaFileTests
     private static readonly LanguageCode English = LanguageCode.Create("en").Ok();
 
     private static Result<MediaFile> Upload(string type, long size, string fileName = "plik.bin")
-        => MediaFile.Upload(MediaCode.New(), MediaContentType.Create(type).Ok(), size, fileName, "editor-1", Now);
+        => MediaFile.Upload(MediaCode.New(), "materials/M/plik-C.bin", MediaContentType.Create(type).Ok(), size, fileName, "editor-1", Now);
 
     [Fact]
-    public void An_uploaded_file_keeps_its_object_under_files_and_its_code()
+    public void An_uploaded_file_keeps_its_key_and_its_code()
     {
         var code = MediaCode.New();
 
-        var file = MediaFile.Upload(code, MediaContentType.Create("image/png").Ok(), 1000, "sen.png", "editor-1", Now).Ok();
+        var file = MediaFile.Upload(code, "materials/M/sen-C.png", MediaContentType.Create("image/png").Ok(), 1000, "sen.png", "editor-1", Now).Ok();
 
         file.Code.Should().Be(code);
         file.Kind.Should().Be(MediaKind.Image);
-        file.StorageKey.Should().Be($"files/{code.Value}");
+        file.StorageKey.Should().Be("materials/M/sen-C.png");
         file.SizeBytes.Should().Be(1000);
         file.OriginalFileName.Should().Be("sen.png");
         file.CreatedBy.Should().Be("editor-1");
@@ -122,13 +122,13 @@ public sealed class MediaFileTests
     }
 
     [Fact]
-    public void Subtitles_are_kept_under_their_own_key_per_language()
+    public void Subtitles_are_kept_next_to_the_file_per_language()
     {
         var audio = Upload("audio/mpeg", 10).Ok();
 
         audio.SetSubtitles(Polish, 100);
 
-        audio.Texts.Single(t => t.Language == Polish).SubtitlesStorageKey.Should().Be($"subtitles/{audio.Code.Value}/pl.vtt");
+        audio.Texts.Single(t => t.Language == Polish).SubtitlesStorageKey.Should().Be("materials/M/plik-C.pl.vtt");
     }
 
     [Fact]

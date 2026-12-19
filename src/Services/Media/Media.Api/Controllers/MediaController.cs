@@ -18,17 +18,17 @@ public sealed class MediaController(ISender sender) : ApiControllerBase
     // The largest file and the room of the multipart envelope around it; a larger body is refused before it is read.
     private const long UploadBodyLimit = MediaLimits.LargestFileBytes + 1024 * 1024;
 
-    /// <summary>Wgrywa plik (jedna część <c>file</c> formularza multipart); typ pliku bierze z nagłówka tej części.</summary>
+    /// <summary>Wgrywa plik (jedna część <c>file</c> formularza multipart); typ pliku bierze z nagłówka tej części. <c>contentId</c> albo <c>courseId</c> wyznacza katalog w magazynie.</summary>
     [HttpPost]
     [Authorize(Policy = MediaScopes.Write)]
     [RequestSizeLimit(UploadBodyLimit)]
     [Consumes("multipart/form-data")]
     [DisableFormValueModelBinding]
     [ProducesResponseType<MediaSummary>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Upload(CancellationToken cancellationToken)
+    public async Task<IResult> Upload([FromQuery] Guid? contentId, [FromQuery] Guid? courseId, CancellationToken cancellationToken)
     {
         if (await MultipartFile.OpenAsync(Request, UploadBodyLimit, cancellationToken) is not { } file) return Problem(MediaErrors.FilePartMissing());
-        var result = await sender.Send(new UploadMediaCommand(file.Content, file.ContentType, file.FileName), cancellationToken);
+        var result = await sender.Send(new UploadMediaCommand(file.Content, file.ContentType, file.FileName, contentId, courseId), cancellationToken);
         if (!result.TryGetValue(out var summary, out var failure)) return Problem(failure);
         return TypedResults.Created($"/v1/media/{summary.Code}", summary);
     }
