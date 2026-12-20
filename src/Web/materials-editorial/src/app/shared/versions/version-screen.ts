@@ -1,4 +1,4 @@
-import { computed, DestroyRef, Directive, effect, inject, input, linkedSignal, resource, type ResourceRef, signal } from '@angular/core';
+import { computed, DestroyRef, Directive, effect, inject, input, linkedSignal, type ResourceRef, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { ContentEditor } from '../editor/content-editor/content-editor';
 import { ApiError } from '../../core/api-error';
@@ -98,9 +98,9 @@ export abstract class VersionScreen<V extends StoredVersion, F extends CommonFor
   protected readonly readers = computed(() => this.experiences().length ? `użytkownicy ${this.experiences().map(({ name }) => name).join(' i ')}` : '');
   /** The colours of the application, when there is just one. */
   protected readonly look = computed(() => (this.experiences().length === 1 ? this.experiences()[0].code : ''));
-  private readonly tags = resource({ params: () => this.stored()?.language, loader: ({ params }) => this.dictionaries.tags(params) });
+  private readonly tags = this.dictionaries.tags(() => this.stored()?.language).items;
   protected readonly topic = computed(() => {
-    const tags = this.tags.hasValue() ? this.tags.value() : [];
+    const tags = this.tags();
     return (this.form()?.tags ?? []).map(code => tags.find(tag => tag.code === code)?.name ?? code).join(', ');
   });
 

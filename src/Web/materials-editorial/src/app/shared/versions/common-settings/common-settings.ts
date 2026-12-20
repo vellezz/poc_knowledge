@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, model, resource } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { disabled, form, FormField } from '@angular/forms/signals';
 import { ChipPicker } from '../../chip-picker/chip-picker';
 import { Dictionaries } from '../../../core/dictionaries';
@@ -19,8 +19,7 @@ export class CommonSettings {
   protected readonly fields = form(this.value, path => disabled(path, { when: () => this.disabled() }));
 
   private readonly dictionaries = inject(Dictionaries);
-  private readonly tagList = resource({ params: () => this.language(), loader: ({ params }) => this.dictionaries.tags(params) });
-  protected readonly tags = computed(() => (this.tagList.hasValue() ? this.tagList.value() : []));
+  protected readonly tags = this.dictionaries.tags(() => this.language()).items;
   protected readonly experiences = computed(() => this.dictionaries.experiences());
 
   protected toggle(code: string): void {

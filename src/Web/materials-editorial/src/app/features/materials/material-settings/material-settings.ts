@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, model, resource } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { applyEach, disabled, form, FormField, maxLength, min } from '@angular/forms/signals';
 import { ChipPicker } from '../../../shared/chip-picker/chip-picker';
 import { CommonSettings } from '../../../shared/versions/common-settings/common-settings';
@@ -35,8 +35,7 @@ export class MaterialSettings {
   readonly quizCodes = input<readonly string[]>([]);
 
   private readonly dictionaries = inject(Dictionaries);
-  private readonly personList = resource({ params: () => this.language(), loader: ({ params }) => this.dictionaries.persons(params) });
-  protected readonly persons = computed(() => (this.personList.hasValue() ? this.personList.value() : []));
+  protected readonly persons = this.dictionaries.persons(() => this.language()).items;
   protected readonly kinds = Object.entries(EMBED_KINDS);
 
   protected withRole = (role: string) => this.value().persons.filter(person => person.role === role).map(person => person.personCode);

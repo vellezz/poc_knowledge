@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, debounced, inject, input, output, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, debounced, inject, input, output, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
@@ -45,8 +45,7 @@ export class MaterialLibrary {
   protected readonly opened = signal('');
   private readonly settled = debounced(this.query, 300);
 
-  private readonly tagList = resource({ params: () => this.language(), loader: ({ params }) => this.dictionaries.tags(params) });
-  protected readonly tags = computed(() => (this.tagList.hasValue() ? this.tagList.value() : []));
+  protected readonly tags = this.dictionaries.tags(() => this.language()).items;
   protected readonly experiences = computed(() => this.dictionaries.experiences());
   protected readonly filtered = computed(() => !!(this.query() || this.tag() || this.type() || this.experience() || this.published()));
 

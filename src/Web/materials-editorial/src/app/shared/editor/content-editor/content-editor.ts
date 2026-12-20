@@ -101,6 +101,7 @@ export class ContentEditor {
   protected readonly layout = inject(Layout);
   private readonly router = inject(Router);
   private readonly dictionaries = inject(Dictionaries);
+  private readonly terms = this.dictionaries.terms(() => this.language()).items;
   private readonly previews = inject(MediaPreviews);
   private readonly page = viewChild.required<ElementRef<HTMLElement>>('page');
   private readonly paper = viewChild.required<ElementRef<HTMLElement>>('paper');
@@ -584,7 +585,7 @@ export class ContentEditor {
       case 'content':
         return this.titleOfContent(target);
       case 'term': {
-        const term = (await this.dictionaries.terms(this.language())).find(({ code }) => code === target);
+        const term = this.terms().find(({ code }) => code === target);
         return term ? `${term.name}: ${term.definition}` : 'Tego pojęcia nie ma w słowniku.';
       }
       case 'cite':

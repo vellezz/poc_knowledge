@@ -27,7 +27,7 @@
             @for (option of options(); track option.target) {
               <button type="button" [attr.aria-pressed]="option === chosen()" (click)="chosen.set(option)">{{ option.label }}<small>{{ option.note }}</small></button>
             } @empty {
-              <p class="soft">{{ terms.isLoading() ? 'Wczytywanie…' : (termsError() ?? 'Nie ma takiego pojęcia. Dodasz je w Słownikach.') }}</p>
+              <p class="soft">{{ terms.loading() ? 'Wczytywanie…' : (termsError() ?? 'Nie ma takiego pojęcia. Dodasz je w Słownikach.') }}</p>
             }
           </div>
         }

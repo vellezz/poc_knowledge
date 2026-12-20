@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, debounced, inject, input, linkedSignal, resource, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, debounced, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
 import { messageFrom } from '../../../core/api-error';
 import { Dictionaries } from '../../../core/dictionaries';
@@ -73,10 +73,7 @@ export class LinkDialog {
 
   private readonly asked = computed(() => (this.opened() && this.window() === 'link' && this.settled.value().trim() && !addressIn(this.settled.value()) ? this.settled.value().trim() : undefined));
   protected readonly contents = contentsListResource(() => (this.asked() ? { query: { q: this.asked(), limit: MAX_SHOWN } } : undefined));
-  protected readonly terms = resource({
-    params: () => (this.opened() && this.window() === 'term' ? this.language() : undefined),
-    loader: ({ params }) => this.dictionaries.terms(params),
-  });
+  protected readonly terms = this.dictionaries.terms(() => (this.opened() && this.window() === 'term' ? this.language() : undefined));
   protected readonly termsError = computed(() => (this.terms.error() ? messageFrom(this.terms.error()) : null));
 
   protected readonly options = computed<Target[]>(() => {
@@ -84,7 +81,7 @@ export class LinkDialog {
     const fits = (label: string) => label.toLowerCase().includes(query);
     if (this.window() === 'cite') return this.sources().map(({ code, text }, index) => ({ kind: 'cite', target: code, label: `${index + 1}. ${text || 'Źródło bez opisu'}`, note: '' }));
     if (this.window() === 'term') {
-      const terms = this.terms.hasValue() ? this.terms.value() : [];
+      const terms = this.terms.items();
       return terms.filter(({ name }) => fits(name)).map(({ code, name, definition }) => ({ kind: 'term', target: code, label: name, note: definition }));
     }
     const address = addressIn(this.query());

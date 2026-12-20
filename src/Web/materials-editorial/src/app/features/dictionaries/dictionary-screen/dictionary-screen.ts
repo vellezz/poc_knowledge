@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ok } from '../../../core/api';
@@ -66,11 +66,7 @@ export class DictionaryScreen {
     this.dictionaries.languages().map(({ code, name }) => ({ code, name: languageName(code, name) })),
   );
 
-  protected readonly entries = resource({
-    params: () => ({ kind: this.kind(), languages: this.languages().map(({ code }) => code) }),
-    loader: async ({ params: { kind, languages } }): Promise<Entry[]> =>
-      (await Promise.all(languages.map((language): Promise<Entry[]> => this.dictionaries[kind](language)))).flat(),
-  });
+  protected readonly entries = this.dictionaries.whole<Entry>(() => ({ kind: this.kind(), languages: this.languages().map(({ code }) => code) }));
   private readonly stored = computed(() => new Map((this.entries.hasValue() ? this.entries.value() : []).map(entry => [keyOf(entry.code, entry.language), entry])));
   /** What was typed and is not saved yet. */
   private readonly edits = linkedSignal<Kind, ReadonlyMap<string, Texts>>({ source: this.kind, computation: () => new Map() });

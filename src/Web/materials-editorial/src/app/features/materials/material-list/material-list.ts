@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, debounced, inject, resource, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, debounced, inject, signal, viewChild } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { ok } from '../../../core/api';
@@ -33,8 +33,7 @@ export class MaterialList {
     this.dictionaries.languages().map(({ code, name }) => ({ code, name: languageName(code, name) })),
   );
   protected readonly experiences = computed(() => this.dictionaries.experiences());
-  private readonly tagList = resource({ loader: () => this.dictionaries.tags('pl') });
-  protected readonly tags = computed(() => (this.tagList.hasValue() ? this.tagList.value() : []));
+  protected readonly tags = this.dictionaries.tags(() => 'pl').items;
   protected readonly writable = computed(() => this.permissions.can('write'));
 
   protected readonly filters = inject(ListFilters).materials;

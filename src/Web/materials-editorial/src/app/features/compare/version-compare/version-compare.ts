@@ -58,9 +58,7 @@ export class VersionCompare {
     params: () => ({ course: !!this.courseId(), left: this.left(), right: this.right() }),
     loader: async ({ params: { course, left, right }, abortSignal }) => {
       const [before, after] = await Promise.all([this.read(course, left, abortSignal), this.read(course, right, abortSignal)]);
-      const [tags, persons] = await Promise.all([this.dictionaries.tags(after.language), this.dictionaries.persons(after.language)]);
-      const names = (list: { code: string; name: string }[]) => Object.fromEntries(list.map(({ code, name }) => [code, name]));
-      return { before, after, names: { tags: names(tags), persons: names(persons) } };
+      return { before, after };
     },
   });
 
@@ -71,9 +69,16 @@ export class VersionCompare {
       : ok(versionsGet(options));
   }
 
+  private readonly language = computed(() => (this.pair.hasValue() ? this.pair.value().after.language : undefined));
+  private readonly tags = this.dictionaries.tags(this.language).items;
+  private readonly persons = this.dictionaries.persons(this.language).items;
+  /** The names come a moment after the versions; until then the codes stand in for them. */
+  private readonly names = computed(() => ({ tags: namesOf(this.tags()), persons: namesOf(this.persons()) }));
+
   protected readonly settings = computed(() => {
     if (!this.pair.hasValue()) return null;
-    const { before, after, names } = this.pair.value();
+    const { before, after } = this.pair.value();
+    const names = this.names();
     const [old, current] = [settingsOf(before, names), settingsOf(after, names)];
     return Object.keys(current)
       .filter(label => old[label] !== current[label] || !this.onlyChanges())
@@ -101,6 +106,8 @@ interface Names {
 }
 
 /** Every setting of a version as text. */
+const namesOf = (list: { code: string; name: string }[]) => Object.fromEntries(list.map(({ code, name }) => [code, name]));
+
 function settingsOf(version: Version, names: Names): Record<string, string> {
   const common = {
     Tytuł: version.title,
