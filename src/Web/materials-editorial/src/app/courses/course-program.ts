@@ -57,7 +57,7 @@ interface Place {
               <small>{{ type(lesson) }}</small>
             </span>
             @if (!reader()) {
-              <span class="small" [class.warn]="stateOf(lesson).waiting" [class.soft]="!stateOf(lesson).waiting">{{ stateOf(lesson).text }}</span>
+              <span [class]="'badge ' + stateOf(lesson).tone">{{ stateOf(lesson).text }}</span>
             }
             @if (changeable()) {
               <button type="button" class="icon" title="Usuń z kursu" [attr.aria-label]="'Usuń z kursu: ' + name(lesson)" (click)="take(lesson.contentId)"><app-icon name="close" /></button>
@@ -99,9 +99,9 @@ export class CourseProgram {
   protected name = (lesson: Lesson) => titleOf(lesson.versions);
   protected type = (lesson: Lesson) => nameOf(CONTENT_TYPES, lesson.type);
   protected isTarget = (module: number, lesson: number) => this.place()?.module === module && this.place()?.lesson === lesson;
-  protected stateOf(lesson: Lesson): { text: string; waiting: boolean } {
+  protected stateOf(lesson: Lesson): { text: string; tone: string } {
     const state = lessonState(lesson, this.language());
-    return state === 'published' ? { text: 'Opublikowana', waiting: false } : { text: state ? (STATES[state]?.label ?? state) : 'Nie ma tego języka', waiting: true };
+    return state === 'published' ? { text: 'Opublikowana', tone: 'published' } : { text: state ? (STATES[state]?.label ?? state) : 'Nie ma tego języka', tone: state ? (STATES[state]?.tone ?? 'draft') : 'late' };
   }
 
   protected change(at: number, change: Partial<Module>): void {

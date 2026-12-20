@@ -81,7 +81,7 @@ export abstract class VersionScreen<V extends StoredVersion, F extends CommonFor
   });
 
   protected readonly gaps = computed(() => (['draft', 'in_review', 'approved'].includes(this.stored()?.state ?? '') ? this.missing() : []));
-  protected readonly missingCount = computed(() => ({ review: this.gaps().filter(({ later }) => !later).length, publish: this.gaps().length }));
+  protected readonly missingCount = computed(() => ({ review: this.gaps().filter(({ later, done }) => !later && !done).length, publish: this.gaps().filter(({ done }) => !done).length }));
 
   private readonly experiences = computed(() => {
     const all = this.dictionaries.experiences.hasValue() ? this.dictionaries.experiences.value() : [];
@@ -125,12 +125,12 @@ export abstract class VersionScreen<V extends StoredVersion, F extends CommonFor
     const editor = this.editor();
     if (!form || !editor) return [];
     const gaps: Gap[] = [];
-    if (!form.title.trim()) gaps.push({ text: 'Wpisz tytuł', go: () => editor.focusTitle() });
+    gaps.push({ text: 'Wpisz tytuł', go: () => editor.focusTitle(), done: !!form.title.trim() });
     const [picture] = editor.undescribed();
     if (picture !== undefined) gaps.push({ text: 'Napisz, co widać na obrazach', go: () => editor.showPlace(picture) });
     const [link] = editor.broken();
     if (link !== undefined) gaps.push({ text: 'Popraw link do miejsca, którego nie ma już w tekście', go: () => editor.showPlace(link) });
-    if (!form.experiences.length) gaps.push({ text: 'Zaznacz, kto to zobaczy', go: () => editor.showSetting('experiences') });
+    gaps.push({ text: 'Zaznacz, kto to zobaczy', go: () => editor.showSetting('experiences'), done: !!form.experiences.length });
     return gaps;
   }
 

@@ -26,14 +26,14 @@ test('a course gets a lesson from the library and is published once the lesson i
 
   await panel.inBar('Opublikuj').click(); // the lesson is a draft
   await expect(panel.question).toHaveCount(0);
-  await expect(panel.frame.locator('#gaps')).toBeVisible();
+  await expect(panel.frame.locator('#gaps:not(.ready)')).toBeVisible();
   await panel.expectState('Szkic');
 
   await panel.open(lesson);
   await panel.publish();
 
   await panel.open(course);
-  await expect(panel.frame.locator('#gaps')).toHaveCount(0);
+  await expect(panel.frame.locator('#gaps.ready')).toBeVisible();
   await panel.publish();
   await panel.button('Zmień').click();
   await panel.expectState('Szkic');
@@ -78,10 +78,10 @@ test('what was typed is saved before leaving; what cannot be saved is asked abou
   await panel.create('Nowy kurs', name('wyjście'));
   await page.route('**/v1/materials/editorial/course-versions/**', route => (route.request().method() === 'PUT' ? route.abort() : route.continue()));
   await panel.title.fill(name('wyjście zmienione'));
-  await panel.goTo('Media');
+  await panel.goTo('Kursy');
   await panel.answer('Anuluj');
   await expect(panel.title).toHaveValue(name('wyjście zmienione'));
-  await panel.goTo('Media');
+  await panel.goTo('Kursy');
   await panel.answer('Wyjdź');
-  await expect(panel.frame.getByRole('heading', { name: 'Media' })).toBeVisible();
+  await expect(panel.frame.getByRole('heading', { name: 'Kursy' })).toBeVisible();
 });

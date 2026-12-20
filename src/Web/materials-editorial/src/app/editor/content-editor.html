@@ -16,11 +16,12 @@
         <button type="button" class="icon" title="Lista numerowana" aria-label="Lista numerowana" [attr.aria-pressed]="active('orderedList')" (click)="run('toggleOrderedList')"><app-icon name="numbers" /></button>
         <hr />
         <button type="button" title="Link (Ctrl+K)" (click)="link('link')"><app-icon name="link" />Link</button>
-        <button type="button" (click)="link('term')">Pojęcie</button>
+        <button type="button" (click)="link('term')"><app-icon name="term" />Pojęcie</button>
         @if (!course()) {
-          <button type="button" (click)="link('cite')">Źródło</button>
+          <button type="button" (click)="link('cite')"><app-icon name="cite" />Źródło</button>
         }
-        <button #plus type="button" [attr.aria-expanded]="insertMenu.shown()" (pointerdown)="wasOpen = insertMenu.shown()" (click)="openInsert(plus)">+ Wstaw</button>
+        <hr />
+        <button #plus type="button" class="insert" [attr.aria-expanded]="insertMenu.shown()" (pointerdown)="wasOpen = insertMenu.shown()" (click)="openInsert(plus)"><app-icon name="plus" />Wstaw</button>
       </span>
     }
     <span class="grow"></span>

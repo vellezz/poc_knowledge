@@ -33,6 +33,10 @@ const PATHS = {
   line: 'M3 10h14',
   card: 'M3 5h14v10H3zM6 8h3v4H6zM12 9h3',
   link: 'M8 11a3 3 0 0 0 4 0l3-3a3 3 0 0 0-4-4l-1 1M12 9a3 3 0 0 0-4 0l-3 3a3 3 0 0 0 4 4l1-1',
+  circle: 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12z',
+  term: 'M4 4h5a2 2 0 0 1 2 2v10a2 2 0 0 0-2-2H4zM16 4h-3a2 2 0 0 0-2 2v10a2 2 0 0 1 2-2h3z',
+  cite: 'M4 5h8M4 10h8M4 15h5M15 4l2-1v6',
+  clock: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM10 6v4l3 2',
   quiz: 'M4 4h12v12H4zM7 10l2 2 4-5',
 } as const;
 

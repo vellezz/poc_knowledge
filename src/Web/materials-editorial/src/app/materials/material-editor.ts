@@ -132,9 +132,9 @@ export class MaterialEditor extends VersionScreen<Schemas['VersionDetail'], Mate
     const editor = this.editor();
     if (!form || !editor) return [];
     const gaps = this.textGaps();
-    if (!editor.refusal() && !editor.written().markdown.trim()) gaps.push({ text: 'Napisz tekst', go: () => editor.focus() });
+    if (!editor.refusal()) gaps.push({ text: 'Napisz tekst', go: () => editor.focus(), done: !!editor.written().markdown.trim() });
     const quiz = form.requiredQuizCodes.some(code => this.quizCodes().includes(code)) || form.followUps.some(item => item.requiredForCompletion);
-    if (form.completionPercent === null && !quiz) gaps.push({ text: 'Zaznacz, kiedy materiał jest przeczytany', go: () => editor.showSetting('completion') });
+    gaps.push({ text: 'Zaznacz, kiedy materiał jest przeczytany', go: () => editor.showSetting('completion'), done: form.completionPercent !== null || quiz });
     return gaps;
   });
 

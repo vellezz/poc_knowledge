@@ -37,6 +37,13 @@ export class Panel {
   }
 
   async goTo(screen: 'Materiały' | 'Kursy' | 'Media' | 'Słowniki') {
+    // An editor shows only the way back to its list; the rest of the navigation is one step further.
+    const back = this.frame.locator('.bar a.button.quiet');
+    if (await back.isVisible()) {
+      const list = (await back.textContent())?.trim();
+      await back.click();
+      if (list === screen) return;
+    }
     await this.frame.getByRole('navigation').first().getByRole('link', { name: screen, exact: true }).click();
   }
 
@@ -83,11 +90,11 @@ export class Panel {
   }
 
   async expectState(name: string) {
-    await expect(this.frame.locator('.bar .state b')).toHaveText(name);
+    await expect(this.frame.locator('.bar .state .badge')).toHaveText(name);
   }
 
   async insert(element: string) {
-    await this.button('+ Wstaw').click();
+    await this.button('Wstaw').click();
     await this.frame.getByRole('group', { name: 'Wstaw', exact: true }).getByRole('button', { name: element, exact: true }).click();
   }
 

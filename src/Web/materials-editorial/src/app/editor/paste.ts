@@ -17,7 +17,7 @@ export function fitPasted(source: string): Pasted {
   const images = page.querySelectorAll('img').length;
   const links = page.querySelectorAll('a[href^="http:"]').length;
   const losses = [
-    images && `Obrazy (${images}) nie zostały wklejone. Dodaj je przyciskiem „+ Wstaw”, „Obraz”.`,
+    images && `Obrazy (${images}) nie zostały wklejone. Dodaj je przyciskiem „Wstaw”, „Obraz”.`,
     links && `Linki bez https (${links}) zostały zwykłym tekstem.`,
   ];
   return { html: fits ? source : page.body.innerHTML, losses: losses.filter(Boolean).join(' ') };

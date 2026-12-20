@@ -1,7 +1,7 @@
 export const STATES: Record<string, { label: string; tone: string }> = {
   draft: { label: 'Szkic', tone: 'draft' },
   in_review: { label: 'Czeka na sprawdzenie', tone: 'review' },
-  approved: { label: 'Sprawdzone', tone: 'review' },
+  approved: { label: 'Sprawdzone', tone: 'approved' },
   published: { label: 'Opublikowane', tone: 'published' },
   withdrawn: { label: 'Wycofane', tone: 'withdrawn' },
 };
@@ -32,6 +32,13 @@ export const IN_LANGUAGE: Record<string, string> = { pl: 'po polsku', en: 'po an
 export const languageName = (code: string, name = code) => LANGUAGES[code] ?? name;
 
 export const dayOf = (at: string) => new Date(at).toLocaleDateString('pl', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** A day said shortly: without the year as long as it is this one. */
+export function shortDay(at: string): string {
+  const date = new Date(at);
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString('pl', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
+}
 
 export const nameOf = (names: Record<string, string>, code: string) => names[code] ?? code;
 

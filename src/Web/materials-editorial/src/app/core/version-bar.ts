@@ -65,7 +65,7 @@ const DEVICES: { code: Device; label: string }[] = [
           }
         </div>
         <div class="state" role="status">
-          <b>{{ state()[0] }}</b>
+          <span [class]="'badge ' + tone()">{{ state()[0] }}</span>
           <span class="soft small">{{ status() || state()[1] }}</span>
         </div>
         @if (saveFailed()) {
@@ -171,6 +171,8 @@ export class VersionBar {
         return ['Wycofane', this.replaces() ? 'Czytelnicy widzą inną wersję.' : 'Czytelnicy tego nie widzą.'];
     }
   });
+
+  protected readonly tone = computed(() => ({ draft: 'draft', in_review: 'review', approved: 'approved', published: 'published' })[this.version().state] ?? 'withdrawn');
 
   protected readonly steps = computed(() => this.allSteps().filter(({ needs }) => needs.every(permission => this.permissions.can(permission))));
 

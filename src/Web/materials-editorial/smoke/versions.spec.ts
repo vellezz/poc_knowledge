@@ -80,11 +80,11 @@ test('a draft saves itself and is shown as a reader gets it on every device', as
   await panel.expectSaved();
   await panel.button('Podgląd').click();
   await expect(panel.frame.getByRole('heading', { name: name('autozapis') })).toBeVisible();
-  await expect(panel.button('+ Wstaw')).toHaveCount(0);
+  await expect(panel.button('Wstaw')).toHaveCount(0);
   for (const [device, look] of [['Telefon', 'phone'], ['Tablet', 'tablet'], ['Komputer', 'pc']]) {
     await panel.button(device).click();
     await expect(panel.frame.locator(`.paper.${look}`)).toBeVisible();
   }
   await panel.button('Wróć do edycji').click();
-  await expect(panel.button('+ Wstaw')).toBeVisible();
+  await expect(panel.button('Wstaw')).toBeVisible();
 });

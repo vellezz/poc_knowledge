@@ -144,7 +144,7 @@ export class CourseEditor extends VersionScreen<Schemas['CourseVersionDetail'], 
     const language = this.stored()?.language;
     if (!form || !language) return [];
     const gaps = this.textGaps();
-    if (!form.modules.length) gaps.push({ text: 'Dodaj moduł z lekcjami' });
+    gaps.push({ text: 'Dodaj moduł z lekcjami', done: !!form.modules.length });
     const empty = form.modules.findIndex(({ lessons }) => !lessons.length);
     if (empty >= 0) gaps.push({ text: `Dodaj lekcje do modułu „${form.modules[empty].title || empty + 1}”`, go: () => this.filling.set(empty) });
     const waiting = form.modules.flatMap(({ lessons }) => lessons).filter(lesson => lessonState(lesson, language) !== 'published').length;

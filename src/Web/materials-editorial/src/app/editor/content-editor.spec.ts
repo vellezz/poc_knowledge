@@ -37,7 +37,7 @@ describe('editor of a body', () => {
   const panel = () => (fixture.nativeElement as HTMLElement).querySelector('app-element-panel');
 
   async function insert(label: string) {
-    await press('+ Wstaw');
+    await press('Wstaw');
     await press(label);
   }
 
@@ -213,7 +213,7 @@ describe('editor of a body', () => {
 
   it('has no checklist and no sources in the description of a course', async () => {
     await open(EMPTY, true);
-    await press('+ Wstaw');
+    await press('Wstaw');
     const labels = buttons().map(wordsOn);
     expect(labels).not.toContain('Lista do odhaczania');
     expect(labels).not.toContain('Źródło');
