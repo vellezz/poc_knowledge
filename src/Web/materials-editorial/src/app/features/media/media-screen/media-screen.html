@@ -32,7 +32,7 @@
     </div>
   </div>
   <app-problem [error]="error() ?? list.error()" />
-  <div class="files" [class.open]="selected()">
+  <div class="files">
     <div class="found">
       @if (marked().size) {
         <div class="marked" role="group" aria-label="Zaznaczone pliki">
@@ -102,7 +102,7 @@
       }
     </div>
     @if (selected(); as code) {
-      <aside aria-label="Plik">
+      <aside aria-label="Plik" (keydown.escape)="close()">
         <app-media-details
           [code]="code"
           [first]="index() <= 0"

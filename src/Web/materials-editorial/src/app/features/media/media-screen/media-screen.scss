@@ -44,18 +44,17 @@
   display: grid;
   gap: 28px;
   align-items: start;
-  &.open {
-    grid-template-columns: minmax(0, 1fr) 400px;
-  }
+  // The details slide in over the files, so the files stay where they were.
   > aside {
-    position: sticky;
-    top: 16px;
-    max-height: calc(100vh - 90px);
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 5;
+    width: min(420px, 100vw);
     overflow: auto;
     padding: 18px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
+    border-left: 1px solid var(--line);
     background: var(--pale);
+    box-shadow: -12px 0 32px rgb(20 24 32 / 12%);
   }
   .none {
     padding: 40px 0;
@@ -161,9 +160,6 @@ dialog {
       grid-column: 1 / -1;
     }
   }
-  .files.open {
-    grid-template-columns: minmax(0, 1fr) 340px;
-  }
 }
 @include below($narrow) {
   .hint {
@@ -178,15 +174,8 @@ dialog {
     }
   }
   .files {
-    &.open {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    &.open .found {
-      display: none;
-    }
     > aside {
-      position: static;
-      max-height: none;
+      width: 100vw;
     }
     :is(th, td):nth-child(n + 3) {
       display: none;
@@ -195,6 +184,23 @@ dialog {
 }
 .line app-media-thumb {
   --icon-size: 20px;
+}
+// What is done with the marked files stays reachable beside the open details.
+@media (min-width: #{$narrow + 1px}) {
+  .files:has(> aside) :is(.marked, .views) {
+    margin-right: 420px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .files > aside {
+    animation: slide-in 180ms ease-out;
+  }
+  @keyframes slide-in {
+    from {
+      transform: translateX(24px);
+      opacity: 0;
+    }
+  }
 }
 @media (hover: none) {
   .slot input {
