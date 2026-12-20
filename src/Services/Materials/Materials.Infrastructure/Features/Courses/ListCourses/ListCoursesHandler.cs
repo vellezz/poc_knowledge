@@ -1,3 +1,7 @@
+using Materials.Infrastructure.Search.Editorial;
+using Materials.Application.Features;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.CourseVersions;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Common;
 using Materials.Application.Features.Courses.ListCourses;
@@ -13,7 +17,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Courses.ListCourses;
 
-internal sealed class ListCoursesHandler(MaterialsDbContext db, TimeProvider clock, ICurrentUser user) : IRequestHandler<ListCoursesQuery, Result<Page<CourseListItem>>>
+internal sealed class ListCoursesHandler(MaterialsDbContext db, TimeProvider clock, ICurrentUser user, EditorialSearch search) : IRequestHandler<ListCoursesQuery, Result<Page<CourseListItem>>>
 {
     public async Task<Result<Page<CourseListItem>>> Handle(ListCoursesQuery query, CancellationToken cancellationToken)
     {
@@ -21,6 +25,7 @@ internal sealed class ListCoursesHandler(MaterialsDbContext db, TimeProvider clo
         if (!QueryParameter.OptionalEnum<ListSort>(query.Sort, "sort").TryGetValue(out var chosen, out var invalidSort)) return invalidSort;
         if (!CourseCriteria.Create(query.Language, query.Experience, query.Q).TryGetValue(out var criteria, out var invalid)) return invalid;
         if (query.Mine is true) criteria = criteria with { Editor = user.Subject };
+        criteria = criteria with { Text = await search.MatchAsync(SubjectKind.Course, criteria.Q, cancellationToken) };
         if (!PageRequest<SortKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
         var sort = chosen ?? ListSort.Updated;
         if (page.After is not null && page.After.Sort != sort) return PagingErrors.InvalidCursor;

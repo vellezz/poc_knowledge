@@ -20,6 +20,9 @@ x-materials: &materials
   ConnectionStrings__RabbitMq: amqp://materials:materials-dev@rabbitmq:5672/
   Meilisearch__Url: http://meilisearch:7700
   Meilisearch__ApiKey: materials-dev-master-key
+  # Wyszukiwanie na listach panelu: Meilisearch (worker dosyła zmienione wersje), FullText (indeks pełnotekstowy SQL Servera) albo Scan.
+  EditorialSearch__Engine: Meilisearch
+  EditorialSearch__SyncInterval: "00:00:01"
 
 # Wspólne dla media-api i media-worker: oba muszą widzieć ten sam magazyn i to samo konto Vimeo.
 x-media: &media
@@ -37,7 +40,9 @@ x-media: &media
 
 services:
   mssql:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    # Obraz Microsoftu z doinstalowanym wyszukiwaniem pełnotekstowym (docker/mssql-fts).
+    build: ./docker/mssql-fts
+    image: materials-mssql-fts:2022
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "Materials_Dev_1!"

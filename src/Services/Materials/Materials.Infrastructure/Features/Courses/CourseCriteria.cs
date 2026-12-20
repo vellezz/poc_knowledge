@@ -1,3 +1,7 @@
+using Materials.Infrastructure.Search.Editorial;
+using Materials.Application.Features;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.CourseVersions;
 using Materials.Application.Common;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
@@ -14,6 +18,9 @@ internal sealed record CourseCriteria(LanguageCode? Language, ExperienceCode? Ex
 {
     /// <summary>Only the courses this editor has worked on: started a version or moved it through the workflow.</summary>
     public string? Editor { get; init; }
+
+    /// <summary>How the configured engine looks for <see cref="Q"/>; without it the database reads every title.</summary>
+    public TextMatch? Text { get; init; }
 
     public static Result<CourseCriteria> Create(string? language, string? experience, string? q)
     {
@@ -43,8 +50,22 @@ internal sealed record CourseCriteria(LanguageCode? Language, ExperienceCode? Ex
             courses = courses.Where(c => (waiting.Any(v => v.CourseId == c.Id) || !db.CourseVersions.Any(v => v.CourseId == c.Id)) == waits);
         }
 
-        if (!string.IsNullOrWhiteSpace(q))
+        var text = Text ?? (string.IsNullOrWhiteSpace(q) ? null : TextMatch.Scanning(q));
+        if (text?.VersionIds is { } found)
         {
+            var ids = found.Select(CourseVersionId.From).ToList();
+            courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id && ids.Contains(v.Id)));
+        }
+
+        if (text?.FullText is { } term)
+        {
+            courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id
+                && (EF.Functions.Contains(v.Title, term) || EF.Functions.Contains(v.Summary!, term) || EF.Functions.Contains(v.Body.Markdown, term))));
+        }
+
+        if (text?.Scan is { } scanned)
+        {
+            q = scanned;
             courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id && EF.Functions.Collate(v.Title, SearchCollation.Name).Contains(q)));
         }
 

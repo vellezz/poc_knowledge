@@ -141,7 +141,7 @@ test('an unfinished material says what it needs and a pasted page keeps its link
   await panel.save();
 });
 
-test('the list is one table: views in tabs, filters beside the search, an order from the headings', async ({ panel, name }) => {
+test('the list is one table: views in tabs, filters beside the search, an order from the headings', async ({ panel, page, name }) => {
   const [first, second] = [name('lista a'), name('lista b')];
   await panel.open();
   for (const title of [first, second]) {
@@ -153,8 +153,14 @@ test('the list is one table: views in tabs, filters beside the search, an order 
   const names = list.locator('.item .name');
   const tab = (words: RegExp) => panel.frame.getByRole('group', { name: 'Pokaż' }).getByRole('button', { name: words });
 
-  await panel.frame.getByRole('searchbox', { name: 'Szukaj' }).fill(first.slice(0, -1));
-  await expect(names).toHaveText([second, first]); // changed last, shown first
+  // An index of the search follows what was saved a moment later, so the text is typed again until both are found.
+  const box = panel.frame.getByRole('searchbox', { name: 'Szukaj' });
+  await expect(async () => {
+    await box.fill('');
+    await page.waitForTimeout(500);
+    await box.fill(first.slice(0, -1));
+    await expect(names).toHaveText([second, first], { timeout: 2000 }); // changed last, shown first
+  }).toPass();
   await expect(tab(/^Wszystkie 2$/)).toBeVisible();
   await expect(tab(/^Szkice 2$/)).toBeVisible();
   await expect(tab(/^Opublikowane 0$/)).toBeVisible();

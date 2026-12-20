@@ -1,3 +1,4 @@
+using Materials.Infrastructure.Search.Editorial;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,6 +14,9 @@ public static class SearchModule
             .Validate(o => Uri.TryCreate(o.Url, UriKind.Absolute, out _), "Meilisearch:Url musi być adresem bezwzględnym.")
             .ValidateOnStart();
         services.AddMeilisearchIndex();
+        services.AddOptions<EditorialSearchOptions>().BindConfiguration(EditorialSearchOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton<EditorialIndex>();
+        services.AddSingleton<EditorialSearch>();
         return services;
     }
 }

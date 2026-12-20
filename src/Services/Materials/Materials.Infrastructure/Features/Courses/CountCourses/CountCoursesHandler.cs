@@ -1,3 +1,7 @@
+using Materials.Infrastructure.Search.Editorial;
+using Materials.Application.Features;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.CourseVersions;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Features.Courses.CountCourses;
 using Materials.Domain.BuildingBlocks;
@@ -9,12 +13,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Courses.CountCourses;
 
-internal sealed class CountCoursesHandler(MaterialsDbContext db, TimeProvider clock, ICurrentUser user) : IRequestHandler<CountCoursesQuery, Result<CourseCounts>>
+internal sealed class CountCoursesHandler(MaterialsDbContext db, TimeProvider clock, ICurrentUser user, EditorialSearch search) : IRequestHandler<CountCoursesQuery, Result<CourseCounts>>
 {
     public async Task<Result<CourseCounts>> Handle(CountCoursesQuery query, CancellationToken cancellationToken)
     {
         if (!CourseCriteria.Create(query.Language, query.Experience, query.Q).TryGetValue(out var criteria, out var invalid)) return invalid;
         if (query.Mine is true) criteria = criteria with { Editor = user.Subject };
+        criteria = criteria with { Text = await search.MatchAsync(SubjectKind.Course, criteria.Q, cancellationToken) };
 
         IQueryable<Course> In(VersionState state) => criteria.Matching(db, clock, state, null);
         var (draft, inReview, approved, published, withdrawn) = (In(VersionState.Draft), In(VersionState.InReview), In(VersionState.Approved), In(VersionState.Published), In(VersionState.Withdrawn));

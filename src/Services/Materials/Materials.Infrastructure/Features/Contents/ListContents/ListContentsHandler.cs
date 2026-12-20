@@ -1,3 +1,7 @@
+using Materials.Infrastructure.Search.Editorial;
+using Materials.Application.Features;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.CourseVersions;
 using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Common;
 using Materials.Application.Features.Contents.ListContents;
@@ -13,7 +17,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Contents.ListContents;
 
-internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider clock, ICurrentUser user) : IRequestHandler<ListContentsQuery, Result<Page<ContentListItem>>>
+internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider clock, ICurrentUser user, EditorialSearch search) : IRequestHandler<ListContentsQuery, Result<Page<ContentListItem>>>
 {
     public async Task<Result<Page<ContentListItem>>> Handle(ListContentsQuery query, CancellationToken cancellationToken)
     {
@@ -21,6 +25,7 @@ internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider cl
         if (!QueryParameter.OptionalEnum<ListSort>(query.Sort, "sort").TryGetValue(out var chosen, out var invalidSort)) return invalidSort;
         if (!ContentCriteria.Create(query.Language, query.Type, query.Experience, query.Tag, query.Stale, query.ReviewOverdue, query.Q).TryGetValue(out var criteria, out var invalid)) return invalid;
         if (query.Mine is true) criteria = criteria with { Editor = user.Subject };
+        criteria = criteria with { Text = await search.MatchAsync(SubjectKind.Content, criteria.Q, cancellationToken) };
         if (query.Deleted is true) criteria = criteria with { Deleted = true };
         if (!PageRequest<SortKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
         var sort = chosen ?? ListSort.Updated;

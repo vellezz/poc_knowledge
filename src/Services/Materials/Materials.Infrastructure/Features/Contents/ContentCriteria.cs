@@ -1,3 +1,7 @@
+using Materials.Infrastructure.Search.Editorial;
+using Materials.Application.Features;
+using Materials.Domain.ContentVersions;
+using Materials.Domain.CourseVersions;
 using Materials.Application.Common;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Codes;
@@ -14,6 +18,9 @@ internal sealed record ContentCriteria(LanguageCode? Language, ContentType? Type
 {
     /// <summary>Only the materials this editor has worked on: started a version or moved it through the workflow.</summary>
     public string? Editor { get; init; }
+
+    /// <summary>How the configured engine looks for <see cref="Q"/>; without it the database reads every version.</summary>
+    public TextMatch? Text { get; init; }
 
     /// <summary>The bin: the deleted materials instead of the living ones.</summary>
     public bool Deleted { get; init; }
@@ -53,8 +60,25 @@ internal sealed record ContentCriteria(LanguageCode? Language, ContentType? Type
             contents = contents.Where(c => (waiting.Any(v => v.ContentId == c.Id) || !db.ContentVersions.Any(v => v.ContentId == c.Id)) == waits);
         }
 
-        if (!string.IsNullOrWhiteSpace(q))
+        var text = Text ?? (string.IsNullOrWhiteSpace(q) ? null : TextMatch.Scanning(q));
+        if (text?.VersionIds is { } found)
         {
+            var ids = found.Select(ContentVersionId.From).ToList();
+            contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id && ids.Contains(v.Id)));
+        }
+
+        if (text?.FullText is { } term)
+        {
+            contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id
+                && (EF.Functions.Contains(v.Title, term)
+                    || EF.Functions.Contains(v.Summary!, term)
+                    || EF.Functions.Contains(v.Body.Markdown, term)
+                    || db.Tags.Any(t => t.Language == v.Language && v.Tags.Any(own => own.Code == t.Code) && EF.Functions.Collate(t.Name, SearchCollation.Name).Contains(q!)))));
+        }
+
+        if (text?.Scan is { } scanned)
+        {
+            q = scanned;
             contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id
                 && (EF.Functions.Collate(v.Title, SearchCollation.Name).Contains(q)
                     || EF.Functions.Collate(v.Summary!, SearchCollation.Name).Contains(q)

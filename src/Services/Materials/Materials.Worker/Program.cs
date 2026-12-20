@@ -25,6 +25,7 @@ builder.Services.AddOptions<ClientEventCleanupOptions>().BindConfiguration(Clien
 builder.Services.AddHostedService<ClientEventCleanupService>();
 builder.Services.AddOptions<ScheduledPublicationOptions>().BindConfiguration(ScheduledPublicationOptions.Section).ValidateDataAnnotations().ValidateOnStart();
 builder.Services.AddHostedService<ScheduledPublicationService>();
+builder.Services.AddHostedService<EditorialSearchSyncService>();
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<MaterialsDbContext>(MaterialsDbContext.HealthCheckName);

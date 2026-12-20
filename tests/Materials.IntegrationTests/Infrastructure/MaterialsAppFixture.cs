@@ -1,3 +1,4 @@
+using DotNet.Testcontainers.Images;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
@@ -47,7 +48,15 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
 
     public string MeilisearchUrl { get; private set; } = string.Empty;
 
-    private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+    // SQL Server with the full-text search, so that the panel's search is tested with it as well. The image is built once
+    // from docker/mssql-fts and kept; the first build downloads about half a gigabyte.
+    private static readonly IFutureDockerImage SqlImage = new ImageFromDockerfileBuilder()
+        .WithDockerfileDirectory(CommonDirectoryPath.GetSolutionDirectory(), "docker/mssql-fts")
+        .WithName("materials-mssql-fts:2022")
+        .WithCleanUp(false)
+        .Build();
+
+    private MsSqlContainer _sql = null!;
 
     private readonly IContainer _meilisearch = new ContainerBuilder("getmeili/meilisearch:v1.12")
         .WithPortBinding(MeilisearchPort, true)
@@ -64,13 +73,24 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
     private WebApplicationFactory<Program> Factory
         => _factory ?? throw new InvalidOperationException("Fixture nie została zainicjalizowana.");
 
-    public string SqlConnectionString => _sql.GetConnectionString();
+    // A database of its own: the full-text search cannot be used in master, which is where the container starts.
+    public string SqlConnectionString => new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(_sql.GetConnectionString()) { InitialCatalog = "materials_tests" }.ConnectionString;
 
     public string BrokerConnectionString => $"amqp://{BrokerUser}:{BrokerPassword}@{_broker.Hostname}:{_brokerPort}/";
 
     public async ValueTask InitializeAsync()
     {
+        await SqlImage.CreateAsync();
+        _sql = new MsSqlBuilder(SqlImage.FullName).Build();
         await Task.WhenAll(_sql.StartAsync(), _meilisearch.StartAsync(), _broker.StartAsync());
+        // Created here and not by the migrations: a database made by EF reads from snapshots, and production does not.
+        await using (var master = new Microsoft.Data.SqlClient.SqlConnection(_sql.GetConnectionString()))
+        {
+            await master.OpenAsync();
+            await using var create = master.CreateCommand();
+            create.CommandText = "CREATE DATABASE materials_tests";
+            await create.ExecuteNonQueryAsync();
+        }
 
         var meilisearchUrl = $"http://{_meilisearch.Hostname}:{_meilisearch.GetMappedPublicPort(MeilisearchPort)}";
         MeilisearchUrl = meilisearchUrl;
