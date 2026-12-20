@@ -4,7 +4,7 @@ import { Editor, getMarkRange, type JSONContent } from '@tiptap/core';
 import type { Node as DocumentNode } from '@tiptap/pm/model';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
-import { Api, ok } from '../../../core/api';
+import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
 import { Icon } from '../../icon/icon';
 import { titleOf } from '../../labels';
@@ -26,6 +26,7 @@ import { elementAt, extensions, type GalleryImage } from '../nodes';
 import { fitPasted } from '../paste';
 import { readBody } from '../read-body';
 import { writeMarkdown } from '../write-markdown';
+import { contentsGet } from '../../../api/generated';
 
 const STYLES = [
   { value: 'paragraph', label: 'Zwykły tekst' },
@@ -98,7 +99,6 @@ export class ContentEditor {
   readonly beside = input(false);
 
   protected readonly layout = inject(Layout);
-  private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly dictionaries = inject(Dictionaries);
   private readonly previews = inject(MediaPreviews);
@@ -738,7 +738,7 @@ export class ContentEditor {
   }
 
   private async titleOfContent(id: string): Promise<string> {
-    return titleOf((await ok(this.api.get('/v1/materials/editorial/contents/{id}', { params: { path: { id } } }))).versions);
+    return titleOf((await ok(contentsGet({ path: { id } }))).versions);
   }
 }
 

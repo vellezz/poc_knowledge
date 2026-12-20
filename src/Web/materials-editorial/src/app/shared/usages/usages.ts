@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { Schemas } from '../../core/api';
+import type { WhereUsedItem } from '../../api/generated';
 
 export interface Usage {
   title: string;
@@ -8,7 +8,7 @@ export interface Usage {
 }
 
 /** Places to show for the answer of "where used"; withdrawn versions do not count and a version is named once. */
-export function usagesOf(items: readonly Schemas['WhereUsedItem'][]): Usage[] {
+export function usagesOf(items: readonly WhereUsedItem[]): Usage[] {
   const places = new Map<string, Usage>();
   for (const item of items) {
     if (item.state === 'withdrawn') continue;
@@ -17,7 +17,7 @@ export function usagesOf(items: readonly Schemas['WhereUsedItem'][]): Usage[] {
   return [...places.values()];
 }
 
-function usageOf(item: Schemas['WhereUsedItem']): Usage {
+function usageOf(item: WhereUsedItem): Usage {
   const kind = item.courseId ? 'Kurs: ' : '';
   const title = `${kind}${item.title || 'Bez tytułu'}${item.language ? ` (${item.language.toUpperCase()})` : ''}`;
   if (item.contentId && item.versionId) return { title, link: ['/materials', item.contentId, item.versionId] };

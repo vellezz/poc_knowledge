@@ -1,6 +1,7 @@
-import { type ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { type ApplicationConfig, inject, Injector, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withHashLocation } from '@angular/router';
 import { routes } from './app.routes';
+import { Api } from './core/api';
 import { Config } from './core/config';
 import { TokenBridge } from './core/token-bridge';
 
@@ -12,7 +13,10 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(async () => {
       const config = inject(Config);
       const bridge = inject(TokenBridge);
+      const injector = inject(Injector);
       await config.load();
+      // The generated client learns the address only now, when it is known.
+      injector.get(Api);
       bridge.start();
     }),
   ],

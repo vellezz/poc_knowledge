@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, debounced, inject, input, linkedSignal, output, signal } from '@angular/core';
-import { Api, ok, type Schemas } from '../../../core/api';
+import { ok } from '../../../core/api';
 import { MEDIA_KINDS, nameOf } from '../../../shared/labels';
 import { paged } from '../../../shared/paged';
 import { Problem } from '../../../shared/problem/problem';
 import { MediaThumb } from '../media-thumb/media-thumb';
 import { extensionsOf } from '../file-types';
 import { MediaUpload, type Owner } from '../media-upload';
+import { mediaGet, mediaList, type MediaListItem } from '../../../api/generated';
 
 export interface PickedMedia {
   code: string;
@@ -14,7 +15,7 @@ export interface PickedMedia {
   caption: string;
 }
 
-type Listed = Pick<Schemas['MediaListItem'], 'code' | 'originalFileName'>;
+type Listed = Pick<MediaListItem, 'code' | 'originalFileName'>;
 
 const HEADINGS: Record<string, string> = { image: 'Wybierz obraz', video: 'Wybierz wideo', audio: 'Wybierz nagranie', attachment: 'Wybierz plik' };
 
@@ -33,8 +34,6 @@ export class MediaLibrary {
   readonly language = input('pl');
   /** The chosen files; none when the choice was given up. */
   readonly picked = output<PickedMedia[]>();
-
-  private readonly api = inject(Api);
   private readonly uploads = inject(MediaUpload);
 
   protected readonly query = signal('');
@@ -48,7 +47,7 @@ export class MediaLibrary {
   protected readonly accepted = computed(() => extensionsOf(this.kind()));
   protected readonly list = paged(
     () => ({ kind: this.kind(), q: this.settled.value().trim() || undefined }),
-    (filter, cursor, signal) => ok(this.api.get('/v1/media', { params: { query: { ...filter, cursor, limit: 24 } }, signal })),
+    (filter, cursor, signal) => ok(mediaList({ query: { ...filter, cursor, limit: 24 }, signal })),
   );
 
   protected isChosen = (code: string) => this.chosen().some(file => file.code === code);
@@ -67,7 +66,7 @@ export class MediaLibrary {
   }
 
   private async described({ code, originalFileName }: Listed): Promise<PickedMedia> {
-    const { texts } = await ok(this.api.get('/v1/media/{code}', { params: { path: { code } } }));
+    const { texts } = await ok(mediaGet({ path: { code } }));
     const own = texts.find(text => text.language === this.language());
     return { code, name: originalFileName, alt: own?.alt ?? '', caption: own?.caption ?? '' };
   }

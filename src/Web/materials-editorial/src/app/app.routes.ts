@@ -1,7 +1,8 @@
 import { inject } from '@angular/core';
 import { type ActivatedRouteSnapshot, Router, type Routes } from '@angular/router';
-import { Api, ok } from './core/api';
+import { ok } from './core/api';
 import { newestOf } from './shared/labels';
+import { contentsGet } from './api/generated';
 
 interface Leavable {
   canLeave(): boolean | Promise<boolean>;
@@ -13,7 +14,7 @@ const askBeforeLeaving = (screen: Leavable) => screen.canLeave();
 async function newestVersion(route: ActivatedRouteSnapshot) {
   const router = inject(Router);
   const id = route.params['contentId'];
-  const { versions } = await ok(inject(Api).get('/v1/materials/editorial/contents/{id}', { params: { path: { id } } }));
+  const { versions } = await ok(contentsGet({ path: { id } }));
   const version = newestOf(versions, route.queryParams['language'] ?? 'pl') ?? versions[0];
   return version ? router.createUrlTree(['/materials', id, version.id]) : router.createUrlTree(['/materials']);
 }

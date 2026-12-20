@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, resource, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { Api, ok } from '../../../core/api';
+import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
 import { IN_LANGUAGE, languageName } from '../../../shared/labels';
 import { Permissions } from '../../../core/permissions';
@@ -10,6 +10,7 @@ import { Problem } from '../../../shared/problem/problem';
 import { Usages, usagesOf } from '../../../shared/usages/usages';
 import { MediaLibrary, type PickedMedia } from '../../media/media-library/media-library';
 import { MediaThumb } from '../../media/media-thumb/media-thumb';
+import { personsDelete, personsUpsert, tagsDelete, tagsUpsert, termsDelete, termsUpsert, whereUsedFind } from '../../../api/generated';
 
 type Kind = 'tags' | 'terms' | 'persons';
 
@@ -51,8 +52,6 @@ const keyOf = (code: string, language: string) => `${code}/${language}`;
 })
 export class DictionaryScreen {
   readonly kind = input.required<Kind>();
-
-  private readonly api = inject(Api);
   private readonly ask = inject(Ask);
   private readonly permissions = inject(Permissions);
   private readonly dictionaries = inject(Dictionaries);
@@ -114,7 +113,7 @@ export class DictionaryScreen {
   protected readonly usage = resource({
     params: () => (this.kind() === 'terms' && this.selected() ? this.selected()! : undefined),
     loader: async ({ params: code, abortSignal }) =>
-      (await ok(this.api.get('/v1/materials/editorial/where-used', { params: { query: { kind: 'term', code } }, signal: abortSignal }))).items,
+      (await ok(whereUsedFind({ query: { kind: 'term', code }, signal: abortSignal }))).items,
   });
   protected readonly uses = computed(() => (this.usage.hasValue() ? usagesOf(this.usage.value()) : []));
 
@@ -206,17 +205,17 @@ export class DictionaryScreen {
   }
 
   private put(kind: Kind, code: string, language: string, texts: Texts): Promise<unknown> {
-    const params = { path: { code, language } };
+    const path = { code, language };
     const name = texts.name.trim();
     switch (kind) {
       case 'tags':
-        return ok(this.api.put('/v1/materials/editorial/tags/{code}/{language}', { params, body: { name } }));
+        return ok(tagsUpsert({ path, body: { name } }));
       case 'terms':
-        return ok(this.api.put('/v1/materials/editorial/terms/{code}/{language}', { params, body: { name, definition: texts.definition.trim() } }));
+        return ok(termsUpsert({ path, body: { name, definition: texts.definition.trim() } }));
       case 'persons':
         return ok(
-          this.api.put('/v1/materials/editorial/persons/{code}/{language}', {
-            params,
+          personsUpsert({
+            path,
             body: { name, title: texts.title.trim() || undefined, bio: texts.bio.trim() || undefined, photoMediaCode: texts.photoMediaCode || undefined },
           }),
         );
@@ -224,14 +223,14 @@ export class DictionaryScreen {
   }
 
   private drop(code: string, language: string): Promise<unknown> {
-    const params = { path: { code, language } };
+    const path = { code, language };
     switch (this.kind()) {
       case 'tags':
-        return ok(this.api.delete('/v1/materials/editorial/tags/{code}/{language}', { params }));
+        return ok(tagsDelete({ path }));
       case 'terms':
-        return ok(this.api.delete('/v1/materials/editorial/terms/{code}/{language}', { params }));
+        return ok(termsDelete({ path }));
       case 'persons':
-        return ok(this.api.delete('/v1/materials/editorial/persons/{code}/{language}', { params }));
+        return ok(personsDelete({ path }));
     }
   }
 

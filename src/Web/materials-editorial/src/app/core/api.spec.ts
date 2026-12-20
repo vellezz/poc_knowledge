@@ -3,6 +3,7 @@ import { Api, ok } from './api';
 import { ApiError } from './api-error';
 import { Config } from './config';
 import { HOST_WINDOW, TokenBridge } from './token-bridge';
+import { contentsCreate, experiencesList, languagesList } from '../api/generated';
 
 const HOST = 'https://app.test';
 
@@ -38,7 +39,7 @@ describe('token and API', () => {
     expect(host.postMessage.mock.calls).toEqual([[{ type: 'materials-editorial:ready' }, HOST]]);
     fetched.mockImplementation(async () => json(200, { items: [] }));
 
-    const call = ok(api.get('/v1/materials/editorial/languages'));
+    const call = ok(languagesList());
     await Promise.resolve();
     expect(fetched).not.toHaveBeenCalled();
     say(host, 'T1');
@@ -79,7 +80,7 @@ describe('token and API', () => {
     });
 
     const saved = await ok(
-      api.post('/v1/materials/editorial/contents', { body: { type: 'article' } }) as Promise<{ data?: unknown; response: Response }>,
+      contentsCreate({ body: { type: 'article' } }) as Promise<{ data?: unknown; response: Response }>,
     );
 
     expect(saved).toEqual({ rowVersion: '2' });
@@ -93,7 +94,7 @@ describe('token and API', () => {
     fetched.mockImplementation(async request =>
       request.headers.get('Authorization') === 'Bearer NEW' ? json(200, {}) : new Response(null, { status: 401 }),
     );
-    const calls = Promise.all([ok(api.get('/v1/materials/editorial/languages')), ok(api.get('/v1/materials/editorial/experiences'))]);
+    const calls = Promise.all([ok(languagesList()), ok(experiencesList())]);
     await vi.waitFor(() => expect(host.postMessage).toHaveBeenCalled());
     say(host, 'NEW');
     await calls;
@@ -104,7 +105,7 @@ describe('token and API', () => {
     const { api } = setup(host);
     say(host, 'T');
     fetched.mockResolvedValue(json(422, { code: 'validation_failed', detail: 'Popraw treść.', errors: [{ code: 'x', message: 'Zły blok', line: 3 }] }));
-    const error = await ok(api.get('/v1/materials/editorial/languages')).catch(e => e as ApiError);
+    const error = await ok(languagesList()).catch(e => e as ApiError);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 422, code: 'validation_failed', message: 'Popraw treść.', items: [{ line: 3 }] });
   });

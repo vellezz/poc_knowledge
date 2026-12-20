@@ -1,7 +1,8 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { Api, ok, type Schemas } from '../../core/api';
+import { ok } from '../../core/api';
+import { mediaResolve, type ResolvedMedia } from '../../api/generated';
 
-export type ResolvedMedia = Schemas['ResolvedMedia'];
+export type { ResolvedMedia };
 type Purpose = 'view' | 'download';
 type Batch = Map<string, PromiseWithResolvers<ResolvedMedia | null>>;
 
@@ -12,7 +13,6 @@ const EXPIRY_MARGIN_MS = 30_000;
 /** Temporary addresses of files for previews; those asked for together travel in one call. */
 @Injectable({ providedIn: 'root' })
 export class MediaPreviews {
-  private readonly api = inject(Api);
   private readonly known = new Map<string, Promise<ResolvedMedia | null>>();
   private readonly waiting = new Map<Purpose, Batch>();
   private readonly replaced = signal<Readonly<Record<string, number>>>({});
@@ -68,7 +68,7 @@ export class MediaPreviews {
   private async send(purpose: Purpose, batch: Batch): Promise<void> {
     if (this.waiting.get(purpose) === batch) this.waiting.delete(purpose);
     try {
-      const { items } = await ok(this.api.post('/v1/media/resolve', { body: { codes: [...batch.keys()], language: 'pl', purpose } }));
+      const { items } = await ok(mediaResolve({ body: { codes: [...batch.keys()], language: 'pl', purpose } }));
       for (const [code, waiting] of batch) waiting.resolve(items.find(item => item.code === code) ?? null);
     } catch (error) {
       for (const waiting of batch.values()) waiting.reject(error);

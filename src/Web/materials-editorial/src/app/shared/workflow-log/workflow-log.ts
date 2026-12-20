@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import type { Schemas } from '../../core/api';
 import { dayOf, nameOf } from '../labels';
+import type { WorkflowLogItem } from '../../api/generated';
 
 const EVENTS: Record<string, string> = {
   draft: 'Szkic',
@@ -19,7 +19,7 @@ const EVENTS: Record<string, string> = {
   styleUrl: './workflow-log.scss',
 })
 export class WorkflowLog {
-  readonly entries = input.required<readonly Schemas['WorkflowLogItem'][]>();
+  readonly entries = input.required<readonly WorkflowLogItem[]>();
   protected day = dayOf;
   protected label = (state: string) => nameOf(EVENTS, state);
 }

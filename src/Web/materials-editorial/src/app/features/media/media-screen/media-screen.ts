@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, debounced, type ElementRef, inject, input, linkedSignal, resource, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { Api, ok, type Schemas } from '../../../core/api';
+import { ok } from '../../../core/api';
 import { Icon } from '../../../shared/icon/icon';
 import { dayOf, fileSize, MEDIA_STATES, nameOf, titleOf } from '../../../shared/labels';
 import { ListFilters, type MediaView } from '../../../core/list-filters';
@@ -13,8 +13,9 @@ import { MediaPreviews } from '../media-previews';
 import { MediaRemoval } from '../media-removal';
 import { MediaThumb } from '../media-thumb/media-thumb';
 import { UploadQueue } from '../upload-queue';
+import { contentsList, mediaCount, mediaList, type MediaListItem } from '../../../api/generated';
 
-type Item = Schemas['MediaListItem'];
+type Item = MediaListItem;
 
 const PAGE = 40;
 /** The most files one answer of the service has. */
@@ -59,8 +60,6 @@ export class MediaScreen {
   readonly file = input<string>();
   /** Images to describe one after another. */
   readonly describe = input<string>();
-
-  private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly permissions = inject(Permissions);
   private readonly queue = inject(UploadQueue);
@@ -86,11 +85,11 @@ export class MediaScreen {
 
   protected readonly list = paged(
     () => ({ ...this.asked(), view: this.filters.view(), sort: this.filters.sort(), added: this.queue.added() }),
-    ({ added, ...query }, cursor, signal) => ok(this.api.get('/v1/media', { params: { query: { ...query, cursor, limit: PAGE } }, signal })),
+    ({ added, ...query }, cursor, signal) => ok(mediaList({ query: { ...query, cursor, limit: PAGE }, signal })),
   );
   private readonly counts = resource({
     params: () => ({ ...this.asked(), added: this.queue.added() }),
-    loader: ({ params: { added, ...query }, abortSignal }) => ok(this.api.get('/v1/media/counts', { params: { query }, signal: abortSignal })),
+    loader: ({ params: { added, ...query }, abortSignal }) => ok(mediaCount({ query, signal: abortSignal })),
   });
   protected countOf = (view: MediaView) => (this.counts.hasValue() ? (this.counts.value()[view] ?? '') : '');
 
@@ -112,7 +111,7 @@ export class MediaScreen {
   private readonly materialsFound = resource({
     params: () => this.materialQuery.value() ?? '',
     loader: async ({ params: q, abortSignal }) =>
-      (await ok(this.api.get('/v1/materials/editorial/contents', { params: { query: { q: q || undefined, limit: 20 } }, signal: abortSignal }))).items.map(
+      (await ok(contentsList({ query: { q: q || undefined, limit: 20 }, signal: abortSignal }))).items.map(
         ({ id, versions }) => ({ id, title: titleOf(versions) }),
       ),
   });
@@ -178,7 +177,7 @@ export class MediaScreen {
     this.error.set(null);
     try {
       const query = { ...this.asked(), view: 'undescribed', sort: this.filters.sort(), limit: MOST };
-      const codes = (await ok(this.api.get('/v1/media', { params: { query } }))).items.map(({ code }) => code);
+      const codes = (await ok(mediaList({ query }))).items.map(({ code }) => code);
       if (!codes.length || !(await this.canLeave())) return;
       this.queueToFill.set(codes);
       this.selected.set(codes[0]);

@@ -1,5 +1,5 @@
-import type { Schemas } from '../../core/api';
 import { type CommonForm, commonForm, commonInput } from '../../shared/versions/common-form';
+import type { SaveVersionInput, VersionDetail } from '../../api/generated';
 
 export interface Source {
   code: string;
@@ -26,7 +26,7 @@ export interface MaterialForm extends CommonForm {
   requiredQuizCodes: string[];
 }
 
-export function materialForm(version: Schemas['VersionDetail']): MaterialForm {
+export function materialForm(version: VersionDetail): MaterialForm {
   return {
     ...commonForm(version),
     completionPercent: version.completionPercent ?? null,
@@ -46,7 +46,7 @@ export function materialForm(version: Schemas['VersionDetail']): MaterialForm {
 }
 
 /** What is sent on save; a quiz taken out of the text no longer is a condition. */
-export function materialInput(form: MaterialForm, bodyMarkdown: string, quizCodes: readonly string[]): Schemas['SaveVersionInput'] {
+export function materialInput(form: MaterialForm, bodyMarkdown: string, quizCodes: readonly string[]): SaveVersionInput {
   return {
     ...form,
     ...commonInput(form),

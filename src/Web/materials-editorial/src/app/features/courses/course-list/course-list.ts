@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, debounced, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { Api, ok } from '../../../core/api';
+import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
 import { languageName } from '../../../shared/labels';
 import { ListFilters } from '../../../core/list-filters';
@@ -9,6 +9,7 @@ import { Permissions } from '../../../core/permissions';
 import { SubjectList } from '../../../shared/subject-list/subject-list';
 import { Dialog } from '../../../shared/dialog/dialog';
 import { Problem } from '../../../shared/problem/problem';
+import { coursesAddVersion, coursesCreate, coursesList } from '../../../api/generated';
 
 @Component({
   selector: 'app-course-list',
@@ -17,7 +18,6 @@ import { Problem } from '../../../shared/problem/problem';
   templateUrl: './course-list.html',
 })
 export class CourseList {
-  private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly permissions = inject(Permissions);
   private readonly dictionaries = inject(Dictionaries);
@@ -39,7 +39,7 @@ export class CourseList {
   private listOf(todo: boolean) {
     return paged(
       () => ({ todo, q: this.settled.value().trim() || undefined, experience: this.experience() || undefined }),
-      (filter, cursor, signal) => ok(this.api.get('/v1/materials/editorial/courses', { params: { query: { ...filter, cursor, limit: 25 } }, signal })),
+      (filter, cursor, signal) => ok(coursesList({ query: { ...filter, cursor, limit: 25 }, signal })),
     );
   }
 
@@ -51,7 +51,7 @@ export class CourseList {
     this.creating.set(true);
     this.createError.set(null);
     try {
-      const { id } = await ok(this.api.post('/v1/materials/editorial/courses'));
+      const { id } = await ok(coursesCreate());
       const version = await this.firstVersion(id, language);
       this.creator().close();
       await this.router.navigate(['/courses', id, version]);
@@ -72,6 +72,6 @@ export class CourseList {
   }
 
   private async firstVersion(id: string, language: string): Promise<string> {
-    return (await ok(this.api.post('/v1/materials/editorial/courses/{id}/versions', { params: { path: { id } }, body: { language } }))).id;
+    return (await ok(coursesAddVersion({ path: { id }, body: { language } }))).id;
   }
 }

@@ -1,8 +1,9 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Api, ok } from '../../core/api';
+import { ok } from '../../core/api';
 import { messageFrom } from '../../core/api-error';
 import { kindOf, refusalOf } from './file-types';
 import { MediaUpload } from './media-upload';
+import { mediaList } from '../../api/generated';
 
 const AT_ONCE = 3;
 
@@ -23,7 +24,6 @@ export interface Upload {
 /** Files being added to the library; it goes on also after the user leaves the screen of the media. */
 @Injectable({ providedIn: 'root' })
 export class UploadQueue {
-  private readonly api = inject(Api);
   private readonly media = inject(MediaUpload);
   private readonly stops = new Map<number, AbortController>();
   private last = 0;
@@ -85,7 +85,7 @@ export class UploadQueue {
 
   /** A file of the same kind and of exactly the same size is taken for the same one; the user decides. */
   private async same(file: File, kind: string, signal: AbortSignal): Promise<string | undefined> {
-    const { items } = await ok(this.api.get('/v1/media', { params: { query: { kind, sizeBytes: file.size, limit: 1 } }, signal }));
+    const { items } = await ok(mediaList({ query: { kind, sizeBytes: file.size, limit: 1 }, signal }));
     return items[0]?.code;
   }
 

@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
-import { Api, ok, type Schemas } from '../../core/api';
+import { Api, ok } from '../../core/api';
 import { typed } from './file-types';
+import { mediaRegisterVideo, type MediaSummary } from '../../api/generated';
 
 /** The material or course a file is uploaded for; it decides the folder of the file. */
 export type Owner = { contentId: string } | { courseId: string } | null;
@@ -15,12 +16,12 @@ export class MediaUpload {
     progress(null);
     if (!file.type.startsWith('video/')) {
       const folder = owner ? `?${new URLSearchParams(owner)}` : '';
-      return (await this.api.upload<Schemas['MediaSummary']>('POST', `/v1/media${folder}`, file, { progress, signal })).code;
+      return (await this.api.upload<MediaSummary>('POST', `/v1/media${folder}`, file, { progress, signal })).code;
     }
 
     const video = await ok(
-      this.api.post('/v1/media/videos', {
-        params: { query: owner ?? {} },
+      mediaRegisterVideo({
+        query: owner ?? {},
         body: { fileName: file.name, contentType: file.type, sizeBytes: file.size },
         signal,
       }),

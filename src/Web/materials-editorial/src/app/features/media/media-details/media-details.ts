@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, type ElementRef, inject, input, linkedSignal, output, resource, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, effect, type ElementRef, inject, input, linkedSignal, output, resource, signal, untracked, viewChild } from '@angular/core';
 import { Api, ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
 import { Icon } from '../../../shared/icon/icon';
@@ -11,6 +11,7 @@ import { Usages, usagesOf } from '../../../shared/usages/usages';
 import { extensionsOf, kindOf, refusalOf, typed } from '../file-types';
 import { MediaPreviews } from '../media-previews';
 import { MediaRemoval } from '../media-removal';
+import { mediaDeleteSubtitles, mediaGet, mediaPutTexts, mediaRename, whereUsedFind } from '../../../api/generated';
 
 const POLL_MS = 10_000;
 
@@ -55,12 +56,12 @@ export class MediaDetails {
 
   protected readonly detail = resource({
     params: () => this.code(),
-    loader: ({ params: code, abortSignal }) => ok(this.api.get('/v1/media/{code}', { params: { path: { code } }, signal: abortSignal })),
+    loader: ({ params: code, abortSignal }) => ok(mediaGet({ path: { code }, signal: abortSignal })),
   });
   protected readonly usage = resource({
     params: () => this.code(),
     loader: async ({ params: code, abortSignal }) =>
-      (await ok(this.api.get('/v1/materials/editorial/where-used', { params: { query: { kind: 'media', code } }, signal: abortSignal }))).items,
+      (await ok(whereUsedFind({ query: { kind: 'media', code }, signal: abortSignal }))).items,
   });
   protected readonly file = computed(() => (this.detail.hasValue() ? this.detail.value() : undefined));
   protected readonly preview = resource({
@@ -124,7 +125,7 @@ export class MediaDetails {
       onCleanup(() => clearTimeout(timer));
     });
     // Describing one image after another needs no mouse in between.
-    effect(() => {
+    afterRenderEffect(() => {
       const box = this.altBox()?.nativeElement;
       this.code();
       if (box && untracked(this.filling) !== null) box.focus();
@@ -154,7 +155,7 @@ export class MediaDetails {
     const { alt, caption, transcript } = typedTexts;
     const body = { alt: alt.trim() || undefined, caption: caption.trim() || undefined, transcript: transcript.trim() || undefined };
     await this.run(async () => {
-      await ok(this.api.put('/v1/media/{code}/texts/{language}', { params: { path: { code, language } }, body }));
+      await ok(mediaPutTexts({ path: { code, language }, body }));
       // Without reading the file again, so that nothing typed in the meantime is lost.
       if (this.code() !== code) return;
       this.detail.update(file => {
@@ -174,7 +175,7 @@ export class MediaDetails {
       return;
     }
     await this.run(async () => {
-      await ok(this.api.put('/v1/media/{code}/name', { params: { path: { code } }, body: { fileName: name } }));
+      await ok(mediaRename({ path: { code }, body: { fileName: name } }));
       this.detail.reload();
     });
   }
@@ -194,7 +195,7 @@ export class MediaDetails {
 
   protected dropSubtitles(): Promise<void> {
     return this.run(async () => {
-      await ok(this.api.delete('/v1/media/{code}/texts/{language}/subtitles', { params: { path: this.place() } }));
+      await ok(mediaDeleteSubtitles({ path: this.place() }));
       this.detail.reload();
     });
   }

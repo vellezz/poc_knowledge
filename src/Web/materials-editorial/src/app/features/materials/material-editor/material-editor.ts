@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Api, ok, type Schemas } from '../../../core/api';
+import { ok } from '../../../core/api';
 import { type Gap, Gaps } from '../../../shared/gaps/gaps';
 import { CONTENT_TYPES, nameOf } from '../../../shared/labels';
 import { Problem } from '../../../shared/problem/problem';
@@ -12,6 +12,7 @@ import { ContentEditor } from '../../../shared/editor/content-editor/content-edi
 import type { SourceRef } from '../../../shared/editor/link-dialog/link-dialog';
 import { type MaterialForm, materialForm, materialInput } from '../material-form';
 import { MaterialSettings } from '../material-settings/material-settings';
+import { contentsAddVersion, contentsDelete, contentsGet, versionsConfirmTranslation, versionsDiscard, versionsGet, versionsSave, versionsTransition, versionsWorkflowLog, whereUsedFind, type VersionDetail } from '../../../api/generated';
 
 @Component({
   selector: 'app-material-editor',
@@ -20,10 +21,8 @@ import { MaterialSettings } from '../material-settings/material-settings';
   templateUrl: './material-editor.html',
   styleUrl: './material-editor.scss',
 })
-export class MaterialEditor extends VersionScreen<Schemas['VersionDetail'], MaterialForm> {
+export class MaterialEditor extends VersionScreen<VersionDetail, MaterialForm> {
   readonly contentId = input.required<string>();
-
-  private readonly api = inject(Api);
   protected readonly editor = viewChild(ContentEditor);
 
   protected readonly home = '/materials';
@@ -33,23 +32,23 @@ export class MaterialEditor extends VersionScreen<Schemas['VersionDetail'], Mate
   protected readonly version = resource({
     params: () => this.versionId(),
     loader: ({ params: id, abortSignal }) =>
-      ok(this.api.get('/v1/materials/editorial/versions/{id}', { params: { path: { id } }, signal: abortSignal })),
+      ok(versionsGet({ path: { id }, signal: abortSignal })),
   });
   protected readonly subject = resource({
     params: () => this.contentId(),
     loader: ({ params: id, abortSignal }) =>
-      ok(this.api.get('/v1/materials/editorial/contents/{id}', { params: { path: { id } }, signal: abortSignal })),
+      ok(contentsGet({ path: { id }, signal: abortSignal })),
   });
   protected readonly log = resource({
     params: () => (this.looking() ? { id: this.versionId(), state: this.stored()?.state } : undefined),
     loader: ({ params: { id }, abortSignal }) =>
-      ok(this.api.get('/v1/materials/editorial/versions/{id}/workflow-log', { params: { path: { id } }, signal: abortSignal })),
+      ok(versionsWorkflowLog({ path: { id }, signal: abortSignal })),
   });
   protected readonly askingUsage = signal(false);
   protected readonly usage = resource({
     params: () => (this.askingUsage() ? this.contentId() : undefined),
     loader: async ({ params: code, abortSignal }) =>
-      (await ok(this.api.get('/v1/materials/editorial/where-used', { params: { query: { kind: 'content', code } }, signal: abortSignal }))).items,
+      (await ok(whereUsedFind({ query: { kind: 'content', code }, signal: abortSignal }))).items,
   });
   protected readonly uses = computed(() => (this.usage.hasValue() ? usagesOf(this.usage.value()) : []));
 
@@ -85,22 +84,22 @@ export class MaterialEditor extends VersionScreen<Schemas['VersionDetail'], Mate
   protected readonly calls: VersionCalls<MaterialForm> = {
     save: (form, markdown, rowVersion) =>
       ok(
-        this.api.put('/v1/materials/editorial/versions/{id}', {
-          params: { ...this.place(), header: { 'If-Match': `"${rowVersion}"` } },
+        versionsSave({
+          ...this.place(), headers: { 'If-Match': `"${rowVersion}"` },
           body: materialInput(form, markdown, this.quizCodes()),
         }),
       ),
-    transition: body => ok(this.api.post('/v1/materials/editorial/versions/{id}/transitions', { params: this.place(), body })),
+    transition: body => ok(versionsTransition({ ...this.place(), body })),
     create: language =>
       ok(
-        this.api.post('/v1/materials/editorial/contents/{id}/versions', {
-          params: { path: { id: this.contentId() } },
+        contentsAddVersion({
+          path: { id: this.contentId() },
           body: { language, fromVersionId: this.versionId() },
         }),
       ),
-    confirmTranslation: () => ok(this.api.post('/v1/materials/editorial/versions/{id}/confirm-translation', { params: this.place() })),
-    discard: () => ok(this.api.delete('/v1/materials/editorial/versions/{id}', { params: this.place() })),
-    remove: () => ok(this.api.delete('/v1/materials/editorial/contents/{id}', { params: { path: { id: this.contentId() } } })),
+    confirmTranslation: () => ok(versionsConfirmTranslation(this.place())),
+    discard: () => ok(versionsDiscard(this.place())),
+    remove: () => ok(contentsDelete({ path: { id: this.contentId() } })),
   };
 
   private place = () => ({ path: { id: this.versionId() } });

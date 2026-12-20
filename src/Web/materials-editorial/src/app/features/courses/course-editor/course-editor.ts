@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Api, ok, type Schemas } from '../../../core/api';
+import { ok } from '../../../core/api';
 import { type CommonForm, commonForm, commonInput } from '../../../shared/versions/common-form';
 import { CommonSettings } from '../../../shared/versions/common-settings/common-settings';
 import { MoreSettings } from '../../../shared/versions/more-settings/more-settings';
@@ -13,12 +13,13 @@ import { ContentEditor } from '../../../shared/editor/content-editor/content-edi
 import { type Material, MaterialLibrary } from '../../materials/material-library/material-library';
 import { CourseProgram } from '../course-program/course-program';
 import { type Lesson, lessonState, type Module, withLesson, withoutLesson } from '../course-plan';
+import { courseVersionsConfirmTranslation, courseVersionsDiscard, courseVersionsGet, courseVersionsSave, courseVersionsTransition, courseVersionsWorkflowLog, coursesAddVersion, coursesDelete, coursesGet, type CourseVersionDetail, type SaveCourseVersionInput } from '../../../api/generated';
 
 interface CourseForm extends CommonForm {
   modules: Module[];
 }
 
-const formOf = (version: Schemas['CourseVersionDetail']): CourseForm => ({
+const formOf = (version: CourseVersionDetail): CourseForm => ({
   ...commonForm(version),
   modules: version.modules.map(({ title, lessons }) => ({
     title,
@@ -26,7 +27,7 @@ const formOf = (version: Schemas['CourseVersionDetail']): CourseForm => ({
   })),
 });
 
-const inputOf = (form: CourseForm, bodyMarkdown: string): Schemas['SaveCourseVersionInput'] => ({
+const inputOf = (form: CourseForm, bodyMarkdown: string): SaveCourseVersionInput => ({
   ...form,
   ...commonInput(form),
   bodyMarkdown,
@@ -42,10 +43,8 @@ const lessonOf = ({ id, type, versions }: Material): Lesson => ({ contentId: id,
   templateUrl: './course-editor.html',
   styleUrl: './course-editor.scss',
 })
-export class CourseEditor extends VersionScreen<Schemas['CourseVersionDetail'], CourseForm> {
+export class CourseEditor extends VersionScreen<CourseVersionDetail, CourseForm> {
   readonly courseId = input.required<string>();
-
-  private readonly api = inject(Api);
   protected readonly editor = viewChild(ContentEditor);
 
   protected readonly home = '/courses';
@@ -65,17 +64,17 @@ export class CourseEditor extends VersionScreen<Schemas['CourseVersionDetail'], 
   protected readonly version = resource({
     params: () => this.versionId(),
     loader: ({ params: id, abortSignal }) =>
-      ok(this.api.get('/v1/materials/editorial/course-versions/{id}', { params: { path: { id } }, signal: abortSignal })),
+      ok(courseVersionsGet({ path: { id }, signal: abortSignal })),
   });
   protected readonly subject = resource({
     params: () => this.courseId(),
     loader: ({ params: id, abortSignal }) =>
-      ok(this.api.get('/v1/materials/editorial/courses/{id}', { params: { path: { id } }, signal: abortSignal })),
+      ok(coursesGet({ path: { id }, signal: abortSignal })),
   });
   protected readonly log = resource({
     params: () => (this.looking() ? { id: this.versionId(), state: this.stored()?.state } : undefined),
     loader: ({ params: { id }, abortSignal }) =>
-      ok(this.api.get('/v1/materials/editorial/course-versions/{id}/workflow-log', { params: { path: { id } }, signal: abortSignal })),
+      ok(courseVersionsWorkflowLog({ path: { id }, signal: abortSignal })),
   });
 
   /** The conditions of publication, as the service checks them. */
@@ -106,22 +105,22 @@ export class CourseEditor extends VersionScreen<Schemas['CourseVersionDetail'], 
   protected readonly calls: VersionCalls<CourseForm> = {
     save: (form, markdown, rowVersion) =>
       ok(
-        this.api.put('/v1/materials/editorial/course-versions/{id}', {
-          params: { ...this.place(), header: { 'If-Match': `"${rowVersion}"` } },
+        courseVersionsSave({
+          ...this.place(), headers: { 'If-Match': `"${rowVersion}"` },
           body: inputOf(form, markdown),
         }),
       ),
-    transition: body => ok(this.api.post('/v1/materials/editorial/course-versions/{id}/transitions', { params: this.place(), body })),
+    transition: body => ok(courseVersionsTransition({ ...this.place(), body })),
     create: language =>
       ok(
-        this.api.post('/v1/materials/editorial/courses/{id}/versions', {
-          params: { path: { id: this.courseId() } },
+        coursesAddVersion({
+          path: { id: this.courseId() },
           body: { language, fromVersionId: this.versionId() },
         }),
       ),
-    confirmTranslation: () => ok(this.api.post('/v1/materials/editorial/course-versions/{id}/confirm-translation', { params: this.place() })),
-    discard: () => ok(this.api.delete('/v1/materials/editorial/course-versions/{id}', { params: this.place() })),
-    remove: () => ok(this.api.delete('/v1/materials/editorial/courses/{id}', { params: { path: { id: this.courseId() } } })),
+    confirmTranslation: () => ok(courseVersionsConfirmTranslation(this.place())),
+    discard: () => ok(courseVersionsDiscard(this.place())),
+    remove: () => ok(coursesDelete({ path: { id: this.courseId() } })),
   };
 
   private place = () => ({ path: { id: this.versionId() } });

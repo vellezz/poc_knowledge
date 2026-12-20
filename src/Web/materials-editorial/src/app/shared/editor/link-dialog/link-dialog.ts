@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, debounced, inject, input, linkedSignal, resource, signal, viewChild } from '@angular/core';
-import { Api, ok } from '../../../core/api';
+import { ok } from '../../../core/api';
 import { messageFrom } from '../../../core/api-error';
 import { Dictionaries } from '../../../core/dictionaries';
 import { CONTENT_TYPES, nameOf, titleOf } from '../../labels';
@@ -7,6 +7,7 @@ import { Dialog } from '../../dialog/dialog';
 import { Problem } from '../../problem/problem';
 import type { Place } from '../blocks';
 import type { LinkKind } from '../body';
+import { contentsList } from '../../../api/generated';
 
 export interface PickedLink {
   kind: LinkKind;
@@ -49,8 +50,6 @@ export function addressIn(text: string): string | null {
 export class LinkDialog {
   readonly language = input('pl');
   readonly sources = input<readonly SourceRef[]>([]);
-
-  private readonly api = inject(Api);
   private readonly dictionaries = inject(Dictionaries);
   private readonly dialog = viewChild.required(Dialog);
   private answer: ((picked: PickedLink | null) => void) | null = null;
@@ -70,7 +69,7 @@ export class LinkDialog {
   protected readonly contents = resource({
     params: () => (this.opened() && this.window() === 'link' && this.settled.value().trim() && !addressIn(this.settled.value()) ? this.settled.value().trim() : undefined),
     loader: async ({ params: q, abortSignal }) =>
-      (await ok(this.api.get('/v1/materials/editorial/contents', { params: { query: { q, limit: MAX_SHOWN } }, signal: abortSignal }))).items,
+      (await ok(contentsList({ query: { q, limit: MAX_SHOWN }, signal: abortSignal }))).items,
   });
   protected readonly terms = resource({
     params: () => (this.opened() && this.window() === 'term' ? this.language() : undefined),

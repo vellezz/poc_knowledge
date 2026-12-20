@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, debounced, ElementRef, inject, resource, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { Api, ok } from '../../core/api';
+import { ok } from '../../core/api';
 import { Icon, type IconName } from '../../shared/icon/icon';
 import { CONTENT_TYPES, MEDIA_KINDS, nameOf, newestOf, titleOf } from '../../shared/labels';
 import { contains } from '../../shared/search';
+import { contentsList, coursesList, mediaList } from '../../api/generated';
 
 interface Place {
   icon: IconName;
@@ -32,7 +33,6 @@ const LIMIT = 6;
   styleUrl: './quick-jump.scss',
 })
 export class QuickJump {
-  private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
@@ -44,9 +44,9 @@ export class QuickJump {
     params: () => this.settled.value() || undefined,
     loader: async ({ params: q, abortSignal: signal }): Promise<Place[]> => {
       const [contents, courses, media] = await Promise.all([
-        ok(this.api.get('/v1/materials/editorial/contents', { params: { query: { q, limit: LIMIT } }, signal })),
-        ok(this.api.get('/v1/materials/editorial/courses', { params: { query: { q, limit: LIMIT } }, signal })),
-        ok(this.api.get('/v1/media', { params: { query: { q, limit: LIMIT } }, signal })),
+        ok(contentsList({ query: { q, limit: LIMIT }, signal })),
+        ok(coursesList({ query: { q, limit: LIMIT }, signal })),
+        ok(mediaList({ query: { q, limit: LIMIT }, signal })),
       ]);
       return [
         ...contents.items.map(({ id, type, versions }): Place => ({ icon: 'attachment', name: titleOf(versions), about: nameOf(CONTENT_TYPES, type), link: ['/materials', id] })),

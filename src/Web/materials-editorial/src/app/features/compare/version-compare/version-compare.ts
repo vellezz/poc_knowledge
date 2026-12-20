@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Api, ok, type Schemas } from '../../../core/api';
+import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
 import { Icon } from '../../../shared/icon/icon';
 import { dayOf, nameOf, titleOf, type VersionLike, versionName } from '../../../shared/labels';
 import { Problem } from '../../../shared/problem/problem';
 import type { Body } from '../../../shared/editor/body';
 import { compareBlocks, compareText } from '../compare';
+import { contentsGet, courseVersionsGet, coursesGet, versionsGet, type CourseVersionDetail, type VersionDetail } from '../../../api/generated';
 
-type Version = Schemas['VersionDetail'] | Schemas['CourseVersionDetail'];
+type Version = VersionDetail | CourseVersionDetail;
 
 /** Two versions of one material or course side by side: the settings, then the text block by block. */
 @Component({
@@ -25,8 +26,6 @@ export class VersionCompare {
   readonly right = input('');
   /** The version to go back to, when it is neither of the two: a translation of them. */
   readonly from = input('');
-
-  private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly dictionaries = inject(Dictionaries);
 
@@ -38,8 +37,8 @@ export class VersionCompare {
   protected readonly subject = resource({
     params: () => ({ course: !!this.courseId(), id: this.owner() }),
     loader: async ({ params: { course, id }, abortSignal }): Promise<{ versions: VersionLike[] }> => {
-      const options = { params: { path: { id } }, signal: abortSignal };
-      return course ? ok(this.api.get('/v1/materials/editorial/courses/{id}', options)) : ok(this.api.get('/v1/materials/editorial/contents/{id}', options));
+      const options = { path: { id }, signal: abortSignal };
+      return course ? ok(coursesGet(options)) : ok(contentsGet(options));
     },
   });
   private readonly versions = computed(() => (this.subject.hasValue() ? this.subject.value().versions : []));
@@ -64,10 +63,10 @@ export class VersionCompare {
   });
 
   private read(course: boolean, id: string, signal: AbortSignal): Promise<Version> {
-    const options = { params: { path: { id } }, signal };
+    const options = { path: { id }, signal };
     return course
-      ? ok(this.api.get('/v1/materials/editorial/course-versions/{id}', options))
-      : ok(this.api.get('/v1/materials/editorial/versions/{id}', options));
+      ? ok(courseVersionsGet(options))
+      : ok(versionsGet(options));
   }
 
   protected readonly settings = computed(() => {

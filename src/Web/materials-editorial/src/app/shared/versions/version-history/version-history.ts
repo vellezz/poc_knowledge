@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { Schemas } from '../../../core/api';
 import { type VersionLike, versionName } from '../../labels';
 import { Dialog } from '../../dialog/dialog';
 import { Problem } from '../../problem/problem';
 import { WorkflowLog } from '../../workflow-log/workflow-log';
+import type { WorkflowLogItem } from '../../../api/generated';
 
 /** What has happened to a version, and its other versions to look at or to compare. */
 @Component({
@@ -19,7 +19,7 @@ export class VersionHistory {
   readonly owner = input.required<string>();
   readonly version = input.required<VersionLike>();
   readonly versions = input<readonly VersionLike[]>([]);
-  readonly entries = input<readonly Schemas['WorkflowLogItem'][]>([]);
+  readonly entries = input<readonly WorkflowLogItem[]>([]);
   readonly error = input<unknown>();
   /** The history is read only when someone looks at it. */
   readonly looking = output<boolean>();

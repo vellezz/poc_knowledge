@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, debounced, inject, input, output, resource, signal } from '@angular/core';
-import { Api, ok, type Schemas } from '../../../core/api';
+import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
 import { Icon } from '../../../shared/icon/icon';
 import { CONTENT_TYPES, experiencesOf, nameOf, newestOf, STATES, titleOf } from '../../../shared/labels';
 import { paged } from '../../../shared/paged';
 import { matched } from '../../../shared/search';
 import { Problem } from '../../../shared/problem/problem';
+import { contentsList, versionsGet, type ContentListItem } from '../../../api/generated';
 
-export type Material = Schemas['ContentListItem'];
+export type Material = ContentListItem;
 
 const BEGINNING = 700;
 
@@ -30,8 +31,6 @@ export class MaterialLibrary {
   /** The material being dragged to an exact place, or null when it is over. */
   readonly dragged = output<Material | null>();
   readonly closed = output<void>();
-
-  private readonly api = inject(Api);
   private readonly dictionaries = inject(Dictionaries);
 
   protected readonly types = Object.entries(CONTENT_TYPES);
@@ -56,7 +55,7 @@ export class MaterialLibrary {
       experience: this.experience() || undefined,
       ...(this.published() ? { state: 'published', language: this.language() } : {}),
     }),
-    (filter, cursor, signal) => ok(this.api.get('/v1/materials/editorial/contents', { params: { query: { ...filter, cursor, limit: 20 } }, signal })),
+    (filter, cursor, signal) => ok(contentsList({ query: { ...filter, cursor, limit: 20 }, signal })),
   );
 
   protected readonly rows = computed(() => {
@@ -89,7 +88,7 @@ export class MaterialLibrary {
       return (material && (newestOf(material.versions, this.language()) ?? material.versions[0])?.id) || undefined;
     },
     loader: async ({ params: id, abortSignal }) =>
-      (await ok(this.api.get('/v1/materials/editorial/versions/{id}', { params: { path: { id } }, signal: abortSignal }))).bodyText,
+      (await ok(versionsGet({ path: { id }, signal: abortSignal }))).bodyText,
   });
   protected readonly beginning = computed(() => {
     if (this.text.isLoading()) return 'Wczytywanie…';

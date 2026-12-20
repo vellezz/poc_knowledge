@@ -1,7 +1,8 @@
 import { inject, Injectable } from '@angular/core';
-import { Api, ok } from '../../core/api';
+import { ok } from '../../core/api';
 import { ApiError } from '../../core/api-error';
 import { Ask } from '../../core/ask';
+import { mediaDelete, whereUsedFindUsedMedia } from '../../api/generated';
 
 /** As many codes as the service takes in one question. */
 const CODES_AT_ONCE = 100;
@@ -9,13 +10,12 @@ const CODES_AT_ONCE = 100;
 /** Which files are used, and the removal of those that are not. */
 @Injectable({ providedIn: 'root' })
 export class MediaRemoval {
-  private readonly api = inject(Api);
   private readonly ask = inject(Ask);
 
   async used(codes: readonly string[], signal?: AbortSignal): Promise<Set<string>> {
     const parts = Array.from({ length: Math.ceil(codes.length / CODES_AT_ONCE) }, (_, at) => codes.slice(at * CODES_AT_ONCE, (at + 1) * CODES_AT_ONCE));
     const answers = await Promise.all(
-      parts.map(part => ok(this.api.get('/v1/materials/editorial/where-used/media', { params: { query: { codes: part } }, signal }))),
+      parts.map(part => ok(whereUsedFindUsedMedia({ query: { codes: part }, signal }))),
     );
     return new Set(answers.flatMap(({ items }) => items));
   }
@@ -36,7 +36,7 @@ export class MediaRemoval {
     const removed: string[] = [];
     for (const { code } of free) {
       try {
-        await ok(this.api.delete('/v1/media/{code}', { params: { path: { code } } }));
+        await ok(mediaDelete({ path: { code } }));
         removed.push(code);
       } catch (error) {
         // Used or removed by someone in the meantime; the others still go.

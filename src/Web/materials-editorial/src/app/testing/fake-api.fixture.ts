@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from '../app.routes';
+import { Api } from '../core/api';
 import { Config } from '../core/config';
 import { HOST_WINDOW, TokenBridge } from '../core/token-bridge';
 
@@ -62,6 +63,7 @@ export function fakeApi(answers: Record<string, Answer>, scopes?: string): Call[
   Range.prototype.getBoundingClientRect ??= () => new DOMRect();
   TestBed.configureTestingModule({ providers: [provideRouter(routes, withComponentInputBinding()), { provide: HOST_WINDOW, useValue: () => host }] });
   TestBed.inject(Config).use({ apiUrl: 'https://bff.test', hostOrigins: 'https://app.test' });
+  TestBed.inject(Api);
   TestBed.inject(TokenBridge).start();
   window.dispatchEvent(
     Object.assign(new Event('message'), { origin: 'https://app.test', source: host, data: { type: 'materials-editorial:token', token: scopes === undefined ? 'T' : tokenWith(scopes) } }),

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, debounced, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { Api, ok, type Schemas } from '../../../core/api';
+import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
 import { CONTENT_TYPES, languageName, nameOf } from '../../../shared/labels';
 import { ListFilters } from '../../../core/list-filters';
@@ -9,6 +9,7 @@ import { Permissions } from '../../../core/permissions';
 import { type Subject, SubjectList } from '../../../shared/subject-list/subject-list';
 import { Dialog } from '../../../shared/dialog/dialog';
 import { Problem } from '../../../shared/problem/problem';
+import { contentsAddVersion, contentsCreate, contentsList, type ContentListItem } from '../../../api/generated';
 
 /** What the list can be narrowed to: the name of the filter and its value. */
 const filterOf = (choice: string): Record<string, string | boolean> => {
@@ -23,7 +24,6 @@ const filterOf = (choice: string): Record<string, string | boolean> => {
   templateUrl: './material-list.html',
 })
 export class MaterialList {
-  private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly permissions = inject(Permissions);
   private readonly dictionaries = inject(Dictionaries);
@@ -48,12 +48,12 @@ export class MaterialList {
   private readonly settled = debounced(this.query, 300);
   protected readonly todo = this.listOf(true);
   protected readonly done = this.listOf(false);
-  protected kindOf = (subject: Subject) => nameOf(CONTENT_TYPES, (subject as Schemas['ContentListItem']).type);
+  protected kindOf = (subject: Subject) => nameOf(CONTENT_TYPES, (subject as ContentListItem).type);
 
   private listOf(todo: boolean) {
     return paged(
       () => ({ todo, q: this.settled.value().trim() || undefined, ...filterOf(this.filter()) }),
-      (filter, cursor, signal) => ok(this.api.get('/v1/materials/editorial/contents', { params: { query: { ...filter, cursor, limit: 25 } }, signal })),
+      (filter, cursor, signal) => ok(contentsList({ query: { ...filter, cursor, limit: 25 }, signal })),
     );
   }
 
@@ -65,7 +65,7 @@ export class MaterialList {
     this.creating.set(true);
     this.createError.set(null);
     try {
-      const { id } = await ok(this.api.post('/v1/materials/editorial/contents', { body: { type } }));
+      const { id } = await ok(contentsCreate({ body: { type } }));
       const version = await this.firstVersion(id, language);
       this.creator().close();
       await this.router.navigate(['/materials', id, version]);
@@ -86,6 +86,6 @@ export class MaterialList {
   }
 
   private async firstVersion(id: string, language: string): Promise<string> {
-    return (await ok(this.api.post('/v1/materials/editorial/contents/{id}/versions', { params: { path: { id } }, body: { language } }))).id;
+    return (await ok(contentsAddVersion({ path: { id }, body: { language } }))).id;
   }
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, type ElementRef, input, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, type ElementRef, input, output, signal, viewChild } from '@angular/core';
 import type { Editor } from '@tiptap/core';
 import { findNext, findPrev, getMatchHighlights, replaceAll, replaceNext, SearchQuery, setSearchState } from 'prosemirror-search';
 
@@ -44,7 +44,7 @@ export class FindBar {
         if (!view.isDestroyed) view.dispatch(setSearchState(view.state.tr, new SearchQuery({ search: '' })));
       });
     });
-    effect(() => this.field().nativeElement.focus());
+    afterNextRender(() => this.field().nativeElement.focus());
   }
 
   protected go(step: 1 | -1): void {
