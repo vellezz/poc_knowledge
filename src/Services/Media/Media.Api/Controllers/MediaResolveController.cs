@@ -1,4 +1,5 @@
 using System.Net.Mime;
+using Media.Api.Auth;
 using Media.Api.Http;
 using Media.Api.Requests;
 using Media.Application;
@@ -18,6 +19,8 @@ public sealed class MediaResolveController(ISender sender) : ApiControllerBase
     [ProducesResponseType<ResolveResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Resolve(ResolveRequest request, CancellationToken cancellationToken)
     {
+        // The bin is for the editors; a reader's token gets no address of a file taken away from readers.
+        if (request.WithBin && !User.HasScope(MediaScopes.Read)) return TypedResults.Forbid();
         var result = await sender.Send(new ResolveMediaQuery(request.Codes, request.Language, request.Purpose, request.WithBin), cancellationToken);
         if (!result.TryGetValue(out var resolved, out var failure)) return Problem(failure);
         return TypedResults.Ok(resolved);

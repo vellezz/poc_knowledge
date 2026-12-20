@@ -39,7 +39,7 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "Materials_Dev_1!"
-    ports: ["1433:1433"]
+    ports: ["127.0.0.1:1433:1433"]
     volumes: [mssql-data:/var/opt/mssql]
     healthcheck:
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
@@ -54,7 +54,7 @@ services:
       # Użytkownik guest łączy się tylko z localhost kontenera, więc serwisy z innych kontenerów mają własnego.
       RABBITMQ_DEFAULT_USER: materials
       RABBITMQ_DEFAULT_PASS: materials-dev
-    ports: ["5672:5672", "15672:15672"]
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
     volumes: [rabbitmq-data:/var/lib/rabbitmq]
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
@@ -68,13 +68,13 @@ services:
       MEILI_MASTER_KEY: "materials-dev-master-key"
       MEILI_ENV: development
       MEILI_NO_ANALYTICS: "true"
-    ports: ["7700:7700"]
+    ports: ["127.0.0.1:7700:7700"]
     volumes: [meili-data:/meili_data]
 
   seaweedfs:
     image: chrislusf/seaweedfs:4.53
     command: "server -s3 -dir=/data"
-    ports: ["8333:8333", "9333:9333"]
+    ports: ["127.0.0.1:8333:8333", "127.0.0.1:9333:9333"]
     volumes: [seaweed-data:/data]
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
@@ -100,7 +100,7 @@ services:
       <<: [*dotnet, *materials]
       ConnectionStrings__Materials: Server=mssql,1433;Database=materials;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True
       Auth__Audiences__0: materials-api
-    ports: ["18100:8080"]
+    ports: ["127.0.0.1:18100:8080"]
     depends_on:
       mssql: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
@@ -122,7 +122,7 @@ services:
     environment:
       <<: [*dotnet, *media]
       Auth__Audiences__0: media-api
-    ports: ["18101:8080"]
+    ports: ["127.0.0.1:18101:8080"]
     depends_on:
       mssql: { condition: service_healthy }
       seaweedfs-init: { condition: service_completed_successfully }
@@ -143,7 +143,7 @@ services:
       Auth__Audiences__0: mental-bff
       Downstream__Materials__BaseAddress: http://materials-api:8080
       Downstream__Media__BaseAddress: http://media-api:8080
-    ports: ["18110:8080"]
+    ports: ["127.0.0.1:18110:8080"]
     depends_on: [materials-api, media-api]
 
   fizjo-bff:
@@ -151,7 +151,7 @@ services:
     environment:
       <<: *bff
       Auth__Audiences__0: fizjo-bff
-    ports: ["18111:8080"]
+    ports: ["127.0.0.1:18111:8080"]
     depends_on: [materials-api, media-api]
 
   admin-bff:
@@ -162,7 +162,7 @@ services:
       Cors__AllowedOrigins__0: http://localhost:18120 # the panel
       Cors__AllowedOrigins__1: http://localhost:18121 # the test host fetches the test token
       Cors__AllowedOrigins__2: http://localhost:4200  # ng serve
-    ports: ["18112:8080"]
+    ports: ["127.0.0.1:18112:8080"]
     depends_on: [materials-api, media-api]
 
   # The editorial panel (an iframe) and a test page that plays the main application.
@@ -172,13 +172,13 @@ services:
       ADMIN_BFF_URL: http://localhost:18112
       HOST_ORIGINS: http://localhost:18121
       DEV_TOKEN_URL: http://localhost:18112/dev/token
-    ports: ["18120:8080"]
+    ports: ["127.0.0.1:18120:8080"]
     depends_on: [admin-bff]
 
   editorial-host:
     image: nginxinc/nginx-unprivileged:1.29-alpine
     volumes: ["./src/Web/materials-editorial/host-demo:/usr/share/nginx/html:ro"]
-    ports: ["18121:8080"]
+    ports: ["127.0.0.1:18121:8080"]
     depends_on: [editorial]
 
 volumes:

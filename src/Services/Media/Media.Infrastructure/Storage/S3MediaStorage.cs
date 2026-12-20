@@ -79,7 +79,7 @@ public sealed class S3MediaStorage : IMediaStorage, IStorageProbe, IDisposable
             Protocol = protocol,
             Expires = _clock.GetUtcNow().UtcDateTime.Add(validFor)
         };
-        if (purpose == UrlPurpose.Download) request.ResponseHeaderOverrides.ContentDisposition = "attachment";
+        if (purpose == UrlPurpose.Download || Media.Domain.MediaKey.RunsScripts(key)) request.ResponseHeaderOverrides.ContentDisposition = "attachment";
         return await client.GetPreSignedURLAsync(request);
     }
 

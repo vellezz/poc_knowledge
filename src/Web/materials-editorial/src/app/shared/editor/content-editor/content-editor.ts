@@ -599,7 +599,8 @@ export class ContentEditor {
     const editor = this.editor();
     this.linkMenu().close();
     if (!link || !editor) return;
-    if (link.kind === 'url') window.open(link.target, '_blank', 'noopener');
+    // A link pasted from another page may carry anything; only an address of a page is opened.
+    if (link.kind === 'url' && /^https?:\/\//i.test(link.target)) window.open(link.target, '_blank', 'noopener');
     if (link.kind === 'content') void this.router.navigate(['/materials', link.target]);
     const pos = link.kind === 'place' ? positionOf(editor.state.doc, link.target) : null;
     if (pos !== null) reveal(editor, pos, 'center');

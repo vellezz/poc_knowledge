@@ -286,6 +286,13 @@ public sealed class MediaApiTests(MediaAppFixture app)
         using var editor = app.Client(Editor);
         (await editor.PostAsJsonAsync("/v1/media/resolve", new { codes = Array.Empty<string>(), language = "pl", purpose = "view" }, Ct))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // The bin is not for readers: their scope alone gets no address of a file taken away from them.
+        object InBin(bool withBin) => new { codes = Array.Empty<string>(), language = "pl", purpose = "view", withBin };
+        (await reader.PostAsJsonAsync("/v1/media/resolve", InBin(false), Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await reader.PostAsJsonAsync("/v1/media/resolve", InBin(true), Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        using var panel = app.Client(MediaScopes.Access, MediaScopes.Read);
+        (await panel.PostAsJsonAsync("/v1/media/resolve", InBin(true), Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -370,8 +377,8 @@ public sealed class MediaApiTests(MediaAppFixture app)
         (await client.DeleteAsync($"/v1/media/{code}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var resolved = await ResolveAsync(code);
-        using var reader = app.Client(MediaScopes.Access);
-        using var inBin = await reader.PostAsJsonAsync("/v1/media/resolve", new { codes = new[] { code }, language = "pl", purpose = "view", withBin = true }, Ct);
+        using var panel = app.Client(MediaScopes.Access, MediaScopes.Read);
+        using var inBin = await panel.PostAsJsonAsync("/v1/media/resolve", new { codes = new[] { code }, language = "pl", purpose = "view", withBin = true }, Ct);
         (await inBin.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("items").GetArrayLength().Should().Be(1);
         (await SearchAsync(client, new { view = "bin", codes = new[] { code } })).GetProperty("items")[0].GetProperty("deletedBy").GetString().Should().NotBeNullOrEmpty();
         (await client.DeleteAsync($"/v1/media/bin/{code}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);

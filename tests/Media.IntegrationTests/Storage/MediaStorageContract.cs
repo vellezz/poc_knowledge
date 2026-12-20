@@ -87,6 +87,18 @@ public abstract class MediaStorageContract : IDisposable
     }
 
     [Fact]
+    public async Task A_picture_that_can_carry_scripts_is_only_ever_handed_out_to_be_saved()
+    {
+        await Storage.UploadAsync("media/rysunek.svg", new MemoryStream(Bytes(16)), "image/svg+xml", Ct);
+        var url = await Storage.GetTemporaryUrlAsync("media/rysunek.svg", TimeSpan.FromMinutes(5), UrlPurpose.View, Ct);
+
+        var response = await Http.GetAsync(url, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentDisposition?.DispositionType.Should().Be("attachment", "otwarty jako strona wykonałby swój skrypt w domenie magazynu");
+    }
+
+    [Fact]
     public async Task A_download_url_returns_content_disposition_attachment()
     {
         await Storage.UploadAsync("media/download.bin", new MemoryStream(Bytes(16)), "application/octet-stream", Ct);

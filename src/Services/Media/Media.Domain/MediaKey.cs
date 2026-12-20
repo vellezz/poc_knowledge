@@ -10,6 +10,10 @@ public static class MediaKey
 
     private const int NameMaxLength = 60;
 
+    /// <summary>Whether a browser that opens the object as a page would run what is written in it. Such an object is only ever handed
+    /// out to be saved; in a picture of a page it shows all the same.</summary>
+    public static bool RunsScripts(string key) => key.EndsWith(".svg", StringComparison.OrdinalIgnoreCase);
+
     public static string ForFile(MediaFolder folder, string? fileName, MediaContentType type, MediaCode code)
     {
         return Make(folder.Value, fileName, type, code);

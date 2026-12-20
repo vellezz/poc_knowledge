@@ -22,7 +22,7 @@ rejestru).
 | `media.read` | lista, szczegóły pliku, `lookup` |
 | `media.write` | wgranie, rejestracja wideo, teksty, napisy (razem z `media.read`) |
 | `media.delete` | usunięcie pliku (razem z `media.read`) |
-| `media.access` | `resolve`: tymczasowe adresy dla czytelnika (BFF-y Mental i Fizjo) i podglądy w panelu redakcyjnym |
+| `media.access` | `resolve`: tymczasowe adresy dla czytelnika (BFF-y Mental i Fizjo) i podglądy w panelu redakcyjnym; `withBin` wymaga dodatkowo `media.read` (bez niego 403), bo kosz jest tylko dla redakcji. Obraz SVG z S3 i Azure Blob jest zawsze wydawany jako plik do zapisania (`Content-Disposition: attachment`), także w `purpose=view`: w `<img>` wyświetla się normalnie, a otwarty jako strona nie wykona skryptu |
 
 ## Endpointy rejestru
 

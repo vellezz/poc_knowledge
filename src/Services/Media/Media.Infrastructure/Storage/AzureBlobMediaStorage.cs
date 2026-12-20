@@ -68,7 +68,7 @@ public sealed class AzureBlobMediaStorage : IMediaStorage, IStorageProbe
             BlobContainerName = _container.Name,
             BlobName = key,
         };
-        if (purpose == UrlPurpose.Download) sas.ContentDisposition = "attachment";
+        if (purpose == UrlPurpose.Download || Media.Domain.MediaKey.RunsScripts(key)) sas.ContentDisposition = "attachment";
         return _container.GetBlobClient(key).GenerateSasUri(sas);
     }
 

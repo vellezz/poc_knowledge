@@ -12,7 +12,8 @@ import { TokenBridge } from './token-bridge';
  */
 const withToken: HttpInterceptorFn = (request, next) => {
   const config = inject(Config);
-  if (!request.url.startsWith(config.apiUrl)) return next(request);
+  // By the origin, not by the beginning of the address: `https://bff.example.com.evil.tld` begins the same way.
+  if (!config.apiUrl || new URL(request.url, location.href).origin !== new URL(config.apiUrl, location.href).origin) return next(request);
   const bridge = inject(TokenBridge);
   const send = (token: string) => next(request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
   const renewed = (token: string) => (error: unknown) =>
