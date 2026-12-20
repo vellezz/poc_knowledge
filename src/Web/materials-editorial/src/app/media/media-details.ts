@@ -34,7 +34,7 @@ const sameTexts = (one: Texts, other: Texts) => one.alt === other.alt && one.cap
     <app-problem [error]="detail.error()" />
     @if (file(); as current) {
       @if (current.status !== 'ready') {
-        <p class="comment" role="status">{{ statusName() }}{{ current.status === 'failed' ? '. Usuń ten plik i dodaj go jeszcze raz.' : '. Możesz już opisać ten plik i wstawić go do materiału.' }}</p>
+        <p class="comment" role="status">{{ statusName() }}{{ current.status === 'failed' ? '. Usuń ten plik i dodaj go jeszcze raz.' : '. Możesz już wstawić ten plik do materiału.' }}</p>
       }
       @if (preview.hasValue() && preview.value(); as media) {
         @switch (current.kind) {
@@ -47,11 +47,13 @@ const sameTexts = (one: Texts, other: Texts) => one.alt === other.alt && one.cap
       }
       <app-problem [error]="error()" />
       <label>Nazwa pliku<input #name type="text" maxlength="255" [readonly]="!writable()" [value]="current.originalFileName" (change)="rename(name)" /></label>
-      <div class="segments" role="group" aria-label="Język opisu">
-        @for (option of languages(); track option.code) {
-          <button type="button" [attr.aria-pressed]="language() === option.code" (click)="show(option.code)">{{ option.name }}</button>
-        }
-      </div>
+      @if (current.kind !== 'attachment') {
+        <div class="segments" role="group" aria-label="Język opisu">
+          @for (option of languages(); track option.code) {
+            <button type="button" [attr.aria-pressed]="language() === option.code" (click)="show(option.code)">{{ option.name }}</button>
+          }
+        </div>
+      }
       @if (current.kind === 'image') {
         <label>Co widać na obrazie<textarea #alt rows="2" maxlength="300" [readonly]="!writable()" [value]="texts().alt" (input)="edit({ alt: alt.value })" (change)="save()"></textarea>
           @if (lacksAlt()) {

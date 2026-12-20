@@ -1,60 +1,59 @@
-import { expect, PNG, test } from './fixtures';
+import { expect, type Panel, PNG, test } from './fixtures';
 
-test('a tag is added in two languages, used in a material and cannot be deleted until the material is gone', async ({ panel, name }) => {
-  const code = name('tag').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+async function add(panel: Panel, button: string, name: string) {
+  await panel.button(button).click();
+  await panel.question.getByRole('textbox').fill(name);
+  await panel.answer('Dodaj');
+}
+
+test('a topic is named in two languages, used in a material and cannot be deleted until the material is gone', async ({ panel, page, name }) => {
   await panel.open('#/dictionaries');
-  await panel.button('Dodaj tag').click();
-  await panel.frame.getByLabel('Kod', { exact: false }).fill(code);
-  await panel.frame.getByLabel('Nazwa').fill(name('etykieta'));
-  await panel.button('Zapisz').click();
-  const row = panel.frame.getByRole('row').filter({ hasText: code });
-  await expect(row).toContainText(name('etykieta'));
-  await panel.button('English').click();
-  await panel.frame.getByLabel('Nazwa').fill(name('label'));
-  await panel.button('Zapisz').click();
-  await expect(row).toContainText(name('label'));
+  await add(panel, 'Dodaj temat', name('temat'));
+  await expect(panel.frame.getByText('Zapisano')).toBeVisible();
+  const english = panel.frame.getByRole('textbox', { name: `Angielski: ${name('temat')}` });
+  await english.fill(name('topic'));
+  const saved = page.waitForResponse(response => response.request().method() === 'PUT' && response.url().endsWith('/en'));
+  await english.blur();
+  expect((await saved).ok()).toBe(true);
 
-  await panel.frame.getByRole('link', { name: 'Materiały' }).click();
-  await panel.writeMaterial(name('z tagiem'));
-  await panel.tab('Materiał').click();
-  await panel.frame.getByLabel('Dodaj: Tagi').selectOption({ label: name('etykieta') });
+  await panel.goTo('Materiały');
+  await panel.writeMaterial(name('z tematem'));
+  await panel.openMore('Więcej ustawień');
+  await panel.frame.getByLabel('Dodaj: Tematy').selectOption({ label: name('temat') });
   await panel.save();
 
   await panel.open('#/dictionaries/tags');
-  await panel.button(code).click();
-  await panel.button('Usuń w tym języku').click();
+  const polish = panel.frame.getByRole('textbox', { name: `Polski: ${name('temat')}` });
+  await polish.click();
+  await panel.button('Usuń nazwę po polsku').click();
   await panel.answer('Usuń');
   await expect(panel.frame.getByRole('alert')).toBeVisible();
-  await expect(row).toContainText(name('etykieta'));
+  await expect(polish).toBeVisible();
 });
 
-test('a person gets a photo, a term a definition; both are deleted', async ({ panel, name }) => {
-  const code = name('wpis').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+test('a person gets a photo, a term an explanation; both are deleted', async ({ panel, name }) => {
   await panel.open('#/dictionaries/persons');
-  await panel.button('Dodaj osobę').click();
-  await panel.frame.getByLabel('Kod', { exact: false }).fill(code);
-  await panel.frame.getByLabel('Imię i nazwisko').fill(name('osoba'));
-  await panel.button('Wybierz zdjęcie').click();
-  const picker = panel.frame.getByRole('dialog');
-  await picker.locator('input[type=file]').setInputFiles({ name: `${code}.png`, mimeType: 'image/png', buffer: PNG });
+  await add(panel, 'Dodaj osobę', name('osoba'));
+  await panel.button('Dodaj zdjęcie').click();
+  await panel.frame.locator('app-media-library input[type=file]').setInputFiles({ name: 'osoba.png', mimeType: 'image/png', buffer: PNG });
   await expect(panel.button('Zmień zdjęcie')).toBeVisible();
-  await panel.button('Zapisz').click();
-  await expect(panel.button('Zapisz')).toBeDisabled();
-  await expect(panel.frame.getByRole('row').filter({ hasText: code })).toBeVisible();
-  await panel.button('Usuń w tym języku').click();
+  await expect(panel.frame.getByText('Zapisano')).toBeVisible();
+  const person = panel.frame.getByRole('textbox', { name: `Polski: ${name('osoba')}` });
+  await expect(person).toBeVisible();
+  await panel.button('Usuń').click();
   await panel.answer('Usuń');
-  await expect(panel.frame.getByRole('row').filter({ hasText: code })).toHaveCount(0);
+  await expect(person).toHaveCount(0);
 
   await panel.frame.getByRole('link', { name: 'Pojęcia' }).click();
-  await panel.button('Dodaj pojęcie').click();
-  await panel.frame.getByLabel('Kod', { exact: false }).fill(code);
-  await panel.frame.getByLabel('Nazwa').fill(name('pojęcie'));
-  await panel.frame.getByRole('link', { name: 'Tagi' }).click();
+  await add(panel, 'Dodaj pojęcie', name('pojęcie'));
+  await expect(panel.frame.getByRole('alert')).toContainText('Napisz wyjaśnienie');
+  await panel.frame.getByRole('link', { name: 'Tematy' }).click();
   await panel.answer('Anuluj');
-  await panel.frame.getByLabel('Definicja').fill('Opis.');
-  await panel.button('Zapisz').click();
-  await expect(panel.frame.getByText('Pojęcia nie używa żadna wersja.')).toBeVisible();
-  await panel.button('Usuń w tym języku').click();
+  await panel.frame.getByLabel('Wyjaśnienie').fill('Opis.');
+  await panel.frame.getByLabel('Wyjaśnienie').blur();
+  await expect(panel.frame.getByText('Zapisano')).toBeVisible();
+  await expect(panel.frame.getByText('Nigdzie.')).toBeVisible();
+  await panel.button('Usuń').click();
   await panel.answer('Usuń');
-  await expect(panel.frame.getByRole('row').filter({ hasText: code })).toHaveCount(0);
+  await expect(panel.frame.getByRole('textbox', { name: `Polski: ${name('pojęcie')}` })).toHaveCount(0);
 });

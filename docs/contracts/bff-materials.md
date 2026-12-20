@@ -299,6 +299,14 @@ Serwis materiałów nie ma już magazynu plików (sekcji `Storage`, SDK S3 ani s
 | `GET /v1/editorial/where-used?kind=content` (`…/materials/editorial/where-used`) | wymienia też kursy, w których materiał jest lekcją (`placement: lesson`) |
 | `GET /v1/editorial/where-used/media?codes=&codes=` (`…/materials/editorial/where-used/media`) | nowe: `{ items: [kod] }`, te z podanych plików (najwyżej 100), których coś używa |
 
+## Nowy układ panelu redakcyjnego (2026-12-20)
+
+| Endpoint serwisu (BFF) | Zmiana |
+|---|---|
+| `GET /v1/editorial/contents` (`…/materials/editorial/contents`) | nowe filtry `tag` i `todo` (`true`: materiały, które na kogoś czekają, `false`: pozostałe); `q` szuka też w temacie, streszczeniu i treści, także bez polskich liter |
+| `GET /v1/editorial/courses` (`…/materials/editorial/courses`) | nowe filtry `experience` i `todo` |
+| `GET /v1/editorial/where-used/media` (`…/materials/editorial/where-used/media`) | bez `codes` zwraca wszystkie używane pliki; `contentId` zawęża do jednego materiału |
+
 ## Dokument OpenAPI
 
 - Plik: `src/Services/Materials/Materials.Api/openapi/Materials.Api.json` (OpenAPI 3.0, jeden dokument serwisu). Tworzy go

@@ -136,7 +136,7 @@ export class LinkDialog {
     }
     const address = addressIn(this.query());
     if (address) return [{ kind: 'url', target: address, label: address, note: 'Strona w internecie' }];
-    const places = this.places.filter(({ label }) => fits(label)).slice(0, MAX_SHOWN);
+    const places = this.places.filter(({ id, label }) => fits(label) || `#${id}`.includes(query)).slice(0, MAX_SHOWN);
     const contents = query && this.contents.hasValue() ? this.contents.value() : [];
     return [
       ...places.map<Target>(({ id, label }) => ({ kind: 'place', target: id, label, note: 'Miejsce w tym tekście' })),

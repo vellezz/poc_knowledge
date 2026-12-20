@@ -82,7 +82,7 @@ const keyOf = (code: string, language: string) => `${code}/${language}`;
                       placeholder="Brakuje"
                       [class.lacking]="!texts.name"
                       [readonly]="!writable()"
-                      [attr.aria-label]="option.name + ': ' + (texts.name || nameOf(code))"
+                      [attr.aria-label]="option.name + ': ' + storedName(code)"
                       [value]="texts.name"
                       (focus)="select(code, option.code)"
                       (input)="edit(code, option.code, { name: name.value })"
@@ -159,7 +159,7 @@ const keyOf = (code: string, language: string) => `${code}/${language}`;
               @if (writable()) {
                 <div class="row">
                   @for (option of inLanguages(); track option.code) {
-                    <button type="button" class="danger" [disabled]="busy()" (click)="remove(code, option.code)">{{ inLanguages().length > 1 ? 'Usuń ' + (inLanguage[option.code] ?? option.code) : 'Usuń' }}</button>
+                    <button type="button" class="danger" [disabled]="busy()" (click)="remove(code, option.code)">{{ inLanguages().length > 1 ? 'Usuń nazwę ' + (inLanguage[option.code] ?? option.code) : 'Usuń' }}</button>
                   }
                 </div>
               }
@@ -210,6 +210,12 @@ export class DictionaryScreen {
     this.languages()
       .map(({ code: language }) => this.textsIn(code, language).name)
       .find(Boolean) ?? code;
+
+  /** The name a field goes by, which does not change while it is typed into. */
+  protected storedName = (code: string) =>
+    this.languages()
+      .map(({ code: language }) => this.stored().get(keyOf(code, language))?.name)
+      .find(Boolean) ?? this.nameOf(code);
 
   protected readonly selected = linkedSignal<Kind, string | null>({ source: this.kind, computation: () => null });
   protected readonly language = signal('pl');

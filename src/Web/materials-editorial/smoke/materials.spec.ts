@@ -1,66 +1,97 @@
 import { expect, Panel, PNG, test } from './fixtures';
 
-test('a material is written, gets a picture, survives a reload and goes to review', async ({ panel, page, name }) => {
+test('a material is written, gets a picture, survives a reload and goes to be checked', async ({ panel, page, name }) => {
   await panel.open();
   await panel.writeMaterial(name('sen'));
   await panel.text.click();
   await page.keyboard.press('Control+End');
   await page.keyboard.press('Enter');
 
-  await panel.button('+ Wstaw').click();
-  await panel.button('Liczba').click();
-  await panel.frame.getByLabel('Liczba (wymagana)').fill('7–9 h');
-  await panel.frame.getByLabel('Opis (wymagany)').fill('snu na dobę');
+  await panel.insert('Liczba');
+  await panel.frame.getByRole('textbox', { name: 'Liczba' }).fill('7–9 h');
+  await panel.frame.getByLabel('Co oznacza').fill('snu na dobę');
 
-  await panel.button('+ Wstaw').click();
-  await panel.button('Obraz').click();
-  const picker = panel.frame.getByRole('dialog');
-  await picker.locator('input[type=file]').setInputFiles({ name: 'smoke.png', mimeType: 'image/png', buffer: PNG });
-  await expect(picker).toBeHidden();
-  await panel.frame.getByLabel('Tekst alternatywny (wymagany)').fill('Czerwony kwadrat');
+  await panel.insert('Obraz');
+  const library = panel.frame.locator('app-media-library');
+  await library.locator('input[type=file]').setInputFiles({ name: 'smoke.png', mimeType: 'image/png', buffer: PNG });
+  await expect(library).toBeHidden();
+  await panel.frame.getByLabel('Co widać na obrazie').fill('Czerwony kwadrat');
   await panel.save();
 
   await panel.open(await panel.hash());
   await expect(panel.title).toHaveValue(name('sen'));
   await expect(panel.text).toContainText('7–9 h');
   await expect.poll(() => panel.text.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-  await expect(panel.button('Zapisz')).toBeDisabled();
 
-  await panel.act('Wyślij do recenzji');
-  await panel.expectState('W recenzji');
+  await panel.act('Poproś o sprawdzenie', 'Poproś');
+  await panel.expectState('Czeka na sprawdzenie');
   await expect(panel.text).toHaveAttribute('contenteditable', 'false');
 });
 
-test('a version goes through rejection, publication, withdrawal, a new version and translation', async ({ panel, name }) => {
+test('blocks are inserted with a slash, moved, named and linked to', async ({ panel, page, name }) => {
+  await panel.open();
+  await panel.writeMaterial(name('bloki'));
+  await page.keyboard.press('Escape');
+  await panel.text.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('/nagł');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Wieczorem');
+  const heading = panel.text.getByRole('heading', { name: 'Wieczorem' });
+  await expect(heading).toBeVisible();
+  await expect(panel.text).not.toContainText('/nagł');
+
+  await heading.hover();
+  await panel.button('Menu bloku').click();
+  await panel.button('Przesuń wyżej Alt ↑').click();
+  await expect(panel.text.locator(':scope > *').first()).toHaveText('Wieczorem');
+
+  await heading.hover();
+  await panel.button('Menu bloku').click();
+  await panel.frame.getByRole('button', { name: 'Dodaj kotwicę' }).click();
+  await panel.question.getByRole('textbox').fill('wieczor');
+  await panel.question.getByRole('button').last().click();
+
+  await panel.text.getByText('Treść.').dblclick({ position: { x: 15, y: 12 } });
+  await page.keyboard.press('Control+k');
+  const dialog = panel.frame.getByRole('dialog', { name: /link/i });
+  await dialog.getByLabel('Dokąd prowadzi').fill('#wieczor');
+  await dialog.getByRole('group', { name: 'Podpowiedzi' }).getByRole('button').first().click();
+  await dialog.getByRole('button', { name: /^(Dodaj|Wstaw)/ }).last().click();
+  await panel.save();
+  await panel.open(await panel.hash());
+  await expect(panel.text.locator('a')).toHaveText(/Treść/);
+});
+
+test('a version is sent back, published, withdrawn, changed and translated', async ({ panel, name }) => {
   await panel.open();
   await panel.writeMaterial(name('obieg'));
-  await panel.tab('Materiał').click();
-  await panel.frame.getByLabel('Termin przeglądu').fill('2030-01-15');
+  await panel.openMore('Więcej ustawień');
+  await panel.frame.getByLabel('Kiedy przejrzeć ponownie').fill('2030-01-15');
 
-  await panel.act('Wyślij do recenzji');
-  await panel.expectState('W recenzji');
-  await panel.act('Odrzuć', 'Dodaj źródła');
+  await panel.act('Poproś o sprawdzenie', 'Poproś');
+  await panel.expectState('Czeka na sprawdzenie');
+  await panel.act('Odeślij z uwagami', 'Odeślij', 'Dodaj źródła');
   await panel.expectState('Szkic');
   await expect(panel.frame.getByText('Dodaj źródła')).toBeVisible();
-  await expect(panel.frame.getByLabel('Termin przeglądu')).toHaveValue('2030-01-15');
-  await panel.act('Wyślij do recenzji');
-  await panel.act('Zatwierdź');
-  await panel.act('Opublikuj');
-  await panel.expectState('Opublikowana');
-  await panel.act('Wycofaj', 'Nieaktualne zalecenia');
-  await panel.expectState('Wycofana');
-  await panel.tab('Historia').click();
-  await expect(panel.frame.getByText('Nieaktualne zalecenia')).toBeVisible();
+  await expect(panel.frame.getByLabel('Kiedy przejrzeć ponownie')).toHaveValue('2030-01-15');
+  await panel.publish();
+  await panel.act('Wycofaj', 'Wycofaj', 'Nieaktualne zalecenia');
+  await panel.expectState('Wycofane');
+  await panel.button('Historia zmian').click();
+  const history = panel.frame.getByRole('dialog', { name: 'Historia zmian' });
+  await expect(history.getByText('Nieaktualne zalecenia')).toBeVisible();
+  await history.getByRole('button', { name: 'Zamknij' }).click();
 
-  await panel.button('Nowa wersja').click();
-  await panel.expectVersion(2);
+  await panel.button('Zmień').click();
   await panel.expectState('Szkic');
   await expect(panel.text).toContainText('Treść.');
-  await panel.button('Utwórz wersję: English').click();
-  await expect(panel.frame.getByRole('link', { name: 'EN', exact: true })).toHaveAttribute('aria-current', 'true');
+  await panel.button('Dodaj angielski').click();
+  await expect(panel.frame.locator('.bar').getByRole('link', { name: 'Angielski' })).toHaveAttribute('aria-current', 'true');
 
-  await panel.frame.getByRole('link', { name: 'Wróć do listy' }).click();
-  await panel.frame.getByLabel('Szukaj w tytułach').fill(name('obieg'));
+  await panel.goTo('Materiały');
+  await panel.frame.getByRole('searchbox', { name: 'Szukaj' }).fill(name('obieg'));
   await expect(panel.frame.getByRole('link', { name: name('obieg'), exact: true })).toBeVisible();
 });
 
@@ -75,13 +106,13 @@ test('two editors of one draft: the later save is refused and loses no text', as
   await panel.title.fill(name('pierwszy'));
   await panel.save();
   await other.title.fill(name('drugi'));
-  await other.button('Zapisz').click();
+  await other.title.press('Control+s');
   const reload = other.button('Wczytaj aktualną wersję');
   await expect(reload).toBeVisible();
   await expect(other.title).toHaveValue(name('drugi'));
 
   await reload.click();
-  await other.button('Wczytaj').click();
+  await other.answer('Wczytaj');
   await expect(other.title).toHaveValue(name('pierwszy'));
   await other.title.fill(name('trzeci'));
   await other.save();
@@ -93,9 +124,10 @@ test('an unfinished material says what it needs and a pasted page keeps its link
   await panel.button('Utwórz').click();
   await expect(panel.title).toBeVisible();
 
-  await panel.button('Wyślij do recenzji').click();
-  await panel.frame.getByRole('button', { name: 'Ustaw warunek ukończenia' }).click();
-  await expect(panel.tab('Ukończenie')).toHaveAttribute('aria-selected', 'true');
+  await panel.inBar('Poproś o sprawdzenie').click();
+  await expect(panel.question).toHaveCount(0);
+  await panel.button('Zaznacz, kiedy materiał jest przeczytany').click();
+  await expect(panel.frame.getByRole('checkbox', { name: 'Po przewinięciu tekstu' })).toBeFocused();
   await panel.expectState('Szkic');
 
   await panel.text.evaluate(text => {
@@ -104,7 +136,7 @@ test('an unfinished material says what it needs and a pasted page keeps its link
     text.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
   });
   await expect(panel.text.locator('h2')).toHaveText('Tytuł');
-  await expect(panel.frame.getByText('Obrazy (1) nie zostały wklejone')).toBeVisible();
+  await expect(panel.frame.locator('.losses')).toBeVisible();
   await panel.title.fill('Bez ukończenia');
   await panel.save();
 });

@@ -1,7 +1,7 @@
 import { Component, computed, input, output, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Schemas } from './api';
-import { STATES, type VersionLike } from './labels';
+import { type VersionLike, versionName } from './labels';
 import { Dialog, Problem } from './ui';
 import { WorkflowLog } from './workflow-log';
 
@@ -20,9 +20,9 @@ import { WorkflowLog } from './workflow-log';
             @for (one of line(); track one.id) {
               <li>
                 @if (one.id === version().id) {
-                  <b>Wersja {{ one.versionNo }}, {{ stateName(one.state) }} (otwarta teraz)</b>
+                  <b>{{ nameOf(one) }} (otwarta teraz)</b>
                 } @else {
-                  <a [routerLink]="[home(), owner(), one.id]" (click)="close()">Wersja {{ one.versionNo }}, {{ stateName(one.state) }}</a>
+                  <a [routerLink]="[home(), owner(), one.id]" (click)="close()">{{ nameOf(one) }}</a>
                   <a [routerLink]="[home(), owner(), 'compare']" [queryParams]="comparison(one)" [attr.aria-label]="'Porównaj z wersją ' + one.versionNo" (click)="close()">Zobacz, co się zmieniło</a>
                 }
               </li>
@@ -45,7 +45,7 @@ export class VersionHistory {
 
   private readonly dialog = viewChild.required(Dialog);
   protected readonly opened = signal(false);
-  protected stateName = (state: string) => (STATES[state]?.label ?? state).toLowerCase();
+  protected nameOf = versionName;
 
   protected readonly line = computed(() =>
     this.versions()

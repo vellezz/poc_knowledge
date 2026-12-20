@@ -30,7 +30,10 @@ rejestru).
 |---|---|
 | `POST /v1/media?contentId=&courseId=` (multipart, część `file`) | 201 `{ code, kind, contentType, sizeBytes, status }`, `Location: /v1/media/{code}` |
 | `POST /v1/media/videos?contentId=&courseId=` `{ fileName, contentType, sizeBytes }` | 201 `{ code, uploadUrl }`, `Location: /v1/media/{code}` |
-| `GET /v1/media?kind=&q=&cursor=&limit=` | strona plików od najnowszych, każdy ze `status` i `altLanguages` (języki, w których ma tekst alternatywny); `q` szuka w nazwie pliku |
+| `POST /v1/media/search` `{ kind, q, view, sort, language, sizeBytes, codes, usedCodes, cursor, limit }` | strona plików, każdy ze `status`, `alt` i `altLanguages` (języki, w których ma opis); `q` szuka w nazwie, opisie i podpisie, także bez polskich liter; `view`: `all`, `undescribed`, `unused`, `preparing`; `sort`: `newest`, `oldest`, `name`, `largest` |
+| `POST /v1/media/counts` `{ kind, q, language, codes, usedCodes }` | `{ all, undescribed, unused, preparing }`: liczba plików w każdym widoku |
+| `PUT /v1/media/{code}/name` `{ fileName }` | 204; rozszerzenie zostaje |
+| `PUT /v1/media/{code}/file` (multipart, część `file`) | 200 jak przy wgraniu; plik tego samego rodzaju pod tym samym kodem, teksty zostają. Filmu nie można zastąpić; nagranie trzymane w Vimeo jest przetwarzane od nowa i do tego czasu niedostępne |
 | `GET /v1/media/{code}` | plik ze `status` i tekstami we wszystkich językach (`hasSubtitles` per język) |
 | `DELETE /v1/media/{code}` | 204; obiekty w magazynie i film w Vimeo znikają, wydane adresy przestają działać |
 | `PUT /v1/media/{code}/texts/{language}` | 204; `{ alt, caption, transcript }` (brak pola = `null`) |
@@ -92,7 +95,7 @@ adresu, jest w `missing`.
 | 403 | `forbidden` | zły podpis albo czas adresu pliku z DFS |
 | 404 | `not_found` | plik nie ma tekstów albo napisów w tym języku (usunięcie) |
 | 413 | `media_too_large` | plik ponad limit swojego rodzaju |
-| 422 | `unsupported_media_type` | typ spoza listy (także napisy inne niż `text/vtt`) |
+| 422 | `unsupported_media_type` | typ spoza listy (także napisy inne niż `text/vtt`); przy zastępowaniu także plik innego rodzaju albo film |
 | 422 | `video_not_supported` | wideo, gdy wdrożenie nie ma tokenu Vimeo |
 | 422 | `validation_failed` (`subtitles_not_allowed` w `errors[]`) | napisy dla pliku, który nie jest audio ani wideo |
 | 422 | `validation_failed` (`invalid_value` w `errors[]`) | zły język, za długi tekst, brak tekstu alternatywnego obrazu, za dużo kodów |
@@ -115,6 +118,11 @@ bez wiązania formularza) i wysyła ją do magazynu (S3 i Blob częściami, w pa
 tymczasowego, potem zmiana nazwy). Rozmiar rejestr liczy
 w trakcie; po przekroczeniu limitu rodzaju przerywa wgranie i odpowiada 413. Napisy (do 2 MB) rejestr czyta do pamięci,
 żeby poznać rozmiar przed zapisem. Brak części `file` → 422 `validation_failed`.
+
+Lista ma w BFF-ie postać `GET /v1/media?kind=&q=&view=&sort=&language=&sizeBytes=&contentId=&cursor=&limit=`, a liczby
+`GET /v1/media/counts?kind=&q=&language=&contentId=`. Które pliki są używane, wie tylko serwis materiałów, więc BFF pyta go o
+kody (`where-used/media`) i przekazuje je rejestrowi jako `usedCodes`, a przy `contentId` jako `codes`. Duplikatu panel szuka
+przed wgraniem po `kind` i dokładnym `sizeBytes`.
 
 Sprawdzenia spinające materiały i rejestr:
 

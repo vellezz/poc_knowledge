@@ -68,7 +68,7 @@ const ORDERS = [
             <option [value]="option[0]" [selected]="filters.kind() === option[0]">{{ option[1] }}</option>
           }
         </select>
-        <input #place type="search" list="materials" aria-label="Materiał" placeholder="Ze wszystkich materiałów" [value]="materialText()" (input)="lookFor(place.value)" />
+        <input #place type="search" list="materials" aria-label="Materiał" placeholder="Każdy materiał" [value]="materialText()" (input)="lookFor(place.value)" />
         <datalist id="materials">
           @for (option of materials(); track option.id) {
             <option [value]="option.title"></option>

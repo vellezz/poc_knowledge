@@ -6,6 +6,10 @@ export const STATES: Record<string, { label: string; tone: string }> = {
   withdrawn: { label: 'Wycofane', tone: 'withdrawn' },
 };
 
+const OF_VERSION: Record<string, string> = { draft: 'szkic', in_review: 'czeka na sprawdzenie', approved: 'sprawdzona', published: 'opublikowana', withdrawn: 'wycofana' };
+
+export const versionName = ({ versionNo, state }: VersionLike) => `Wersja ${versionNo}, ${nameOf(OF_VERSION, state)}`;
+
 export const CONTENT_TYPES: Record<string, string> = { article: 'Artykuł', audio: 'Audio', video: 'Wideo' };
 
 export const MEDIA_KINDS: Record<string, string> = { image: 'Obraz', audio: 'Nagranie', video: 'Wideo', attachment: 'Plik do pobrania' };

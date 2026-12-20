@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Api, ok, type Schemas } from '../core/api';
 import { Dictionaries } from '../core/dictionaries';
 import { Icon } from '../core/icon';
-import { nameOf, STATES, titleOf, type VersionLike } from '../core/labels';
+import { nameOf, titleOf, type VersionLike, versionName } from '../core/labels';
 import { Problem } from '../core/ui';
 import type { Body } from '../editor/body';
 import { compareBlocks, compareText } from './compare';
@@ -19,7 +19,6 @@ type Version = Schemas['VersionDetail'] | Schemas['CourseVersionDetail'];
       <div class="head">
         <a class="button" [routerLink]="[home(), owner(), from() || right()]"><app-icon name="back" />Wróć</a>
         <h1>{{ title() }}</h1>
-        <label class="check"><input #only type="checkbox" [checked]="onlyChanges()" (change)="onlyChanges.set(only.checked)" /> Tylko zmiany</label>
       </div>
       <app-problem [error]="subject.error() ?? pair.error()" />
       <div class="compared">
@@ -38,6 +37,7 @@ type Version = Schemas['VersionDetail'] | Schemas['CourseVersionDetail'];
           </select>
         </label>
       </div>
+      <label class="check only"><input #only type="checkbox" [checked]="onlyChanges()" (change)="onlyChanges.set(only.checked)" /> Tylko zmiany</label>
       @if (settings(); as rows) {
         <h2 class="group">Ustawienia</h2>
         @for (row of rows; track row.label) {
@@ -106,7 +106,7 @@ export class VersionCompare {
       .filter(version => version.language === language)
       .sort((a, b) => (b.versionNo ?? 0) - (a.versionNo ?? 0));
   });
-  protected nameOfVersion = ({ versionNo, state }: VersionLike) => `Wersja ${versionNo}, ${STATES[state]?.label.toLowerCase() ?? state}`;
+  protected nameOfVersion = versionName;
 
   protected readonly pair = resource({
     params: () => ({ course: !!this.courseId(), left: this.left(), right: this.right() }),

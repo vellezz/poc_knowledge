@@ -271,6 +271,7 @@ progress { display: block; width: 100%; height: 8px; margin-top: 6px; accent-col
 .seen { padding: 14px 16px; border-radius: 14px; background: #fff; font: 15px/1.5 var(--reader); overflow-wrap: anywhere; box-shadow: 0 4px 16px rgb(0 0 0 / .14); }
 .seen.topic { justify-self: start; color: #1e3fae; font-weight: 600; }
 .seen.person { display: grid; gap: 10px; }
+.seen.person app-media-thumb { width: 88px; height: 88px; min-height: 0; border-radius: 50%; }
 
 /* The text as the reader gets it: the colours of the application, its type and its spacing. */
 .paper { --c: #14181f; --k: #14181f; position: relative; margin: 0 auto; background: #fff; font: 16px/1.6 var(--reader); color: #1f2937; }
@@ -397,6 +398,8 @@ section .empty { padding: 12px 16px; border-top: 1px solid #eef0f4; }
 
 /* Comparison of versions. */
 .compared { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.compared + .compared { margin-top: 8px; }
+.check.only { margin-top: 14px; }
 .compared .card { display: grid; gap: 4px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; }
 .compared .missing { border-style: dashed; }
 .compared .said { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--reader); }
@@ -436,6 +439,7 @@ section .empty { padding: 12px 16px; border-top: 1px solid #eef0f4; }
   .shelf .filters, .compared { grid-template-columns: 1fr; }
   .hint { display: none; }
   app-media-screen .filters { grid-template-columns: 1fr 1fr; }
+  app-media-screen .filters .segments { justify-self: start; }
   .files.open { grid-template-columns: minmax(0, 1fr); }
   .files.open .found { display: none; }
   .dictionary.open { grid-template-columns: minmax(0, 1fr); }

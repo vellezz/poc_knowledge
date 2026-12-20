@@ -1,60 +1,87 @@
 import { expect, test } from './fixtures';
 
-test('a course gets a lesson and is published once the lesson is', async ({ panel, page, name }) => {
+test('a course gets a lesson from the library and is published once the lesson is', async ({ panel, page, name }) => {
   await panel.open();
   await panel.writeMaterial(name('lekcja'));
   await panel.save();
   const lesson = await panel.hash();
 
-  await panel.frame.getByRole('link', { name: 'Kursy' }).click();
+  await panel.open('#/courses');
   await panel.create('Nowy kurs', name('kurs'));
-  await panel.button('Dodaj moduł').click();
-  await panel.frame.getByRole('textbox', { name: 'Tytuł modułu' }).fill('Moduł pierwszy');
-  await panel.button('Dodaj lekcję').click();
-  const picker = panel.frame.getByRole('dialog');
-  await picker.getByRole('searchbox').fill(name('lekcja'));
-  await picker.getByRole('button', { name: name('lekcja') }).click();
-  await panel.button('Dodaj lekcję').click();
-  await picker.getByRole('searchbox').fill(name('lekcja'));
-  await expect(picker.getByRole('button', { name: /już w kursie/ })).toBeDisabled();
-  await picker.getByRole('button', { name: 'Zamknij' }).click();
-  await expect(panel.frame.getByText('PL: Szkic')).toBeVisible();
-  await expect(panel.frame.getByText('Lekcje bez opublikowanej wersji: 1 z 1.').first()).toBeVisible();
-  await panel.frame.getByRole('checkbox').first().check();
-  await panel.tab('Opis kursu').click();
   await panel.text.click();
   await page.keyboard.type('O kursie.');
+  await panel.frame.getByRole('checkbox', { name: 'Użytkownicy Mental' }).check();
+  await panel.button('Dodaj moduł').click();
+  await panel.frame.getByRole('textbox', { name: 'Tytuł modułu' }).fill('Moduł pierwszy');
+  await panel.button('Dodaj lekcje').click();
+  await panel.frame.getByRole('searchbox', { name: 'Szukaj materiału' }).fill(name('lekcja'));
+  await panel.button(`Dodaj: ${name('lekcja')}`).click();
+  const program = panel.frame.locator('app-course-program');
+  await expect(program.getByRole('link', { name: name('lekcja') })).toBeVisible();
+  await expect(program.getByText('Szkic')).toBeVisible();
+  await expect(panel.frame.locator('app-material-library').getByRole('button', { name: `Usuń z kursu: ${name('lekcja')}` })).toBeVisible();
+  await panel.button('Gotowe').click();
   await panel.save();
   const course = await panel.hash();
 
-  await panel.act('Wyślij do recenzji');
-  await panel.act('Zatwierdź');
-  await panel.act('Opublikuj');
-  await expect(panel.frame.getByRole('alert')).toBeVisible(); // the lesson is a draft
-  await panel.expectState('Zatwierdzona');
+  await panel.inBar('Opublikuj').click(); // the lesson is a draft
+  await expect(panel.question).toHaveCount(0);
+  await expect(panel.frame.locator('#gaps')).toBeVisible();
+  await panel.expectState('Szkic');
 
   await panel.open(lesson);
   await panel.publish();
 
   await panel.open(course);
-  await expect(panel.frame.getByText('Każda lekcja jest opublikowana.')).toBeVisible();
-  await panel.act('Opublikuj');
-  await panel.expectState('Opublikowana');
-  await panel.button('Nowa wersja').click();
-  await panel.expectVersion(2);
-  await panel.frame.getByRole('link', { name: name('lekcja') }).click();
-  await expect(panel.title).toHaveValue(name('lekcja'));
-  await panel.tab('Użycie').click();
-  await expect(panel.frame.getByRole('link', { name: `Kurs: ${name('kurs')} (PL)` }).first()).toBeVisible();
+  await expect(panel.frame.locator('#gaps')).toHaveCount(0);
+  await panel.publish();
+  await panel.button('Zmień').click();
+  await panel.expectState('Szkic');
+  await program.getByRole('link', { name: name('lekcja') }).click();
+  await expect(panel.frame.getByRole('heading', { name: name('lekcja') })).toBeVisible();
+  await panel.openMore('Gdzie jest użyty');
+  await expect(panel.frame.locator('app-usages').getByRole('link', { name: name('kurs') }).first()).toBeVisible();
 });
 
-test('leaving a course with unsaved changes asks first', async ({ panel, name }) => {
+test('lessons are put in order by dragging and with arrow keys', async ({ panel, name }) => {
+  const [one, other] = [name('raz'), name('dwa')];
+  for (const title of [one, other]) {
+    await panel.open();
+    await panel.create('Nowy materiał', title);
+    await panel.save();
+  }
+  await panel.open('#/courses');
+  await panel.create('Nowy kurs', name('kolejność'));
+  for (const title of ['Pierwszy', 'Drugi']) {
+    await panel.button('Dodaj moduł').click();
+    await panel.frame.getByRole('textbox', { name: 'Tytuł modułu' }).last().fill(title);
+  }
+  await panel.button('Dodaj lekcje').first().click();
+  for (const title of [one, other]) {
+    await panel.frame.getByRole('searchbox', { name: 'Szukaj materiału' }).fill(title);
+    await panel.button(`Dodaj: ${title}`).click();
+  }
+  const modules = panel.frame.locator('app-course-program section');
+  const lessons = modules.first().locator('.lesson .name a');
+  await expect(lessons).toHaveText([one, other]);
+
+  await panel.button(`Przesuń lekcję: ${one}`).press('ArrowDown');
+  await expect(lessons).toHaveText([other, one]);
+  await panel.button(`Przesuń lekcję: ${one}`).dragTo(modules.last().locator('.empty'));
+  await expect(modules.last().locator('.lesson .name a')).toHaveText([one]);
+  await expect(lessons).toHaveText([other]);
+  await panel.save();
+});
+
+test('what was typed is saved before leaving; what cannot be saved is asked about', async ({ panel, page, name }) => {
   await panel.open('#/courses');
   await panel.create('Nowy kurs', name('wyjście'));
-  await panel.frame.getByRole('link', { name: 'Media' }).click();
-  await panel.button('Anuluj').click();
-  await expect(panel.frame.getByText('Niezapisane zmiany')).toBeVisible();
-  await panel.frame.getByRole('link', { name: 'Media' }).click();
-  await panel.button('Wyjdź').click();
+  await page.route('**/v1/materials/editorial/course-versions/**', route => (route.request().method() === 'PUT' ? route.abort() : route.continue()));
+  await panel.title.fill(name('wyjście zmienione'));
+  await panel.goTo('Media');
+  await panel.answer('Anuluj');
+  await expect(panel.title).toHaveValue(name('wyjście zmienione'));
+  await panel.goTo('Media');
+  await panel.answer('Wyjdź');
   await expect(panel.frame.getByRole('heading', { name: 'Media' })).toBeVisible();
 });

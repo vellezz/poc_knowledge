@@ -29,7 +29,16 @@ export class Panel {
 
   button = (name: string) => this.frame.getByRole('button', { name, exact: true });
 
-  tab = (name: string) => this.frame.getByRole('tab', { name, exact: true });
+  /** A choice in the bar over a version. */
+  inBar = (name: string) => this.frame.locator('.bar').getByRole('button', { name, exact: true });
+
+  get question() {
+    return this.frame.getByRole('alertdialog');
+  }
+
+  async goTo(screen: 'Materiały' | 'Kursy' | 'Media' | 'Słowniki') {
+    await this.frame.getByRole('navigation').first().getByRole('link', { name: screen, exact: true }).click();
+  }
 
   async create(button: 'Nowy materiał' | 'Nowy kurs', title: string) {
     await this.button(button).click();
@@ -42,43 +51,48 @@ export class Panel {
     await this.create('Nowy materiał', title);
     await this.text.click();
     await this.page.keyboard.type('Treść.');
-    await this.tab('Materiał').click();
-    await this.frame.getByRole('checkbox').first().check();
-    await this.tab('Ukończenie').click();
-    await this.frame.getByLabel('Próg czytania').check();
+    await this.frame.getByRole('checkbox', { name: 'Użytkownicy Mental' }).check();
+    await this.frame.getByRole('checkbox', { name: 'Po przewinięciu tekstu' }).check();
   }
 
   async save() {
-    await this.button('Zapisz').click();
-    await expect(this.frame.getByText(/^Zapisano /)).toBeVisible();
-    await expect(this.button('Zapisz')).toBeDisabled();
+    await this.title.press('Control+s');
+    await this.expectSaved();
   }
 
-  async act(action: string, comment = '') {
-    await this.frame.locator('.version-bar').getByRole('button', { name: action, exact: true }).click();
-    const question = this.frame.getByRole('alertdialog');
-    if (comment) await question.getByRole('textbox').fill(comment);
-    await question.getByRole('button', { name: action, exact: true }).click();
-    await expect(question).toBeHidden();
+  async expectSaved() {
+    await expect(this.frame.locator('.bar .state')).toContainText(/Zapisano \d/);
   }
 
-  /** Writes, reviews and publishes the version on the screen. */
+  /** Takes a step from the bar and confirms it. */
+  async act(action: string, confirm = action, comment = '') {
+    await this.inBar(action).click();
+    if (comment) await this.question.getByRole('textbox').fill(comment);
+    await this.answer(confirm);
+    await expect(this.question).toBeHidden();
+  }
+
   async publish() {
-    for (const action of ['Wyślij do recenzji', 'Zatwierdź', 'Opublikuj']) await this.act(action);
-    await this.expectState('Opublikowana');
-  }
-
-  async expectVersion(no: number) {
-    await expect(this.frame.getByLabel('Wersja', { exact: true }).locator('option:checked')).toContainText(`wersja ${no} `);
+    await this.act('Opublikuj');
+    await this.expectState('Opublikowane');
   }
 
   /** Answers the question of the panel. */
   async answer(action: string) {
-    await this.frame.getByRole('alertdialog').getByRole('button', { name: action, exact: true }).click();
+    await this.question.getByRole('button', { name: action, exact: true }).click();
   }
 
   async expectState(name: string) {
-    await expect(this.frame.locator('.version-bar app-state')).toHaveText(name);
+    await expect(this.frame.locator('.bar .state b')).toHaveText(name);
+  }
+
+  async insert(element: string) {
+    await this.button('+ Wstaw').click();
+    await this.frame.getByRole('group', { name: 'Wstaw', exact: true }).getByRole('button', { name: element, exact: true }).click();
+  }
+
+  async openMore(section: string) {
+    await this.frame.locator('summary', { hasText: section }).click();
   }
 }
 
@@ -124,6 +138,9 @@ export const test = base.extend<{ panel: Panel; name: (text: string) => string; 
 export { expect };
 
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGNgaGjAg0alG7BJAwCsSGQB/q7wFAAAAABJRU5ErkJggg==', 'base64');
+
+/** The same file with a length of its own, so that the panel does not take it for one that is already there. */
+export const unique = (file: Buffer) => Buffer.concat([file, Buffer.alloc(1 + Math.floor(Math.random() * 50_000))]);
 
 /** A tenth of a second of silence. */
 export const WAV = (() => {

@@ -183,7 +183,7 @@ describe('editor of a material', () => {
     await press('Historia zmian');
     const history = page.querySelector('app-version-history')!;
     expect(history.textContent).toContain('Sprawdź dawki');
-    expect(history.textContent).toContain('Wersja 2, opublikowane');
+    expect(history.textContent).toContain('Wersja 2, opublikowana');
     expect(history.querySelector('a[aria-label="Porównaj z wersją 2"]')!.getAttribute('href')).toContain('/materials/c1/compare?left=v0&right=v1');
   });
 
