@@ -170,64 +170,6 @@
             }
           }
         }
-      },
-      "get": {
-        "tags": [
-          "Media"
-        ],
-        "summary": "Lista plików od najnowszych, do wyboru w panelu; `q` szuka w oryginalnej nazwie pliku.",
-        "operationId": "Media_List",
-        "parameters": [
-          {
-            "name": "kind",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "q",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ],
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PageOfMediaListItem"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/v1/media/videos": {
@@ -289,6 +231,88 @@
         }
       }
     },
+    "/v1/media/search": {
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Lista plików. To POST, bo listy kodów nie zmieściłyby się w adresie.",
+        "operationId": "Media_Search",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchMediaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchMediaRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchMediaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfMediaListItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/media/counts": {
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Liczba plików w każdym widoku listy.",
+        "operationId": "Media_Count",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountMediaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountMediaRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountMediaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaCounts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/media/{code}": {
       "get": {
         "tags": [
@@ -338,6 +362,100 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/media/{code}/name": {
+      "put": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Zmienia nazwę pliku; rozszerzenie zostaje.",
+        "operationId": "Media_Rename",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameMediaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameMediaRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameMediaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/media/{code}/file": {
+      "put": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Zastępuje plik innym tego samego rodzaju (część `file` formularza multipart); kod i teksty zostają, więc zmienia się wszędzie, gdzie go użyto. Filmu nie można zastąpić.",
+        "operationId": "Media_Replace",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaSummary"
+                }
+              }
+            }
           }
         }
       }
@@ -590,6 +708,38 @@
   },
   "components": {
     "schemas": {
+      "CountMediaRequest": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "q": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "usedCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "description": "Które pliki policzyć; pola jak przy szukaniu."
+      },
       "LookupRequest": {
         "required": [
           "codes"
@@ -624,6 +774,65 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "MediaCounts": {
+        "required": [
+          "all",
+          "undescribed",
+          "unused",
+          "preparing"
+        ],
+        "type": "object",
+        "properties": {
+          "all": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "undescribed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "unused": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "preparing": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
           }
         }
       },
@@ -692,6 +901,7 @@
           "originalFileName",
           "createdAt",
           "status",
+          "alt",
           "altLanguages"
         ],
         "type": "object",
@@ -726,6 +936,10 @@
           },
           "status": {
             "type": "string"
+          },
+          "alt": {
+            "type": "string",
+            "nullable": true
           },
           "altLanguages": {
             "type": "array",
@@ -889,6 +1103,18 @@
         },
         "description": "Wideo, którego plik panel wyśle prosto do Vimeo."
       },
+      "RenameMediaRequest": {
+        "required": [
+          "fileName"
+        ],
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "description": "Nowa nazwa, z rozszerzeniem albo bez."
+          }
+        }
+      },
       "ResolvedMedia": {
         "required": [
           "code",
@@ -1005,6 +1231,98 @@
             }
           }
         }
+      },
+      "SearchMediaRequest": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "`image`, `audio`, `attachment` albo `video`; bez niego wszystkie.",
+            "nullable": true
+          },
+          "q": {
+            "type": "string",
+            "description": "Słowa z nazwy, opisu albo podpisu; także bez polskich liter.",
+            "nullable": true
+          },
+          "view": {
+            "type": "string",
+            "description": "`all`, `undescribed` (obrazy bez opisu), `unused` (spoza `usedCodes`) albo `preparing` (jeszcze niegotowe).",
+            "nullable": true
+          },
+          "sort": {
+            "type": "string",
+            "description": "`newest`, `oldest`, `name` albo `largest`.",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "description": "Język opisów, domyślnie `pl`.",
+            "nullable": true
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "description": "Dokładny rozmiar; tak panel znajduje plik, który już jest w rejestrze.",
+            "format": "int64",
+            "nullable": true
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tylko te pliki.",
+            "nullable": true
+          },
+          "usedCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Pliki używane w materiałach; rejestr sam tego nie wie.",
+            "nullable": true
+          },
+          "cursor": {
+            "type": "string",
+            "description": "Miejsce, od którego czytać dalej.",
+            "nullable": true
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "description": "Liczba plików na stronie.",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "description": "Czego szukać na liście plików."
       }
     }
   },

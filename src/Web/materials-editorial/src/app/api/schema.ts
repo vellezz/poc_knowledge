@@ -312,6 +312,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/media/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Media_Count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/media/resolve": {
         parameters: {
             query?: never;
@@ -339,6 +355,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["Media_Delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/media/{code}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["Media_Rename"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/media/{code}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["Media_Replace"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -863,6 +911,16 @@ export interface components {
             state: string;
             title: string;
         };
+        MediaCounts: {
+            /** Format: int32 */
+            all?: number;
+            /** Format: int32 */
+            undescribed?: number;
+            /** Format: int32 */
+            unused?: number;
+            /** Format: int32 */
+            preparing?: number;
+        };
         MediaDetail: {
             code: string;
             kind: string;
@@ -886,6 +944,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             status: string;
+            alt?: string | null;
             altLanguages: string[];
         };
         MediaSummary: {
@@ -898,15 +957,15 @@ export interface components {
         };
         MediaTextsDto: {
             language: string;
-            alt?: string;
-            caption?: string;
-            transcript?: string;
+            alt?: string | null;
+            caption?: string | null;
+            transcript?: string | null;
             hasSubtitles?: boolean;
         };
         MediaTextsRequest: {
-            alt?: string;
-            caption?: string;
-            transcript?: string;
+            alt?: string | null;
+            caption?: string | null;
+            transcript?: string | null;
         };
         PageOfContentListItem: {
             items: components["schemas"]["ContentListItem"][];
@@ -918,7 +977,7 @@ export interface components {
         };
         PageOfMediaListItem: {
             items: components["schemas"]["MediaListItem"][];
-            nextCursor?: string;
+            nextCursor?: string | null;
         };
         PageOfPersonDto: {
             items: components["schemas"]["PersonDto"][];
@@ -984,6 +1043,9 @@ export interface components {
             /** Format: int32 */
             indexed?: number;
         };
+        RenameMediaRequest: {
+            fileName: string;
+        };
         ResolvedMedia: {
             code: string;
             kind: string;
@@ -994,11 +1056,11 @@ export interface components {
             url: string;
             /** Format: date-time */
             expiresAt: string;
-            alt?: string;
-            caption?: string;
-            transcript?: string;
+            alt?: string | null;
+            caption?: string | null;
+            transcript?: string | null;
             /** Format: uri */
-            subtitlesUrl?: string;
+            subtitlesUrl?: string | null;
         };
         ResolveRequest: {
             codes: string[];
@@ -3334,6 +3396,11 @@ export interface operations {
             query?: {
                 kind?: string;
                 q?: string;
+                view?: string;
+                sort?: string;
+                language?: string;
+                sizeBytes?: number;
+                contentId?: string;
                 cursor?: string;
                 limit?: number;
             };
@@ -3604,6 +3671,85 @@ export interface operations {
             };
         };
     };
+    Media_Count: {
+        parameters: {
+            query?: {
+                kind?: string;
+                q?: string;
+                language?: string;
+                contentId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaCounts"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     Media_Resolve: {
         parameters: {
             query?: never;
@@ -3825,6 +3971,189 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    Media_Rename: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameMediaRequest"];
+                "text/json": components["schemas"]["RenameMediaRequest"];
+                "application/*+json": components["schemas"]["RenameMediaRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    Media_Replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaSummary"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6001,6 +6330,7 @@ export interface operations {
         parameters: {
             query?: {
                 codes?: string[];
+                contentId?: string;
             };
             header?: never;
             path?: never;

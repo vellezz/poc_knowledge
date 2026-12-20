@@ -23,21 +23,11 @@ internal sealed class UploadMediaHandler(
         if (!MediaFolder.Create(command.ContentId, command.CourseId, now).TryGetValue(out var folder, out var ambiguous)) return ambiguous;
         var code = MediaCode.New();
         var key = MediaKey.ForFile(folder, command.FileName, type, code);
-        var maxBytes = MediaLimits.MaxBytes(type.Kind);
-        var content = new SizeLimitedStream(command.Content, maxBytes);
 
         // The object goes first: a row never points at an object that is not there. A row that is not saved takes its object with it.
-        try
-        {
-            await storage.UploadAsync(key, content, type.Value, cancellationToken);
-        }
-        catch when (content.Exceeded)
-        {
-            await storage.DeleteAsync(key, CancellationToken.None);
-            return MediaErrors.TooLarge(type.Kind, maxBytes);
-        }
+        if (!(await storage.WriteAsync(key, command.Content, type, cancellationToken)).TryGetValue(out var size, out var tooLarge)) return tooLarge;
 
-        var upload = MediaFile.Upload(code, key, type, content.BytesRead, command.FileName, editor, now);
+        var upload = MediaFile.Upload(code, key, type, size, command.FileName, editor, now);
         if (!upload.TryGetValue(out var file, out var invalid))
         {
             await storage.DeleteAsync(key, CancellationToken.None);

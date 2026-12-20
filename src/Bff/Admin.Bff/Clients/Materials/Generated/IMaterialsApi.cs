@@ -401,13 +401,15 @@ namespace Admin.Bff.Clients.Materials
         [Get("/v1/editorial/where-used")]
         Task<ItemListOfWhereUsedItem> EditorialWhereUsedFindAsync([Query] string? kind = default, [Query] string? code = default, CancellationToken cancellationToken = default);
 
+        /// <summary>Używane pliki: spośród `codes` (do 100) albo wszystkie; z `contentId` tylko te z jednego materiału.</summary>
         /// <param name="codes">codes parameter</param>
+        /// <param name="contentId">contentId parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/where-used/media")]
-        Task<ItemListOfstring> EditorialWhereUsedFindUsedMediaAsync([Query(CollectionFormat.Multi)] IEnumerable<string>? codes = default, CancellationToken cancellationToken = default);
+        Task<ItemListOfstring> EditorialWhereUsedFindUsedMediaAsync([Query(CollectionFormat.Multi)] IEnumerable<string>? codes = default, [Query] System.Guid? contentId = default, CancellationToken cancellationToken = default);
 
     }
 

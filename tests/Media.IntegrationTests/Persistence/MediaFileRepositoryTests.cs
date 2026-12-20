@@ -13,11 +13,11 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
 
     private static readonly LanguageCode Polish = LanguageCode.FromStored("pl");
 
-    private async Task<MediaFile> SaveAsync(string contentType, DateTimeOffset createdAt, Action<MediaFile>? describe = null)
+    private async Task<MediaFile> SaveAsync(string contentType, DateTimeOffset createdAt, Action<MediaFile>? describe = null, string name = "plik.bin", long size = 100)
     {
         var code = MediaCode.New();
         var upload = MediaFile.Upload(code, $"shared/2026/12/plik-{code}.bin", MediaContentType.Create(contentType).TryGetValue(out var t, out _) ? t : default,
-            100, "plik.bin", "redaktor-1", createdAt);
+            size, name, "redaktor-1", createdAt);
         upload.TryGetValue(out var file, out _).Should().BeTrue();
         describe?.Invoke(file!);
         await using var db = sql.CreateDb();
@@ -103,7 +103,7 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
         }
 
         await using var read = sql.CreateDb();
-        (await new MediaFileRepository(read).ListAsync(MediaKind.Video, null, null, 10, Ct)).Should().ContainSingle().Which
+        (await new MediaFileRepository(read).ListAsync(Of(MediaKind.Video), MediaView.All, MediaSort.Newest, null, 10, Ct)).Should().ContainSingle().Which
             .Should().Match<MediaFile>(f => f.Code == code && f.SizeBytes == 6_000_000_000 && f.Vimeo!.State == VimeoState.Uploading);
     }
 
@@ -153,11 +153,113 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
 
         await using var db = sql.CreateDb();
         var repository = new MediaFileRepository(db);
-        var first = await repository.ListAsync(MediaKind.Attachment, null, null, 1, Ct);
-        var next = await repository.ListAsync(MediaKind.Attachment, null, new MediaPageKey(first[0].CreatedAt, first[0].Id), 1, Ct);
+        var first = await repository.ListAsync(Of(MediaKind.Attachment), MediaView.All, MediaSort.Newest, null, 1, Ct);
+        var next = await repository.ListAsync(Of(MediaKind.Attachment), MediaView.All, MediaSort.Newest, MediaPageKey.Of(first[0], MediaSort.Newest), 1, Ct);
 
         first.Single().Id.Should().Be(newer.Id);
         next.Single().Id.Should().Be(older.Id);
+    }
+
+    private static MediaFilter Of(MediaKind? kind, params string[] words) => new(kind, words, null, Polish, null, []);
+
+    [Theory]
+    [InlineData(MediaSort.Newest, "łóżko", "zegar", "lampa", "Lampa", "biurko")]
+    [InlineData(MediaSort.Oldest, "biurko", "Lampa", "lampa", "zegar", "łóżko")]
+    [InlineData(MediaSort.Name, "biurko", "Lampa", "lampa", "łóżko", "zegar")]
+    [InlineData(MediaSort.Largest, "łóżko", "zegar", "lampa", "Lampa", "biurko")]
+    public async Task Every_order_goes_through_the_pages_without_a_gap(MediaSort sort, params string[] expected)
+    {
+        var at = new DateTimeOffset(2031, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var among = new List<Guid>();
+        foreach (var (name, minute) in new[] { ("biurko", 0), ("Lampa", 1), ("lampa", 2), ("zegar", 3), ("łóżko", 4) })
+            among.Add((await SaveAsync("image/png", at.AddMinutes(minute), name: name, size: 100 + minute)).Id);
+        await using var db = sql.CreateDb();
+        var repository = new MediaFileRepository(db);
+
+        var names = new List<string>();
+        MediaPageKey? after = null;
+        while ((await repository.ListAsync(Of(null) with { Among = among }, MediaView.All, sort, after, 1, Ct)).SingleOrDefault() is { } file)
+        {
+            names.Add(file.OriginalFileName);
+            after = MediaPageKey.Of(file, sort);
+        }
+
+        names.Should().Equal(expected);
+    }
+
+    [Fact]
+    public async Task Every_word_is_looked_for_in_the_name_and_in_the_texts_also_without_polish_letters()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var lamp = await SaveAsync("image/png", now, f => f.SetTexts(Polish, "Łóżko przy oknie", "Wieczór", null), "qz7-lampa.png");
+        await SaveAsync("image/png", now, name: "qz7-kubek.png");
+        await using var db = sql.CreateDb();
+        var repository = new MediaFileRepository(db);
+
+        (await repository.ListAsync(Of(null, "LOZKO", "qz7", "wieczor"), MediaView.All, MediaSort.Newest, null, 10, Ct)).Select(f => f.Id).Should().Equal(lamp.Id);
+        (await repository.ListAsync(Of(null, "qz7", "biurko"), MediaView.All, MediaSort.Newest, null, 10, Ct)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_views_and_their_counts_tell_what_waits_for_someone()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var described = await SaveAsync("image/png", now, f => f.SetTexts(Polish, "Okno", null, null));
+        var bare = await SaveAsync("image/png", now.AddSeconds(1), f => f.SetTexts(LanguageCode.FromStored("en"), "Window", null, null));
+        var processing = await SaveAsync("audio/mpeg", now.AddSeconds(2), f => f.SendToVimeo(now));
+        var ready = await SaveAsync("audio/mpeg", now.AddSeconds(3), f =>
+        {
+            f.SendToVimeo(now);
+            f.VimeoReady();
+        });
+        var filter = Of(null) with { Among = [described.Id, bare.Id, processing.Id, ready.Id], Used = [described.Id, processing.Id] };
+        await using var db = sql.CreateDb();
+        var repository = new MediaFileRepository(db);
+        async Task<IEnumerable<Guid>> In(MediaView view) => (await repository.ListAsync(filter, view, MediaSort.Newest, null, 10, Ct)).Select(f => f.Id);
+
+        (await In(MediaView.Undescribed)).Should().Equal(bare.Id);
+        (await In(MediaView.Unused)).Should().Equal(ready.Id, bare.Id);
+        (await In(MediaView.Preparing)).Should().Equal(processing.Id);
+        (await repository.CountAsync(filter, Ct)).Should().Be(new MediaCounts(4, 1, 2, 1));
+    }
+
+    [Fact]
+    public async Task Any_number_of_used_files_can_be_given()
+    {
+        var file = await SaveAsync("image/png", DateTimeOffset.UtcNow, size: 987_654_321 % 20_000_000);
+        await using var db = sql.CreateDb();
+        var used = Enumerable.Range(0, 5000).Select(_ => Guid.CreateVersion7()).ToList();
+
+        var found = await new MediaFileRepository(db).ListAsync(
+            Of(null) with { SizeBytes = file.SizeBytes, Used = used }, MediaView.Unused, MediaSort.Newest, null, 10, Ct);
+
+        found.Select(f => f.Id).Should().Equal(file.Id);
+    }
+
+    [Fact]
+    public async Task A_replaced_recording_is_saved_with_a_new_state_in_vimeo()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
+        var saved = await SaveAsync("audio/mpeg", now, f =>
+        {
+            f.SendToVimeo(now);
+            f.VimeoUploadStarted("123");
+            f.VimeoReady();
+        });
+        await using (var db = sql.CreateDb())
+        {
+            var files = new MediaFileRepository(db);
+            var file = (await files.FindAsync(saved.Code, Ct))!;
+            file.Replace("shared/nowy.ogg", MediaContentType.FromStored("audio/ogg"), 7).IsSuccess.Should().BeTrue();
+            file.SendToVimeo(now);
+            (await files.SaveChangesAsync(Ct)).IsSuccess.Should().BeTrue();
+        }
+
+        await using var read = sql.CreateDb();
+        var found = (await new MediaFileRepository(read).FindAsync(saved.Code, Ct))!;
+
+        found.Should().BeEquivalentTo(new { StorageKey = "shared/nowy.ogg", SizeBytes = 7L, OriginalFileName = "plik.ogg" });
+        found.Vimeo.Should().BeEquivalentTo(new { VideoId = (string?)null, State = VimeoState.Pending, Attempts = 0, NextCheckAt = (DateTimeOffset?)now });
     }
 
     [Fact]

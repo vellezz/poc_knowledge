@@ -42,14 +42,52 @@ public sealed class MediaApiTests(MediaAppFixture app)
         return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
     }
 
+    private static async Task<JsonElement> SearchAsync(HttpClient client, object search)
+    {
+        using var response = await client.PostAsJsonAsync("/v1/media/search", search, Ct);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+    }
+
+    [Fact]
+    public async Task The_counts_are_those_of_what_is_looked_for()
+    {
+        using var client = app.Client(Editor);
+        var upload = await client.PostAsync("/v1/media", Form("PNG"u8.ToArray(), "image/png", "licznik-kw4.png"), Ct);
+        var code = (await upload.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString();
+
+        using var response = await client.PostAsJsonAsync("/v1/media/counts", new { q = "licznik kw4", usedCodes = new[] { code, "zły kod" } }, Ct);
+
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Be("{\"all\":1,\"undescribed\":1,\"unused\":0,\"preparing\":0}");
+    }
+
+    [Fact]
+    public async Task A_file_is_renamed_and_replaced_under_the_same_code()
+    {
+        var code = await UploadAsync("PNG"u8.ToArray(), "image/png");
+        using var client = app.Client(Editor);
+
+        (await client.PutAsJsonAsync($"/v1/media/{code}/name", new { fileName = "Okno" }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var replaced = await client.PutAsync($"/v1/media/{code}/file", Form("JPEG"u8.ToArray(), "image/jpeg", "nowe.jpg"), Ct);
+
+        replaced.StatusCode.Should().Be(HttpStatusCode.OK, await replaced.Content.ReadAsStringAsync(Ct));
+        var detail = await client.GetFromJsonAsync<JsonElement>($"/v1/media/{code}", Ct);
+        detail.GetProperty("originalFileName").GetString().Should().Be("Okno.jpg");
+        var url = (await ResolveAsync(code)).GetProperty("items")[0].GetProperty("url").GetString()!;
+        using var storage = new HttpClient();
+        (await storage.GetStringAsync(url, Ct)).Should().Be("JPEG");
+        using var other = await client.PutAsync($"/v1/media/{code}/file", Form("PDF"u8.ToArray(), "application/pdf"), Ct);
+        other.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
+
     [Fact]
     public async Task The_list_finds_files_by_a_part_of_their_name()
     {
         using var client = app.Client(Editor);
         (await client.PostAsync("/v1/media", Form("PNG"u8.ToArray(), "image/png", "Oddech 100%-xq7.png"), Ct)).StatusCode.Should().Be(HttpStatusCode.Created);
 
-        var found = await client.GetFromJsonAsync<JsonElement>("/v1/media?q=" + Uri.EscapeDataString("oddech 100%-XQ7"), Ct);
-        var none = await client.GetFromJsonAsync<JsonElement>("/v1/media?kind=audio&q=xq7", Ct);
+        var found = await SearchAsync(client, new { q = "oddech 100%-XQ7" });
+        var none = await SearchAsync(client, new { kind = "audio", q = "xq7" });
 
         found.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("originalFileName").GetString()).Should().Equal("Oddech 100%-xq7.png");
         none.GetProperty("items").GetArrayLength().Should().Be(0);
@@ -61,7 +99,7 @@ public sealed class MediaApiTests(MediaAppFixture app)
         using var client = app.Client(Editor);
         var upload = await client.PostAsync("/v1/media", Form("PNG"u8.ToArray(), "image/png", "opis-zz3.png"), Ct);
         var code = (await upload.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString();
-        async Task<JsonElement> Languages() => (await client.GetFromJsonAsync<JsonElement>("/v1/media?q=opis-zz3", Ct)).GetProperty("items")[0].GetProperty("altLanguages");
+        async Task<JsonElement> Languages() => (await SearchAsync(client, new { q = "opis-zz3" })).GetProperty("items")[0].GetProperty("altLanguages");
         (await Languages()).GetArrayLength().Should().Be(0);
 
         (await client.PutAsJsonAsync($"/v1/media/{code}/texts/pl", new { alt = "Okno" }, Ct)).EnsureSuccessStatusCode();
@@ -201,9 +239,9 @@ public sealed class MediaApiTests(MediaAppFixture app)
         using var anonymous = app.Client();
         using var reader = app.Client(MediaScopes.Access);
 
-        (await anonymous.GetAsync("/v1/media", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await anonymous.PostAsJsonAsync("/v1/media/search", new { }, Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await reader.PostAsync("/v1/media", Form("x"u8.ToArray(), "image/png"), Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await reader.GetAsync("/v1/media", Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await reader.PostAsJsonAsync("/v1/media/search", new { }, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         using var editor = app.Client(Editor);
         (await editor.PostAsJsonAsync("/v1/media/resolve", new { codes = Array.Empty<string>(), language = "pl", purpose = "view" }, Ct))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);

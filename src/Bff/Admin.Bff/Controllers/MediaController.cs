@@ -16,6 +16,8 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
 {
     public const string UploadClient = "MediaUpload";
 
+    private const string UnusedView = "unused";
+
     // The registry's largest file (audio, 300 MB) and the room of the multipart envelope; the registry checks each kind's limit.
     private const long UploadBodyLimit = 301L * 1024 * 1024;
 
@@ -47,12 +49,37 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
         return Created($"/v1/media/{video.Code}", video);
     }
 
+    /// <summary>Lista plików. <c>view</c>: <c>all</c>, <c>undescribed</c>, <c>unused</c>, <c>preparing</c>; <c>sort</c>: <c>newest</c>, <c>oldest</c>, <c>name</c>, <c>largest</c>; <c>contentId</c>: tylko pliki tego materiału.</summary>
     [HttpGet]
     [ProducesResponseType<PageOfMediaListItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<PageOfMediaListItem> List(
-        [FromQuery] string? kind, [FromQuery] string? q, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
+    public async Task<PageOfMediaListItem> List(
+        [FromQuery] string? kind, [FromQuery] string? q, [FromQuery] string? view, [FromQuery] string? sort, [FromQuery] string? language,
+        [FromQuery] long? sizeBytes, [FromQuery] Guid? contentId, [FromQuery] string? cursor, [FromQuery] int? limit,
+        [FromServices] IMaterialsApi materials, CancellationToken cancellationToken)
     {
-        return media.MediaListAsync(kind, q, cursor, limit, cancellationToken);
+        var search = new SearchMediaRequest
+        {
+            Kind = kind, Q = q, View = view, Sort = sort, Language = language, SizeBytes = sizeBytes, Cursor = cursor, Limit = limit,
+            Codes = contentId is null ? null : await UsedAsync(materials, contentId, cancellationToken),
+            UsedCodes = view == UnusedView ? await UsedAsync(materials, null, cancellationToken) : null,
+        };
+        return await media.MediaSearchAsync(search, cancellationToken);
+    }
+
+    /// <summary>Liczba plików w każdym widoku listy przy tych samych filtrach.</summary>
+    [HttpGet("counts")]
+    [ProducesResponseType<MediaCounts>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<MediaCounts> Count(
+        [FromQuery] string? kind, [FromQuery] string? q, [FromQuery] string? language, [FromQuery] Guid? contentId,
+        [FromServices] IMaterialsApi materials, CancellationToken cancellationToken)
+    {
+        var search = new CountMediaRequest
+        {
+            Kind = kind, Q = q, Language = language,
+            Codes = contentId is null ? null : await UsedAsync(materials, contentId, cancellationToken),
+            UsedCodes = await UsedAsync(materials, null, cancellationToken),
+        };
+        return await media.MediaCountAsync(search, cancellationToken);
     }
 
     /// <summary>Tymczasowe adresy plików do podglądu w panelu.</summary>
@@ -72,6 +99,29 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
     public Task<MediaDetail> Get(string code, CancellationToken cancellationToken)
     {
         return media.MediaGetAsync(code, cancellationToken);
+    }
+
+    /// <summary>Zmienia nazwę pliku; rozszerzenie zostaje.</summary>
+    [HttpPut("{code}/name")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
+    public async Task<IActionResult> Rename(string code, [FromBody] RenameMediaRequest body, CancellationToken cancellationToken)
+    {
+        await media.MediaRenameAsync(code, body, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Zastępuje plik innym tego samego rodzaju wszędzie, gdzie go użyto; teksty zostają. Filmu nie można zastąpić.</summary>
+    [HttpPut("{code}/file")]
+    [RequestSizeLimit(UploadBodyLimit)]
+    [Consumes("multipart/form-data")]
+    [DisableFormValueModelBinding]
+    [ProducesResponseType<MediaSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, MediaTypeNames.Application.ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
+    public async Task<IActionResult> Replace(string code, [FromServices] IHttpClientFactory clients, CancellationToken cancellationToken)
+    {
+        return await RelayBodyAsync(clients, HttpMethod.Put, $"v1/media/{Uri.EscapeDataString(code)}/file", cancellationToken);
     }
 
     /// <summary>Usuwa plik, którego nie używa żadna wersja mogąca trafić do czytelnika ani żadna osoba; inaczej 409 <c>media_in_use</c>.</summary>
@@ -124,6 +174,13 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
     {
         await media.MediaTextsDeleteSubtitlesAsync(code, language, cancellationToken);
         return NoContent();
+    }
+
+    // Only the materials service knows what uses a file: the files of one content, or of everything.
+    private static async Task<ICollection<string>> UsedAsync(IMaterialsApi materials, Guid? contentId, CancellationToken cancellationToken)
+    {
+        var used = await materials.EditorialWhereUsedFindUsedMediaAsync(null, contentId, cancellationToken);
+        return used.Items;
     }
 
     // The multipart body goes on to the registry untouched, as it arrives: the BFF keeps no copy of the file in memory or on

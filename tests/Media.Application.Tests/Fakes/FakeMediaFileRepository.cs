@@ -19,12 +19,15 @@ internal sealed class FakeMediaFileRepository : IMediaFileRepository
     public Task<IReadOnlyList<MediaFile>> FindManyAsync(IReadOnlyCollection<MediaCode> codes, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<MediaFile>>(Saved.Where(f => f.DeletedAt is null && codes.Any(c => c.Id == f.Id)).ToList());
 
-    public Task<IReadOnlyList<MediaFile>> ListAsync(MediaKind? kind, string? name, MediaPageKey? after, int take, CancellationToken ct)
+    /// <summary>Only the kind and the newest first; the rest is the work of the database.</summary>
+    public Task<IReadOnlyList<MediaFile>> ListAsync(MediaFilter filter, MediaView view, MediaSort sort, MediaPageKey? after, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<MediaFile>>(Saved
-            .Where(f => f.DeletedAt is null && (kind is null || f.Kind == kind) && (name is null || f.OriginalFileName.Contains(name, StringComparison.OrdinalIgnoreCase)))
+            .Where(f => f.DeletedAt is null && (filter.Kind is null || f.Kind == filter.Kind))
             .OrderByDescending(f => f.CreatedAt).ThenByDescending(f => f.Id)
             .Where(f => after is null || f.CreatedAt < after.CreatedAt || (f.CreatedAt == after.CreatedAt && f.Id.CompareTo(after.Id) < 0))
             .Take(take).ToList());
+
+    public Task<MediaCounts> CountAsync(MediaFilter filter, CancellationToken ct) => throw new NotSupportedException();
 
     public Task<MediaFile?> ClaimForVimeoAsync(DateTimeOffset now, TimeSpan lease, CancellationToken ct)
     {

@@ -3,6 +3,7 @@ using Materials.Application.Features;
 using Materials.Application.Features.Reading.FindUsedMedia;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
+using Materials.Domain.Contents;
 using Materials.Domain.Markup;
 using Materials.Infrastructure.Persistence;
 using MediatR;
@@ -25,15 +26,14 @@ internal sealed class FindUsedMediaHandler(MaterialsDbContext db) : IRequestHand
             ids.Add(id);
         }
 
-        var inContents = db.ContentVersions.Where(v => v.State != VersionState.Withdrawn && db.Contents.Any(c => c.Id == v.ContentId))
-            .SelectMany(v => v.Media.Select(m => m.MediaId));
+        var versions = db.ContentVersions.Where(v => v.State != VersionState.Withdrawn && db.Contents.Any(c => c.Id == v.ContentId));
+        if (query.ContentId is { } only) versions = versions.Where(v => v.ContentId == ContentId.From(only));
+        var inContents = versions.SelectMany(v => v.Media.Select(m => m.MediaId));
         var inCourses = db.CourseVersions.Where(v => v.State != VersionState.Withdrawn && db.Courses.Any(c => c.Id == v.CourseId))
             .SelectMany(v => v.Media.Select(m => m.MediaId));
         var onPhotos = db.People.Where(p => p.PhotoMediaId != null).Select(p => p.PhotoMediaId!.Value);
-        var used = await inContents.Where(id => ids.Contains(id))
-            .Union(inCourses.Where(id => ids.Contains(id)))
-            .Union(onPhotos.Where(id => ids.Contains(id)))
-            .ToListAsync(cancellationToken);
+        var all = query.ContentId is null ? inContents.Union(inCourses).Union(onPhotos) : inContents.Distinct();
+        var used = await (ids.Count == 0 ? all : all.Where(id => ids.Contains(id))).ToListAsync(cancellationToken);
         return new ItemList<string>([.. used.Select(ExternalId.Format).Order(StringComparer.Ordinal)]);
     }
 }

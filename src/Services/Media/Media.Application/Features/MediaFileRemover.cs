@@ -15,22 +15,27 @@ internal sealed partial class MediaFileRemover(
         if ((await files.SaveChangesAsync(ct)).TryGetFailure(out var conflict)) return conflict;
 
         // The row is gone first, so no address is given for an object being removed.
-        foreach (var key in file.StorageKeys())
+        await RemoveObjectsAsync(file.Code, file.StorageKeys(), file.Vimeo?.VideoId, ct);
+        return Result.Success();
+    }
+
+    /// <summary>Deletes what no row points at any more.</summary>
+    public async Task RemoveObjectsAsync(MediaCode code, IEnumerable<string> keys, string? videoId, CancellationToken ct)
+    {
+        foreach (var key in keys)
         {
             await storage.DeleteAsync(key, ct);
         }
 
-        if (file.Vimeo?.VideoId is not { } videoId) return Result.Success();
+        if (videoId is null) return;
         try
         {
             await videos.DeleteAsync(videoId, ct);
         }
         catch (Exception e) when (e is VideoPlatformBusyException or HttpRequestException)
         {
-            LogVideoLeft(logger, videoId, file.Code.Value, e); // the file is deleted for everyone; only its private video stays in the account
+            LogVideoLeft(logger, videoId, code.Value, e); // the file is gone for everyone; only its private video stays in the account
         }
-
-        return Result.Success();
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Film {VideoId} usuniętego pliku {Code} został w Vimeo; trzeba go usunąć ręcznie.")]

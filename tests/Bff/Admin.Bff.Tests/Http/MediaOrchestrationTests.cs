@@ -202,6 +202,58 @@ public class MediaOrchestrationTests
         stub.Last.Authorization.Should().StartWith("Bearer ");
     }
 
+    [Fact]
+    public async Task The_list_of_one_content_and_the_unused_files_take_what_the_materials_service_knows()
+    {
+        var stub = Services(
+            _ => StubDownstream.Response(HttpStatusCode.OK, """{"items":[]}"""),
+            request => StubDownstream.Response(HttpStatusCode.OK, request.RequestUri!.Query.Length > 0 ? $$"""{"items":["{{Present}}"]}""" : $$"""{"items":["{{Present}}","{{Gone}}"]}"""));
+        await using var bff = new BffHost(stub);
+
+        var plain = await bff.Client().GetAsync("/v1/media?kind=image&q=okno&sort=name&sizeBytes=3&limit=5", Ct);
+        To(stub, "materials.test").Should().BeEmpty();
+        var plainBody = stub.Last.Body;
+        await bff.Client().GetAsync($"/v1/media?view=unused&contentId={VersionId}", Ct);
+
+        plain.StatusCode.Should().Be(HttpStatusCode.OK);
+        stub.Last.Uri.ToString().Should().Be("http://media.test/v1/media/search");
+        plainBody.Should().Contain("\"kind\":\"image\"").And.Contain("\"q\":\"okno\"").And.Contain("\"sort\":\"name\"").And.Contain("\"sizeBytes\":3").And.Contain("\"limit\":5");
+        stub.Last.Body.Should().Contain($"\"codes\":[\"{Present}\"]").And.Contain($"\"usedCodes\":[\"{Present}\",\"{Gone}\"]");
+    }
+
+    [Fact]
+    public async Task The_counts_know_which_files_are_used()
+    {
+        var stub = Services(
+            _ => StubDownstream.Response(HttpStatusCode.OK, """{"all":2,"undescribed":1,"unused":1,"preparing":0}"""),
+            _ => StubDownstream.Response(HttpStatusCode.OK, $$"""{"items":["{{Present}}"]}"""));
+        await using var bff = new BffHost(stub);
+
+        var counts = await bff.Client().GetStringAsync("/v1/media/counts?q=okno", Ct);
+
+        counts.Should().Be("""{"all":2,"undescribed":1,"unused":1,"preparing":0}""");
+        stub.Last.Uri.ToString().Should().Be("http://media.test/v1/media/counts");
+        stub.Last.Body.Should().Contain($"\"usedCodes\":[\"{Present}\"]");
+    }
+
+    [Fact]
+    public async Task A_file_is_renamed_and_replaced_in_the_registry()
+    {
+        var stub = Services(request => StubDownstream.Response(request.RequestUri!.AbsolutePath.EndsWith("/file", StringComparison.Ordinal) ? HttpStatusCode.OK : HttpStatusCode.NoContent, ""), _ => null);
+        await using var bff = new BffHost(stub);
+
+        var renamed = await bff.Client().PutAsJsonAsync($"/v1/media/{Present}/name", new { fileName = "Okno" }, Ct);
+        var nameBody = stub.Last.Body;
+        var replaced = await bff.Client().PutAsync($"/v1/media/{Present}/file", new MultipartFormDataContent { { new ByteArrayContent("JPEG"u8.ToArray()), "file", "okno.jpg" } }, Ct);
+
+        renamed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        nameBody.Should().Contain("Okno");
+        replaced.StatusCode.Should().Be(HttpStatusCode.OK);
+        stub.Last.Method.Should().Be(HttpMethod.Put);
+        stub.Last.Uri.ToString().Should().Be($"http://media.test/v1/media/{Present}/file");
+        stub.Last.Body.Should().Contain("okno.jpg").And.Contain("JPEG");
+    }
+
     [Theory]
     [InlineData("contentId")]
     [InlineData("courseId")]

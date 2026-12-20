@@ -22,6 +22,14 @@ public static class MediaErrors
     public static Failure FilePartMissing()
         => Failure.Validation(ValidationError.ForField("file", MediaErrorCodes.InvalidValue, "Żądanie multipart musi mieć część 'file' z plikiem."));
 
+    public static Failure VideoNotReplaceable()
+        => Failure.Validation(ValidationError.ForField("file", MediaErrorCodes.UnsupportedMediaType, "Filmu nie można zastąpić; wgraj nowy i wstaw go w materiale."))
+            with { Code = MediaErrorCodes.UnsupportedMediaType };
+
+    public static Failure OtherKind()
+        => Failure.Validation(ValidationError.ForField("file", MediaErrorCodes.UnsupportedMediaType, "Plik można zastąpić tylko plikiem tego samego rodzaju."))
+            with { Code = MediaErrorCodes.UnsupportedMediaType };
+
     public static Failure AmbiguousFolder()
         => Failure.Validation(ValidationError.ForField("courseId", MediaErrorCodes.InvalidValue, "Plik wgrywa się dla materiału albo dla kursu, nie dla obu naraz."));
 

@@ -9,6 +9,8 @@
   "outputFilename": "IMediaApi.cs",
   "includePathMatches": [
     "^/v1/media$",
+    "^/v1/media/search$",
+    "^/v1/media/counts$",
     "^/v1/media/videos$",
     "^/v1/media/lookup$",
     "^/v1/media/resolve$",
@@ -22,5 +24,9 @@
   "typeAccessibility": "Public",
   "useCancellationTokens": true,
   "optionalParameters": true,
-  "generateStatusCodeComments": false
+  "generateStatusCodeComments": false,
+  "codeGeneratorSettings": {
+    "generateNullableReferenceTypes": true,
+    "generateOptionalPropertiesAsNullable": true
+  }
 }

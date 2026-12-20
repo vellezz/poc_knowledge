@@ -29,18 +29,6 @@ namespace Admin.Bff.Clients.Media
         [Post("/v1/media")]
         Task<MediaSummary> MediaUploadAsync([Query] System.Guid? contentId = default, [Query] System.Guid? courseId = default, StreamPart? file = default, CancellationToken cancellationToken = default);
 
-        /// <summary>Lista plików od najnowszych, do wyboru w panelu; `q` szuka w oryginalnej nazwie pliku.</summary>
-        /// <param name="kind">kind parameter</param>
-        /// <param name="q">q parameter</param>
-        /// <param name="cursor">cursor parameter</param>
-        /// <param name="limit">limit parameter</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>OK</returns>
-        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json")]
-        [Get("/v1/media")]
-        Task<PageOfMediaListItem> MediaListAsync([Query] string? kind = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
-
         /// <summary>Rejestruje wideo i zwraca adres, na który panel wysyła plik protokołem tus prosto do Vimeo. `contentId` albo `courseId` jak przy wgraniu pliku.</summary>
         /// <param name="body">body parameter</param>
         /// <param name="contentId">contentId parameter</param>
@@ -51,6 +39,24 @@ namespace Admin.Bff.Clients.Media
         [Headers("Accept: application/json", "Content-Type: application/json")]
         [Post("/v1/media/videos")]
         Task<RegisteredVideo> MediaRegisterVideoAsync([Body] RegisterVideoRequest body, [Query] System.Guid? contentId = default, [Query] System.Guid? courseId = default, CancellationToken cancellationToken = default);
+
+        /// <summary>Lista plików. To POST, bo listy kodów nie zmieściłyby się w adresie.</summary>
+        /// <param name="body">body parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json", "Content-Type: application/json")]
+        [Post("/v1/media/search")]
+        Task<PageOfMediaListItem> MediaSearchAsync([Body] SearchMediaRequest body, CancellationToken cancellationToken = default);
+
+        /// <summary>Liczba plików w każdym widoku listy.</summary>
+        /// <param name="body">body parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json", "Content-Type: application/json")]
+        [Post("/v1/media/counts")]
+        Task<MediaCounts> MediaCountAsync([Body] CountMediaRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Plik z tekstami we wszystkich językach.</summary>
         /// <param name="code">code parameter</param>
@@ -68,6 +74,27 @@ namespace Admin.Bff.Clients.Media
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Delete("/v1/media/{code}")]
         Task MediaDeleteAsync(string code, CancellationToken cancellationToken = default);
+
+        /// <summary>Zmienia nazwę pliku; rozszerzenie zostaje.</summary>
+        /// <param name="code">code parameter</param>
+        /// <param name="body">body parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Content-Type: application/json")]
+        [Put("/v1/media/{code}/name")]
+        Task MediaRenameAsync(string code, [Body] RenameMediaRequest body, CancellationToken cancellationToken = default);
+
+        /// <summary>Zastępuje plik innym tego samego rodzaju (część `file` formularza multipart); kod i teksty zostają, więc zmienia się wszędzie, gdzie go użyto. Filmu nie można zastąpić.</summary>
+        /// <param name="code">code parameter</param>
+        /// <param name="file">file parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Multipart]
+        [Headers("Accept: application/json")]
+        [Put("/v1/media/{code}/file")]
+        Task<MediaSummary> MediaReplaceAsync(string code, StreamPart? file = default, CancellationToken cancellationToken = default);
 
         /// <summary>Sprawdza, które pliki istnieją (bez adresów), np. przed publikacją.</summary>
         /// <param name="body">body parameter</param>
@@ -138,6 +165,8 @@ namespace Admin.Bff.Clients.Media
 // </auto-generated>
 //----------------------
 
+#nullable enable
+
 #pragma warning disable 108 // Disable "CS0108 '{derivedDto}.ToJson()' hides inherited member '{dtoBase}.ToJson()'. Use the new keyword if hiding was intended."
 #pragma warning disable 114 // Disable "CS0114 '{derivedDto}.RaisePropertyChanged(String)' hides inherited member 'dtoBase.RaisePropertyChanged(String)'. To make the current member override that implementation, add the override keyword. Otherwise add the new keyword."
 #pragma warning disable 472 // Disable "CS0472 The result of the expression is always 'false' since a value of type 'Int32' is never equal to 'null' of type 'Int32?'
@@ -161,6 +190,39 @@ namespace Admin.Bff.Clients.Media
     
 
     /// <summary>
+    /// Które pliki policzyć; pola jak przy szukaniu.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CountMediaRequest
+    {
+
+        [JsonPropertyName("kind")]
+        public string? Kind { get; set; } = default!;
+
+        [JsonPropertyName("q")]
+        public string? Q { get; set; } = default!;
+
+        [JsonPropertyName("language")]
+        public string? Language { get; set; } = default!;
+
+        [JsonPropertyName("codes")]
+        public ICollection<string>? Codes { get; set; } = default!;
+
+        [JsonPropertyName("usedCodes")]
+        public ICollection<string>? UsedCodes { get; set; } = default!;
+
+        private IDictionary<string, object>? _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
     /// Kody plików do sprawdzenia.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -174,7 +236,7 @@ namespace Admin.Bff.Clients.Media
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<string> Codes { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
-        private IDictionary<string, object> _additionalProperties;
+        private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
         public IDictionary<string, object> AdditionalProperties
@@ -197,7 +259,34 @@ namespace Admin.Bff.Clients.Media
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<string> Missing { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
-        private IDictionary<string, object> _additionalProperties;
+        private IDictionary<string, object>? _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class MediaCounts
+    {
+
+        [JsonPropertyName("all")]
+        public int All { get; set; } = default!;
+
+        [JsonPropertyName("undescribed")]
+        public int Undescribed { get; set; } = default!;
+
+        [JsonPropertyName("unused")]
+        public int Unused { get; set; } = default!;
+
+        [JsonPropertyName("preparing")]
+        public int Preparing { get; set; } = default!;
+
+        private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
         public IDictionary<string, object> AdditionalProperties
@@ -214,40 +303,40 @@ namespace Admin.Bff.Clients.Media
 
         [JsonPropertyName("code")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Code { get; set; }
+        public string Code { get; set; } = default!;
 
         [JsonPropertyName("kind")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Kind { get; set; }
+        public string Kind { get; set; } = default!;
 
         [JsonPropertyName("contentType")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string ContentType { get; set; }
+        public string ContentType { get; set; } = default!;
 
         [JsonPropertyName("sizeBytes")]
-        public long SizeBytes { get; set; }
+        public long SizeBytes { get; set; } = default!;
 
         [JsonPropertyName("originalFileName")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string OriginalFileName { get; set; }
+        public string OriginalFileName { get; set; } = default!;
 
         [JsonPropertyName("createdAt")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.DateTimeOffset CreatedAt { get; set; }
+        public System.DateTimeOffset CreatedAt { get; set; } = default!;
 
         [JsonPropertyName("createdBy")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string CreatedBy { get; set; }
+        public string CreatedBy { get; set; } = default!;
 
         [JsonPropertyName("status")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Status { get; set; }
+        public string Status { get; set; } = default!;
 
         [JsonPropertyName("texts")]
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<MediaTextsDto> Texts { get; set; } = new System.Collections.ObjectModel.Collection<MediaTextsDto>();
 
-        private IDictionary<string, object> _additionalProperties;
+        private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
         public IDictionary<string, object> AdditionalProperties
@@ -264,36 +353,39 @@ namespace Admin.Bff.Clients.Media
 
         [JsonPropertyName("code")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Code { get; set; }
+        public string Code { get; set; } = default!;
 
         [JsonPropertyName("kind")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Kind { get; set; }
+        public string Kind { get; set; } = default!;
 
         [JsonPropertyName("contentType")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string ContentType { get; set; }
+        public string ContentType { get; set; } = default!;
 
         [JsonPropertyName("sizeBytes")]
-        public long SizeBytes { get; set; }
+        public long SizeBytes { get; set; } = default!;
 
         [JsonPropertyName("originalFileName")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string OriginalFileName { get; set; }
+        public string OriginalFileName { get; set; } = default!;
 
         [JsonPropertyName("createdAt")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.DateTimeOffset CreatedAt { get; set; }
+        public System.DateTimeOffset CreatedAt { get; set; } = default!;
 
         [JsonPropertyName("status")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Status { get; set; }
+        public string Status { get; set; } = default!;
+
+        [JsonPropertyName("alt")]
+        public string? Alt { get; set; } = default!;
 
         [JsonPropertyName("altLanguages")]
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<string> AltLanguages { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
-        private IDictionary<string, object> _additionalProperties;
+        private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
         public IDictionary<string, object> AdditionalProperties
@@ -310,24 +402,24 @@ namespace Admin.Bff.Clients.Media
 
         [JsonPropertyName("code")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Code { get; set; }
+        public string Code { get; set; } = default!;
 
         [JsonPropertyName("kind")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Kind { get; set; }
+        public string Kind { get; set; } = default!;
 
         [JsonPropertyName("contentType")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string ContentType { get; set; }
+        public string ContentType { get; set; } = default!;
 
         [JsonPropertyName("sizeBytes")]
-        public long SizeBytes { get; set; }
+        public long SizeBytes { get; set; } = default!;
 
         [JsonPropertyName("status")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Status { get; set; }
+        public string Status { get; set; } = default!;
 
-        private IDictionary<string, object> _additionalProperties;
+        private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
         public IDictionary<string, object> AdditionalProperties
@@ -344,21 +436,21 @@ namespace Admin.Bff.Clients.Media
 
         [JsonPropertyName("language")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Language { get; set; }
+        public string Language { get; set; } = default!;
 
         [JsonPropertyName("alt")]
-        public string Alt { get; set; }
+        public string? Alt { get; set; } = default!;
 
         [JsonPropertyName("caption")]
-        public string Caption { get; set; }
+        public string? Caption { get; set; } = default!;
 
         [JsonPropertyName("transcript")]
-        public string Transcript { get; set; }
+        public string? Transcript { get; set; } = default!;
 
         [JsonPropertyName("hasSubtitles")]
-        public bool HasSubtitles { get; set; }
+        public bool HasSubtitles { get; set; } = default!;
 
-        private IDictionary<string, object> _additionalProperties;
+        private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
         public IDictionary<string, object> AdditionalProperties
@@ -380,21 +472,21 @@ namespace Admin.Bff.Clients.Media
         /// Tekst alternatywny (wymagany dla obrazu, do 300 znaków).
         /// </summary>
         [JsonPropertyName("alt")]
-        public string Alt { get; set; }
+        public string? Alt { get; set; } = default!;
 
         /// <summary>
         /// Podpis (do 500 znaków).
         /// </summary>
         [JsonPropertyName("caption")]
-        public string Caption { get; set; }
+        public string? Caption { get; set; } = default!;
 
         /// <summary>
         /// Transkrypcja (do 100 000 znaków).
         /// </summary>
         [JsonPropertyName("transcript")]
-        public string Transcript { get; set; }
+        public string? Transcript { get; set; } = default!;
 
-        private IDictionary<string, object> _additionalProperties;
+        private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
         public IDictionary<string, object> AdditionalProperties
@@ -414,9 +506,9 @@ namespace Admin.Bff.Clients.Media
         public ICollection<MediaListItem> Items { get; set; } = new System.Collections.ObjectModel.Collection<MediaListItem>();
 
         [JsonPropertyName("nextCursor")]
-        public string NextCursor { get; set; }
+        public string? NextCursor { get; set; } = default!;
 
-        private IDictionary<string, object> _additionalProperties;
+        private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
         public IDictionary<string, object> AdditionalProperties
@@ -433,13 +525,13 @@ namespace Admin.Bff.Clients.Media
 
         [JsonPropertyName("code")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Code { get; set; }
+        public string Code { get; set; } = default!;
 
         [JsonPropertyName("uploadUrl")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.Uri UploadUrl { get; set; }
+        public System.Uri UploadUrl { get; set; } = default!;
 
-        private IDictionary<string, object> _additionalProperties;
+        private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
         public IDictionary<string, object> AdditionalProperties
@@ -462,22 +554,44 @@ namespace Admin.Bff.Clients.Media
         /// </summary>
         [JsonPropertyName("fileName")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string FileName { get; set; }
+        public string FileName { get; set; } = default!;
 
         /// <summary>
         /// `video/mp4`, `video/quicktime` albo `video/webm`.
         /// </summary>
         [JsonPropertyName("contentType")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string ContentType { get; set; }
+        public string ContentType { get; set; } = default!;
 
         /// <summary>
         /// Rozmiar pliku w bajtach.
         /// </summary>
         [JsonPropertyName("sizeBytes")]
-        public long SizeBytes { get; set; }
+        public long SizeBytes { get; set; } = default!;
 
-        private IDictionary<string, object> _additionalProperties;
+        private IDictionary<string, object>? _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class RenameMediaRequest
+    {
+
+        /// <summary>
+        /// Nowa nazwa, z rozszerzeniem albo bez.
+        /// </summary>
+        [JsonPropertyName("fileName")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string FileName { get; set; } = default!;
+
+        private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
         public IDictionary<string, object> AdditionalProperties
@@ -494,40 +608,40 @@ namespace Admin.Bff.Clients.Media
 
         [JsonPropertyName("code")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Code { get; set; }
+        public string Code { get; set; } = default!;
 
         [JsonPropertyName("kind")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Kind { get; set; }
+        public string Kind { get; set; } = default!;
 
         [JsonPropertyName("contentType")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string ContentType { get; set; }
+        public string ContentType { get; set; } = default!;
 
         [JsonPropertyName("sizeBytes")]
-        public long? SizeBytes { get; set; }
+        public long? SizeBytes { get; set; } = default!;
 
         [JsonPropertyName("url")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.Uri Url { get; set; }
+        public System.Uri Url { get; set; } = default!;
 
         [JsonPropertyName("expiresAt")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.DateTimeOffset ExpiresAt { get; set; }
+        public System.DateTimeOffset ExpiresAt { get; set; } = default!;
 
         [JsonPropertyName("alt")]
-        public string Alt { get; set; }
+        public string? Alt { get; set; } = default!;
 
         [JsonPropertyName("caption")]
-        public string Caption { get; set; }
+        public string? Caption { get; set; } = default!;
 
         [JsonPropertyName("transcript")]
-        public string Transcript { get; set; }
+        public string? Transcript { get; set; } = default!;
 
         [JsonPropertyName("subtitlesUrl")]
-        public System.Uri SubtitlesUrl { get; set; }
+        public System.Uri? SubtitlesUrl { get; set; } = default!;
 
-        private IDictionary<string, object> _additionalProperties;
+        private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
         public IDictionary<string, object> AdditionalProperties
@@ -557,16 +671,16 @@ namespace Admin.Bff.Clients.Media
         /// </summary>
         [JsonPropertyName("language")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Language { get; set; }
+        public string Language { get; set; } = default!;
 
         /// <summary>
         /// `view` (oglądanie i odtwarzanie) albo `download` (paczka offline).
         /// </summary>
         [JsonPropertyName("purpose")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Purpose { get; set; }
+        public string Purpose { get; set; } = default!;
 
-        private IDictionary<string, object> _additionalProperties;
+        private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
         public IDictionary<string, object> AdditionalProperties
@@ -589,7 +703,85 @@ namespace Admin.Bff.Clients.Media
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<string> Missing { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
-        private IDictionary<string, object> _additionalProperties;
+        private IDictionary<string, object>? _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Czego szukać na liście plików.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class SearchMediaRequest
+    {
+
+        /// <summary>
+        /// `image`, `audio`, `attachment` albo `video`; bez niego wszystkie.
+        /// </summary>
+        [JsonPropertyName("kind")]
+        public string? Kind { get; set; } = default!;
+
+        /// <summary>
+        /// Słowa z nazwy, opisu albo podpisu; także bez polskich liter.
+        /// </summary>
+        [JsonPropertyName("q")]
+        public string? Q { get; set; } = default!;
+
+        /// <summary>
+        /// `all`, `undescribed` (obrazy bez opisu), `unused` (spoza `usedCodes`) albo `preparing` (jeszcze niegotowe).
+        /// </summary>
+        [JsonPropertyName("view")]
+        public string? View { get; set; } = default!;
+
+        /// <summary>
+        /// `newest`, `oldest`, `name` albo `largest`.
+        /// </summary>
+        [JsonPropertyName("sort")]
+        public string? Sort { get; set; } = default!;
+
+        /// <summary>
+        /// Język opisów, domyślnie `pl`.
+        /// </summary>
+        [JsonPropertyName("language")]
+        public string? Language { get; set; } = default!;
+
+        /// <summary>
+        /// Dokładny rozmiar; tak panel znajduje plik, który już jest w rejestrze.
+        /// </summary>
+        [JsonPropertyName("sizeBytes")]
+        public long? SizeBytes { get; set; } = default!;
+
+        /// <summary>
+        /// Tylko te pliki.
+        /// </summary>
+        [JsonPropertyName("codes")]
+        public ICollection<string>? Codes { get; set; } = default!;
+
+        /// <summary>
+        /// Pliki używane w materiałach; rejestr sam tego nie wie.
+        /// </summary>
+        [JsonPropertyName("usedCodes")]
+        public ICollection<string>? UsedCodes { get; set; } = default!;
+
+        /// <summary>
+        /// Miejsce, od którego czytać dalej.
+        /// </summary>
+        [JsonPropertyName("cursor")]
+        public string? Cursor { get; set; } = default!;
+
+        /// <summary>
+        /// Liczba plików na stronie.
+        /// </summary>
+        [JsonPropertyName("limit")]
+        public int? Limit { get; set; } = default!;
+
+        private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
         public IDictionary<string, object> AdditionalProperties
@@ -608,12 +800,12 @@ namespace Admin.Bff.Clients.Media
         {
         }
 
-        public FileParameter(System.IO.Stream data, string fileName)
+        public FileParameter(System.IO.Stream data, string? fileName)
             : this (data, fileName, null)
         {
         }
 
-        public FileParameter(System.IO.Stream data, string fileName, string contentType)
+        public FileParameter(System.IO.Stream data, string? fileName, string? contentType)
         {
             Data = data;
             FileName = fileName;
@@ -622,9 +814,9 @@ namespace Admin.Bff.Clients.Media
 
         public System.IO.Stream Data { get; private set; }
 
-        public string FileName { get; private set; }
+        public string? FileName { get; private set; }
 
-        public string ContentType { get; private set; }
+        public string? ContentType { get; private set; }
     }
 
 

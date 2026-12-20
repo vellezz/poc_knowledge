@@ -314,18 +314,87 @@ public sealed class MediaUseCaseTests
         var newest = _files.Seed("image/png", createdAt: FakeClock.T0.AddMinutes(3));
         var handler = new ListMediaHandler(_files);
 
-        var first = (await handler.Handle(new ListMediaQuery("image", null, null, 2), CancellationToken.None)).Ok();
-        var second = (await handler.Handle(new ListMediaQuery("image", null, first.NextCursor, 2), CancellationToken.None)).Ok();
+        var first = (await handler.Handle(new ListMediaQuery(new MediaSearch("image"), Limit: 2), CancellationToken.None)).Ok();
+        var second = (await handler.Handle(new ListMediaQuery(new MediaSearch("image"), Cursor: first.NextCursor, Limit: 2), CancellationToken.None)).Ok();
 
         first.Items.Select(i => i.Code).Should().Equal(newest.Code.Value, middle.Code.Value);
         second.Items.Select(i => i.Code).Should().Equal(oldest.Code.Value);
         second.NextCursor.Should().BeNull();
     }
 
-    [Fact]
-    public async Task The_list_refuses_an_unknown_kind()
+    [Theory]
+    [InlineData("film", null, null)]
+    [InlineData(null, "stare", null)]
+    [InlineData(null, null, "losowo")]
+    public async Task The_list_refuses_an_unknown_kind_view_or_order(string? kind, string? view, string? sort)
     {
-        (await new ListMediaHandler(_files).Handle(new ListMediaQuery("film", null, null, null), CancellationToken.None)).Failed()
+        (await new ListMediaHandler(_files).Handle(new ListMediaQuery(new MediaSearch(kind), view, sort), CancellationToken.None)).Failed()
             .Kind.Should().Be(FailureKind.Validation);
+    }
+
+    [Fact]
+    public async Task A_cursor_of_another_order_is_refused()
+    {
+        _files.Seed("image/png");
+        _files.Seed("image/png");
+        var handler = new ListMediaHandler(_files);
+        var first = (await handler.Handle(new ListMediaQuery(new MediaSearch(), Limit: 1), CancellationToken.None)).Ok();
+
+        (await handler.Handle(new ListMediaQuery(new MediaSearch(), Sort: "name", Cursor: first.NextCursor, Limit: 1), CancellationToken.None)).Failed()
+            .Code.Should().Be("invalid_cursor");
+    }
+
+    private Task<Result<MediaSummary>> ReplaceAsync(string code, string contentType, string text = "nowy", AudioProvider audio = AudioProvider.Storage)
+    {
+        var remover = new MediaFileRemover(_files, _storage, _vimeo, _clock, NullLogger<MediaFileRemover>.Instance);
+        return new ReplaceMediaFileHandler(_files, _storage, remover, new MediaSettings(audio, 1000), _clock)
+            .Handle(new ReplaceMediaFileCommand(code, new MemoryStream(Encoding.UTF8.GetBytes(text)), contentType, "sen.jpg"), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task A_replaced_file_keeps_its_code_name_and_texts_and_the_old_object_goes()
+    {
+        var code = (await UploadAsync(fileName: "Głęboki sen.png")).Ok().Code;
+        var file = _files.Saved.Single();
+        file.SetTexts(LanguageCode.FromStored("pl"), "Okno", null, null);
+        var oldKey = file.StorageKey;
+
+        var summary = (await ReplaceAsync(code, "image/jpeg")).Ok();
+
+        summary.Should().Be(new MediaSummary(code, "image", "image/jpeg", 4, "ready"));
+        file.OriginalFileName.Should().Be("Głęboki sen.jpg");
+        file.Texts.Single().Alt.Should().Be("Okno");
+        file.StorageKey.Should().StartWith("shared/2026/12/sen-").And.NotBe(oldKey);
+        _storage.Objects.Keys.Should().Equal(file.StorageKey);
+    }
+
+    [Fact]
+    public async Task A_file_of_another_kind_or_too_large_replaces_nothing()
+    {
+        var code = (await UploadAsync()).Ok().Code;
+        var key = _files.Saved.Single().StorageKey;
+
+        (await ReplaceAsync(code, "audio/mpeg")).Failed().Code.Should().Be("unsupported_media_type");
+        (await ReplaceAsync(code, "image/png", new string('a', 20 * 1024 * 1024 + 1))).Failed().Code.Should().Be("media_too_large");
+        (await ReplaceAsync(code, "image/png", "")).Failed().Kind.Should().Be(FailureKind.Validation);
+        _files.ConflictOnSave = true;
+        (await ReplaceAsync(code, "image/png")).Failed().Code.Should().Be("concurrency_conflict");
+
+        _storage.Objects.Keys.Should().Equal(key);
+    }
+
+    [Fact]
+    public async Task A_replaced_recording_goes_to_vimeo_again_and_its_old_video_is_deleted()
+    {
+        var file = _files.Seed("audio/mpeg");
+        var old = await _vimeo.CreateAsync(file.Code, "stary", 1, CancellationToken.None);
+        file.SendToVimeo(_clock.GetUtcNow());
+        file.VimeoUploadStarted(old.VideoId);
+        file.VimeoReady();
+
+        (await ReplaceAsync(file.Code.Value, "audio/mpeg", audio: AudioProvider.Vimeo)).Ok().Status.Should().Be("pending");
+
+        file.Vimeo!.VideoId.Should().BeNull();
+        _vimeo.Videos.Should().BeEmpty();
     }
 }

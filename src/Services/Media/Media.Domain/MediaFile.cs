@@ -70,6 +70,39 @@ public sealed class MediaFile : Entity<Guid>
     public static Failure? RefuseVideo(MediaContentType type, long sizeBytes, long maxBytes, string? originalFileName)
         => type.Kind != MediaKind.Video ? MediaErrors.UnsupportedMediaType(type.Value) : Refuse(type, sizeBytes, maxBytes, originalFileName);
 
+    /// <summary>The name keeps its extension, also when it was left out.</summary>
+    public Result Rename(string? name)
+    {
+        name = name?.Trim();
+        var extension = Path.GetExtension(OriginalFileName);
+        if (!string.IsNullOrEmpty(name) && !name.EndsWith(extension, StringComparison.OrdinalIgnoreCase)) name += extension;
+        if (RefuseName(name) is { } refusal) return refusal;
+
+        OriginalFileName = name!;
+        return Result.Success();
+    }
+
+    /// <summary>Why a file of this type cannot take the place of the present one, or null; asked before the new file is stored.</summary>
+    public Failure? RefuseReplacement(MediaContentType type)
+    {
+        if (Kind == MediaKind.Video) return MediaErrors.VideoNotReplaceable();
+        return type.Kind != Kind ? MediaErrors.OtherKind() : null;
+    }
+
+    /// <summary>Another file under the same code; the texts and the subtitles stay. The caller removes the objects of the old one.</summary>
+    public Result Replace(string storageKey, MediaContentType type, long sizeBytes)
+    {
+        if (RefuseReplacement(type) is { } refusal) return refusal;
+        if (Refuse(type, sizeBytes, MediaLimits.MaxBytes(type.Kind), OriginalFileName) is { } invalid) return invalid;
+
+        if (type != ContentType) OriginalFileName = Path.ChangeExtension(OriginalFileName, type.Extension);
+        StorageKey = storageKey;
+        ContentType = type;
+        SizeBytes = sizeBytes;
+        Vimeo = null;
+        return Result.Success();
+    }
+
     public Result SetTexts(LanguageCode language, string? alt, string? caption, string? transcript)
     {
         alt = Normalize(alt);
@@ -120,15 +153,10 @@ public sealed class MediaFile : Entity<Guid>
     public void Delete(DateTimeOffset now) => DeletedAt = now;
 
     /// <summary>The keys of every object the file may have in the storage; some may have no object.</summary>
-    public IEnumerable<string> StorageKeys()
-    {
-        yield return StorageKey;
-        if (Vimeo is not null) yield return MediaKey.Converted(StorageKey);
-        foreach (var texts in _texts)
-        {
-            if (texts.SubtitlesStorageKey is { } subtitles) yield return subtitles;
-        }
-    }
+    public IEnumerable<string> StorageKeys() => [.. ContentKeys(), .. _texts.Select(t => t.SubtitlesStorageKey).OfType<string>()];
+
+    /// <summary>The keys of the file itself, without its subtitles.</summary>
+    public IReadOnlyList<string> ContentKeys() => Vimeo is null ? [StorageKey] : [StorageKey, MediaKey.Converted(StorageKey)];
 
     /// <summary>The stored audio waits for the worker, which turns it into a video and sends it to Vimeo.</summary>
     public void SendToVimeo(DateTimeOffset now) => Vimeo = new VimeoAsset(null, VimeoState.Pending, now);
@@ -149,12 +177,15 @@ public sealed class MediaFile : Entity<Guid>
     private static Failure? Refuse(MediaContentType type, long sizeBytes, long maxBytes, string? originalFileName)
     {
         if (sizeBytes <= 0) return Failure.Validation(ValidationError.ForField("file", MediaErrorCodes.InvalidValue, "Plik jest pusty."));
-        if (string.IsNullOrWhiteSpace(originalFileName) || originalFileName.Length > MediaLimits.FileNameMaxLength)
-            return Failure.Validation(ValidationError.ForField("fileName", MediaErrorCodes.InvalidValue,
-                $"Nazwa pliku jest wymagana i ma najwyżej {MediaLimits.FileNameMaxLength} znaków."));
+        if (RefuseName(originalFileName) is { } invalidName) return invalidName;
         if (sizeBytes > maxBytes) return MediaErrors.TooLarge(type.Kind, maxBytes);
         return null;
     }
+
+    private static Failure? RefuseName(string? name)
+        => string.IsNullOrWhiteSpace(name) || name.Length > MediaLimits.FileNameMaxLength
+            ? Failure.Validation(Invalid("fileName", $"Nazwa pliku jest wymagana i ma najwyżej {MediaLimits.FileNameMaxLength} znaków."))
+            : null;
 
     private MediaFileText TextsFor(LanguageCode language)
     {

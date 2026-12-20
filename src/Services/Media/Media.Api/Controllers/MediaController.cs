@@ -4,6 +4,7 @@ using Media.Api.Requests;
 using Media.Application;
 using Media.Application.Features;
 using Media.Application.Paging;
+using Media.Application.Ports;
 using Media.Domain;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -46,14 +47,26 @@ public sealed class MediaController(ISender sender) : ApiControllerBase
         return TypedResults.Created($"/v1/media/{video.Code}", video);
     }
 
-    /// <summary>Lista plików od najnowszych, do wyboru w panelu; <c>q</c> szuka w oryginalnej nazwie pliku.</summary>
-    [HttpGet]
+    /// <summary>Lista plików. To POST, bo listy kodów nie zmieściłyby się w adresie.</summary>
+    [HttpPost("search")]
     [ProducesResponseType<Page<MediaListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> List(string? kind, string? q, string? cursor, int? limit, CancellationToken cancellationToken)
+    public async Task<IResult> Search(SearchMediaRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListMediaQuery(kind, q, cursor, limit), cancellationToken);
+        var search = new MediaSearch(request.Kind, request.Q, request.SizeBytes, request.Language, request.Codes, request.UsedCodes);
+        var result = await sender.Send(new ListMediaQuery(search, request.View, request.Sort, request.Cursor, request.Limit), cancellationToken);
         if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
         return TypedResults.Ok(page);
+    }
+
+    /// <summary>Liczba plików w każdym widoku listy.</summary>
+    [HttpPost("counts")]
+    [ProducesResponseType<MediaCounts>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IResult> Count(CountMediaRequest request, CancellationToken cancellationToken)
+    {
+        var search = new MediaSearch(request.Kind, request.Q, null, request.Language, request.Codes, request.UsedCodes);
+        var result = await sender.Send(new CountMediaQuery(search), cancellationToken);
+        if (!result.TryGetValue(out var counts, out var failure)) return Problem(failure);
+        return TypedResults.Ok(counts);
     }
 
     /// <summary>Plik z tekstami we wszystkich językach.</summary>
@@ -64,6 +77,32 @@ public sealed class MediaController(ISender sender) : ApiControllerBase
         var result = await sender.Send(new GetMediaQuery(code), cancellationToken);
         if (!result.TryGetValue(out var detail, out var failure)) return Problem(failure);
         return TypedResults.Ok(detail);
+    }
+
+    /// <summary>Zmienia nazwę pliku; rozszerzenie zostaje.</summary>
+    [HttpPut("{code}/name")]
+    [Authorize(Policy = MediaScopes.Write)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IResult> Rename(string code, RenameMediaRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new RenameMediaCommand(code, request.FileName), cancellationToken);
+        if (result.TryGetFailure(out var failure)) return Problem(failure);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>Zastępuje plik innym tego samego rodzaju (część <c>file</c> formularza multipart); kod i teksty zostają, więc zmienia się wszędzie, gdzie go użyto. Filmu nie można zastąpić.</summary>
+    [HttpPut("{code}/file")]
+    [Authorize(Policy = MediaScopes.Write)]
+    [RequestSizeLimit(UploadBodyLimit)]
+    [Consumes("multipart/form-data")]
+    [DisableFormValueModelBinding]
+    [ProducesResponseType<MediaSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IResult> Replace(string code, CancellationToken cancellationToken)
+    {
+        if (await MultipartFile.OpenAsync(Request, UploadBodyLimit, cancellationToken) is not { } file) return Problem(MediaErrors.FilePartMissing());
+        var result = await sender.Send(new ReplaceMediaFileCommand(code, file.Content, file.ContentType, file.FileName), cancellationToken);
+        if (!result.TryGetValue(out var summary, out var failure)) return Problem(failure);
+        return TypedResults.Ok(summary);
     }
 
     /// <summary>Usuwa plik i jego obiekty w magazynie; wydane adresy przestają działać.</summary>

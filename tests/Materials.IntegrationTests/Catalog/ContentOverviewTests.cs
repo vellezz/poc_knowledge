@@ -146,11 +146,16 @@ public class ContentOverviewTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Used_media_gives_back_only_the_files_that_are_used()
     {
-        var (_, versionId, row) = await CreateDraftAsync(_author);
+        var (contentId, versionId, row) = await CreateDraftAsync(_author);
         await SaveOkAsync(_author, versionId, row, Command($"![Opis](media:{Photo})"));
-        var url = $"{Routes.Editorial.WhereUsed}/media?codes={Photo}&codes={Unused}";
+        var (otherId, _, _) = await CreateDraftAsync(_author);
+        var all = $"{Routes.Editorial.WhereUsed}/media";
+        var url = $"{all}?codes={Photo}&codes={Unused}";
 
         Codes(await GetJsonAsync(_author, url)).Should().Equal(Photo);
+        Codes(await GetJsonAsync(_author, all)).Should().Equal(Photo);
+        Codes(await GetJsonAsync(_author, $"{all}?contentId={contentId}")).Should().Equal(Photo);
+        Codes(await GetJsonAsync(_author, $"{all}?contentId={otherId}")).Should().BeEmpty();
 
         await SetStateAsync(fixture, versionId, VersionState.Withdrawn);
         Codes(await GetJsonAsync(_author, url)).Should().BeEmpty();

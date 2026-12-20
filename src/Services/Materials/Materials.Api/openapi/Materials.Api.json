@@ -2853,6 +2853,7 @@
         "tags": [
           "EditorialWhereUsed"
         ],
+        "summary": "Używane pliki: spośród `codes` (do 100) albo wszystkie; z `contentId` tylko te z jednego materiału.",
         "operationId": "EditorialWhereUsed_FindUsedMedia",
         "parameters": [
           {
@@ -2863,6 +2864,14 @@
               "items": {
                 "type": "string"
               }
+            }
+          },
+          {
+            "name": "contentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],

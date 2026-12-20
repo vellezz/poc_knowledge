@@ -10,8 +10,10 @@ public interface IMediaFileRepository
 
     Task<IReadOnlyList<MediaFile>> FindManyAsync(IReadOnlyCollection<MediaCode> codes, CancellationToken ct);
 
-    /// <summary>Newest first; <paramref name="name"/> is a part of the original file name; <paramref name="take"/> rows after <paramref name="after"/>.</summary>
-    Task<IReadOnlyList<MediaFile>> ListAsync(MediaKind? kind, string? name, MediaPageKey? after, int take, CancellationToken ct);
+    Task<IReadOnlyList<MediaFile>> ListAsync(MediaFilter filter, MediaView view, MediaSort sort, MediaPageKey? after, int take, CancellationToken ct);
+
+    /// <summary>How many files each view has.</summary>
+    Task<MediaCounts> CountAsync(MediaFilter filter, CancellationToken ct);
 
     /// <summary>The longest waiting file whose next check is due, kept from other workers for <paramref name="lease"/>; null when none is due.</summary>
     Task<MediaFile?> ClaimForVimeoAsync(DateTimeOffset now, TimeSpan lease, CancellationToken ct);
@@ -22,4 +24,7 @@ public interface IMediaFileRepository
     Task<Result> SaveChangesAsync(CancellationToken ct);
 }
 
-public sealed record MediaPageKey(DateTimeOffset CreatedAt, Guid Id);
+public sealed record MediaPageKey(MediaSort Sort, DateTimeOffset CreatedAt, string Name, long SizeBytes, Guid Id)
+{
+    public static MediaPageKey Of(MediaFile file, MediaSort sort) => new(sort, file.CreatedAt, file.OriginalFileName, file.SizeBytes, file.Id);
+}

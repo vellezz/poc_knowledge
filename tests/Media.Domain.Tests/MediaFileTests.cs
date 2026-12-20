@@ -173,4 +173,31 @@ public sealed class MediaFileTests
 
         file.DeletedAt.Should().Be(Now.AddHours(1));
     }
+
+    [Theory]
+    [InlineData("Głęboki sen.png", "Głęboki sen.png")]
+    [InlineData(" Głęboki sen ", "Głęboki sen.png")]
+    [InlineData("wersja 1.2", "wersja 1.2.png")]
+    [InlineData("SEN.PNG", "SEN.PNG")]
+    public void A_new_name_keeps_the_extension(string given, string expected)
+    {
+        var file = MediaFile.Upload(MediaCode.New(), "shared/sen.png", MediaContentType.FromStored("image/png"), 3, "sen.png", "redaktor-1", DateTimeOffset.UtcNow).Ok();
+
+        file.Rename(given).IsSuccess.Should().BeTrue();
+
+        file.OriginalFileName.Should().Be(expected);
+    }
+
+    [Fact]
+    public void A_name_that_is_empty_or_too_long_is_refused_and_a_video_is_not_replaced()
+    {
+        var file = MediaFile.Upload(MediaCode.New(), "shared/sen.png", MediaContentType.FromStored("image/png"), 3, "sen.png", "redaktor-1", DateTimeOffset.UtcNow).Ok();
+        var video = MediaFile.RegisterVideo(
+            MediaCode.New(), "shared/film.mp4", MediaContentType.FromStored("video/mp4"), 3, 10, "film.mp4", "redaktor-1", "1", DateTimeOffset.UtcNow).Ok();
+
+        file.Rename("  ").IsSuccess.Should().BeFalse();
+        file.Rename(new string('a', MediaLimits.FileNameMaxLength)).IsSuccess.Should().BeFalse();
+        file.OriginalFileName.Should().Be("sen.png");
+        video.RefuseReplacement(MediaContentType.FromStored("video/mp4")).Should().NotBeNull();
+    }
 }
