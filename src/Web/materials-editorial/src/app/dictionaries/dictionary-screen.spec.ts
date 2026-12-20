@@ -66,10 +66,10 @@ describe('dictionaries', () => {
 
   it('gives a new position a code of its own and shows one that is already there', async () => {
     const { press, answer, written, page } = await open({ [`PUT ${DICTIONARY}/tags/lek-i-napiecie/pl`]: {} });
-    await press('Dodaj temat');
+    await press('Dodaj kategorię');
     await answer('Lęk i napięcie');
     expect(written()).toEqual([[`PUT ${DICTIONARY}/tags/lek-i-napiecie/pl`, { name: 'Lęk i napięcie' }]]);
-    await press('Dodaj temat');
+    await press('Dodaj kategorię');
     await answer('sen');
     expect(written()).toHaveLength(1);
     expect(page.textContent).toContain('„Sen” już jest na liście.');
@@ -94,12 +94,12 @@ describe('dictionaries', () => {
 
   it('says why a used position stays', async () => {
     const { page, names, enter, press, answer } = await open({
-      [`DELETE ${DICTIONARY}/tags/stres/pl`]: () => refusal(409, { code: 'in_use', detail: 'Temat jest używany.' }),
+      [`DELETE ${DICTIONARY}/tags/stres/pl`]: () => refusal(409, { code: 'in_use', detail: 'Kategoria jest używana.' }),
     });
     await enter(2);
     await press('Usuń');
     await answer('');
-    expect(page.textContent).toContain('Temat jest używany.');
+    expect(page.textContent).toContain('Kategoria jest używana.');
     expect(names()).toContain('Stres');
   });
 });

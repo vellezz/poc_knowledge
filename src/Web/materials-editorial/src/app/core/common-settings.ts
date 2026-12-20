@@ -56,6 +56,7 @@ export const numberIn = (field: HTMLInputElement) => (field.value === '' || Numb
 /** Who sees the text and what it is about. */
 @Component({
   selector: 'app-common-settings',
+  imports: [ChipPicker],
   template: `
     <fieldset [disabled]="disabled()" role="group" aria-labelledby="experiences-title">
       <h3 id="experiences-title">Kto to zobaczy?</h3>
@@ -63,6 +64,7 @@ export const numberIn = (field: HTMLInputElement) => (field.value === '' || Numb
         <label class="check"><input type="checkbox" [id]="first ? 'experiences' : 'experience-' + option.code" [checked]="form().experiences.includes(option.code)" (change)="toggle(option.code)" /> Użytkownicy {{ option.name }}</label>
       }
     </fieldset>
+    <app-chip-picker label="Kategorie" [options]="tags()" [selected]="form().tags" [disabled]="disabled()" (selectedChange)="patch({ tags: $event })" />
     <fieldset [disabled]="disabled()">
       <label>Krótki opis<textarea #summary rows="3" [value]="form().summary" (input)="patch({ summary: summary.value })"></textarea><small>Widać go na liście, zanim ktoś otworzy tekst.</small></label>
     </fieldset>
@@ -70,9 +72,12 @@ export const numberIn = (field: HTMLInputElement) => (field.value === '' || Numb
 })
 export class CommonSettings {
   readonly form = model.required<CommonForm>();
+  readonly language = input.required<string>();
   readonly disabled = input(false);
 
   private readonly dictionaries = inject(Dictionaries);
+  private readonly tagList = resource({ params: () => this.language(), loader: ({ params }) => this.dictionaries.tags(params) });
+  protected readonly tags = computed(() => (this.tagList.hasValue() ? this.tagList.value() : []));
   protected readonly experiences = computed(() => (this.dictionaries.experiences.hasValue() ? this.dictionaries.experiences.value() : []));
 
   protected patch(change: Partial<CommonForm>): void {
@@ -88,9 +93,7 @@ export class CommonSettings {
 /** The settings changed less often. */
 @Component({
   selector: 'app-more-settings',
-  imports: [ChipPicker],
   template: `
-    <app-chip-picker label="Tematy" [options]="tags()" [selected]="form().tags" [disabled]="disabled()" (selectedChange)="patch({ tags: $event })" />
     <fieldset [disabled]="disabled()">
       <label>Czas w minutach<input #minutes type="number" min="0" step="any" [value]="inMinutes()" (change)="setMinutes(minutes)" /></label>
       <label>Poziom
@@ -109,12 +112,8 @@ export class CommonSettings {
 })
 export class MoreSettings {
   readonly form = model.required<CommonForm>();
-  readonly language = input.required<string>();
   readonly disabled = input(false);
 
-  private readonly dictionaries = inject(Dictionaries);
-  private readonly tagList = resource({ params: () => this.language(), loader: ({ params }) => this.dictionaries.tags(params) });
-  protected readonly tags = computed(() => (this.tagList.hasValue() ? this.tagList.value() : []));
   /** A level written before the list existed stays on it. */
   protected readonly levels = computed(() => [...new Set([...LEVELS, this.form().level])].filter(Boolean));
   protected readonly inMinutes = computed(() => {

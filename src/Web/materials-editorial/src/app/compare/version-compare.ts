@@ -160,7 +160,7 @@ function settingsOf(version: Version, names: Names): Record<string, string> {
     Tytuł: version.title,
     'Krótki opis': version.summary ?? '',
     'Kto to zobaczy': [...version.experiences].sort().join(', '),
-    Tematy: [...version.tags].sort().map(code => nameOf(names.tags, code)).join(', '),
+    Kategorie: [...version.tags].sort().map(code => nameOf(names.tags, code)).join(', '),
     Poziom: version.level ?? '',
     'Grupa wiekowa': version.ageBand ?? '',
     'Czas trwania (s)': String(version.durationSec ?? ''),

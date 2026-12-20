@@ -73,7 +73,7 @@ const READ_PERCENT = 90;
   selector: 'app-material-settings',
   imports: [CommonSettings, MoreSettings, ChipPicker],
   template: `
-    <app-common-settings [form]="form()" [disabled]="disabled()" (formChange)="patch($event)" />
+    <app-common-settings [form]="form()" [language]="language()" [disabled]="disabled()" (formChange)="patch($event)" />
     <fieldset [disabled]="disabled()" role="group" aria-labelledby="completion-title">
       <h3 id="completion-title">Kiedy materiał jest przeczytany?</h3>
       <label class="check"><input #reading id="completion" type="checkbox" [checked]="form().completionPercent !== null" (change)="setReading(reading.checked)" /> Po przewinięciu tekstu</label>
@@ -123,7 +123,7 @@ const READ_PERCENT = 90;
     <details>
       <summary>Więcej ustawień</summary>
       <div>
-        <app-more-settings [form]="form()" [language]="language()" [disabled]="disabled()" (formChange)="patch($event)" />
+        <app-more-settings [form]="form()" [disabled]="disabled()" (formChange)="patch($event)" />
         <fieldset [disabled]="disabled()">
           <label class="check"><input #offline type="checkbox" [checked]="form().allowOffline" (change)="patch({ allowOffline: offline.checked })" /> Dostępny bez internetu</label>
           <label>Najstarsza wersja aplikacji<input #app maxlength="20" placeholder="np. 3.2.0" [value]="form().minAppVersion" (input)="patch({ minAppVersion: app.value })" /></label>

@@ -23,9 +23,9 @@ interface Texts {
 type Entry = { code: string; language: string } & Partial<Texts>;
 
 const KINDS: Record<Kind, { label: string; one: string; about: string }> = {
-  tags: { label: 'Tematy', one: 'temat', about: 'Tematy, po których czytelnik znajduje materiały.' },
+  tags: { label: 'Kategorie', one: 'kategorię', about: 'O czym jest materiał, np. Sen albo Stres. Wybierasz je w ustawieniach materiału, a czytelnik widzi je nad tytułem.' },
   terms: { label: 'Pojęcia', one: 'pojęcie', about: 'Trudne słowa. Po dotknięciu słowa w tekście czytelnik widzi wyjaśnienie.' },
-  persons: { label: 'Osoby', one: 'osobę', about: 'Autorzy i osoby, które sprawdzają treść. Ich nazwiska widać pod tytułem.' },
+  persons: { label: 'Autorzy', one: 'autora', about: 'Osoby podpisane pod tytułem: kto napisał tekst i kto go sprawdził.' },
 };
 
 const textsOf = (entry: Entry | undefined): Texts => ({
@@ -39,7 +39,7 @@ const textsOf = (entry: Entry | undefined): Texts => ({
 const sameTexts = (one: Texts, other: Texts) => JSON.stringify(one) === JSON.stringify(other);
 const keyOf = (code: string, language: string) => `${code}/${language}`;
 
-/** Topics, terms and persons: the names are changed in the table, the rest beside it. What is typed is saved when the field is left. */
+/** Categories, terms and authors: the names are changed in the table, the rest beside it. What is typed is saved when the field is left. */
 @Component({
   selector: 'app-dictionary-screen',
   imports: [RouterLink, RouterLinkActive, Problem, Usages, MediaLibrary, MediaThumb],
@@ -133,7 +133,7 @@ const keyOf = (code: string, language: string) => `${code}/${language}`;
                 @switch (kind()) {
                   @case ('tags') {
                     <p class="seen topic">{{ texts.name || nameOf(code) }}</p>
-                    <p class="small soft">Temat jest nad tytułem materiału i w wyszukiwarce.</p>
+                    <p class="small soft">Kategoria jest nad tytułem materiału i w wyszukiwarce.</p>
                   }
                   @case ('terms') { <p class="seen"><b>{{ texts.name || nameOf(code) }}</b><br />{{ texts.definition }}</p> }
                   @case ('persons') {

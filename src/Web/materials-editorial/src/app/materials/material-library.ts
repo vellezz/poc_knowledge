@@ -23,10 +23,10 @@ const BEGINNING = 700;
         <button type="button" [class.primary]="added()" (click)="closed.emit()">{{ added() ? 'Gotowe' : 'Anuluj' }}</button>
       </div>
       <ng-content />
-      <input #search type="search" aria-label="Szukaj materiału" placeholder="Szukaj w tytułach, tematach i treści" [value]="query()" (input)="query.set(search.value)" />
+      <input #search type="search" aria-label="Szukaj materiału" placeholder="Szukaj w tytułach, kategoriach i treści" [value]="query()" (input)="query.set(search.value)" />
       <div class="filters">
-        <select #tagBox aria-label="Temat" (change)="tag.set(tagBox.value)">
-          <option value="">Każdy temat</option>
+        <select #tagBox aria-label="Kategoria" (change)="tag.set(tagBox.value)">
+          <option value="">Każda kategoria</option>
           @for (option of tags(); track option.code) {
             <option [value]="option.code" [selected]="option.code === tag()">{{ option.name }}</option>
           }

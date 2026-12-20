@@ -91,10 +91,10 @@ const lessonOf = ({ id, type, versions }: Material): Lesson => ({ contentId: id,
           </app-material-library>
         }
         <app-gaps [gaps]="gaps()" />
-        <app-common-settings [form]="form()!" [disabled]="!draft() || busy()" (formChange)="patch($event)" />
+        <app-common-settings [form]="form()!" [language]="current.language" [disabled]="!draft() || busy()" (formChange)="patch($event)" />
         <details>
           <summary>Więcej ustawień</summary>
-          <div><app-more-settings [form]="form()!" [language]="current.language" [disabled]="!draft() || busy()" (formChange)="patch($event)" /></div>
+          <div><app-more-settings [form]="form()!" [disabled]="!draft() || busy()" (formChange)="patch($event)" /></div>
         </details>
       </app-content-editor>
     } @else if (version.isLoading()) {
