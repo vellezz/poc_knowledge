@@ -29,6 +29,10 @@
       opacity: 0;
       transform: translateY(8px) scale(0.985);
     }
+    dialog.drawer[open] {
+      opacity: 1;
+      transform: translateX(32px);
+    }
   }
   dialog::backdrop {
     transition: opacity 0.14s ease;

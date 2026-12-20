@@ -1,4 +1,4 @@
-<dialog #dialog [attr.aria-label]="title()" (close)="closed()">
+<dialog #dialog class="drawer" [attr.aria-label]="title()" (close)="closed()" (click)="outside($event)">
   <header>
     <h2>{{ title() }}</h2>
     <button type="button" class="icon" aria-label="Zamknij" (click)="close()"><app-icon name="close" /></button>

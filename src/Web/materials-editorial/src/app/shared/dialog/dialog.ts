@@ -21,6 +21,11 @@ export class Dialog {
     this.element().nativeElement.close();
   }
 
+  /** A press on the dimmed screen beside the drawer closes it, like Escape does. */
+  protected outside(event: MouseEvent): void {
+    if (event.target === this.element().nativeElement && event.offsetX < 0) this.close();
+  }
+
   protected closed(): void {
     this.whenClosed?.();
     this.whenClosed = null;
