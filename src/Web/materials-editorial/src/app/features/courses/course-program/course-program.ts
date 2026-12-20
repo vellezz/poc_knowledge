@@ -25,7 +25,7 @@ export class CourseProgram {
   readonly filling = input<number | null>(null);
   /** A lesson dragged here from the library. */
   readonly incoming = input<Lesson | null>(null);
-  readonly adding = output<number>();
+  readonly adding = output<number | null>();
 
   private readonly ask = inject(Ask);
   private readonly injector = inject(Injector);
@@ -65,6 +65,8 @@ export class CourseProgram {
       if (answer === null) return;
     }
     this.modules.set(this.modules().filter((_, index) => index !== at));
+    const filling = this.filling();
+    if (filling !== null && filling >= at) this.adding.emit(filling === at ? null : filling - 1);
   }
 
   protected take(contentId: string): void {
@@ -117,6 +119,11 @@ export class CourseProgram {
     const modules = [...this.modules()];
     modules.splice(to, 0, ...modules.splice(from, 1));
     this.modules.set(modules);
+    // The library beside keeps adding to the same module, wherever it has gone.
+    const filling = this.filling();
+    if (filling === null) return;
+    const now = filling === from ? to : filling - Number(from < filling) + Number(to <= filling - Number(from < filling));
+    if (now !== filling) this.adding.emit(now);
   }
 
   protected stepModule(event: Event, at: number, step: -1 | 1): void {

@@ -28,7 +28,7 @@ test('a published version can be opened and withdrawn while a newer draft waits;
   await panel.frame.getByRole('link', { name: 'Otwórz nowszy szkic' }).click();
   await panel.expectState('Szkic');
   await panel.inBar('Więcej').click();
-  await panel.button('Porzuć szkic').click();
+  await panel.button('Usuń materiał').click();
   await panel.answer('Porzuć');
   await panel.expectState('Wycofane');
 
@@ -85,4 +85,24 @@ test('a draft saves itself and is shown as a reader gets it on every device', as
   }
   await panel.button('Wróć do edycji').click();
   await expect(panel.button('Wstaw')).toBeVisible();
+});
+
+test('saving with the keyboard leaves the cursor in the title, and a question is answered from the keyboard', async ({ panel, page, name }) => {
+  await panel.open('#/materials');
+  await panel.create('Nowy materiał', name('Kursor'));
+
+  await panel.title.press('Control+s');
+  await page.keyboard.type(' dalej'); // typed at once, while the draft is being saved
+  await panel.expectSaved();
+  await expect(panel.title).toBeFocused();
+  await expect(panel.title).toHaveValue(/Kursor.* dalej$/);
+
+  // The question takes the keyboard, is left with Escape and gives the keyboard back.
+  await panel.inBar('Więcej').click();
+  await panel.button('Usuń materiał').click();
+  await expect(panel.question).toBeVisible();
+  await expect(panel.question.getByRole('button', { name: 'Anuluj' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel.question).toBeHidden();
+  await expect(panel.title).toHaveValue(/dalej$/);
 });

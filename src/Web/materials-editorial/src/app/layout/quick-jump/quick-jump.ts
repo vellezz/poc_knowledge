@@ -60,11 +60,16 @@ export class QuickJump {
   });
 
   protected readonly searching = computed(() => !!this.query().trim() && (this.found.isLoading() || this.settled.value() !== this.query().trim()));
+  protected readonly failed = computed(() => !!this.query().trim() && !this.searching() && !!this.found.error());
   protected readonly places = computed(() => {
     const query = this.query().trim();
     const screens = SCREENS.filter(({ name }) => !query || contains(name, query));
     return query && this.found.hasValue() && !this.searching() ? [...screens, ...this.found.value()] : screens;
   });
+
+  protected again(): void {
+    this.found.reload();
+  }
 
   open(): void {
     const dialog = this.dialog().nativeElement;

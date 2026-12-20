@@ -11,7 +11,7 @@ import { SubjectList } from '../../../shared/subject-list/subject-list';
 import { Dialog } from '../../../shared/dialog/dialog';
 import { Problem } from '../../../shared/problem/problem';
 import { coursesCountsResource } from '../../../api/generated/@angular/common.gen';
-import { coursesAddVersion, coursesCreate, coursesList } from '../../../api/generated';
+import { coursesAddVersion, coursesCreate, coursesDelete, coursesList } from '../../../api/generated';
 
 @Component({
   selector: 'app-course-list',
@@ -46,6 +46,7 @@ export class CourseList {
   protected readonly list = pages(
     () => ({ ...this.narrowing(), ...viewQuery(this.filters.view()), sort: this.filters.sort(), limit: Number(this.filters.size()) }),
     (query, cursor, signal) => ok(coursesList({ query: { ...query, cursor }, signal })),
+    this.filters.page,
   );
 
   protected clear(): void {
@@ -62,7 +63,10 @@ export class CourseList {
     this.createError.set(null);
     try {
       const { id } = await ok(coursesCreate());
-      const version = await this.firstVersion(id, language);
+      const version = await this.firstVersion(id, language).catch(async error => {
+        await coursesDelete({ path: { id } }); // a course without a single version would only be left on the list
+        throw error;
+      });
       this.creator().close();
       await this.router.navigate(['/courses', id, version]);
     } catch (error) {

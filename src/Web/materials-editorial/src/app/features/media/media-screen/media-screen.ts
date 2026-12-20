@@ -50,6 +50,13 @@ const ORDERS = [
   ['largest', 'Największe'],
 ];
 
+/** The storage hands a file out to be saved; a frame out of sight takes each one, where a browser would open only the first of several tabs. */
+function saveFrom(url: string): void {
+  const frame = Object.assign(document.createElement('iframe'), { src: url, hidden: true });
+  document.body.append(frame);
+  setTimeout(() => frame.remove(), 60_000);
+}
+
 @Component({
   selector: 'app-media-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,8 +101,10 @@ export class MediaScreen {
   }));
 
   protected readonly list = paged(
-    () => ({ ...this.asked(), view: this.filters.view(), sort: this.filters.sort(), added: this.queue.added() }),
-    ({ added, ...query }, cursor, signal) => ok(mediaList({ query: { ...query, cursor, limit: PAGE }, signal })),
+    () => ({ ...this.asked(), view: this.filters.view(), sort: this.filters.sort() }),
+    (query, cursor, signal) => ok(mediaList({ query: { ...query, cursor, limit: PAGE }, signal })),
+    // A file added is read into the list where it stands, without folding the list back to its first page.
+    () => this.queue.added(),
   );
   /** Counted again after every file added. */
   private readonly counts = mediaCountResource(() => {
@@ -221,7 +230,8 @@ export class MediaScreen {
   }
 
   // Marked files.
-  protected readonly marked = linkedSignal<MediaView, ReadonlySet<string>>({ source: this.filters.view, computation: () => this.none });
+  /** A change of the view or of the filters takes the marks away: a file that is no longer on the screen must not be changed with the others. */
+  protected readonly marked = linkedSignal<unknown, ReadonlySet<string>>({ source: () => ({ view: this.filters.view(), ...this.asked() }), computation: () => this.none });
   protected readonly markedCodes = computed(() => [...this.marked()]);
   protected readonly removing = signal(false);
   /** Labels and rights of the marked files, in place of the details of one file. */
@@ -256,11 +266,14 @@ export class MediaScreen {
   protected async download(codes: readonly string[]): Promise<void> {
     this.error.set(null);
     try {
-      for (const url of await Promise.all(codes.map(code => this.previews.download(code)))) {
-        // Vimeo plays a file instead of giving it to keep, so it must not take the place of the panel.
-        const link = Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener' });
-        link.click();
+      const urls = await Promise.all(codes.map(code => this.previews.download(code)));
+      // Vimeo plays a file instead of giving it to keep, so it gets a tab and must not take the place of the panel.
+      const played = urls.filter(url => new URL(url).hostname.endsWith('vimeo.com'));
+      for (const url of urls) {
+        if (played.includes(url)) Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener' }).click();
+        else saveFrom(url);
       }
+      if (played.length > 1) this.error.set('Filmy otwierają się w osobnych kartach, a przeglądarka mogła zatrzymać kolejne. Pobierz je pojedynczo.');
     } catch (error) {
       this.error.set(error);
     }

@@ -50,6 +50,8 @@
     <button type="button" [disabled]="!list().hasPrevious() || list().loading()" (click)="list().previous()"><app-icon name="back" />Poprzednia</button>
     <button type="button" [disabled]="!list().hasNext()" (click)="list().next()">Następna<app-icon name="forward" /></button>
   </nav>
+} @else if (list().hasPrevious() && !list().loading()) {
+  <p class="none soft">Na tej stronie nie ma już nic. <button type="button" class="link" (click)="list().previous()">Wróć do poprzedniej</button></p>
 } @else if (list().loading()) {
   <ul class="items waiting" role="status" aria-label="Wczytywanie">
     @for (row of [1, 2, 3, 4]; track row) {

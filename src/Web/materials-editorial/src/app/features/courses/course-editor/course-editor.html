@@ -39,8 +39,8 @@
   @if (current.state === 'draft' && current.reviewComment) {
     <p class="comment" [hidden]="layout.previewing()"><strong>Uwagi ze sprawdzenia:</strong> {{ current.reviewComment }}</p>
   }
-  <app-content-editor [course]="true" [body]="current" [editable]="draft() && !busy()" [title]="form()!.title" [topic]="topic()" [meta]="meta()" [look]="look()" [language]="current.language" [owner]="{ courseId: courseId() }" [beside]="filling() !== null" (titleChange)="patch({ title: $event })">
-    <app-course-program under [language]="current.language" [modules]="form()!.modules" [disabled]="!draft() || busy()" [reader]="layout.previewing()" [filling]="filling()" [incoming]="incoming()" (adding)="filling.set($event)" (modulesChange)="patch({ modules: $event })" />
+  <app-content-editor [course]="true" [body]="current" [editable]="draft() && !locked()" [title]="form()!.title" [topic]="topic()" [meta]="meta()" [look]="look()" [language]="current.language" [owner]="{ courseId: courseId() }" [beside]="filling() !== null" (titleChange)="patch({ title: $event })">
+    <app-course-program under [language]="current.language" [modules]="form()!.modules" [disabled]="!draft() || locked()" [reader]="layout.previewing()" [filling]="filling()" [incoming]="incoming()" (adding)="filling.set($event)" (modulesChange)="patch({ modules: $event })" />
     @if (filling() !== null) {
       <app-material-library library heading="Dodaj lekcje" [language]="current.language" [added]="added()" (picked)="add($event)" (dropped)="take($event)" (dragged)="incoming.set($event && lessonOf($event))" (closed)="filling.set(null)">
         <label>Dodaj do modułu
@@ -53,10 +53,10 @@
       </app-material-library>
     }
     <app-gaps [gaps]="gaps()" />
-    <app-common-settings [value]="form()!" [language]="current.language" [disabled]="!draft() || busy()" (valueChange)="patch($event)" />
+    <app-common-settings [value]="form()!" [language]="current.language" [disabled]="!draft() || locked()" (valueChange)="patch($event)" />
     <details>
       <summary>Więcej ustawień</summary>
-      <div><app-more-settings [value]="form()!" [disabled]="!draft() || busy()" (valueChange)="patch($event)" /></div>
+      <div><app-more-settings [value]="form()!" [disabled]="!draft() || locked()" (valueChange)="patch($event)" /></div>
     </details>
   </app-content-editor>
 } @else if (version.isLoading()) {

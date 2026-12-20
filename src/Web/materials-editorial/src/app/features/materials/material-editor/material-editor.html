@@ -39,7 +39,7 @@
   @if (current.state === 'draft' && current.reviewComment) {
     <p class="comment" [hidden]="layout.previewing()"><strong>Uwagi ze sprawdzenia:</strong> {{ current.reviewComment }}</p>
   }
-  <app-content-editor [body]="current" [editable]="draft() && !busy()" [title]="form()!.title" [topic]="topic()" [meta]="meta()" [look]="look()" [language]="current.language" [owner]="{ contentId: contentId() }" [sources]="form()!.sources" (titleChange)="patch({ title: $event })" (newSource)="addSource($event)">
+  <app-content-editor [body]="current" [editable]="draft() && !locked()" [title]="form()!.title" [topic]="topic()" [meta]="meta()" [look]="look()" [language]="current.language" [owner]="{ contentId: contentId() }" [sources]="form()!.sources" (titleChange)="patch({ title: $event })" (newSource)="addSource($event)">
     @if (layout.previewing() && buttons().length) {
       <div under class="buttons">
         @for (label of buttons(); track $index) {
@@ -48,7 +48,7 @@
       </div>
     }
     <app-gaps [gaps]="gaps()" />
-    <app-material-settings [value]="form()!" [language]="current.language" [disabled]="!draft() || busy()" [quizCodes]="quizCodes()" (valueChange)="form.set($event)" />
+    <app-material-settings [value]="form()!" [language]="current.language" [disabled]="!draft() || locked()" [quizCodes]="quizCodes()" (valueChange)="form.set($event)" />
     <details #used (toggle)="askingUsage.set(used.open)">
       <summary>Gdzie jest użyty</summary>
       <div>

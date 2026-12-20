@@ -1,4 +1,5 @@
 import { Service, signal } from '@angular/core';
+import type { KeptPage } from '../shared/pages';
 
 /** A view of the list of materials or courses: everything, what waits for someone, or one state. */
 export type SubjectView = 'all' | 'todo' | 'draft' | 'in_review' | 'approved' | 'published' | 'withdrawn';
@@ -34,6 +35,7 @@ export class ListFilters {
     attention: signal(''),
     sort: signal<SubjectSort>('updated'),
     size: signal('25'),
+    page: signal<KeptPage | null>(null),
   };
   readonly courses = {
     query: signal(''),
@@ -42,6 +44,7 @@ export class ListFilters {
     language: signal(''),
     sort: signal<SubjectSort>('updated'),
     size: signal('25'),
+    page: signal<KeptPage | null>(null),
   };
   readonly media = {
     query: signal(''),

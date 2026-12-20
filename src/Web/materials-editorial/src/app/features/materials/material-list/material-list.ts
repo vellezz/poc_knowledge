@@ -11,7 +11,7 @@ import { type Subject, SubjectList } from '../../../shared/subject-list/subject-
 import { Dialog } from '../../../shared/dialog/dialog';
 import { Problem } from '../../../shared/problem/problem';
 import { contentsCountsResource } from '../../../api/generated/@angular/common.gen';
-import { contentsAddVersion, contentsCreate, contentsList, type ContentListItem } from '../../../api/generated';
+import { contentsAddVersion, contentsCreate, contentsDelete, contentsList, type ContentListItem } from '../../../api/generated';
 
 @Component({
   selector: 'app-material-list',
@@ -60,6 +60,7 @@ export class MaterialList {
   protected readonly list = pages(
     () => ({ ...this.narrowing(), ...viewQuery(this.filters.view()), sort: this.filters.sort(), limit: Number(this.filters.size()) }),
     (query, cursor, signal) => ok(contentsList({ query: { ...query, cursor }, signal })),
+    this.filters.page,
   );
   protected kindOf = (subject: Subject) => nameOf(CONTENT_TYPES, (subject as ContentListItem).type);
 
@@ -77,7 +78,10 @@ export class MaterialList {
     this.createError.set(null);
     try {
       const { id } = await ok(contentsCreate({ body: { type } }));
-      const version = await this.firstVersion(id, language);
+      const version = await this.firstVersion(id, language).catch(async error => {
+        await contentsDelete({ path: { id } }); // a material without a single version would only be left on the list
+        throw error;
+      });
       this.creator().close();
       await this.router.navigate(['/materials', id, version]);
     } catch (error) {

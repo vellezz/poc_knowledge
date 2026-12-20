@@ -44,6 +44,17 @@ const NUDGE = 0.05;
 const sameTexts = (one: Texts, other: Texts) => one.alt === other.alt && one.caption === other.caption && one.transcript === other.transcript;
 
 /** A file of the library. What is typed is saved when the field is left. */
+/**
+ * What is stored, except the fields the user has changed: saving one field or reading the file again must not take away what
+ * is being typed in another. Another file or another language starts from what is stored.
+ */
+function typedOver<T extends object>(now: { place: string; stored: T }, before?: { source: { place: string; stored: T }; value: T }): T {
+  if (!before || before.source.place !== now.place) return now.stored;
+  const typed = before.value as Record<string, unknown>;
+  const was = before.source.stored as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(now.stored).map(([field, stored]) => [field, typed[field] !== was[field] ? typed[field] : stored])) as T;
+}
+
 @Component({
   selector: 'app-media-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,9 +121,9 @@ export class MediaDetails {
     () => ({ alt: this.own()?.alt ?? '', caption: this.own()?.caption ?? '', transcript: this.own()?.transcript ?? '' }),
     { equal: sameTexts }, // reading the file again must not take away what is being typed
   );
-  protected readonly texts = linkedSignal({
-    source: () => ({ code: this.code(), language: this.language(), stored: this.stored() }),
-    computation: ({ stored }) => stored,
+  protected readonly texts = linkedSignal<{ place: string; stored: Texts }, Texts>({
+    source: () => ({ place: `${this.code()} ${this.language()}`, stored: this.stored() }),
+    computation: typedOver,
   });
   protected readonly fields = form(this.texts, path => {
     readonly(path, { when: () => !this.writable() });
@@ -126,9 +137,12 @@ export class MediaDetails {
 
   // Labels: typed one after another with commas between them.
   private readonly inUse = mediaLabelsResource(() => ({}));
-  protected readonly labelText = linkedSignal({
-    source: () => ({ code: this.code(), stored: this.file()?.labels.join(', ') ?? '' }),
-    computation: ({ stored }) => stored,
+  private readonly storedLabels = computed(() => this.file()?.labels.join(', ') ?? '');
+  protected readonly labelText = linkedSignal<{ code: string; stored: string }, string>({
+    source: () => ({ code: this.code(), stored: this.storedLabels() }),
+    // Labels being typed stay while the file is read again; once they are the stored ones, they are shown as stored.
+    computation: ({ code, stored }, before) =>
+      before && before.source.code === code && labelsOf(before.value).join(', ') !== before.source.stored && labelsOf(before.value).join(', ') !== stored ? before.value : stored,
   });
   protected readonly offered = computed(() => {
     const own = new Set(labelsOf(this.labelText()));
@@ -144,9 +158,9 @@ export class MediaDetails {
     },
     { equal: sameRights },
   );
-  protected readonly rights = linkedSignal({
-    source: () => ({ code: this.code(), stored: this.storedRights() }),
-    computation: ({ stored }) => stored,
+  protected readonly rights = linkedSignal<{ place: string; stored: Rights }, Rights>({
+    source: () => ({ place: this.code(), stored: this.storedRights() }),
+    computation: typedOver,
   });
   protected readonly labelField = form(this.labelText, path => readonly(path, { when: () => !this.writable() }));
   protected readonly rightFields = form(this.rights, path => {
@@ -277,12 +291,10 @@ export class MediaDetails {
     await this.run(() => this.put(code, typed(file)));
   }
 
-  /** The cropped picture takes the place of the file; the point of the old frame means nothing in the new one. */
+  /** The cropped picture takes the place of the file; the service takes away the point of the old frame, which means nothing in the new one. */
   protected async putCropped(file: File): Promise<void> {
     const { code } = this.place();
-    const pointed = !!this.file()?.focalPoint;
     await this.run(async () => {
-      if (pointed) await ok(mediaSetFocalPoint({ path: { code }, body: { x: null, y: null } }));
       await this.put(code, file);
       this.cropping.set(false);
     });

@@ -3,6 +3,9 @@
     <input #box type="search" aria-label="Szukaj w panelu" placeholder="Szukaj materiału, kursu albo pliku" autocomplete="off" [formField]="fields.query" (keydown.escape)="$event.preventDefault(); close()" (keydown.arrowdown)="move($event, 1)" (keydown.arrowup)="move($event, -1)" (keydown.enter)="go(places()[at()])" />
     <button type="button" class="quiet" (click)="close()">Zamknij</button>
   </div>
+  @if (failed()) {
+    <p class="problem" role="alert">Nie udało się przeszukać panelu. <button type="button" class="link" (click)="again()">Spróbuj ponownie</button></p>
+  }
   <div class="places" role="listbox" aria-label="Wyniki">
     @for (place of places(); track $index) {
       <button type="button" role="option" [attr.aria-selected]="$index === at()" (mousemove)="at.set($index)" (click)="go(place)">
@@ -10,7 +13,7 @@
         <span>{{ place.name }}<small>{{ place.about }}</small></span>
       </button>
     } @empty {
-      <p class="soft" role="status">{{ searching() ? 'Szukam…' : 'Nic takiego nie ma.' }}</p>
+      <p class="soft" role="status">{{ searching() ? 'Szukam…' : failed() ? '' : 'Nic takiego nie ma.' }}</p>
     }
   </div>
 </dialog>

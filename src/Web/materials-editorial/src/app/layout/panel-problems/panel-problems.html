@@ -1,0 +1,6 @@
+@if (screen.address()) {
+  <p class="problem notice" role="alert">Nie udało się otworzyć tego ekranu. Sprawdź połączenie. <button type="button" class="link" (click)="screen.again()">Wczytaj panel ponownie</button></p>
+}
+@if (dictionaries.failed()) {
+  <p class="problem notice" role="alert">Nie udało się wczytać listy języków i odbiorców, więc nie da się teraz tworzyć ani filtrować. <button type="button" class="link" (click)="dictionaries.reload()">Wczytaj ponownie</button></p>
+}

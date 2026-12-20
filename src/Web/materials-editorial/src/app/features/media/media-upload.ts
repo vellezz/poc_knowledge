@@ -15,6 +15,7 @@ export class MediaUpload {
     const file = typed(given);
     progress(null);
     const durationSeconds = await playTimeOf(file);
+    signal?.throwIfAborted(); // given up while the file was being looked into
     if (!file.type.startsWith('video/')) {
       const query = new URLSearchParams({ ...owner, ...(durationSeconds ? { durationSeconds: String(durationSeconds) } : {}) });
       return (await this.uploads.send<MediaSummary>('POST', `/v1/media${query.size ? `?${query}` : ''}`, file, { progress, signal })).code;
@@ -27,6 +28,7 @@ export class MediaUpload {
         signal,
       }),
     );
+    signal?.throwIfAborted(); // the generated client does not stop a request on a signal
     await sendToVimeo(file, video.uploadUrl, progress, signal);
     return video.code;
   }
@@ -55,6 +57,7 @@ export function playTimeOf(file: File): Promise<number | undefined> {
 /** A video given up stays in the registry as being uploaded until the service removes it. */
 async function sendToVimeo(file: File, uploadUrl: string, progress: (percent: number) => void, signal?: AbortSignal): Promise<void> {
   const { Upload } = await import('tus-js-client');
+  signal?.throwIfAborted();
   return new Promise((resolve, reject) => {
     const upload = new Upload(file, {
       uploadUrl,

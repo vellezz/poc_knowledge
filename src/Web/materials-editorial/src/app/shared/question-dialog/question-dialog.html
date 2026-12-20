@@ -1,6 +1,6 @@
 @if (ask.question(); as question) {
-  <div class="backdrop" (keydown.escape)="ask.close(null)">
-    <form class="question" role="alertdialog" aria-modal="true" [attr.aria-label]="question.title" (submit)="$event.preventDefault(); ask.close((line() ?? comment())?.nativeElement.value.trim() ?? '')">
+  <dialog #box class="question" role="alertdialog" [attr.aria-label]="question.title" (cancel)="$event.preventDefault(); ask.close(null)">
+    <form (submit)="$event.preventDefault(); ask.close((line() ?? comment())?.nativeElement.value.trim() ?? '')">
       <h2>{{ question.title }}</h2>
       @if (question.text) {
         <p>{{ question.text }}</p>
@@ -8,12 +8,12 @@
       @if (question.field; as field) {
         <label>{{ field.label }}<input #line required autofocus maxlength="100" [value]="field.value" /></label>
       } @else if (question.comment) {
-        <label>{{ question.comment === 'required' ? 'Uwagi' : 'Wiadomość (nieobowiązkowa)' }}<textarea #comment rows="3" maxlength="2000" [required]="question.comment === 'required'"></textarea></label>
+        <label>{{ question.comment === 'required' ? 'Uwagi' : 'Wiadomość (nieobowiązkowa)' }}<textarea #comment rows="3" maxlength="2000" autofocus [required]="question.comment === 'required'"></textarea></label>
       }
       <div class="row end">
         <button type="button" (click)="ask.close(null)">Anuluj</button>
         <button type="submit" class="primary" [class.danger]="question.danger">{{ question.action }}</button>
       </div>
     </form>
-  </div>
+  </dialog>
 }

@@ -17,6 +17,7 @@
   }
 }
 @if (bridge.state() !== 'no-host') {
+  <app-panel-problems />
   <router-outlet />
 }
 @defer (when uploads().length) {

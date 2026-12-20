@@ -15,6 +15,14 @@ export class Dictionaries {
   readonly languages = computed<LanguageDto[]>(() =>
     this.languageList.hasValue() ? [...this.languageList.value().items].sort((a, b) => Number(b.code === 'pl') - Number(a.code === 'pl')) : [],
   );
+  /** Without the languages and the experiences nothing can be created or narrowed. */
+  readonly failed = computed(() => !!this.languageList.error() || !!this.experienceList.error());
+
+  reload(): void {
+    this.languageList.reload();
+    this.experienceList.reload();
+  }
+
   readonly experiences = computed<ExperienceDto[]>(() => (this.experienceList.hasValue() ? this.experienceList.value().items : []));
 
   tags(language: string): Promise<TagDto[]> {

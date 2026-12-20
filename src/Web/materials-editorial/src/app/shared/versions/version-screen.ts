@@ -62,6 +62,10 @@ export abstract class VersionScreen<V extends StoredVersion, F extends CommonFor
   private readonly rowVersion = linkedSignal(() => this.stored()?.rowVersion ?? '');
 
   protected readonly busy = signal(false);
+  /** The text may not be changed while a step of the work goes on; a plain save leaves the fields as they are, with the cursor in them. */
+  protected readonly locked = signal(false);
+  /** Counts the drafts saved on their own, so that what was typed during one of them is saved by the next. */
+  private readonly autosaved = signal(0);
   /** Whether the history is open. */
   protected readonly looking = signal(false);
   protected readonly error = linkedSignal<unknown, unknown>({ source: this.versionId, computation: () => null });
@@ -110,6 +114,7 @@ export abstract class VersionScreen<V extends StoredVersion, F extends CommonFor
   constructor() {
     // A draft is saved on its own some time after the last change; typing goes on in the meantime.
     effect(onCleanup => {
+      this.autosaved();
       if (!this.dirty() || this.busy()) return;
       this.form();
       this.editor()?.written();
@@ -149,13 +154,19 @@ export abstract class VersionScreen<V extends StoredVersion, F extends CommonFor
   /** Sends the draft; the text stays on the page whatever the answer is. */
   protected async save(): Promise<boolean> {
     await this.autosaving;
-    return !this.dirty() || this.run(() => this.write());
+    return !this.dirty() || this.run(() => this.write(), false);
   }
 
   private autosave(): void {
     if (this.autosaving || this.busy()) return;
     this.autosaving = this.write()
-      .then(() => this.saveFailed.set(false), () => this.saveFailed.set(true))
+      .then(
+        () => {
+          this.saveFailed.set(false);
+          this.autosaved.update(count => count + 1);
+        },
+        () => this.saveFailed.set(true),
+      )
       .finally(() => (this.autosaving = null));
   }
 
@@ -265,8 +276,9 @@ export abstract class VersionScreen<V extends StoredVersion, F extends CommonFor
     if (await this.save()) await this.run(work);
   }
 
-  private async run(work: () => Promise<void>): Promise<boolean> {
+  private async run(work: () => Promise<void>, lock = true): Promise<boolean> {
     this.busy.set(true);
+    this.locked.set(lock);
     this.error.set(null);
     try {
       await work();
@@ -276,6 +288,7 @@ export abstract class VersionScreen<V extends StoredVersion, F extends CommonFor
       return false;
     } finally {
       this.busy.set(false);
+      this.locked.set(false);
     }
   }
 }
