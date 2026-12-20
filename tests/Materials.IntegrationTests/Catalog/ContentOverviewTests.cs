@@ -108,6 +108,23 @@ public class ContentOverviewTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_lists_name_who_took_the_last_step()
+    {
+        using var other = fixture.CreateClient(TestIdentity.Admin("author", "autor-9"));
+        var (mine, _, _) = await CreateDraftAsync(_author, "moje");
+        var (theirs, _, _) = await CreateDraftAsync(other, "cudze");
+        var (course, _, _) = await CreateCourseDraftAsync(other);
+
+        var contents = (await GetJsonAsync(_author, Routes.Editorial.Contents)).GetProperty("items").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("id").GetGuid(), item => item.GetProperty("lastActor").GetString());
+        var courses = (await GetJsonAsync(_author, Routes.Editorial.Courses)).GetProperty("items").EnumerateArray().Single();
+
+        contents.Should().BeEquivalentTo(new Dictionary<Guid, string?> { [mine] = "autor-7", [theirs] = "autor-9" });
+        courses.GetProperty("id").GetGuid().Should().Be(course);
+        courses.GetProperty("lastActor").GetString().Should().Be("autor-9");
+    }
+
+    [Fact]
     public async Task A_translation_confirmed_by_the_editor_is_no_longer_stale()
     {
         var (contentId, pl, _) = await CreateDraftAsync(_author);

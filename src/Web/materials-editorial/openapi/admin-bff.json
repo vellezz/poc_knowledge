@@ -6938,6 +6938,9 @@
             "items": {
               "$ref": "#/components/schemas/ContentListVersion"
             }
+          },
+          "lastActor": {
+            "type": "string"
           }
         }
       },
@@ -7110,6 +7113,9 @@
             "items": {
               "$ref": "#/components/schemas/CourseListVersion"
             }
+          },
+          "lastActor": {
+            "type": "string"
           }
         }
       },

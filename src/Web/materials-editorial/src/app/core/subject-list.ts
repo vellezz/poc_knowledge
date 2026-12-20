@@ -11,6 +11,8 @@ import { workOf } from './work';
 export interface Subject {
   id: string;
   updatedAt: string;
+  /** The login of the one who took the newest step of any version. */
+  lastActor?: string | null;
   versions: (VersionLike & { experiences: string[]; isStale?: boolean; reviewDueAt?: unknown })[];
 }
 
@@ -36,7 +38,12 @@ export interface Subject {
                 <div class="small soft">{{ row.note }}</div>
               </div>
               <span class="small soft about">{{ row.about }}</span>
-              <time class="small soft" [attr.datetime]="row.changed" [title]="'Ostatnia zmiana: ' + row.day">{{ row.when }}</time>
+              <span class="small soft who" [title]="row.who ? 'Ostatni krok zrobił(a) ' + row.who + '. Ostatnia zmiana: ' + row.day : 'Ostatnia zmiana: ' + row.day">
+                <time [attr.datetime]="row.changed">{{ row.when }}</time>
+                @if (row.who) {
+                  <span>{{ row.who }}</span>
+                }
+              </span>
               @if (row.open; as version) {
                 <a class="button go" tabindex="-1" aria-hidden="true" [routerLink]="[home(), row.id, version]">{{ row.action }}<app-icon name="forward" /></a>
               } @else if (writable()) {
@@ -104,6 +111,7 @@ export class SubjectList {
       tone: work?.tone ?? rest.tone,
       note: work?.reason ?? rest.note,
       about: [this.kindOf()(subject), experiencesOf(versions, experiences)].filter(Boolean).join(', '),
+      who: subject.lastActor ?? '',
       changed: subject.updatedAt,
       when: shortDay(subject.updatedAt),
       day: dayOf(subject.updatedAt),

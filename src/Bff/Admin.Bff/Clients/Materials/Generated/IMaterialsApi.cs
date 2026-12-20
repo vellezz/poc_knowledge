@@ -527,6 +527,9 @@ namespace Admin.Bff.Clients.Materials
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<ContentListVersion> Versions { get; set; } = new System.Collections.ObjectModel.Collection<ContentListVersion>();
 
+        [JsonPropertyName("lastActor")]
+        public string LastActor { get; set; }
+
         private IDictionary<string, object> _additionalProperties;
 
         [JsonExtensionData]
@@ -690,6 +693,9 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("versions")]
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<CourseListVersion> Versions { get; set; } = new System.Collections.ObjectModel.Collection<CourseListVersion>();
+
+        [JsonPropertyName("lastActor")]
+        public string LastActor { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 

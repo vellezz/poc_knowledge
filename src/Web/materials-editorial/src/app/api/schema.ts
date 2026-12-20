@@ -695,6 +695,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             versions: components["schemas"]["ContentListVersion"][];
+            lastActor?: string;
         };
         ContentListVersion: {
             /** Format: uuid */
@@ -745,6 +746,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             versions: components["schemas"]["CourseListVersion"][];
+            lastActor?: string;
         };
         CourseListVersion: {
             /** Format: uuid */

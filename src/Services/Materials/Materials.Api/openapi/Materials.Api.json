@@ -3131,7 +3131,8 @@
           "type",
           "createdAt",
           "updatedAt",
-          "versions"
+          "versions",
+          "lastActor"
         ],
         "type": "object",
         "properties": {
@@ -3155,6 +3156,10 @@
             "items": {
               "$ref": "#/components/schemas/ContentListVersion"
             }
+          },
+          "lastActor": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -3510,7 +3515,8 @@
           "id",
           "createdAt",
           "updatedAt",
-          "versions"
+          "versions",
+          "lastActor"
         ],
         "type": "object",
         "properties": {
@@ -3531,6 +3537,10 @@
             "items": {
               "$ref": "#/components/schemas/CourseListVersion"
             }
+          },
+          "lastActor": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
