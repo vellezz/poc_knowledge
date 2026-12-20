@@ -13,7 +13,8 @@ import { MediaPreviews } from '../media-previews';
 import { MediaRemoval } from '../media-removal';
 import { MediaThumb } from '../media-thumb/media-thumb';
 import { UploadQueue } from '../upload-queue';
-import { contentsList, mediaCount, mediaList, type MediaListItem } from '../../../api/generated';
+import { mediaList, type MediaListItem } from '../../../api/generated';
+import { contentsListResource, mediaCountResource } from '../../../api/generated/@angular/common.gen';
 
 type Item = MediaListItem;
 
@@ -87,9 +88,10 @@ export class MediaScreen {
     () => ({ ...this.asked(), view: this.filters.view(), sort: this.filters.sort(), added: this.queue.added() }),
     ({ added, ...query }, cursor, signal) => ok(mediaList({ query: { ...query, cursor, limit: PAGE }, signal })),
   );
-  private readonly counts = resource({
-    params: () => ({ ...this.asked(), added: this.queue.added() }),
-    loader: ({ params: { added, ...query }, abortSignal }) => ok(mediaCount({ query, signal: abortSignal })),
+  /** Counted again after every file added. */
+  private readonly counts = mediaCountResource(() => {
+    this.queue.added();
+    return { query: this.asked() };
   });
   protected countOf = (view: MediaView) => (this.counts.hasValue() ? (this.counts.value()[view] ?? '') : '');
 
@@ -108,14 +110,10 @@ export class MediaScreen {
   // The material is found by typing a part of its title.
   protected readonly materialText = linkedSignal(() => this.filters.material()?.title ?? '');
   private readonly materialQuery = debounced(() => this.materialText().trim(), 300);
-  private readonly materialsFound = resource({
-    params: () => this.materialQuery.value() ?? '',
-    loader: async ({ params: q, abortSignal }) =>
-      (await ok(contentsList({ query: { q: q || undefined, limit: 20 }, signal: abortSignal }))).items.map(
-        ({ id, versions }) => ({ id, title: titleOf(versions) }),
-      ),
-  });
-  protected readonly materials = computed(() => (this.materialsFound.hasValue() ? this.materialsFound.value() : []));
+  private readonly materialsFound = contentsListResource(() => ({ query: { q: this.materialQuery.value() || undefined, limit: 20 } }));
+  protected readonly materials = computed(() =>
+    (this.materialsFound.hasValue() ? this.materialsFound.value().items : []).map(({ id, versions }) => ({ id, title: titleOf(versions) })),
+  );
 
   protected lookFor(text: string): void {
     const found = this.materials().find(({ title }) => title === text);

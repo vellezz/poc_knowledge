@@ -1,9 +1,9 @@
-import { Injectable, signal } from '@angular/core';
+import { Service, signal } from '@angular/core';
 
 export type Device = 'pc' | 'tablet' | 'phone';
 
 /** What the editors of a material and of a course remember about the screen as long as the panel is open. */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class Layout {
   /** The settings on the right. */
   readonly settings = signal(true);

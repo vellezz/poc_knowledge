@@ -1,23 +1,21 @@
-import { inject, Injectable, resource } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { experiencesListResource, languagesListResource } from '../api/generated/@angular/common.gen';
 import { ok } from './api';
 import type { Page } from '../shared/paged';
-import { experiencesList, languagesList, personsList, tagsList, termsList, type ExperienceDto, type LanguageDto, type PersonDto, type TagDto, type TermDto } from '../api/generated';
+import { personsList, tagsList, termsList, type ExperienceDto, type LanguageDto, type PersonDto, type TagDto, type TermDto } from '../api/generated';
 
 /** Dictionaries the editors choose from; they are small, so they are read whole. */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class Dictionaries {
+  // Without options the generated function asks for nothing.
+  private readonly languageList = languagesListResource(() => ({}));
+  private readonly experienceList = experiencesListResource(() => ({}));
 
   /** Polish first. */
-  readonly languages = resource<LanguageDto[], unknown>({
-    loader: async () =>
-      (await ok(languagesList())).items.sort((a, b) => Number(b.code === 'pl') - Number(a.code === 'pl')),
-    defaultValue: [],
-  });
-
-  readonly experiences = resource<ExperienceDto[], unknown>({
-    loader: async () => (await ok(experiencesList())).items,
-    defaultValue: [],
-  });
+  readonly languages = computed<LanguageDto[]>(() =>
+    this.languageList.hasValue() ? [...this.languageList.value().items].sort((a, b) => Number(b.code === 'pl') - Number(a.code === 'pl')) : [],
+  );
+  readonly experiences = computed<ExperienceDto[]>(() => (this.experienceList.hasValue() ? this.experienceList.value().items : []));
 
   tags(language: string): Promise<TagDto[]> {
     return everyPage(cursor => ok(tagsList({ query: { language, cursor, limit: 100 } })));

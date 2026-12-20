@@ -1,24 +1,44 @@
-import { inject, Injectable } from '@angular/core';
+import { HttpClient, HttpErrorResponse, type HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { type EnvironmentProviders, inject, makeEnvironmentProviders, Service } from '@angular/core';
+import { catchError, from, switchMap, throwError } from 'rxjs';
 import { client } from '../api/generated/client.gen';
 import { ApiError } from './api-error';
 import { Config } from './config';
 import { TokenBridge } from './token-bridge';
 
 /**
- * Gives the generated client of the Admin BFF its address and the user's token; a refused token is replaced once
- * and the call repeated. The operations themselves are the functions of `api/generated`.
+ * Every call to the Admin BFF carries the user's token; a refused token is replaced once and the call repeated.
+ * A refusal reaches the caller as an {@link ApiError}. Interceptors speak RxJS, so this is the one place that does.
  */
-@Injectable({ providedIn: 'root' })
-export class Api {
+const withToken: HttpInterceptorFn = (request, next) => {
+  const config = inject(Config);
+  if (!request.url.startsWith(config.apiUrl)) return next(request);
+  const bridge = inject(TokenBridge);
+  const send = (token: string) => next(request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
+  const renewed = (token: string) => (error: unknown) =>
+    error instanceof HttpErrorResponse && error.status === 401 ? from(bridge.renew(token)).pipe(switchMap(send)) : throwError(() => error);
+  return from(bridge.current()).pipe(
+    switchMap(token => send(token).pipe(catchError(renewed(token)))),
+    catchError((error: unknown) => throwError(() => (error instanceof HttpErrorResponse ? ApiError.from(error.status, error.error) : error))),
+  );
+};
+
+export function provideApi(): EnvironmentProviders {
+  return makeEnvironmentProviders([provideHttpClient(withInterceptors([withToken]))]);
+}
+
+/** The generated client of the Admin BFF learns its address when the settings of the deployment are known. */
+export function startApi(): void {
+  client.setConfig({ baseUrl: inject(Config).apiUrl, httpClient: inject(HttpClient) });
+}
+
+/** Sending of files with the progress shown, which `fetch` cannot tell. */
+@Service()
+export class Uploads {
   private readonly bridge = inject(TokenBridge);
   private readonly config = inject(Config);
 
-  constructor() {
-    client.setConfig({ baseUrl: this.config.apiUrl, fetch: request => this.send(() => (request as Request).clone()) });
-  }
-
-  /** Sends a file; the generated client has no multipart bodies. */
-  async upload<T>(method: 'POST' | 'PUT', path: string, file: File, { progress, signal }: Sending = {}): Promise<T> {
+  async send<T>(method: 'POST' | 'PUT', path: string, file: File, { progress, signal }: Sending = {}): Promise<T> {
     const form = new FormData();
     form.append('file', file, file.name);
     const send = (token: string) => sendForm(method, this.config.apiUrl + path, form, token, progress, signal);
@@ -28,13 +48,6 @@ export class Api {
     const body: unknown = await response.json().catch(() => null);
     if (!response.ok) throw ApiError.from(response.status, body);
     return body as T;
-  }
-
-  private async send(request: () => Request): Promise<Response> {
-    const token = await this.bridge.current();
-    const response = await fetch(withToken(request(), token));
-    if (response.status !== 401) return response;
-    return fetch(withToken(request(), await this.bridge.renew(token)));
   }
 }
 
@@ -61,15 +74,9 @@ function sendForm(method: string, url: string, form: FormData, token: string, pr
   });
 }
 
-function withToken(request: Request, token: string): Request {
-  request.headers.set('Authorization', `Bearer ${token}`);
-  return request;
-}
-
-/** The body of a successful answer; a refusal becomes an {@link ApiError}, a call that did not get through is thrown as it is. */
-export async function ok<T>(call: Promise<{ data?: T; error?: unknown; response?: Response }>): Promise<T> {
-  const { data, error, response } = await call;
-  if (!response) throw error;
-  if (!response.ok) throw ApiError.from(response.status, error);
-  return data as T;
+/** The body of a successful answer; a refusal is thrown. */
+export async function ok<T>(call: Promise<{ data?: T; error?: unknown }>): Promise<T> {
+  const result = await call;
+  if ('error' in result) throw result.error;
+  return result.data as T;
 }

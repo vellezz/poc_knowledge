@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ok } from '../../../core/api';
 import { type Gap, Gaps } from '../../../shared/gaps/gaps';
@@ -12,7 +12,8 @@ import { ContentEditor } from '../../../shared/editor/content-editor/content-edi
 import type { SourceRef } from '../../../shared/editor/link-dialog/link-dialog';
 import { type MaterialForm, materialForm, materialInput } from '../material-form';
 import { MaterialSettings } from '../material-settings/material-settings';
-import { contentsAddVersion, contentsDelete, contentsGet, versionsConfirmTranslation, versionsDiscard, versionsGet, versionsSave, versionsTransition, versionsWorkflowLog, whereUsedFind, type VersionDetail } from '../../../api/generated';
+import { contentsAddVersion, contentsDelete, versionsConfirmTranslation, versionsDiscard, versionsSave, versionsTransition, type VersionDetail } from '../../../api/generated';
+import { contentsGetResource, versionsGetResource, versionsWorkflowLogResource, whereUsedFindResource } from '../../../api/generated/@angular/common.gen';
 
 @Component({
   selector: 'app-material-editor',
@@ -29,28 +30,13 @@ export class MaterialEditor extends VersionScreen<VersionDetail, MaterialForm> {
   protected owner = () => this.contentId();
   protected formOf = materialForm;
 
-  protected readonly version = resource({
-    params: () => this.versionId(),
-    loader: ({ params: id, abortSignal }) =>
-      ok(versionsGet({ path: { id }, signal: abortSignal })),
-  });
-  protected readonly subject = resource({
-    params: () => this.contentId(),
-    loader: ({ params: id, abortSignal }) =>
-      ok(contentsGet({ path: { id }, signal: abortSignal })),
-  });
-  protected readonly log = resource({
-    params: () => (this.looking() ? { id: this.versionId(), state: this.stored()?.state } : undefined),
-    loader: ({ params: { id }, abortSignal }) =>
-      ok(versionsWorkflowLog({ path: { id }, signal: abortSignal })),
-  });
+  protected readonly version = versionsGetResource(() => ({ path: { id: this.versionId() } }));
+  protected readonly subject = contentsGetResource(() => ({ path: { id: this.contentId() } }));
+  /** Read when looked at, and again after every change of the state. */
+  protected readonly log = versionsWorkflowLogResource(() => (this.looking() && this.stored()?.state ? { path: { id: this.versionId() } } : undefined));
   protected readonly askingUsage = signal(false);
-  protected readonly usage = resource({
-    params: () => (this.askingUsage() ? this.contentId() : undefined),
-    loader: async ({ params: code, abortSignal }) =>
-      (await ok(whereUsedFind({ query: { kind: 'content', code }, signal: abortSignal }))).items,
-  });
-  protected readonly uses = computed(() => (this.usage.hasValue() ? usagesOf(this.usage.value()) : []));
+  protected readonly usage = whereUsedFindResource(() => (this.askingUsage() ? { query: { kind: 'content', code: this.contentId() } } : undefined));
+  protected readonly uses = computed(() => (this.usage.hasValue() ? usagesOf(this.usage.value().items) : []));
 
   protected readonly meta = computed(() => {
     const type = this.subject.hasValue() ? nameOf(CONTENT_TYPES, this.subject.value().type) : '';

@@ -10,7 +10,8 @@ import { Problem } from '../../../shared/problem/problem';
 import { Usages, usagesOf } from '../../../shared/usages/usages';
 import { MediaLibrary, type PickedMedia } from '../../media/media-library/media-library';
 import { MediaThumb } from '../../media/media-thumb/media-thumb';
-import { personsDelete, personsUpsert, tagsDelete, tagsUpsert, termsDelete, termsUpsert, whereUsedFind } from '../../../api/generated';
+import { personsDelete, personsUpsert, tagsDelete, tagsUpsert, termsDelete, termsUpsert } from '../../../api/generated';
+import { whereUsedFindResource } from '../../../api/generated/@angular/common.gen';
 
 type Kind = 'tags' | 'terms' | 'persons';
 
@@ -61,7 +62,7 @@ export class DictionaryScreen {
   protected readonly inLanguage = IN_LANGUAGE;
   protected readonly writable = computed(() => this.permissions.can('dictionaries'));
   protected readonly languages = computed(() =>
-    (this.dictionaries.languages.hasValue() ? this.dictionaries.languages.value() : []).map(({ code, name }) => ({ code, name: languageName(code, name) })),
+    this.dictionaries.languages().map(({ code, name }) => ({ code, name: languageName(code, name) })),
   );
 
   protected readonly entries = resource({
@@ -110,12 +111,8 @@ export class DictionaryScreen {
     return this.kind() === 'terms' && !definition.trim() ? 'Napisz wyjaśnienie, inaczej nie zapiszemy pojęcia.' : null;
   }
 
-  protected readonly usage = resource({
-    params: () => (this.kind() === 'terms' && this.selected() ? this.selected()! : undefined),
-    loader: async ({ params: code, abortSignal }) =>
-      (await ok(whereUsedFind({ query: { kind: 'term', code }, signal: abortSignal }))).items,
-  });
-  protected readonly uses = computed(() => (this.usage.hasValue() ? usagesOf(this.usage.value()) : []));
+  protected readonly usage = whereUsedFindResource(() => (this.kind() === 'terms' && this.selected() ? { query: { kind: 'term', code: this.selected()! } } : undefined));
+  protected readonly uses = computed(() => (this.usage.hasValue() ? usagesOf(this.usage.value().items) : []));
 
   protected readonly busy = signal(false);
   protected readonly saved = linkedSignal<Kind, boolean>({ source: this.kind, computation: () => false });

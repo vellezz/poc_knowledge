@@ -84,7 +84,7 @@ export abstract class VersionScreen<V extends StoredVersion, F extends CommonFor
   protected readonly missingCount = computed(() => ({ review: this.gaps().filter(({ later, done }) => !later && !done).length, publish: this.gaps().filter(({ done }) => !done).length }));
 
   private readonly experiences = computed(() => {
-    const all = this.dictionaries.experiences.hasValue() ? this.dictionaries.experiences.value() : [];
+    const all = this.dictionaries.experiences();
     return all.filter(({ code }) => this.form()?.experiences.includes(code));
   });
   protected readonly readers = computed(() => this.experiences().length ? `użytkownicy ${this.experiences().map(({ name }) => name).join(' i ')}` : '');

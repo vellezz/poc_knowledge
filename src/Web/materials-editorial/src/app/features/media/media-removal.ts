@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { ok } from '../../core/api';
 import { ApiError } from '../../core/api-error';
 import { Ask } from '../../core/ask';
@@ -8,7 +8,7 @@ import { mediaDelete, whereUsedFindUsedMedia } from '../../api/generated';
 const CODES_AT_ONCE = 100;
 
 /** Which files are used, and the removal of those that are not. */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class MediaRemoval {
   private readonly ask = inject(Ask);
 

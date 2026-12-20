@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ok } from '../../../core/api';
 import { type CommonForm, commonForm, commonInput } from '../../../shared/versions/common-form';
@@ -13,7 +13,8 @@ import { ContentEditor } from '../../../shared/editor/content-editor/content-edi
 import { type Material, MaterialLibrary } from '../../materials/material-library/material-library';
 import { CourseProgram } from '../course-program/course-program';
 import { type Lesson, lessonState, type Module, withLesson, withoutLesson } from '../course-plan';
-import { courseVersionsConfirmTranslation, courseVersionsDiscard, courseVersionsGet, courseVersionsSave, courseVersionsTransition, courseVersionsWorkflowLog, coursesAddVersion, coursesDelete, coursesGet, type CourseVersionDetail, type SaveCourseVersionInput } from '../../../api/generated';
+import { courseVersionsConfirmTranslation, courseVersionsDiscard, courseVersionsSave, courseVersionsTransition, coursesAddVersion, coursesDelete, type CourseVersionDetail, type SaveCourseVersionInput } from '../../../api/generated';
+import { courseVersionsGetResource, courseVersionsWorkflowLogResource, coursesGetResource } from '../../../api/generated/@angular/common.gen';
 
 interface CourseForm extends CommonForm {
   modules: Module[];
@@ -61,21 +62,10 @@ export class CourseEditor extends VersionScreen<CourseVersionDetail, CourseForm>
     return `Moduły: ${modules.length}, lekcje: ${this.added().length}`;
   });
 
-  protected readonly version = resource({
-    params: () => this.versionId(),
-    loader: ({ params: id, abortSignal }) =>
-      ok(courseVersionsGet({ path: { id }, signal: abortSignal })),
-  });
-  protected readonly subject = resource({
-    params: () => this.courseId(),
-    loader: ({ params: id, abortSignal }) =>
-      ok(coursesGet({ path: { id }, signal: abortSignal })),
-  });
-  protected readonly log = resource({
-    params: () => (this.looking() ? { id: this.versionId(), state: this.stored()?.state } : undefined),
-    loader: ({ params: { id }, abortSignal }) =>
-      ok(courseVersionsWorkflowLog({ path: { id }, signal: abortSignal })),
-  });
+  protected readonly version = courseVersionsGetResource(() => ({ path: { id: this.versionId() } }));
+  protected readonly subject = coursesGetResource(() => ({ path: { id: this.courseId() } }));
+  /** Read when looked at, and again after every change of the state. */
+  protected readonly log = courseVersionsWorkflowLogResource(() => (this.looking() && this.stored()?.state ? { path: { id: this.versionId() } } : undefined));
 
   /** The conditions of publication, as the service checks them. */
   protected readonly missing = computed<Gap[]>(() => {

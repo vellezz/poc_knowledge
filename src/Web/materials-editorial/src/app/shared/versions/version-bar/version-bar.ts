@@ -95,7 +95,7 @@ export class VersionBar {
   protected readonly hasMore = computed(() => this.editable() || this.discardable() || this.can('delete'));
 
   protected readonly languages = computed(() =>
-    (this.dictionaries.languages.hasValue() ? this.dictionaries.languages.value() : []).map(({ code, name }) => ({
+    this.dictionaries.languages().map(({ code, name }) => ({
       code,
       name: languageName(code, name),
       version: newestOf(this.versions(), code),

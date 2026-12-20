@@ -53,7 +53,7 @@ export class SubjectList {
     const work = workOf(versions);
     const open = work?.version ?? (newestOf(versions, 'pl') ?? versions[0])?.id;
     const published = [...new Set(versions.filter(({ state }) => state === 'published').map(({ language }) => IN_LANGUAGE[language] ?? language))].join(' i ');
-    const experiences = this.dictionaries.experiences.hasValue() ? this.dictionaries.experiences.value() : [];
+    const experiences = this.dictionaries.experiences();
     const rest = !versions.length ? { label: 'Pusty', tone: 'draft', note: 'Nie ma jeszcze tekstu.' } : published ? { label: 'Opublikowane', tone: 'published', note: `Czytelnicy widzą wersję ${published}.` } : { label: 'Wycofane', tone: 'withdrawn', note: 'Czytelnicy tego nie widzą.' };
     return {
       id,

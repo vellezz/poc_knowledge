@@ -1,14 +1,14 @@
-import { inject, Injectable } from '@angular/core';
-import { Api, ok } from '../../core/api';
+import { inject, Service } from '@angular/core';
+import { ok, Uploads } from '../../core/api';
 import { typed } from './file-types';
 import { mediaRegisterVideo, type MediaSummary } from '../../api/generated';
 
 /** The material or course a file is uploaded for; it decides the folder of the file. */
 export type Owner = { contentId: string } | { courseId: string } | null;
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class MediaUpload {
-  private readonly api = inject(Api);
+  private readonly uploads = inject(Uploads);
 
   /** Puts a file into the registry and returns its code. A video goes from the browser straight to Vimeo. */
   async upload(given: File, owner: Owner, progress: (percent: number | null) => void, signal?: AbortSignal): Promise<string> {
@@ -16,7 +16,7 @@ export class MediaUpload {
     progress(null);
     if (!file.type.startsWith('video/')) {
       const folder = owner ? `?${new URLSearchParams(owner)}` : '';
-      return (await this.api.upload<MediaSummary>('POST', `/v1/media${folder}`, file, { progress, signal })).code;
+      return (await this.uploads.send<MediaSummary>('POST', `/v1/media${folder}`, file, { progress, signal })).code;
     }
 
     const video = await ok(

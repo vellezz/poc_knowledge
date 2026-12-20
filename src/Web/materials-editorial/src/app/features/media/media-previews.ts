@@ -1,4 +1,4 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { Service, signal } from '@angular/core';
 import { ok } from '../../core/api';
 import { mediaResolve, type ResolvedMedia } from '../../api/generated';
 
@@ -11,7 +11,7 @@ const BATCH_SIZE = 50;
 const EXPIRY_MARGIN_MS = 30_000;
 
 /** Temporary addresses of files for previews; those asked for together travel in one call. */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class MediaPreviews {
   private readonly known = new Map<string, Promise<ResolvedMedia | null>>();
   private readonly waiting = new Map<Purpose, Batch>();

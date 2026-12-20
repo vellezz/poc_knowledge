@@ -26,6 +26,7 @@ export class ApiError extends Error {
     const text = (value: unknown) => (typeof value === 'string' && value ? value : null);
     const code = text(problem['code']);
     const items = Array.isArray(problem['errors']) ? (problem['errors'] as ProblemItem[]) : [];
+    if (status === 0) return new ApiError(0, null, 'Brak połączenia z serwerem.');
     const message = (code && MESSAGES[code]) || text(problem['detail']) || messageOf(status) || text(problem['title']) || `Błąd ${status}.`;
     return new ApiError(status, code, message, items);
   }

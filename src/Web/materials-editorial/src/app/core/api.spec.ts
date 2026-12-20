@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Api, ok } from './api';
+import { ok, provideApi, startApi } from './api';
 import { ApiError } from './api-error';
 import { Config } from './config';
 import { HOST_WINDOW, TokenBridge } from './token-bridge';
@@ -8,11 +8,12 @@ import { contentsCreate, experiencesList, languagesList } from '../api/generated
 const HOST = 'https://app.test';
 
 function setup(host: { postMessage: ReturnType<typeof vi.fn> } | null, devTokenUrl = '') {
-  TestBed.configureTestingModule({ providers: [{ provide: HOST_WINDOW, useValue: () => host }] });
+  TestBed.configureTestingModule({ providers: [provideApi(), { provide: HOST_WINDOW, useValue: () => host }] });
   TestBed.inject(Config).use({ apiUrl: 'https://bff.test/', hostOrigins: HOST, devTokenUrl });
   const bridge = TestBed.inject(TokenBridge);
   bridge.start();
-  return { bridge, api: TestBed.inject(Api) };
+  TestBed.runInInjectionContext(startApi);
+  return { bridge };
 }
 
 function say(source: unknown, token: string, origin = HOST) {
@@ -30,12 +31,12 @@ describe('token and API', () => {
   beforeEach(() => {
     host.postMessage.mockReset();
     fetched.mockReset();
-    vi.stubGlobal('fetch', fetched);
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => fetched(new Request(input, init)));
   });
   afterEach(() => vi.unstubAllGlobals());
 
   it('announces itself only to the allowed origin and waits for the token before the first call', async () => {
-    const { bridge, api } = setup(host);
+    const { bridge } = setup(host);
     expect(host.postMessage.mock.calls).toEqual([[{ type: 'materials-editorial:ready' }, HOST]]);
     fetched.mockImplementation(async () => json(200, { items: [] }));
 
@@ -68,7 +69,7 @@ describe('token and API', () => {
   });
 
   it('asks for a new token after 401 and repeats the save with the same body', async () => {
-    const { api } = setup(host);
+    setup(host);
     say(host, 'OLD');
     const bodies: string[] = [];
     fetched.mockImplementation(async request => {
@@ -80,7 +81,7 @@ describe('token and API', () => {
     });
 
     const saved = await ok(
-      contentsCreate({ body: { type: 'article' } }) as Promise<{ data?: unknown; response: Response }>,
+      contentsCreate({ body: { type: 'article' } }),
     );
 
     expect(saved).toEqual({ rowVersion: '2' });
@@ -88,7 +89,7 @@ describe('token and API', () => {
   });
 
   it('asks once when several calls are refused together', async () => {
-    const { api } = setup(host);
+    setup(host);
     say(host, 'OLD');
     host.postMessage.mockClear();
     fetched.mockImplementation(async request =>
@@ -102,7 +103,7 @@ describe('token and API', () => {
   });
 
   it('turns a refusal into an error with the message and the items of the service', async () => {
-    const { api } = setup(host);
+    setup(host);
     say(host, 'T');
     fetched.mockResolvedValue(json(422, { code: 'validation_failed', detail: 'Popraw treść.', errors: [{ code: 'x', message: 'Zły blok', line: 3 }] }));
     const error = await ok(languagesList()).catch(e => e as ApiError);

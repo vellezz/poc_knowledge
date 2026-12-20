@@ -1,7 +1,7 @@
-import { Injectable } from '@angular/core';
+import { Service } from '@angular/core';
 
 /** The settings of a deployment, from `config.json` served next to the panel. */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class Config {
   /** Address of the Admin BFF. */
   apiUrl = '';

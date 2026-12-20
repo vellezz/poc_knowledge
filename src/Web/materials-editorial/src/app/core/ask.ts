@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Service, signal } from '@angular/core';
 
 interface Question {
   title: string;
@@ -11,7 +11,7 @@ interface Question {
 }
 
 /** Questions to the user. `window.confirm` does not work in a frame of another origin. */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class Ask {
   readonly question = signal<Question | null>(null);
   private answer: ((comment: string | null) => void) | null = null;

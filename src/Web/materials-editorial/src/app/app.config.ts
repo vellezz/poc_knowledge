@@ -1,7 +1,7 @@
-import { type ApplicationConfig, inject, Injector, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { type ApplicationConfig, inject, Injector, provideAppInitializer, runInInjectionContext, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withHashLocation } from '@angular/router';
 import { routes } from './app.routes';
-import { Api } from './core/api';
+import { provideApi, startApi } from './core/api';
 import { Config } from './core/config';
 import { TokenBridge } from './core/token-bridge';
 
@@ -10,13 +10,13 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // The address of the panel is inside the frame, so the server never sees it: a hash needs no rewriting rules.
     provideRouter(routes, withHashLocation(), withComponentInputBinding()),
+    provideApi(),
     provideAppInitializer(async () => {
       const config = inject(Config);
       const bridge = inject(TokenBridge);
       const injector = inject(Injector);
       await config.load();
-      // The generated client learns the address only now, when it is known.
-      injector.get(Api);
+      runInInjectionContext(injector, startApi);
       bridge.start();
     }),
   ],

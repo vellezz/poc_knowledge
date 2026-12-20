@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, debounced, inject, input, linkedSignal, resource, signal, viewChild } from '@angular/core';
-import { ok } from '../../../core/api';
 import { messageFrom } from '../../../core/api-error';
 import { Dictionaries } from '../../../core/dictionaries';
 import { CONTENT_TYPES, nameOf, titleOf } from '../../labels';
@@ -7,7 +6,7 @@ import { Dialog } from '../../dialog/dialog';
 import { Problem } from '../../problem/problem';
 import type { Place } from '../blocks';
 import type { LinkKind } from '../body';
-import { contentsList } from '../../../api/generated';
+import { contentsListResource } from '../../../api/generated/@angular/common.gen';
 
 export interface PickedLink {
   kind: LinkKind;
@@ -66,11 +65,8 @@ export class LinkDialog {
   protected readonly heading = computed(() => ({ link: this.editing() ? 'Zmień link' : 'Dodaj link', term: 'Wyjaśnij pojęcie', cite: 'Dodaj źródło' })[this.window()]);
   protected readonly action = computed(() => ({ link: this.editing() ? 'Zapisz link' : 'Dodaj link', term: 'Dodaj wyjaśnienie', cite: 'Dodaj źródło' })[this.window()]);
 
-  protected readonly contents = resource({
-    params: () => (this.opened() && this.window() === 'link' && this.settled.value().trim() && !addressIn(this.settled.value()) ? this.settled.value().trim() : undefined),
-    loader: async ({ params: q, abortSignal }) =>
-      (await ok(contentsList({ query: { q, limit: MAX_SHOWN }, signal: abortSignal }))).items,
-  });
+  private readonly asked = computed(() => (this.opened() && this.window() === 'link' && this.settled.value().trim() && !addressIn(this.settled.value()) ? this.settled.value().trim() : undefined));
+  protected readonly contents = contentsListResource(() => (this.asked() ? { query: { q: this.asked(), limit: MAX_SHOWN } } : undefined));
   protected readonly terms = resource({
     params: () => (this.opened() && this.window() === 'term' ? this.language() : undefined),
     loader: ({ params }) => this.dictionaries.terms(params),
@@ -88,7 +84,7 @@ export class LinkDialog {
     const address = addressIn(this.query());
     if (address) return [{ kind: 'url', target: address, label: address, note: 'Strona w internecie' }];
     const places = this.places.filter(({ id, label }) => fits(label) || `#${id}`.includes(query)).slice(0, MAX_SHOWN);
-    const contents = query && this.contents.hasValue() ? this.contents.value() : [];
+    const contents = query && this.contents.hasValue() ? this.contents.value().items : [];
     return [
       ...places.map<Target>(({ id, label }) => ({ kind: 'place', target: id, label, note: 'Miejsce w tym tekście' })),
       ...contents.map<Target>(content => ({ kind: 'content', target: content.id, label: titleOf(content.versions), note: `Inny materiał, ${nameOf(CONTENT_TYPES, content.type).toLowerCase()}` })),

@@ -19,7 +19,7 @@ export class CommonSettings {
   private readonly dictionaries = inject(Dictionaries);
   private readonly tagList = resource({ params: () => this.language(), loader: ({ params }) => this.dictionaries.tags(params) });
   protected readonly tags = computed(() => (this.tagList.hasValue() ? this.tagList.value() : []));
-  protected readonly experiences = computed(() => (this.dictionaries.experiences.hasValue() ? this.dictionaries.experiences.value() : []));
+  protected readonly experiences = computed(() => this.dictionaries.experiences());
 
   protected patch(change: Partial<CommonForm>): void {
     this.form.update(form => ({ ...form, ...change }));

@@ -6,7 +6,8 @@ import { CONTENT_TYPES, experiencesOf, nameOf, newestOf, STATES, titleOf } from 
 import { paged } from '../../../shared/paged';
 import { matched } from '../../../shared/search';
 import { Problem } from '../../../shared/problem/problem';
-import { contentsList, versionsGet, type ContentListItem } from '../../../api/generated';
+import { contentsList, type ContentListItem } from '../../../api/generated';
+import { versionsGetResource } from '../../../api/generated/@angular/common.gen';
 
 export type Material = ContentListItem;
 
@@ -44,7 +45,7 @@ export class MaterialLibrary {
 
   private readonly tagList = resource({ params: () => this.language(), loader: ({ params }) => this.dictionaries.tags(params) });
   protected readonly tags = computed(() => (this.tagList.hasValue() ? this.tagList.value() : []));
-  protected readonly experiences = computed(() => (this.dictionaries.experiences.hasValue() ? this.dictionaries.experiences.value() : []));
+  protected readonly experiences = computed(() => this.dictionaries.experiences());
   protected readonly filtered = computed(() => !!(this.query() || this.tag() || this.type() || this.experience() || this.published()));
 
   protected readonly list = paged(
@@ -82,17 +83,14 @@ export class MaterialLibrary {
     return this.list.hasMore() ? `Pierwsze ${count}, jest ich więcej.` : `Znaleziono: ${count}`;
   });
 
-  private readonly text = resource({
-    params: () => {
-      const material = this.list.items().find(({ id }) => id === this.opened());
-      return (material && (newestOf(material.versions, this.language()) ?? material.versions[0])?.id) || undefined;
-    },
-    loader: async ({ params: id, abortSignal }) =>
-      (await ok(versionsGet({ path: { id }, signal: abortSignal }))).bodyText,
+  private readonly shown = computed(() => {
+    const material = this.list.items().find(({ id }) => id === this.opened());
+    return (material && (newestOf(material.versions, this.language()) ?? material.versions[0])?.id) || undefined;
   });
+  private readonly text = versionsGetResource(() => (this.shown() ? { path: { id: this.shown()! } } : undefined));
   protected readonly beginning = computed(() => {
     if (this.text.isLoading()) return 'Wczytywanie…';
-    const text = this.text.hasValue() ? this.text.value() : '';
+    const text = this.text.hasValue() ? this.text.value().bodyText : '';
     return text.length > BEGINNING ? `${text.slice(0, BEGINNING)}…` : text || 'Nie ma jeszcze tekstu.';
   });
 

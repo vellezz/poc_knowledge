@@ -131,5 +131,3 @@ function settingsOf(version: Version, names: Names): Record<string, string> {
     'Najstarsza wersja aplikacji': version.minAppVersion ?? '',
   };
 }
-
-const yesNo = (value: boolean | undefined) => (value ? 'tak' : 'nie');

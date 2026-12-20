@@ -37,9 +37,9 @@ export class MaterialList {
     ['state=withdrawn', 'Wycofane'],
   ];
   protected readonly languages = computed(() =>
-    (this.dictionaries.languages.hasValue() ? this.dictionaries.languages.value() : []).map(({ code, name }) => ({ code, name: languageName(code, name) })),
+    this.dictionaries.languages().map(({ code, name }) => ({ code, name: languageName(code, name) })),
   );
-  protected readonly experiences = computed(() => (this.dictionaries.experiences.hasValue() ? this.dictionaries.experiences.value() : []));
+  protected readonly experiences = computed(() => this.dictionaries.experiences());
   protected readonly writable = computed(() => this.permissions.can('write'));
 
   private readonly filters = inject(ListFilters).materials;

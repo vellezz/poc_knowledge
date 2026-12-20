@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, effect, type ElementRef, inject, input, linkedSignal, output, resource, signal, untracked, viewChild } from '@angular/core';
-import { Api, ok } from '../../../core/api';
+import { ok, Uploads } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
 import { Icon } from '../../../shared/icon/icon';
 import { dayOf, fileSize, languageName, MEDIA_KINDS, MEDIA_STATES, nameOf } from '../../../shared/labels';
@@ -11,7 +11,8 @@ import { Usages, usagesOf } from '../../../shared/usages/usages';
 import { extensionsOf, kindOf, refusalOf, typed } from '../file-types';
 import { MediaPreviews } from '../media-previews';
 import { MediaRemoval } from '../media-removal';
-import { mediaDeleteSubtitles, mediaGet, mediaPutTexts, mediaRename, whereUsedFind } from '../../../api/generated';
+import { mediaDeleteSubtitles, mediaPutTexts, mediaRename } from '../../../api/generated';
+import { mediaGetResource, whereUsedFindResource } from '../../../api/generated/@angular/common.gen';
 
 const POLL_MS = 10_000;
 
@@ -45,7 +46,7 @@ export class MediaDetails {
   readonly changedFile = output<void>();
   readonly deleted = output<string>();
 
-  private readonly api = inject(Api);
+  private readonly uploads = inject(Uploads);
   private readonly ask = inject(Ask);
   private readonly permissions = inject(Permissions);
   private readonly previews = inject(MediaPreviews);
@@ -54,15 +55,8 @@ export class MediaDetails {
   private readonly replacing = viewChild.required<Dialog>('replacing');
   private readonly altBox = viewChild<ElementRef<HTMLTextAreaElement>>('alt');
 
-  protected readonly detail = resource({
-    params: () => this.code(),
-    loader: ({ params: code, abortSignal }) => ok(mediaGet({ path: { code }, signal: abortSignal })),
-  });
-  protected readonly usage = resource({
-    params: () => this.code(),
-    loader: async ({ params: code, abortSignal }) =>
-      (await ok(whereUsedFind({ query: { kind: 'media', code }, signal: abortSignal }))).items,
-  });
+  protected readonly detail = mediaGetResource(() => ({ path: { code: this.code() } }));
+  protected readonly usage = whereUsedFindResource(() => ({ query: { kind: 'media', code: this.code() } }));
   protected readonly file = computed(() => (this.detail.hasValue() ? this.detail.value() : undefined));
   protected readonly preview = resource({
     params: () => {
@@ -85,9 +79,9 @@ export class MediaDetails {
   });
   protected readonly timed = computed(() => ['audio', 'video'].includes(this.file()?.kind ?? ''));
   protected readonly languages = computed(() =>
-    (this.dictionaries.languages.hasValue() ? this.dictionaries.languages.value() : []).map(({ code, name }) => ({ code, name: languageName(code, name) })),
+    this.dictionaries.languages().map(({ code, name }) => ({ code, name: languageName(code, name) })),
   );
-  protected readonly uses = computed(() => (this.usage.hasValue() ? usagesOf(this.usage.value()) : []));
+  protected readonly uses = computed(() => (this.usage.hasValue() ? usagesOf(this.usage.value().items) : []));
   protected readonly accepted = computed(() => extensionsOf(this.file()?.kind));
 
   protected readonly language = signal('pl');
@@ -188,7 +182,7 @@ export class MediaDetails {
     // The type of a .vtt file is unknown to some systems.
     const subtitles = new File([file], file.name, { type: 'text/vtt' });
     await this.run(async () => {
-      await this.api.upload('PUT', `/v1/media/${code}/texts/${language}/subtitles`, subtitles);
+      await this.uploads.send('PUT', `/v1/media/${code}/texts/${language}/subtitles`, subtitles);
       this.detail.reload();
     });
   }
@@ -218,7 +212,7 @@ export class MediaDetails {
     const { code } = this.place();
     if (!file) return;
     await this.run(async () => {
-      await this.api.upload('PUT', `/v1/media/${code}/file`, typed(file));
+      await this.uploads.send('PUT', `/v1/media/${code}/file`, typed(file));
       this.previews.forget(code);
       this.detail.reload();
     });

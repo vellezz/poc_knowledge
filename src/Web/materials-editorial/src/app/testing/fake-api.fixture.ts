@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from '../app.routes';
-import { Api } from '../core/api';
+import { provideApi, startApi } from '../core/api';
 import { Config } from '../core/config';
 import { HOST_WINDOW, TokenBridge } from '../core/token-bridge';
 
@@ -35,7 +35,8 @@ export function fakeApi(answers: Record<string, Answer>, scopes?: string): Call[
     'POST /v1/media/resolve': { items: [] },
     ...answers,
   };
-  vi.stubGlobal('fetch', async (request: Request) => {
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
     const url = new URL(request.url);
     const text = await request.clone().text();
     const call: Call = { key: `${request.method} ${url.pathname}`, url, body: text.startsWith('{') ? JSON.parse(text) : text, headers: request.headers };
@@ -61,9 +62,9 @@ export function fakeApi(answers: Record<string, Answer>, scopes?: string): Call[
   }
   Range.prototype.getClientRects ??= () => [new DOMRect()] as unknown as DOMRectList;
   Range.prototype.getBoundingClientRect ??= () => new DOMRect();
-  TestBed.configureTestingModule({ providers: [provideRouter(routes, withComponentInputBinding()), { provide: HOST_WINDOW, useValue: () => host }] });
+  TestBed.configureTestingModule({ providers: [provideApi(), provideRouter(routes, withComponentInputBinding()), { provide: HOST_WINDOW, useValue: () => host }] });
   TestBed.inject(Config).use({ apiUrl: 'https://bff.test', hostOrigins: 'https://app.test' });
-  TestBed.inject(Api);
+  TestBed.runInInjectionContext(startApi);
   TestBed.inject(TokenBridge).start();
   window.dispatchEvent(
     Object.assign(new Event('message'), { origin: 'https://app.test', source: host, data: { type: 'materials-editorial:token', token: scopes === undefined ? 'T' : tokenWith(scopes) } }),
