@@ -229,6 +229,15 @@ namespace Materials.Infrastructure.Migrations
                         .HasColumnType("nvarchar(20)")
                         .HasColumnName("covex_min_app_version");
 
+                    b.Property<DateTime?>("PublishAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("covex_publish_at");
+
+                    b.Property<string>("PublishBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("covex_publish_by");
+
                     b.Property<DateTime?>("PublishedAt")
                         .HasColumnType("datetime2")
                         .HasColumnName("covex_published_at");
@@ -309,6 +318,10 @@ namespace Materials.Infrastructure.Migrations
 
                     b.HasIndex("Language")
                         .HasDatabaseName("IX_covex_covex_language");
+
+                    b.HasIndex("PublishAt")
+                        .HasDatabaseName("IX_covex_covex_publish_at")
+                        .HasFilter("[covex_publish_at] IS NOT NULL");
 
                     b.HasIndex("ReviewDueAt")
                         .HasDatabaseName("IX_covex_covex_review_due_at")
@@ -890,6 +903,15 @@ namespace Materials.Infrastructure.Migrations
                         .HasColumnType("nvarchar(32)")
                         .HasColumnName("cuvex_level");
 
+                    b.Property<DateTime?>("PublishAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("cuvex_publish_at");
+
+                    b.Property<string>("PublishBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("cuvex_publish_by");
+
                     b.Property<DateTime?>("PublishedAt")
                         .HasColumnType("datetime2")
                         .HasColumnName("cuvex_published_at");
@@ -957,6 +979,10 @@ namespace Materials.Infrastructure.Migrations
 
                     b.HasIndex("Language")
                         .HasDatabaseName("IX_cuvex_cuvex_language");
+
+                    b.HasIndex("PublishAt")
+                        .HasDatabaseName("IX_cuvex_cuvex_publish_at")
+                        .HasFilter("[cuvex_publish_at] IS NOT NULL");
 
                     b.HasIndex("ReviewDueAt")
                         .HasDatabaseName("IX_cuvex_cuvex_review_due_at")

@@ -136,6 +136,7 @@ Sekrety (hasła, klucze) tylko ze zmiennych środowiskowych albo magazynu sekret
 | `ConnectionStrings:RabbitMq` | tak | tak | `amqp://użytkownik:hasło@host:port/vhost` (`amqps://` dla TLS); brak wartości zatrzymuje start magistrali |
 | `Meilisearch:Url`, `ApiKey`, `IndexPrefix`, `TaskTimeout`, `RequestTimeout` | tak | tak | wyszukiwanie (domyślne w `appsettings.json`); indeks na język to `IndexPrefix` + kod języka, domyślnie `materials_pl` (materiały i kursy); Worker indeksuje |
 | `ClientEventCleanup:KeepFor`, `Interval`, `BatchSize` | nie | tak | Worker usuwa identyfikatory zdarzeń z telefonów starsze niż `KeepFor` (90 dni), co `Interval` (1 dzień), po `BatchSize` (5000) naraz; po tym czasie to samo zdarzenie wysłane ponownie policzyłoby się drugi raz |
+| `ScheduledPublication:Interval`, `BatchSize` | nie | tak | Worker co `Interval` (1 minuta) publikuje sprawdzone wersje, których zaplanowany termin minął, najwyżej `BatchSize` (50) materiałów i tyle samo kursów naraz. Wersja pojawia się więc najwyżej o `Interval` po terminie |
 | `Auth:Authority`, `Auth:Audiences` | tak | nie | walidacja JWT użytkownika (metadane OIDC); `Audiences` to odbiorcy serwisu |
 | `Auth:SigningKey` | tylko testy i praca lokalna | nie | klucz symetryczny HS256; poza środowiskami `Development` i `Testing` serwis z nim nie wystartuje |
 

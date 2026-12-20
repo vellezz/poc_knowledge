@@ -16,7 +16,7 @@ internal static class VersionDetails
         => new(
             v.Id.Value, v.ContentId.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State),
             v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand,
-            v.ReviewComment, v.PublishedAt, v.ReviewDueAt,
+            v.ReviewComment, v.PublishedAt, v.ReviewDueAt, v.PublishAt, v.PublishBy,
             v.SourceVersionId?.Value, isStale,
             v.Completion.Percent, v.Completion.MinSec,
             v.Body.Markdown, body.BodyJson, body.BodyText, v.Body.FormatVersion, MarkupFormat.SchemaVersion,
@@ -39,7 +39,7 @@ internal static class VersionDetails
         => new(
             v.Id.Value, v.CourseId.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State),
             v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand,
-            v.ReviewComment, v.PublishedAt, v.ReviewDueAt,
+            v.ReviewComment, v.PublishedAt, v.ReviewDueAt, v.PublishAt, v.PublishBy,
             v.SourceVersionId?.Value, isStale,
             v.Body.Markdown, body.BodyJson, body.BodyText, v.Body.FormatVersion, MarkupFormat.SchemaVersion,
             RowVersionText.Format(v.RowVersion),

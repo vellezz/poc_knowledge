@@ -10,4 +10,6 @@ public enum WorkflowAction
     Publish,
     Withdraw,
     Comment,
+    Schedule,
+    Unschedule,
 }

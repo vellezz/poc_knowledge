@@ -53,6 +53,10 @@ internal abstract class EditorialVersionRepository<TVersion, TId, TSubjectId>(Ma
         return line.Where(v => v.Language == language && (v.State is VersionState.Published or VersionState.Withdrawn)).MaxBy(v => v.VersionNo)?.Id;
     }
 
+    public async Task<IReadOnlyList<TVersion>> ListDueForPublicationAsync(DateTimeOffset now, int atMost, CancellationToken ct)
+        => await WithCollections(Versions).Where(v => v.State == VersionState.Approved && v.PublishAt != null && v.PublishAt <= now)
+            .OrderBy(v => v.PublishAt).Take(atMost).ToListAsync(ct);
+
     public void Add(TVersion version) => Versions.Add(version);
 
     public void Remove(TVersion version) => Versions.Remove(version);

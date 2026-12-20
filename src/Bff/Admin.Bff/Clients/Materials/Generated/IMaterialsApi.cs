@@ -945,6 +945,12 @@ namespace Admin.Bff.Clients.Materials
         [JsonConverter(typeof(DateFormatConverter))]
         public System.DateTimeOffset? ReviewDueAt { get; set; }
 
+        [JsonPropertyName("publishAt")]
+        public System.DateTimeOffset? PublishAt { get; set; }
+
+        [JsonPropertyName("publishBy")]
+        public string PublishBy { get; set; }
+
         [JsonPropertyName("sourceVersionId")]
         public System.Guid? SourceVersionId { get; set; }
 
@@ -2142,7 +2148,7 @@ namespace Admin.Bff.Clients.Materials
     {
 
         /// <summary>
-        /// Krok obiegu: `submit`, `approve`, `reject`, `recall`, `send_back`, `publish`, `withdraw` albo `comment` (uwaga w rozmowie o wersji, stan się nie zmienia).
+        /// Krok obiegu: `submit`, `approve`, `reject`, `recall`, `send_back`, `publish`, `withdraw`, `comment` (uwaga w rozmowie o wersji, stan się nie zmienia), `schedule` (sprawdzona wersja opublikuje się sama w `publishAt`) albo `unschedule` (odwołanie tego terminu).
         /// </summary>
         [JsonPropertyName("action")]
         public string Action { get; set; }
@@ -2152,6 +2158,12 @@ namespace Admin.Bff.Clients.Materials
         /// </summary>
         [JsonPropertyName("comment")]
         public string Comment { get; set; }
+
+        /// <summary>
+        /// Termin publikacji dla `schedule`; musi być w przyszłości.
+        /// </summary>
+        [JsonPropertyName("publishAt")]
+        public System.DateTimeOffset? PublishAt { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -2303,6 +2315,12 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("reviewDueAt")]
         [JsonConverter(typeof(DateFormatConverter))]
         public System.DateTimeOffset? ReviewDueAt { get; set; }
+
+        [JsonPropertyName("publishAt")]
+        public System.DateTimeOffset? PublishAt { get; set; }
+
+        [JsonPropertyName("publishBy")]
+        public string PublishBy { get; set; }
 
         [JsonPropertyName("sourceVersionId")]
         public System.Guid? SourceVersionId { get; set; }

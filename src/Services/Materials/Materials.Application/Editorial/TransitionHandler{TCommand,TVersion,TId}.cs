@@ -31,6 +31,8 @@ internal abstract class TransitionHandler<TCommand, TVersion, TId>(ICurrentUser 
             WorkflowAction.Recall => version.RecallFromReview(editor, command.Comment, now),
             WorkflowAction.SendBack => version.SendBackToDraft(editor, command.Comment, now),
             WorkflowAction.Comment => version.Comment(editor, command.Comment, now),
+            WorkflowAction.Schedule => version.SchedulePublication(editor, command.PublishAt, now),
+            WorkflowAction.Unschedule => version.CancelPublication(editor),
             WorkflowAction.Publish => await PublishAsync(version, editor, command.Comment, now, cancellationToken),
             WorkflowAction.Withdraw => await WithdrawAsync(version, editor, command.Comment, now, cancellationToken),
             _ => throw new UnreachableException($"Akcja {action} nie ma przejścia."),

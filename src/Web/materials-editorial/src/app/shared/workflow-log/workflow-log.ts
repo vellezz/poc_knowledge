@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { nameOf } from '../labels';
+import { commentText, nameOf } from '../labels';
 import type { WorkflowLogItem } from '../../api/generated';
 import { LongDay } from '../pipes/long-day';
 
@@ -22,4 +22,5 @@ const EVENTS: Record<string, string> = {
 export class WorkflowLog {
   readonly entries = input.required<readonly WorkflowLogItem[]>();
   protected label = (state: string) => nameOf(EVENTS, state);
+  protected said = commentText;
 }

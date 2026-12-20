@@ -33,6 +33,13 @@ test('everyone is offered the steps they may take only', async ({ panel, page, n
   await expect(panel.inBar('Opublikuj')).toHaveCount(0);
 
   await signIn('publisher');
+  // The one who publishes may leave it for later, and take the plan back.
+  await expect(panel.frame.locator('.plan')).toBeVisible();
+  await panel.frame.getByLabel('Opublikuj później').fill('2099-01-03T08:00');
+  await panel.button('Zaplanuj publikację').click();
+  await expect(panel.frame.locator('.plan')).toContainText('Opublikuje się sama 3 stycznia 2099 o 08:00');
+  await panel.button('Odwołaj termin').click();
+  await expect(panel.button('Zaplanuj publikację')).toBeVisible();
   await panel.publish();
 });
 

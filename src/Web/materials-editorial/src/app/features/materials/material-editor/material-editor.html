@@ -38,6 +38,9 @@
       }
     </p>
   }
+  @if (current.state === 'approved') {
+    <app-publish-plan [hidden]="layout.previewing()" [at]="current.publishAt" [by]="current.publishBy" [busy]="busy()" (plan)="planPublication($event)" (callOff)="planPublication()" />
+  }
   @if (log.hasValue()) {
     <app-review-talk [hidden]="layout.previewing()" [entries]="log.value().items" [busy]="busy()" (say)="say($event)" />
   }

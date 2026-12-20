@@ -5,6 +5,7 @@ import { type CommonForm, commonForm, commonInput } from '../../../shared/versio
 import { CommonSettings } from '../../../shared/versions/common-settings/common-settings';
 import { MoreSettings } from '../../../shared/versions/more-settings/more-settings';
 import { type Gap, Gaps } from '../../../shared/gaps/gaps';
+import { PublishPlan } from '../../../shared/publish-plan/publish-plan';
 import { ReviewTalk } from '../../../shared/review-talk/review-talk';
 import { Problem } from '../../../shared/problem/problem';
 import { VersionBar } from '../../../shared/versions/version-bar/version-bar';
@@ -41,7 +42,7 @@ const lessonOf = ({ id, type, versions }: Material): Lesson => ({ contentId: id,
 @Component({
   selector: 'app-course-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReviewTalk, VersionBar, VersionHistory, ContentEditor, CourseProgram, CommonSettings, MoreSettings, MaterialLibrary, Gaps, Problem, RouterLink],
+  imports: [PublishPlan, ReviewTalk, VersionBar, VersionHistory, ContentEditor, CourseProgram, CommonSettings, MoreSettings, MaterialLibrary, Gaps, Problem, RouterLink],
   templateUrl: './course-editor.html',
   styleUrl: './course-editor.scss',
 })

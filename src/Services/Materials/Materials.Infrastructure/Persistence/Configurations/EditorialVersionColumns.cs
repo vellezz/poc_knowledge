@@ -34,6 +34,8 @@ internal static class EditorialVersionColumns
         builder.Property(x => x.ReviewComment).HasColumnName($"{prefix}_review_comment");
         builder.Property(x => x.PublishedAt).HasColumnName($"{prefix}_published_at");
         builder.Property(x => x.ReviewDueAt).HasColumnName($"{prefix}_review_due_at");
+        builder.Property(x => x.PublishAt).HasColumnName($"{prefix}_publish_at");
+        builder.Property(x => x.PublishBy).HasColumnName($"{prefix}_publish_by").HasMaxLength(64);
         builder.Property(x => x.SourceVersionId).HasColumnName($"{prefix}_id_source");
         builder.Property(x => x.RowVersion).HasColumnName($"{prefix}_row_version").IsRowVersion().HasConversion<byte[]>();
 
@@ -47,6 +49,8 @@ internal static class EditorialVersionColumns
         // What is past its review day is looked for among the published versions only.
         builder.HasIndex(x => x.ReviewDueAt).HasDatabaseName($"IX_{prefix}_{prefix}_review_due_at")
             .HasFilter($"[{prefix}_state] = 'published' AND [{prefix}_review_due_at] IS NOT NULL");
+        // The worker asks every minute which planned publications are due; few versions ever have a plan.
+        builder.HasIndex(x => x.PublishAt).HasDatabaseName($"IX_{prefix}_{prefix}_publish_at").HasFilter($"[{prefix}_publish_at] IS NOT NULL");
     }
 
     // The log is part of the version: a transition appends its entry and both are saved together.

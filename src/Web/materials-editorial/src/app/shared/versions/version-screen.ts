@@ -24,7 +24,7 @@ interface StoredVersion {
 /** The calls of one kind of versions: of a material or of a course. */
 export interface VersionCalls<F> {
   save(form: F, markdown: string, rowVersion: string): Promise<{ rowVersion: string }>;
-  transition(body: { action: string; comment?: string }): Promise<unknown>;
+  transition(body: { action: string; comment?: string; publishAt?: string }): Promise<unknown>;
   create(language: string): Promise<{ id: string }>;
   confirmTranslation(): Promise<unknown>;
   discard(): Promise<unknown>;
@@ -207,6 +207,17 @@ export abstract class VersionScreen<V extends StoredVersion, F extends CommonFor
       await this.calls.transition({ action: 'comment', comment });
       this.log.reload();
     }, false);
+  }
+
+  /** Plans the publication of the checked version for the given instant, or calls the plan off when there is none. */
+  protected planPublication(publishAt?: string): Promise<void> {
+    return this.afterSaving(async () => {
+      try {
+        await this.calls.transition(publishAt ? { action: 'schedule', publishAt } : { action: 'unschedule' });
+      } finally {
+        this.readAgain();
+      }
+    });
   }
 
   protected create(language: string): Promise<void> {

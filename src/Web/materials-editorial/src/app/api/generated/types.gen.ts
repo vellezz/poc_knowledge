@@ -126,6 +126,8 @@ export type CourseVersionDetail = {
     reviewComment?: string;
     publishedAt?: string | null;
     reviewDueAt?: unknown;
+    publishAt?: string | null;
+    publishBy?: string;
     sourceVersionId?: string | null;
     isStale?: boolean;
     bodyMarkdown: string;
@@ -556,6 +558,7 @@ export type TermInput = {
 export type TransitionRequest = {
     action?: string;
     comment?: string;
+    publishAt?: string | null;
 };
 
 export type TransitionResult = {
@@ -590,6 +593,8 @@ export type VersionDetail = {
     reviewComment?: string;
     publishedAt?: string | null;
     reviewDueAt?: unknown;
+    publishAt?: string | null;
+    publishBy?: string;
     sourceVersionId?: string | null;
     isStale?: boolean;
     completionPercent?: number | null | null;

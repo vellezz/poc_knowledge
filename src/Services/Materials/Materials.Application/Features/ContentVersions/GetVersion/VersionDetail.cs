@@ -5,7 +5,7 @@ namespace Materials.Application.Features.ContentVersions.GetVersion;
 public sealed record VersionDetail(
     Guid Id, Guid ContentId, string Language, int VersionNo, string State,
     string Title, string? Summary, int? DurationSec, string? Level, string? AgeBand,
-    string? ReviewComment, DateTimeOffset? PublishedAt, DateOnly? ReviewDueAt,
+    string? ReviewComment, DateTimeOffset? PublishedAt, DateOnly? ReviewDueAt, DateTimeOffset? PublishAt, string? PublishBy,
     Guid? SourceVersionId, bool IsStale,
     int? CompletionPercent, int? CompletionMinSec,
     string BodyMarkdown, string BodyJson, string BodyText, int BodyFormatVersion, int BodySchemaVersion,

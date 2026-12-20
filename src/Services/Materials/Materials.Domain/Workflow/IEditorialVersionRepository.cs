@@ -25,6 +25,9 @@ public interface IEditorialVersionRepository<TVersion, TId, TSubjectId>
     /// <summary>The newest version of the language this one was translated from that has ever been published; null when there is none.</summary>
     Task<TId?> FindCurrentSourceAsync(TVersion version, CancellationToken ct);
 
+    /// <summary>The approved versions whose planned time of publication has come, the earliest first.</summary>
+    Task<IReadOnlyList<TVersion>> ListDueForPublicationAsync(DateTimeOffset now, int atMost, CancellationToken ct);
+
     void Add(TVersion version);
 
     void Remove(TVersion version);

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { form, FormField, maxLength } from '@angular/forms/signals';
 import type { WorkflowLogItem } from '../../api/generated';
 import { Permissions } from '../../core/permissions';
+import { commentText } from '../labels';
 import { LongDay } from '../pipes/long-day';
 
 const STEPS: Record<string, string> = {
@@ -32,7 +33,7 @@ export class ReviewTalk {
   protected readonly remarks = computed(() =>
     this.entries()
       .filter(({ comment }) => comment)
-      .map(({ fromState, toState, userId, at, comment }) => ({ who: userId, at, comment, step: fromState === toState ? '' : (STEPS[toState] ?? toState) })),
+      .map(({ fromState, toState, userId, at, comment }) => ({ who: userId, at, comment: commentText(comment), step: fromState === toState ? '' : (STEPS[toState] ?? toState) })),
   );
   protected readonly text = signal('');
   protected readonly field = form(this.text, text => {

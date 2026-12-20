@@ -24,11 +24,17 @@ public static class EditorialVersionErrors
     public static Failure CommentTooLong(int maxLength)
         => Failure.Validation(ValidationError.ForField("comment", CatalogErrorCodes.TooLong, $"Komentarz może mieć najwyżej {maxLength} znaków."));
 
+    public static readonly Failure PublishAtRequired =
+        Failure.Validation(ValidationError.ForField("publishAt", CatalogErrorCodes.Required, "Podaj dzień i godzinę publikacji."));
+
+    public static readonly Failure PublishAtInPast =
+        Failure.Validation(ValidationError.ForField("publishAt", CatalogErrorCodes.InvalidValue, "Termin publikacji musi być w przyszłości."));
+
     public static readonly Failure ExperienceRequired =
         Failure.Conflict(CatalogErrorCodes.ExperienceRequired, "Publikacja wymaga co najmniej jednego experience.");
 
     public static readonly Failure UnknownAction = Failure.Validation(
-        ValidationError.ForField("action", CatalogErrorCodes.InvalidValue, "Akcja to submit, approve, reject, recall, send_back, publish, withdraw albo comment."));
+        ValidationError.ForField("action", CatalogErrorCodes.InvalidValue, "Akcja to submit, approve, reject, recall, send_back, publish, withdraw, comment, schedule albo unschedule."));
 
     public static Failure NotFound(Guid versionId) => Failure.NotFound($"Wersja {versionId} nie istnieje.");
 

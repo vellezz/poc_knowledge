@@ -23,6 +23,8 @@ builder.Services.AddInfrastructure(builder.Configuration, OutboxDelivery.Enabled
 
 builder.Services.AddOptions<ClientEventCleanupOptions>().BindConfiguration(ClientEventCleanupOptions.Section).ValidateDataAnnotations().ValidateOnStart();
 builder.Services.AddHostedService<ClientEventCleanupService>();
+builder.Services.AddOptions<ScheduledPublicationOptions>().BindConfiguration(ScheduledPublicationOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddHostedService<ScheduledPublicationService>();
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<MaterialsDbContext>(MaterialsDbContext.HealthCheckName);

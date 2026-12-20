@@ -4,7 +4,7 @@
       <strong>{{ entry.fromState === entry.toState ? 'Uwaga' : label(entry.toState) }}</strong>
       <span class="soft small">{{ entry.userId }}, {{ entry.at | longDay }}, {{ entry.at | date: 'HH:mm' }}</span>
       @if (entry.comment) {
-        <span class="said">{{ entry.comment }}</span>
+        <span class="said">{{ said(entry.comment) }}</span>
       }
     </li>
   } @empty {

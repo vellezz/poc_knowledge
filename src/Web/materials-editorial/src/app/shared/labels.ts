@@ -90,3 +90,12 @@ export function experiencesOf(versions: readonly { experiences: string[]; state:
   const codes = new Set(versions.filter(({ state }) => state !== 'withdrawn').flatMap(({ experiences }) => experiences));
   return [...codes].map(code => names.find(one => one.code === code)?.name ?? code).join(', ');
 }
+
+/** What the service itself writes in the log of a version, in words. */
+const SYSTEM_COMMENTS: Record<string, string> = {
+  superseded: 'Zastąpiona nowszą wersją.',
+  deleted: 'Usunięto razem z całością.',
+  scheduled: 'Opublikowano w zaplanowanym terminie.',
+};
+
+export const commentText = (comment: string | null | undefined): string => (comment ? (SYSTEM_COMMENTS[comment] ?? comment) : '');

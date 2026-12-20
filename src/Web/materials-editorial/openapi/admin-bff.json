@@ -8633,6 +8633,14 @@
           "reviewDueAt": {
             "format": "date-time"
           },
+          "publishAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "publishBy": {
+            "type": "string"
+          },
           "sourceVersionId": {
             "type": "string",
             "format": "uuid",
@@ -10433,6 +10441,11 @@
           },
           "comment": {
             "type": "string"
+          },
+          "publishAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         }
       },
@@ -10593,6 +10606,14 @@
           },
           "reviewDueAt": {
             "format": "date-time"
+          },
+          "publishAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "publishBy": {
+            "type": "string"
           },
           "sourceVersionId": {
             "type": "string",

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ok } from '../../../core/api';
 import { type Gap, Gaps } from '../../../shared/gaps/gaps';
 import { CONTENT_TYPES, nameOf } from '../../../shared/labels';
+import { PublishPlan } from '../../../shared/publish-plan/publish-plan';
 import { ReviewTalk } from '../../../shared/review-talk/review-talk';
 import { Problem } from '../../../shared/problem/problem';
 import { Usages, usagesOf } from '../../../shared/usages/usages';
@@ -19,7 +20,7 @@ import { contentsGetResource, versionsGetResource, versionsWorkflowLogResource, 
 @Component({
   selector: 'app-material-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReviewTalk, VersionBar, VersionHistory, ContentEditor, MaterialSettings, Gaps, Problem, Usages, RouterLink],
+  imports: [PublishPlan, ReviewTalk, VersionBar, VersionHistory, ContentEditor, MaterialSettings, Gaps, Problem, Usages, RouterLink],
   templateUrl: './material-editor.html',
   styleUrl: './material-editor.scss',
 })

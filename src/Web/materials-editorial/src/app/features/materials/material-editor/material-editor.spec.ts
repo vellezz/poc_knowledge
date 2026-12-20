@@ -97,6 +97,25 @@ describe('editor of a material', () => {
     expect(written[1].body).toEqual({ action: 'submit', comment: 'Gotowe' });
   });
 
+  it('plans the publication of a checked version for an instant', async () => {
+    const answers = { 'POST /v1/materials/editorial/versions/v1/transitions': { state: 'approved', rowVersion: 'R2' } };
+    const planning = await open(answers, { state: 'approved' });
+    const box = planning.page.querySelector<HTMLInputElement>('.plan input')!;
+    box.value = '2099-01-03T08:00';
+    box.dispatchEvent(new Event('input'));
+    await planning.settle();
+    await planning.press('Zaplanuj publikację');
+    expect(planning.calls.find((call: Call) => call.key.endsWith('/transitions'))!.body).toEqual({ action: 'schedule', publishAt: new Date('2099-01-03T08:00').toISOString() });
+  });
+
+  it('shows the plan of a publication and calls it off', async () => {
+    const answers = { 'POST /v1/materials/editorial/versions/v1/transitions': { state: 'approved', rowVersion: 'R2' } };
+    const planned = await open(answers, { state: 'approved', publishAt: '2099-01-03T08:00:00+00:00', publishBy: 'ewa' });
+    expect(planned.page.querySelector('.plan')!.textContent).toContain('Zaplanował(a) ewa');
+    await planned.press('Odwołaj termin');
+    expect(planned.calls.find((call: Call) => call.key.endsWith('/transitions'))!.body).toEqual({ action: 'unschedule' });
+  });
+
   it('adds a remark to the talk about the version without saving the draft', async () => {
     const { calls, page, press, rename, settle } = await open({ 'POST /v1/materials/editorial/versions/v1/transitions': { state: 'draft', rowVersion: 'R1' } });
     expect(page.querySelector('.talk')!.textContent).toContain('ewa');

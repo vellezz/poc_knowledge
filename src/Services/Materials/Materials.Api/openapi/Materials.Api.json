@@ -4083,6 +4083,8 @@
           "reviewComment",
           "publishedAt",
           "reviewDueAt",
+          "publishAt",
+          "publishBy",
           "sourceVersionId",
           "isStale",
           "bodyMarkdown",
@@ -4170,6 +4172,15 @@
           "reviewDueAt": {
             "type": "string",
             "format": "date",
+            "nullable": true
+          },
+          "publishAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "publishBy": {
+            "type": "string",
             "nullable": true
           },
           "sourceVersionId": {
@@ -6144,12 +6155,18 @@
         "properties": {
           "action": {
             "type": "string",
-            "description": "Krok obiegu: `submit`, `approve`, `reject`, `recall`, `send_back`, `publish`, `withdraw` albo `comment` (uwaga w rozmowie o wersji, stan się nie zmienia).",
+            "description": "Krok obiegu: `submit`, `approve`, `reject`, `recall`, `send_back`, `publish`, `withdraw`, `comment` (uwaga w rozmowie o wersji, stan się nie zmienia), `schedule` (sprawdzona wersja opublikuje się sama w `publishAt`) albo `unschedule` (odwołanie tego terminu).",
             "nullable": true
           },
           "comment": {
             "type": "string",
             "description": "Komentarz do dziennika obiegu (do 2000 znaków). Wymagany przy `reject` i `comment`; przy `reject` jest wtedy także uwagą recenzji dla autora.",
+            "nullable": true
+          },
+          "publishAt": {
+            "type": "string",
+            "description": "Termin publikacji dla `schedule`; musi być w przyszłości.",
+            "format": "date-time",
             "nullable": true
           }
         },
@@ -6244,6 +6261,8 @@
           "reviewComment",
           "publishedAt",
           "reviewDueAt",
+          "publishAt",
+          "publishBy",
           "sourceVersionId",
           "isStale",
           "completionPercent",
@@ -6338,6 +6357,15 @@
           "reviewDueAt": {
             "type": "string",
             "format": "date",
+            "nullable": true
+          },
+          "publishAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "publishBy": {
+            "type": "string",
             "nullable": true
           },
           "sourceVersionId": {

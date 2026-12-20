@@ -55,6 +55,12 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     public DateOnly? ReviewDueAt { get; private set; }
 
+    /// <summary>When the approved version is to be published by itself; null when nobody planned it.</summary>
+    public DateTimeOffset? PublishAt { get; private set; }
+
+    /// <summary>Who planned the publication; the version is published in that person's name.</summary>
+    public string? PublishBy { get; private set; }
+
     public TId? SourceVersionId { get; private set; }
 
     public long RowVersion { get; private set; }
@@ -123,8 +129,38 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         if (State != VersionState.Approved) return EditorialVersionErrors.InvalidTransition(State, VersionState.Draft);
         if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
         State = VersionState.Draft;
+        ForgetPlan();
         Log(VersionState.Approved, VersionState.Draft, actor.UserId, CommentText(comment), now);
         return Result.Success();
+    }
+
+    /// <summary>The approved version is to be published by itself at the given time.</summary>
+    public Result SchedulePublication(EditorialActor actor, DateTimeOffset? at, DateTimeOffset now)
+    {
+        if (State != VersionState.Approved) return EditorialVersionErrors.InvalidTransition(State, VersionState.Published);
+        if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
+        if (at is null) return EditorialVersionErrors.PublishAtRequired;
+        if (at <= now) return EditorialVersionErrors.PublishAtInPast;
+        PublishAt = at;
+        PublishBy = actor.UserId;
+        return Result.Success();
+    }
+
+    public Result CancelPublication(EditorialActor actor)
+    {
+        if (State != VersionState.Approved) return EditorialVersionErrors.InvalidTransition(State, VersionState.Published);
+        if (!actor.Can(EditorialPermission.Publish)) return EditorialVersionErrors.PublishRequired;
+        ForgetPlan();
+        return Result.Success();
+    }
+
+    /// <summary>The planned publication was refused; the reason joins the talk about the version and the plan is dropped, so it is not tried for ever.</summary>
+    public void GiveUpPublication(Failure failure, DateTimeOffset now)
+    {
+        var reason = string.Join(" ", [failure.Message, .. failure.Errors.Select(e => e.Message)]);
+        var comment = $"Zaplanowana publikacja nie udała się. {reason}";
+        Log(State, State, PublishBy ?? string.Empty, comment[..Math.Min(comment.Length, MaxCommentLength)], now);
+        ForgetPlan();
     }
 
     public Result Withdraw(EditorialActor actor, string? comment, DateTimeOffset now)
@@ -184,6 +220,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
     {
         State = VersionState.Published;
         PublishedAt = now;
+        ForgetPlan();
         Log(VersionState.Approved, VersionState.Published, actor.UserId, CommentText(comment), now);
     }
 
@@ -214,6 +251,12 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     private void Log(VersionState? from, VersionState to, string userId, string? comment, DateTimeOffset at)
         => _workflowLog.Add(new WorkflowLogEntry(from, to, userId, comment, at));
+
+    private void ForgetPlan()
+    {
+        PublishAt = null;
+        PublishBy = null;
+    }
 
     private static string? CommentText(string? comment) => string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
 

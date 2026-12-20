@@ -126,6 +126,36 @@ public class ContentVersionWorkflowTests
     }
 
     [Fact]
+    public void A_publication_is_planned_for_an_approved_version_only_and_the_plan_goes_when_the_version_is_sent_back()
+    {
+        var content = NewContent();
+        var draft = Draft(content);
+        var version = Draft(NewContent()).MoveTo(content, VersionState.Approved);
+        var author = new EditorialActor("autor-1", [EditorialPermission.Write]);
+
+        draft.SchedulePublication(Operator, T0.AddDays(1), T0).Failure!.Code.Should().Be("invalid_transition");
+        version.SchedulePublication(author, T0.AddDays(1), T0).Failure.Should().Be(EditorialVersionErrors.PublishRequired);
+        version.SchedulePublication(Operator, null, T0).Failure.Should().Be(EditorialVersionErrors.PublishAtRequired);
+        version.SchedulePublication(Operator, T0, T0).Failure.Should().Be(EditorialVersionErrors.PublishAtInPast);
+        version.SchedulePublication(Operator, T0.AddDays(1), T0).IsSuccess.Should().BeTrue();
+        (version.PublishAt, version.PublishBy).Should().Be((T0.AddDays(1), "operator-1"));
+
+        version.CancelPublication(author).Failure.Should().Be(EditorialVersionErrors.PublishRequired);
+        version.CancelPublication(Operator).IsSuccess.Should().BeTrue();
+        (version.PublishAt, version.PublishBy).Should().Be((null, null));
+
+        version.SchedulePublication(Operator, T0.AddDays(1), T0).IsSuccess.Should().BeTrue();
+        version.GiveUpPublication(EditorialVersionErrors.ExperienceRequired, T0);
+        version.PublishAt.Should().BeNull();
+        version.WorkflowLog.Last().Should().BeEquivalentTo(new { FromState = VersionState.Approved, ToState = VersionState.Approved, UserId = "operator-1" });
+        version.WorkflowLog.Last().Comment.Should().StartWith("Zaplanowana publikacja nie udała się.");
+
+        version.SchedulePublication(Operator, T0.AddDays(1), T0).IsSuccess.Should().BeTrue();
+        version.SendBackToDraft(Operator, null, T0).IsSuccess.Should().BeTrue();
+        version.PublishAt.Should().BeNull();
+    }
+
+    [Fact]
     public void Publication_is_blocked_by_experience_then_completion_then_body_then_broken_references()
     {
         var content = NewContent();

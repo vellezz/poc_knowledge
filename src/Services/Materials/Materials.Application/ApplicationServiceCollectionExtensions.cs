@@ -1,3 +1,5 @@
+using Materials.Application.Features.ContentVersions;
+using Materials.Application.Features.CourseVersions;
 using Materials.Application.BuildingBlocks.Pipeline;
 using Materials.Application.Features.Library.ClientEvents;
 using Materials.Application.Features.Library.Completion;
@@ -18,6 +20,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddResiliencePipeline(LostRaceRerun.PipelineKey, LostRaceRerun.Configure);
 
         services.AddScoped<ReferenceCheck>();
+        services.AddScoped<ContentPublication>();
+        services.AddScoped<CoursePublication>();
         services.AddScoped<CourseCompletion>();
         services.AddScoped<ContentCompletionByQuiz>();
         return services;
