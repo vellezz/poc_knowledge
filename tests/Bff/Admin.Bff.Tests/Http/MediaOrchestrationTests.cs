@@ -225,13 +225,13 @@ public class MediaOrchestrationTests
     public async Task The_counts_know_which_files_are_used()
     {
         var stub = Services(
-            _ => StubDownstream.Response(HttpStatusCode.OK, """{"all":2,"undescribed":1,"unused":1,"preparing":0}"""),
+            _ => StubDownstream.Response(HttpStatusCode.OK, """{"all":2,"undescribed":1,"unused":1,"preparing":0,"expired":3,"bin":4}"""),
             _ => StubDownstream.Response(HttpStatusCode.OK, $$"""{"items":["{{Present}}"]}"""));
         await using var bff = new BffHost(stub);
 
         var counts = await bff.Client().GetStringAsync("/v1/media/counts?q=okno", Ct);
 
-        counts.Should().Be("""{"all":2,"undescribed":1,"unused":1,"preparing":0}""");
+        counts.Should().Be("""{"all":2,"undescribed":1,"unused":1,"preparing":0,"expired":3,"bin":4}""");
         stub.Last.Uri.ToString().Should().Be("http://media.test/v1/media/counts");
         stub.Last.Body.Should().Contain($"\"usedCodes\":[\"{Present}\"]");
     }

@@ -13,6 +13,8 @@
     "^/v1/media/counts$",
     "^/v1/media/videos$",
     "^/v1/media/lookup$",
+    "^/v1/media/labels$",
+    "^/v1/media/bin/",
     "^/v1/media/resolve$",
     "^/v1/media/[{]code[}]"
   ],

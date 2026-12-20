@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Net.Mime;
 using Admin.Bff.Clients.Materials;
@@ -29,12 +30,14 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
     public async Task<IActionResult> Upload(
-        [FromQuery] Guid? contentId, [FromQuery] Guid? courseId, [FromServices] IHttpClientFactory clients, CancellationToken cancellationToken)
+        [FromQuery] Guid? contentId, [FromQuery] Guid? courseId, [FromQuery] int? durationSeconds, [FromServices] IHttpClientFactory clients,
+        CancellationToken cancellationToken)
     {
-        var folder = new QueryBuilder();
-        if (contentId is { } content) folder.Add(nameof(contentId), content.ToString());
-        if (courseId is { } course) folder.Add(nameof(courseId), course.ToString());
-        return await RelayBodyAsync(clients, HttpMethod.Post, $"v1/media{folder}", cancellationToken);
+        var query = new QueryBuilder();
+        if (contentId is { } content) query.Add(nameof(contentId), content.ToString());
+        if (courseId is { } course) query.Add(nameof(courseId), course.ToString());
+        if (durationSeconds is { } duration) query.Add(nameof(durationSeconds), duration.ToString(CultureInfo.InvariantCulture));
+        return await RelayBodyAsync(clients, HttpMethod.Post, $"v1/media{query}", cancellationToken);
     }
 
     /// <summary>Rejestruje wideo; panel wysyła plik na <c>uploadUrl</c> protokołem tus, prosto do Vimeo.</summary>
@@ -49,17 +52,17 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
         return Created($"/v1/media/{video.Code}", video);
     }
 
-    /// <summary>Lista plików. <c>view</c>: <c>all</c>, <c>undescribed</c>, <c>unused</c>, <c>preparing</c>; <c>sort</c>: <c>newest</c>, <c>oldest</c>, <c>name</c>, <c>largest</c>; <c>contentId</c>: tylko pliki tego materiału.</summary>
+    /// <summary>Lista plików. <c>view</c>: <c>all</c>, <c>undescribed</c>, <c>unused</c>, <c>preparing</c>, <c>expired</c> (po terminie praw), <c>bin</c> (kosz); <c>sort</c>: <c>newest</c>, <c>oldest</c>, <c>name</c>, <c>largest</c>; <c>contentId</c>: tylko pliki tego materiału; <c>label</c>: tylko z tą etykietą.</summary>
     [HttpGet]
     [ProducesResponseType<PageOfMediaListItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<PageOfMediaListItem> List(
         [FromQuery] string? kind, [FromQuery] string? q, [FromQuery] string? view, [FromQuery] string? sort, [FromQuery] string? language,
-        [FromQuery] long? sizeBytes, [FromQuery] Guid? contentId, [FromQuery] string? cursor, [FromQuery] int? limit,
+        [FromQuery] long? sizeBytes, [FromQuery] Guid? contentId, [FromQuery] string? label, [FromQuery] string? cursor, [FromQuery] int? limit,
         [FromServices] IMaterialsApi materials, CancellationToken cancellationToken)
     {
         var search = new SearchMediaRequest
         {
-            Kind = kind, Q = q, View = view, Sort = sort, Language = language, SizeBytes = sizeBytes, Cursor = cursor, Limit = limit,
+            Kind = kind, Q = q, View = view, Sort = sort, Language = language, SizeBytes = sizeBytes, Label = label, Cursor = cursor, Limit = limit,
             Codes = contentId is null ? null : await UsedAsync(materials, contentId, cancellationToken),
             UsedCodes = view == UnusedView ? await UsedAsync(materials, null, cancellationToken) : null,
         };
@@ -70,19 +73,37 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
     [HttpGet("counts")]
     [ProducesResponseType<MediaCounts>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<MediaCounts> Count(
-        [FromQuery] string? kind, [FromQuery] string? q, [FromQuery] string? language, [FromQuery] Guid? contentId,
+        [FromQuery] string? kind, [FromQuery] string? q, [FromQuery] string? language, [FromQuery] Guid? contentId, [FromQuery] string? label,
         [FromServices] IMaterialsApi materials, CancellationToken cancellationToken)
     {
         var search = new CountMediaRequest
         {
-            Kind = kind, Q = q, Language = language,
+            Kind = kind, Q = q, Language = language, Label = label,
             Codes = contentId is null ? null : await UsedAsync(materials, contentId, cancellationToken),
             UsedCodes = await UsedAsync(materials, null, cancellationToken),
         };
         return await media.MediaCountAsync(search, cancellationToken);
     }
 
-    /// <summary>Tymczasowe adresy plików do podglądu w panelu.</summary>
+    /// <summary>Etykiety w użyciu z liczbą plików.</summary>
+    [HttpGet("labels")]
+    [ProducesResponseType<ICollection<MediaLabelCount>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<ICollection<MediaLabelCount>> Labels(CancellationToken cancellationToken)
+    {
+        return media.MediaLabelsAsync(cancellationToken);
+    }
+
+    /// <summary>Dodaje etykiety wszystkim wskazanym plikom i zdejmuje inne; albo wszystkim, albo żadnemu.</summary>
+    [HttpPost("labels")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
+    public async Task<IActionResult> ChangeLabels([FromBody] ChangeLabelsRequest body, CancellationToken cancellationToken)
+    {
+        await media.MediaChangeLabelsAsync(body, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Tymczasowe adresy plików do podglądu w panelu; z <c>withBin</c> także plików z kosza.</summary>
     [HttpPost("resolve")]
     [ProducesResponseType<ResolveResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
@@ -111,7 +132,35 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Zastępuje plik innym tego samego rodzaju wszędzie, gdzie go użyto; teksty zostają. Filmu nie można zastąpić.</summary>
+    /// <summary>Autor, źródło, licencja i ostatni dzień praw do pliku; puste pole czyści wartość.</summary>
+    [HttpPut("{code}/rights")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
+    public async Task<IActionResult> SetRights(string code, [FromBody] MediaRightsRequest body, CancellationToken cancellationToken)
+    {
+        await media.MediaSetRightsAsync(code, body, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Punkt obrazu, który ma zostać widoczny po przycięciu (ułamki szerokości i wysokości); bez liczb punkt znika.</summary>
+    [HttpPut("{code}/focal-point")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
+    public async Task<IActionResult> SetFocalPoint(string code, [FromBody] FocalPointRequest body, CancellationToken cancellationToken)
+    {
+        await media.MediaSetFocalPointAsync(code, body, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Przywraca wcześniejszą wersję pliku; obecna staje się wersją.</summary>
+    [HttpPost("{code}/versions/{versionId:guid}/restore")]
+    [ProducesResponseType<MediaSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public Task<MediaSummary> RestoreVersion(string code, Guid versionId, CancellationToken cancellationToken)
+    {
+        return media.MediaRestoreVersionAsync(code, versionId, cancellationToken);
+    }
+
+    /// <summary>Zastępuje plik innym tego samego rodzaju wszędzie, gdzie go użyto; teksty zostają, a dotychczasowy plik zostaje jako wcześniejsza wersja. Filmu nie można zastąpić.</summary>
     [HttpPut("{code}/file")]
     [RequestSizeLimit(UploadBodyLimit)]
     [Consumes("multipart/form-data")]
@@ -119,12 +168,15 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
     [ProducesResponseType<MediaSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, MediaTypeNames.Application.ProblemJson)]
-    public async Task<IActionResult> Replace(string code, [FromServices] IHttpClientFactory clients, CancellationToken cancellationToken)
+    public async Task<IActionResult> Replace(
+        string code, [FromQuery] int? durationSeconds, [FromServices] IHttpClientFactory clients, CancellationToken cancellationToken)
     {
-        return await RelayBodyAsync(clients, HttpMethod.Put, $"v1/media/{Uri.EscapeDataString(code)}/file", cancellationToken);
+        var query = new QueryBuilder();
+        if (durationSeconds is { } duration) query.Add(nameof(durationSeconds), duration.ToString(CultureInfo.InvariantCulture));
+        return await RelayBodyAsync(clients, HttpMethod.Put, $"v1/media/{Uri.EscapeDataString(code)}/file{query}", cancellationToken);
     }
 
-    /// <summary>Usuwa plik, którego nie używa żadna wersja mogąca trafić do czytelnika ani żadna osoba; inaczej 409 <c>media_in_use</c>.</summary>
+    /// <summary>Przenosi do kosza plik, którego nie używa żadna wersja mogąca trafić do czytelnika ani żadna osoba; inaczej 409 <c>media_in_use</c>.</summary>
     [HttpDelete("{code}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
@@ -135,6 +187,24 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
         if (usages.Items.Count > 0)
             return checks.Problem(HttpContext, StatusCodes.Status409Conflict, MediaChecks.MediaInUse, "Plik jest używany.", "usages", usages.Items);
         await media.MediaDeleteAsync(code, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Przywraca plik z kosza.</summary>
+    [HttpPost("bin/{code}/restore")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Restore(string code, CancellationToken cancellationToken)
+    {
+        await media.MediaRestoreAsync(code, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Usuwa plik z kosza na zawsze, razem z wcześniejszymi wersjami.</summary>
+    [HttpDelete("bin/{code}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Purge(string code, CancellationToken cancellationToken)
+    {
+        await media.MediaPurgeAsync(code, cancellationToken);
         return NoContent();
     }
 

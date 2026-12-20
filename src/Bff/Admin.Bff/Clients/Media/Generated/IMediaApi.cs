@@ -17,9 +17,10 @@ namespace Admin.Bff.Clients.Media
     [System.CodeDom.Compiler.GeneratedCode("Refitter", "2.4.4.0")]
     public partial interface IMediaApi
     {
-        /// <summary>Wgrywa plik (jedna część `file` formularza multipart); typ pliku bierze z nagłówka tej części. `contentId` albo `courseId` wyznacza katalog w magazynie.</summary>
+        /// <summary>Wgrywa plik (jedna część `file` formularza multipart); typ pliku bierze z nagłówka tej części. `contentId` albo `courseId` wyznacza katalog w magazynie, `durationSeconds` to długość nagrania zmierzona w przeglądarce.</summary>
         /// <param name="contentId">contentId parameter</param>
         /// <param name="courseId">courseId parameter</param>
+        /// <param name="durationSeconds">durationSeconds parameter</param>
         /// <param name="file">file parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>Created</returns>
@@ -27,7 +28,7 @@ namespace Admin.Bff.Clients.Media
         [Multipart]
         [Headers("Accept: application/json")]
         [Post("/v1/media")]
-        Task<MediaSummary> MediaUploadAsync([Query] System.Guid? contentId = default, [Query] System.Guid? courseId = default, StreamPart? file = default, CancellationToken cancellationToken = default);
+        Task<MediaSummary> MediaUploadAsync([Query] System.Guid? contentId = default, [Query] System.Guid? courseId = default, [Query] int? durationSeconds = default, StreamPart? file = default, CancellationToken cancellationToken = default);
 
         /// <summary>Rejestruje wideo i zwraca adres, na który panel wysyła plik protokołem tus prosto do Vimeo. `contentId` albo `courseId` jak przy wgraniu pliku.</summary>
         /// <param name="body">body parameter</param>
@@ -58,7 +59,24 @@ namespace Admin.Bff.Clients.Media
         [Post("/v1/media/counts")]
         Task<MediaCounts> MediaCountAsync([Body] CountMediaRequest body, CancellationToken cancellationToken = default);
 
-        /// <summary>Plik z tekstami we wszystkich językach.</summary>
+        /// <summary>Etykiety w użyciu z liczbą plików.</summary>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Get("/v1/media/labels")]
+        Task<ICollection<MediaLabelCount>> MediaLabelsAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>Dodaje etykiety wszystkim wskazanym plikom i zdejmuje inne; albo wszystkim, albo żadnemu.</summary>
+        /// <param name="body">body parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Content-Type: application/json")]
+        [Post("/v1/media/labels")]
+        Task MediaChangeLabelsAsync([Body] ChangeLabelsRequest body, CancellationToken cancellationToken = default);
+
+        /// <summary>Plik z tekstami we wszystkich językach, prawami, etykietami i wcześniejszymi wersjami.</summary>
         /// <param name="code">code parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
@@ -67,7 +85,7 @@ namespace Admin.Bff.Clients.Media
         [Get("/v1/media/{code}")]
         Task<MediaDetail> MediaGetAsync(string code, CancellationToken cancellationToken = default);
 
-        /// <summary>Usuwa plik i jego obiekty w magazynie; wydane adresy przestają działać.</summary>
+        /// <summary>Przenosi plik do kosza: czytelnik przestaje go dostawać, a obiekty zostają w magazynie.</summary>
         /// <param name="code">code parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
@@ -85,8 +103,29 @@ namespace Admin.Bff.Clients.Media
         [Put("/v1/media/{code}/name")]
         Task MediaRenameAsync(string code, [Body] RenameMediaRequest body, CancellationToken cancellationToken = default);
 
-        /// <summary>Zastępuje plik innym tego samego rodzaju (część `file` formularza multipart); kod i teksty zostają, więc zmienia się wszędzie, gdzie go użyto. Filmu nie można zastąpić.</summary>
+        /// <summary>Autor, źródło, licencja i ostatni dzień praw do pliku.</summary>
         /// <param name="code">code parameter</param>
+        /// <param name="body">body parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Content-Type: application/json")]
+        [Put("/v1/media/{code}/rights")]
+        Task MediaSetRightsAsync(string code, [Body] MediaRightsRequest body, CancellationToken cancellationToken = default);
+
+        /// <summary>Punkt obrazu, który ma zostać widoczny po przycięciu; bez liczb punkt znika.</summary>
+        /// <param name="code">code parameter</param>
+        /// <param name="body">body parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Content-Type: application/json")]
+        [Put("/v1/media/{code}/focal-point")]
+        Task MediaSetFocalPointAsync(string code, [Body] FocalPointRequest body, CancellationToken cancellationToken = default);
+
+        /// <summary>Zastępuje plik innym tego samego rodzaju (część `file` formularza multipart); kod i teksty zostają, więc zmienia się wszędzie, gdzie go użyto, a dotychczasowy plik zostaje jako wcześniejsza wersja. Filmu nie można zastąpić.</summary>
+        /// <param name="code">code parameter</param>
+        /// <param name="durationSeconds">durationSeconds parameter</param>
         /// <param name="file">file parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
@@ -94,7 +133,33 @@ namespace Admin.Bff.Clients.Media
         [Multipart]
         [Headers("Accept: application/json")]
         [Put("/v1/media/{code}/file")]
-        Task<MediaSummary> MediaReplaceAsync(string code, StreamPart? file = default, CancellationToken cancellationToken = default);
+        Task<MediaSummary> MediaReplaceAsync(string code, [Query] int? durationSeconds = default, StreamPart? file = default, CancellationToken cancellationToken = default);
+
+        /// <summary>Przywraca wcześniejszą wersję pliku; obecna staje się wersją.</summary>
+        /// <param name="code">code parameter</param>
+        /// <param name="versionId">versionId parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Post("/v1/media/{code}/versions/{versionId}/restore")]
+        Task<MediaSummary> MediaRestoreVersionAsync(string code, System.Guid versionId, CancellationToken cancellationToken = default);
+
+        /// <summary>Przywraca plik z kosza.</summary>
+        /// <param name="code">code parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Post("/v1/media/bin/{code}/restore")]
+        Task MediaRestoreAsync(string code, CancellationToken cancellationToken = default);
+
+        /// <summary>Usuwa plik z kosza na zawsze, razem z obiektami w magazynie i wcześniejszymi wersjami.</summary>
+        /// <param name="code">code parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Delete("/v1/media/bin/{code}")]
+        Task MediaPurgeAsync(string code, CancellationToken cancellationToken = default);
 
         /// <summary>Sprawdza, które pliki istnieją (bez adresów), np. przed publikacją.</summary>
         /// <param name="body">body parameter</param>
@@ -190,6 +255,43 @@ namespace Admin.Bff.Clients.Media
     
 
     /// <summary>
+    /// Zmiana etykiet wielu plików naraz.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ChangeLabelsRequest
+    {
+
+        /// <summary>
+        /// Kody plików (najwyżej 500).
+        /// </summary>
+        [JsonPropertyName("codes")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Codes { get; set; } = new System.Collections.ObjectModel.Collection<string>();
+
+        /// <summary>
+        /// Etykiety do dodania (do 40 znaków, bez przecinka; wielkość liter bez znaczenia).
+        /// </summary>
+        [JsonPropertyName("add")]
+        public ICollection<string>? Add { get; set; } = default!;
+
+        /// <summary>
+        /// Etykiety do zdjęcia.
+        /// </summary>
+        [JsonPropertyName("remove")]
+        public ICollection<string>? Remove { get; set; } = default!;
+
+        private IDictionary<string, object>? _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
     /// Które pliki policzyć; pola jak przy szukaniu.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -210,6 +312,33 @@ namespace Admin.Bff.Clients.Media
 
         [JsonPropertyName("usedCodes")]
         public ICollection<string>? UsedCodes { get; set; } = default!;
+
+        [JsonPropertyName("label")]
+        public string? Label { get; set; } = default!;
+
+        private IDictionary<string, object>? _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Punkt skupienia obrazu: ułamki szerokości i wysokości od 0 do 1.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class FocalPointRequest
+    {
+
+        [JsonPropertyName("x")]
+        public double? X { get; set; } = default!;
+
+        [JsonPropertyName("y")]
+        public double? Y { get; set; } = default!;
 
         private IDictionary<string, object>? _additionalProperties;
 
@@ -286,6 +415,12 @@ namespace Admin.Bff.Clients.Media
         [JsonPropertyName("preparing")]
         public int Preparing { get; set; } = default!;
 
+        [JsonPropertyName("expired")]
+        public int Expired { get; set; } = default!;
+
+        [JsonPropertyName("bin")]
+        public int Bin { get; set; } = default!;
+
         private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
@@ -336,6 +471,76 @@ namespace Admin.Bff.Clients.Media
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<MediaTextsDto> Texts { get; set; } = new System.Collections.ObjectModel.Collection<MediaTextsDto>();
 
+        [JsonPropertyName("labels")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Labels { get; set; } = new System.Collections.ObjectModel.Collection<string>();
+
+        [JsonPropertyName("author")]
+        public string? Author { get; set; } = default!;
+
+        [JsonPropertyName("source")]
+        public string? Source { get; set; } = default!;
+
+        [JsonPropertyName("license")]
+        public string? License { get; set; } = default!;
+
+        [JsonPropertyName("rightsExpireOn")]
+        [JsonConverter(typeof(DateFormatConverter))]
+        public System.DateTimeOffset? RightsExpireOn { get; set; } = default!;
+
+        [JsonPropertyName("focalPoint")]
+        public MediaFocalPoint? FocalPoint { get; set; } = default!;
+
+        [JsonPropertyName("durationSeconds")]
+        public int? DurationSeconds { get; set; } = default!;
+
+        [JsonPropertyName("versions")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<MediaVersionDto> Versions { get; set; } = new System.Collections.ObjectModel.Collection<MediaVersionDto>();
+
+        private IDictionary<string, object>? _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class MediaFocalPoint
+    {
+
+        [JsonPropertyName("x")]
+        public double X { get; set; } = default!;
+
+        [JsonPropertyName("y")]
+        public double Y { get; set; } = default!;
+
+        private IDictionary<string, object>? _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class MediaLabelCount
+    {
+
+        [JsonPropertyName("name")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Name { get; set; } = default!;
+
+        [JsonPropertyName("files")]
+        public int Files { get; set; } = default!;
+
         private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
@@ -384,6 +589,66 @@ namespace Admin.Bff.Clients.Media
         [JsonPropertyName("altLanguages")]
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<string> AltLanguages { get; set; } = new System.Collections.ObjectModel.Collection<string>();
+
+        [JsonPropertyName("labels")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Labels { get; set; } = new System.Collections.ObjectModel.Collection<string>();
+
+        [JsonPropertyName("rightsExpireOn")]
+        [JsonConverter(typeof(DateFormatConverter))]
+        public System.DateTimeOffset? RightsExpireOn { get; set; } = default!;
+
+        [JsonPropertyName("durationSeconds")]
+        public int? DurationSeconds { get; set; } = default!;
+
+        [JsonPropertyName("deletedAt")]
+        public System.DateTimeOffset? DeletedAt { get; set; } = default!;
+
+        [JsonPropertyName("deletedBy")]
+        public string? DeletedBy { get; set; } = default!;
+
+        private IDictionary<string, object>? _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Prawa do pliku; puste pole czyści wartość.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class MediaRightsRequest
+    {
+
+        /// <summary>
+        /// Autor zdjęcia albo nagrania (do 200 znaków).
+        /// </summary>
+        [JsonPropertyName("author")]
+        public string? Author { get; set; } = default!;
+
+        /// <summary>
+        /// Skąd pochodzi plik (do 500 znaków).
+        /// </summary>
+        [JsonPropertyName("source")]
+        public string? Source { get; set; } = default!;
+
+        /// <summary>
+        /// Licencja (do 100 znaków).
+        /// </summary>
+        [JsonPropertyName("license")]
+        public string? License { get; set; } = default!;
+
+        /// <summary>
+        /// Ostatni dzień, w którym plik wolno pokazywać.
+        /// </summary>
+        [JsonPropertyName("rightsExpireOn")]
+        [JsonConverter(typeof(DateFormatConverter))]
+        public System.DateTimeOffset? RightsExpireOn { get; set; } = default!;
 
         private IDictionary<string, object>? _additionalProperties;
 
@@ -498,6 +763,44 @@ namespace Admin.Bff.Clients.Media
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class MediaVersionDto
+    {
+
+        [JsonPropertyName("id")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid Id { get; set; } = default!;
+
+        [JsonPropertyName("fileName")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string FileName { get; set; } = default!;
+
+        [JsonPropertyName("contentType")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string ContentType { get; set; } = default!;
+
+        [JsonPropertyName("sizeBytes")]
+        public long SizeBytes { get; set; } = default!;
+
+        [JsonPropertyName("replacedAt")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset ReplacedAt { get; set; } = default!;
+
+        [JsonPropertyName("replacedBy")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string ReplacedBy { get; set; } = default!;
+
+        private IDictionary<string, object>? _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PageOfMediaListItem
     {
 
@@ -568,6 +871,12 @@ namespace Admin.Bff.Clients.Media
         /// </summary>
         [JsonPropertyName("sizeBytes")]
         public long SizeBytes { get; set; } = default!;
+
+        /// <summary>
+        /// Długość filmu zmierzona w przeglądarce.
+        /// </summary>
+        [JsonPropertyName("durationSeconds")]
+        public int? DurationSeconds { get; set; } = default!;
 
         private IDictionary<string, object>? _additionalProperties;
 
@@ -641,6 +950,9 @@ namespace Admin.Bff.Clients.Media
         [JsonPropertyName("subtitlesUrl")]
         public System.Uri? SubtitlesUrl { get; set; } = default!;
 
+        [JsonPropertyName("focalPoint")]
+        public MediaFocalPoint? FocalPoint { get; set; } = default!;
+
         private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
@@ -679,6 +991,12 @@ namespace Admin.Bff.Clients.Media
         [JsonPropertyName("purpose")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Purpose { get; set; } = default!;
+
+        /// <summary>
+        /// Także pliki z kosza; tylko dla panelu redakcji.
+        /// </summary>
+        [JsonPropertyName("withBin")]
+        public bool? WithBin { get; set; } = false;
 
         private IDictionary<string, object>? _additionalProperties;
 
@@ -734,7 +1052,7 @@ namespace Admin.Bff.Clients.Media
         public string? Q { get; set; } = default!;
 
         /// <summary>
-        /// `all`, `undescribed` (obrazy bez opisu), `unused` (spoza `usedCodes`) albo `preparing` (jeszcze niegotowe).
+        /// `all`, `undescribed` (obrazy bez opisu), `unused` (spoza `usedCodes`), `preparing` (jeszcze niegotowe), `expired` (po terminie praw) albo `bin` (kosz).
         /// </summary>
         [JsonPropertyName("view")]
         public string? View { get; set; } = default!;
@@ -781,6 +1099,12 @@ namespace Admin.Bff.Clients.Media
         [JsonPropertyName("limit")]
         public int? Limit { get; set; } = default!;
 
+        /// <summary>
+        /// Tylko pliki z tą etykietą.
+        /// </summary>
+        [JsonPropertyName("label")]
+        public string? Label { get; set; } = default!;
+
         private IDictionary<string, object>? _additionalProperties;
 
         [JsonExtensionData]
@@ -790,6 +1114,26 @@ namespace Admin.Bff.Clients.Media
             set { _additionalProperties = value; }
         }
 
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal class DateFormatConverter : JsonConverter<System.DateTimeOffset>
+    {
+        public override System.DateTimeOffset Read(ref System.Text.Json.Utf8JsonReader reader, System.Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var dateTime = reader.GetString();
+            if (dateTime == null)
+            {
+                throw new System.Text.Json.JsonException("Unexpected JsonTokenType.Null");
+            }
+
+            return System.DateTimeOffset.Parse(dateTime);
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, System.DateTimeOffset value, System.Text.Json.JsonSerializerOptions options)
+        {
+            writer.WriteStringValue(value.ToString("yyyy-MM-dd"));
+        }
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]

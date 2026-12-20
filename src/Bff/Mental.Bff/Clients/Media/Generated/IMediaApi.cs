@@ -60,6 +60,27 @@ namespace Mental.Bff.Clients.Media
     
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class MediaFocalPoint
+    {
+
+        [JsonPropertyName("x")]
+        public double X { get; set; }
+
+        [JsonPropertyName("y")]
+        public double Y { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ResolvedMedia
     {
 
@@ -97,6 +118,9 @@ namespace Mental.Bff.Clients.Media
 
         [JsonPropertyName("subtitlesUrl")]
         public System.Uri SubtitlesUrl { get; set; }
+
+        [JsonPropertyName("focalPoint")]
+        public MediaFocalPoint FocalPoint { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -136,6 +160,12 @@ namespace Mental.Bff.Clients.Media
         [JsonPropertyName("purpose")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Purpose { get; set; }
+
+        /// <summary>
+        /// Także pliki z kosza; tylko dla panelu redakcji.
+        /// </summary>
+        [JsonPropertyName("withBin")]
+        public bool WithBin { get; set; } = false;
 
         private IDictionary<string, object> _additionalProperties;
 
