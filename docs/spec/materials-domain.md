@@ -453,7 +453,7 @@ Ułatwia zaśnięcie, ale pogarsza jakość snu.
 
 - W tekście tylko: `**pogrubienie**`, `*kursywa*` i `[tekst](cel)`.
 
-- Cel linku: `https:` (zewnętrzny), `content:<id>` (materiał, id jako GUID z myślnikami), `cite:kod` (źródło z bibliografii), `term:kod` (pojęcie ze słowniczka).
+- Cel linku: `https:` (zewnętrzny), `content:<id>` (materiał, id jako GUID z myślnikami), `cite:kod` (źródło z bibliografii), `term:kod` (pojęcie ze słowniczka), `#id` (miejsce w tym samym tekście: nagłówek, blok specjalny, pytanie albo pozycja do odhaczania).
 
 - Blok specjalny: `:::nazwa{pola}`, treść, zamknięcie `:::`. Blok bez treści też jest zamykany.
 
@@ -497,7 +497,7 @@ Wersja kursu ma treść w tym samym formacie co wersja materiału i zapisuje si�
 
 ## Dozwolone elementy składni
 
-Poniżej komplet elementów, które parser przyjmuje: 6 znaczników w tekście i 21 typów bloków. Wszystko spoza tej listy blokuje zapis wersji.
+Poniżej komplet elementów, które parser przyjmuje: 7 znaczników w tekście i 21 typów bloków. Wszystko spoza tej listy blokuje zapis wersji.
 
 ### Formatowanie w tekście
 
@@ -508,6 +508,7 @@ Poniżej komplet elementów, które parser przyjmuje: 6 znaczników w tekście i
 | Link zewnętrzny | `[tekst](https://adres)` | Otwiera stronę w przeglądarce; tylko `https` |
 | Link do materiału | `[tekst](content:<id>)` | Otwiera inny materiał w aplikacji |
 | Odnośnik do źródła | `[1](cite:kod)` | Wskazuje pozycję bibliografii tej wersji |
+| Miejsce w tekście | `[tekst](#id)` | Przewija do nagłówka albo bloku o tym id w tej samej treści; link do id, którego w niej nie ma, blokuje zapis. W JSON: `kind` = `place` |
 | Pojęcie | `[tekst](term:kod)` | Po dotknięciu pokazuje definicję ze słowniczka |
 
 Formatowanie działa w akapitach, listach, cytatach, komórkach tabeli i w treści bloków specjalnych. Nagłówki, podpisy obrazów i wartości pól to zwykły tekst.

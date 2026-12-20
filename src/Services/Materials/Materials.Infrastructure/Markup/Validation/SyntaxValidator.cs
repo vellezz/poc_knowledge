@@ -26,7 +26,17 @@ internal sealed class SyntaxValidator
     {
         var validator = new SyntaxValidator();
         validator.ValidateFlow(document, insideSpecial: false);
+        validator.ValidatePlaceLinks();
         return validator._errors.InDocumentOrder();
+    }
+
+    // A link may stand before its place, so the places are known only after the whole text.
+    private void ValidatePlaceLinks()
+    {
+        foreach (var (id, link) in _inlines.PlaceLinks.Where(target => !_attributes.HasId(target.Id)))
+        {
+            _errors.Report(LinkPlaceMissing, link, $"Link prowadzi do miejsca „#{id}”, którego nie ma w treści.");
+        }
     }
 
     private void ValidateFlow(ContainerBlock parent, bool insideSpecial)

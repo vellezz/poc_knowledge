@@ -18,6 +18,7 @@ public static class MarkupErrorCodes
     public const string ImageUrlNotAllowed = "image_url_not_allowed";
     public const string ImageAltMissing = "image_alt_missing";
     public const string LinkSchemeNotAllowed = "link_scheme_not_allowed";
+    public const string LinkPlaceMissing = "link_place_missing";
     public const string InlineNotAllowed = "inline_not_allowed";
     public const string GallerySize = "gallery_size";
     public const string InvalidId = "invalid_id";

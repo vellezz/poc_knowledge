@@ -9,6 +9,8 @@ internal sealed class AttributeValidator(SyntaxErrors errors)
 {
     private readonly HashSet<string> _ids = new(StringComparer.OrdinalIgnoreCase);
 
+    public bool HasId(string id) => _ids.Contains(id);
+
     public void ValidateIdOnly(MarkupAttributes? attributes, MarkdownObject node, string what)
     {
         if (attributes is null)

@@ -174,6 +174,16 @@ public class ReferenceTests
     }
 
     [Fact]
+    public void Links_to_a_place_in_the_text_are_not_references()
+    {
+        var result = TestMarkup.Process("[a](#cel)\n\n## Cel {#cel}");
+
+        result.Errors.Should().BeEmpty();
+        result.References.Should().BeEmpty();
+        result.Citations.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Checklist_items_use_assigned_ids()
     {
         var result = TestMarkup.Process(":::checklist\n- [ ] A\n- [ ] B {#x}\n:::\n\n:::checklist{#l2}\n- [ ] C\n:::");

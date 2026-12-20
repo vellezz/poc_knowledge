@@ -13,6 +13,10 @@ internal sealed class InlineValidator(SyntaxErrors errors)
     private const string ContentPrefix = "content:";
     private static readonly string[] LinkCodePrefixes = ["cite:", "term:"];
 
+    private readonly List<(string Id, Inline Link)> _placeLinks = [];
+
+    public IReadOnlyList<(string Id, Inline Link)> PlaceLinks => _placeLinks;
+
     public void Validate(ContainerInline? container, InlineRules rules)
     {
         if (container is null)
@@ -97,6 +101,19 @@ internal sealed class InlineValidator(SyntaxErrors errors)
             return false;
         }
 
+        if (target.StartsWith('#'))
+        {
+            var place = target[1..];
+            if (ValueFormats.IsCode(place))
+            {
+                _placeLinks.Add((place, link));
+                return true;
+            }
+
+            errors.Report(InvalidCode, link, $"Niepoprawne miejsce „{place}” w linku: {ValueFormats.CodeRule}.");
+            return false;
+        }
+
         foreach (var prefix in LinkCodePrefixes)
         {
             if (target.StartsWith(prefix, StringComparison.Ordinal))
@@ -113,7 +130,7 @@ internal sealed class InlineValidator(SyntaxErrors errors)
         }
 
         errors.Report(LinkSchemeNotAllowed, link,
-            $"Niedozwolony cel linku „{target}”. Link prowadzi do https:, content:id, cite:kod albo term:kod.");
+            $"Niedozwolony cel linku „{target}”. Link prowadzi do https:, content:id, cite:kod, term:kod albo #id miejsca w tym tekście.");
         return false;
     }
 

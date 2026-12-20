@@ -18,6 +18,11 @@ internal static class SpanBuilder
 
     public static SpanLink LinkOf(string url)
     {
+        if (url.StartsWith('#'))
+        {
+            return new SpanLink(SpanLink.Place, url[1..]);
+        }
+
         var colon = url.IndexOf(':');
         var scheme = colon < 0 ? "" : url[..colon];
         return CodeSchemes.Contains(scheme, StringComparer.Ordinal)

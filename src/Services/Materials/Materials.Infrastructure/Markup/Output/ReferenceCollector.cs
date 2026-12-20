@@ -121,7 +121,7 @@ internal sealed class ReferenceCollector
     {
         foreach (var link in spans.Select(span => span.Link))
         {
-            if (link is null || link.Kind == SpanLink.Url)
+            if (link is null || link.Kind is SpanLink.Url or SpanLink.Place)
             {
                 continue;
             }

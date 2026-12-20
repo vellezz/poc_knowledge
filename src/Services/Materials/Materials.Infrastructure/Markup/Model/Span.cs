@@ -21,4 +21,5 @@ internal sealed record SpanLink(string Kind, string Target)
     public int Line { get; init; }
 
     public const string Url = "url";
+    public const string Place = "place";
 }

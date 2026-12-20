@@ -105,6 +105,11 @@ public class BodyJsonTests
         result.Markdown.Should().BeEmpty();
     }
 
+    [Fact]
+    public void Link_to_a_place_in_the_text_carries_its_id()
+        => JsonNode.DeepEquals(FirstBlock("[dalej](#cel)\n\n## Cel {#cel}")["spans"], JsonNode.Parse("""[{"text":"dalej","link":{"kind":"place","target":"cel"}}]"""))
+            .Should().BeTrue();
+
     [Theory]
     [InlineData("a *b* c", """[{"text":"a "},{"text":"b","italic":true},{"text":" c"}]""")]
     [InlineData("**a *b***", """[{"text":"a ","bold":true},{"text":"b","bold":true,"italic":true}]""")]

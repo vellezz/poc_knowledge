@@ -66,6 +66,9 @@ public class ValidationTests
         { "[x](http://a)", LinkSchemeNotAllowed, 1 },
         { "[x](mailto:a@b)", LinkSchemeNotAllowed, 1 },
         { "[x](javascript:1)", LinkSchemeNotAllowed, 1 },
+        { "[x](#nie-ma)", LinkPlaceMissing, 1 },
+        { "## A {#a}\n\nTekst [x](#b) dalej.", LinkPlaceMissing, 3 },
+        { "## A {#a}\n\n[x](#ą)", InvalidCode, 3 },
         { "~~x~~", InlineNotAllowed, 1 },
         { $"Tekst ![a](media:{SampleIds.Id1}) dalej.", InlineNotAllowed, 1 },
         { ":::foo{#a}\n:::", UnknownBlock, 1 },
@@ -138,6 +141,7 @@ public class ValidationTests
     [InlineData($"Tekst [x](content:{SampleIds.ContentA}), [y](https://example.org/a?b=c), [1](cite:z1) i [t](term:sen).")]
     [InlineData($":::steps{{#k}}\n1. Krok\n   ![Obraz](media:{SampleIds.Id1})\n2. Krok drugi\n:::")]
     [InlineData("## A {#a}\n\n:::expandable{#x title=T}\n### B {#b}\n\nTekst\n:::")]
+    [InlineData("[niżej](#cel) i [tu](#A)\n\n## A {#a}\n\n:::callout{#cel variant=info}\nTekst\n:::")]
     [InlineData("Twarde  \nłamanie linii i **pogrubienie *z kursywą***.")]
     [InlineData("Przedział [0, 1) jest otwarty.")]
     [InlineData("Tekst [a][b] dalej.")]
