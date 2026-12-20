@@ -25,7 +25,7 @@ public static class EditorialVersionErrors
         Failure.Conflict(CatalogErrorCodes.ExperienceRequired, "Publikacja wymaga co najmniej jednego experience.");
 
     public static readonly Failure UnknownAction = Failure.Validation(
-        ValidationError.ForField("action", CatalogErrorCodes.InvalidValue, "Akcja to submit, approve, reject, send_back, publish albo withdraw."));
+        ValidationError.ForField("action", CatalogErrorCodes.InvalidValue, "Akcja to submit, approve, reject, recall, send_back, publish albo withdraw."));
 
     public static Failure NotFound(Guid versionId) => Failure.NotFound($"Wersja {versionId} nie istnieje.");
 

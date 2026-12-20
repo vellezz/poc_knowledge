@@ -28,6 +28,7 @@ internal abstract class TransitionHandler<TCommand, TVersion, TId>(ICurrentUser 
             WorkflowAction.Submit => version.SubmitForReview(editor, command.Comment, now),
             WorkflowAction.Approve => version.Approve(editor, command.Comment, now),
             WorkflowAction.Reject => version.Reject(editor, command.Comment, now),
+            WorkflowAction.Recall => version.RecallFromReview(editor, command.Comment, now),
             WorkflowAction.SendBack => version.SendBackToDraft(editor, command.Comment, now),
             WorkflowAction.Publish => await PublishAsync(version, editor, command.Comment, now, cancellationToken),
             WorkflowAction.Withdraw => await WithdrawAsync(version, editor, command.Comment, now, cancellationToken),

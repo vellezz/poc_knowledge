@@ -5,6 +5,7 @@ public enum WorkflowAction
     Submit,
     Approve,
     Reject,
+    Recall,
     SendBack,
     Publish,
     Withdraw,

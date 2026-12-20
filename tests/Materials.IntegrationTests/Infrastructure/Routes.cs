@@ -25,6 +25,7 @@ public static class Routes
             public const string Submit = "submit";
             public const string Approve = "approve";
             public const string Reject = "reject";
+            public const string Recall = "recall";
             public const string SendBack = "send_back";
             public const string Publish = "publish";
             public const string Withdraw = "withdraw";

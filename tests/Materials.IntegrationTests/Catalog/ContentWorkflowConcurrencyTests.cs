@@ -166,6 +166,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         { Actions.Submit, [], VersionState.InReview },
         { Actions.Approve, ["in_review"], VersionState.Approved },
         { Actions.Reject, ["in_review"], VersionState.Draft },
+        { Actions.Recall, ["in_review"], VersionState.Draft },
         { Actions.SendBack, ["in_review", "approved"], VersionState.Draft },
         { Actions.Publish, ["in_review", "approved"], VersionState.Published },
         { Actions.Withdraw, ["in_review", "approved", "published"], VersionState.Withdrawn },

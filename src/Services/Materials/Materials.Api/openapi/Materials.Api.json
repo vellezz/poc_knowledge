@@ -6037,7 +6037,7 @@
         "properties": {
           "action": {
             "type": "string",
-            "description": "Krok obiegu: `submit`, `approve`, `reject`, `send_back`, `publish` albo `withdraw`.",
+            "description": "Krok obiegu: `submit`, `approve`, `reject`, `recall`, `send_back`, `publish` albo `withdraw`.",
             "nullable": true
           },
           "comment": {

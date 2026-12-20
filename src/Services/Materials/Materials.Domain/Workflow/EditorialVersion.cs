@@ -96,6 +96,17 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         return Result.Success();
     }
 
+    /// <summary>The author takes back a text nobody has reviewed yet, to keep working on it.</summary>
+    public Result RecallFromReview(EditorialActor actor, string? comment, DateTimeOffset now)
+    {
+        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
+        if (State != VersionState.InReview) return EditorialVersionErrors.InvalidTransition(State, VersionState.Draft);
+        if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
+        State = VersionState.Draft;
+        Log(VersionState.InReview, VersionState.Draft, actor.UserId, CommentText(comment), now);
+        return Result.Success();
+    }
+
     public Result SendBackToDraft(EditorialActor actor, string? comment, DateTimeOffset now)
     {
         if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);

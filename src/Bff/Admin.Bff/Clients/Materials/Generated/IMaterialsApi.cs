@@ -2099,7 +2099,7 @@ namespace Admin.Bff.Clients.Materials
     {
 
         /// <summary>
-        /// Krok obiegu: `submit`, `approve`, `reject`, `send_back`, `publish` albo `withdraw`.
+        /// Krok obiegu: `submit`, `approve`, `reject`, `recall`, `send_back`, `publish` albo `withdraw`.
         /// </summary>
         [JsonPropertyName("action")]
         public string Action { get; set; }

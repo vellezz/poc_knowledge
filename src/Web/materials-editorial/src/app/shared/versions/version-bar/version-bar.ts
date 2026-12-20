@@ -149,6 +149,7 @@ export class VersionBar {
         ];
       case 'in_review':
         return [
+          { label: 'Wycofaj prośbę', confirm: 'Wycofaj', actions: ['recall'], needs: ['write'], title: 'Wycofać prośbę o sprawdzenie?', text: 'Tekst wróci do szkicu i będzie można go dalej zmieniać. Zniknie z listy „Do zrobienia” sprawdzających.', comment: 'optional' },
           {
             label: 'Odeślij z uwagami',
             confirm: 'Odeślij',
