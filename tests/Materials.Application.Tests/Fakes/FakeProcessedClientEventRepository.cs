@@ -15,5 +15,11 @@ internal sealed class FakeProcessedClientEventRepository : IProcessedClientEvent
     public Task<bool> ExistsAsync(UserId userId, Guid clientEventId, CancellationToken ct)
         => Task.FromResult(Items.Any(p => p.UserId == userId && p.ClientEventId == clientEventId));
 
+    public Task<int> DeleteReceivedBeforeAsync(DateTimeOffset before, int atMost, CancellationToken ct)
+    {
+        var old = Items.Where(p => p.ReceivedAt < before).OrderBy(p => p.ReceivedAt).Take(atMost).ToList();
+        return Task.FromResult(Items.RemoveAll(old.Contains));
+    }
+
     public void Add(ProcessedClientEvent marker) => Store.Add(marker);
 }
