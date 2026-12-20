@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import type { FormValueControl } from '@angular/forms/signals';
 import { Icon } from '../icon/icon';
 
 export interface Option {
@@ -16,18 +17,17 @@ let lists = 0;
   templateUrl: './chip-picker.html',
   styleUrl: './chip-picker.scss',
 })
-export class ChipPicker {
+export class ChipPicker implements FormValueControl<string[]> {
   readonly label = input.required<string>();
   readonly options = input.required<readonly Option[]>();
-  readonly selected = input.required<readonly string[]>();
+  readonly value = model<string[]>([]);
   readonly disabled = input(false);
-  readonly selectedChange = output<string[]>();
 
   protected readonly chosen = computed(() => {
     const names = new Map(this.options().map(option => [option.code, option.name]));
-    return this.selected().map(code => ({ code, name: names.get(code) ?? code }));
+    return this.value().map(code => ({ code, name: names.get(code) ?? code }));
   });
-  protected readonly others = computed(() => this.options().filter(option => !this.selected().includes(option.code)));
+  protected readonly others = computed(() => this.options().filter(option => !this.value().includes(option.code)));
 
   protected readonly list = `chips-${++lists}`;
 
@@ -37,10 +37,10 @@ export class ChipPicker {
     const option = this.others().find(other => other.name.toLocaleLowerCase('pl') === name);
     if (!option) return;
     box.value = '';
-    this.selectedChange.emit([...this.selected(), option.code]);
+    this.value.update(codes => [...codes, option.code]);
   }
 
   protected remove(code: string): void {
-    this.selectedChange.emit(this.selected().filter(other => other !== code));
+    this.value.update(codes => codes.filter(other => other !== code));
   }
 }

@@ -1,13 +1,13 @@
 <fieldset [disabled]="disabled()">
   <label>Czas w minutach<input #minutes type="number" min="0" step="any" [value]="inMinutes()" (change)="setMinutes(minutes)" /></label>
   <label>Poziom
-    <select #level (change)="patch({ level: level.value })">
+    <select [formField]="fields.level">
       <option value="">Nie podano</option>
       @for (option of levels(); track option) {
-        <option [value]="option" [selected]="option === form().level">{{ option }}</option>
+        <option [value]="option">{{ option }}</option>
       }
     </select>
   </label>
-  <label>Wiek czytelników<input #age maxlength="32" placeholder="np. 18–40" [value]="form().ageBand" (input)="patch({ ageBand: age.value })" /></label>
-  <label>Kiedy przejrzeć ponownie<input #review type="date" [value]="form().reviewDueAt" (input)="patch({ reviewDueAt: review.value })" /></label>
+  <label>Wiek czytelników<input placeholder="np. 18–40" [formField]="fields.ageBand" /></label>
+  <label>Kiedy przejrzeć ponownie<input type="date" [formField]="fields.reviewDueAt" /></label>
 </fieldset>

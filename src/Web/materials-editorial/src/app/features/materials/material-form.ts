@@ -53,7 +53,8 @@ export function materialInput(form: MaterialForm, bodyMarkdown: string, quizCode
     bodyMarkdown,
     minAppVersion: form.minAppVersion.trim() || undefined,
     sources: form.sources.map(source => ({ ...source, url: source.url.trim() || undefined, doi: source.doi.trim() || undefined })),
-    followUps: form.followUps.map(followUp => ({ ...followUp, label: followUp.label.trim() || undefined })),
+    completionMinSec: form.completionMinSec === null ? null : Math.round(form.completionMinSec),
+    followUps: form.followUps.map(followUp => ({ ...followUp, code: followUp.code.trim(), label: followUp.label.trim() || undefined })),
     requiredQuizCodes: form.requiredQuizCodes.filter(code => quizCodes.includes(code)),
   };
 }

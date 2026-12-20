@@ -1,35 +1,35 @@
-<app-common-settings [form]="form()" [language]="language()" [disabled]="disabled()" (formChange)="patch($event)" />
+<app-common-settings [language]="language()" [disabled]="disabled()" [(value)]="value" />
 <fieldset [disabled]="disabled()" role="group" aria-labelledby="completion-title">
   <h3 id="completion-title">Kiedy materiał jest przeczytany?</h3>
-  <label class="check"><input #reading id="completion" type="checkbox" [checked]="form().completionPercent !== null" (change)="setReading(reading.checked)" /> Po przewinięciu tekstu</label>
-  @if (form().completionPercent !== null) {
+  <label class="check"><input #reading id="completion" type="checkbox" [checked]="value().completionPercent !== null" (change)="setReading(reading.checked)" /> Po przewinięciu tekstu</label>
+  @if (value().completionPercent !== null) {
     <div class="pair">
-      <label>Ile procent<input #percent type="number" min="1" max="100" [value]="form().completionPercent ?? ''" (input)="patch({ completionPercent: whole(percent) ?? 0 })" /></label>
-      <label>Najkrócej sekund<input #seconds type="number" min="0" [value]="form().completionMinSec ?? ''" (input)="patch({ completionMinSec: whole(seconds) })" /></label>
+      <label>Ile procent<input #percent type="number" min="1" max="100" [value]="value().completionPercent ?? ''" (input)="setPercent(percent)" /></label>
+      <label>Najkrócej sekund<input type="number" [formField]="fields.completionMinSec" /></label>
     </div>
   }
   @for (code of quizCodes(); track code) {
-    <label class="check"><input type="checkbox" [checked]="form().requiredQuizCodes.includes(code)" (change)="toggleQuiz(code)" /> Po rozwiązaniu quizu {{ code }}</label>
+    <label class="check"><input type="checkbox" [checked]="value().requiredQuizCodes.includes(code)" (change)="toggleQuiz(code)" /> Po rozwiązaniu quizu {{ code }}</label>
   }
   <p class="soft small">Od tego zależy postęp w kursie.</p>
 </fieldset>
 <fieldset [disabled]="disabled()" role="group" aria-labelledby="follow-ups-title">
   <h3 id="follow-ups-title">Przyciski pod tekstem</h3>
-  @for (item of form().followUps; track $index; let index = $index, first = $first) {
+  @for (item of fields.followUps; track $index; let index = $index, first = $first) {
     <div class="box">
-      <label>Napis na przycisku<input #label maxlength="300" [value]="item.label" (input)="setFollowUp(index, { label: label.value })" /></label>
+      <label>Napis na przycisku<input [formField]="item.label" /></label>
       <label>Dokąd prowadzi
-        <select #kind (change)="setFollowUp(index, { kind: kind.value, requiredForCompletion: false })">
+        <select [formField]="item.kind" (change)="item.requiredForCompletion().value.set(false)">
           @for (option of kinds; track option[0]) {
-            <option [value]="option[0]" [selected]="option[0] === item.kind">{{ option[1] }}</option>
+            <option [value]="option[0]">{{ option[1] }}</option>
           }
         </select>
       </label>
-      <label>Kod<input #code maxlength="22" [value]="item.code" (input)="setFollowUp(index, { code: code.value.trim() })" /></label>
+      <label>Kod<input [formField]="item.code" /></label>
       <label>Po co tam iść
-        <select #role (change)="setFollowUp(index, { role: role.value })">
-          <option value="checks" [selected]="item.role === 'checks'">Sprawdzić wiedzę</option>
-          <option value="suggests" [selected]="item.role === 'suggests'">To propozycja na później</option>
+        <select [formField]="item.role">
+          <option value="checks">Sprawdzić wiedzę</option>
+          <option value="suggests">To propozycja na później</option>
         </select>
       </label>
       <div class="row">
@@ -42,26 +42,26 @@
 </fieldset>
 <section>
   <h3>Podpisy</h3>
-  <app-chip-picker label="Autor" [options]="persons()" [selected]="withRole('author')" [disabled]="disabled()" (selectedChange)="setPersons('author', $event)" />
-  <app-chip-picker label="Kto sprawdził merytorycznie" [options]="persons()" [selected]="withRole('reviewer')" [disabled]="disabled()" (selectedChange)="setPersons('reviewer', $event)" />
+  <app-chip-picker label="Autor" [options]="persons()" [value]="withRole('author')" [disabled]="disabled()" (valueChange)="setPersons('author', $event)" />
+  <app-chip-picker label="Kto sprawdził merytorycznie" [options]="persons()" [value]="withRole('reviewer')" [disabled]="disabled()" (valueChange)="setPersons('reviewer', $event)" />
 </section>
 <details>
   <summary>Więcej ustawień</summary>
   <div>
-    <app-more-settings [form]="form()" [disabled]="disabled()" (formChange)="patch($event)" />
+    <app-more-settings [disabled]="disabled()" [(value)]="value" />
     <fieldset [disabled]="disabled()">
-      <label>Najstarsza wersja aplikacji<input #app maxlength="20" placeholder="np. 3.2.0" [value]="form().minAppVersion" (input)="patch({ minAppVersion: app.value })" /><small>Zostaw puste, jeśli materiał ma być widoczny w każdej wersji aplikacji.</small></label>
+      <label>Najstarsza wersja aplikacji<input placeholder="np. 3.2.0" [formField]="fields.minAppVersion" /><small>Zostaw puste, jeśli materiał ma być widoczny w każdej wersji aplikacji.</small></label>
     </fieldset>
   </div>
 </details>
 <details>
-  <summary>Źródła ({{ form().sources.length }})</summary>
+  <summary>Źródła ({{ value().sources.length }})</summary>
   <fieldset [disabled]="disabled()">
-    @for (source of form().sources; track source.code; let index = $index) {
+    @for (source of fields.sources; track $index; let index = $index) {
       <div class="box">
-        <label>{{ index + 1 }}. Autor, tytuł, rok<textarea #text rows="2" [value]="source.text" (input)="setSource(index, { text: text.value })"></textarea></label>
-        <label>Adres<input #url type="url" [value]="source.url" (input)="setSource(index, { url: url.value })" /></label>
-        <label>DOI<input #doi [value]="source.doi" (input)="setSource(index, { doi: doi.value })" /></label>
+        <label>{{ index + 1 }}. Autor, tytuł, rok<textarea rows="2" [formField]="source.text"></textarea></label>
+        <label>Adres<input type="url" [formField]="source.url" /></label>
+        <label>DOI<input [formField]="source.doi" /></label>
         <button type="button" class="danger" (click)="dropSource(index)">Usuń źródło</button>
       </div>
     }

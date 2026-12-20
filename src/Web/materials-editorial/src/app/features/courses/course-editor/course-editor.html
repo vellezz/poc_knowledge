@@ -53,10 +53,10 @@
       </app-material-library>
     }
     <app-gaps [gaps]="gaps()" />
-    <app-common-settings [form]="form()!" [language]="current.language" [disabled]="!draft() || busy()" (formChange)="patch($event)" />
+    <app-common-settings [value]="form()!" [language]="current.language" [disabled]="!draft() || busy()" (valueChange)="patch($event)" />
     <details>
       <summary>Więcej ustawień</summary>
-      <div><app-more-settings [form]="form()!" [disabled]="!draft() || busy()" (formChange)="patch($event)" /></div>
+      <div><app-more-settings [value]="form()!" [disabled]="!draft() || busy()" (valueChange)="patch($event)" /></div>
     </details>
   </app-content-editor>
 } @else if (version.isLoading()) {

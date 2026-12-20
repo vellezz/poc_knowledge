@@ -6,9 +6,9 @@ describe('choice of several positions', () => {
     const fixture = TestBed.createComponent(ChipPicker);
     fixture.componentRef.setInput('label', 'Kategorie');
     fixture.componentRef.setInput('options', [{ code: 'sen', name: 'Sen' }, { code: 'stres', name: 'Stres' }]);
-    fixture.componentRef.setInput('selected', ['sen']);
+    fixture.componentRef.setInput('value', ['sen']);
     const chosen: string[][] = [];
-    fixture.componentInstance.selectedChange.subscribe(codes => chosen.push(codes));
+    fixture.componentInstance.value.subscribe(codes => chosen.push(codes));
     await fixture.whenStable();
 
     const page: HTMLElement = fixture.nativeElement;

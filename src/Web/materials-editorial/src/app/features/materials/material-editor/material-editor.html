@@ -48,7 +48,7 @@
       </div>
     }
     <app-gaps [gaps]="gaps()" />
-    <app-material-settings [form]="form()!" [language]="current.language" [disabled]="!draft() || busy()" [quizCodes]="quizCodes()" (formChange)="form.set($event)" />
+    <app-material-settings [value]="form()!" [language]="current.language" [disabled]="!draft() || busy()" [quizCodes]="quizCodes()" (valueChange)="form.set($event)" />
     <details #used (toggle)="askingUsage.set(used.open)">
       <summary>Gdzie jest użyty</summary>
       <div>
