@@ -10,6 +10,17 @@ dialog {
     gap: 0;
   }
 }
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 10px;
+  border-bottom: 1px solid var(--line);
+  input {
+    flex: 1;
+    border-bottom: 0;
+  }
+}
 .jump {
   input {
     min-height: 54px;

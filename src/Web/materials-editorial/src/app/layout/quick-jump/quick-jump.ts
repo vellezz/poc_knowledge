@@ -71,6 +71,15 @@ export class QuickJump {
     if (!dialog.open) dialog.showModal();
   }
 
+  protected close(): void {
+    this.dialog().nativeElement.close();
+  }
+
+  /** A click beside the window lands on the dialog itself, which is the darkened rest of the screen. */
+  protected outside(event: MouseEvent): void {
+    if (event.target === event.currentTarget) this.close();
+  }
+
   /** A slash opens the search from anywhere outside a field. */
   protected key(event: KeyboardEvent): void {
     const target = event.target as HTMLElement | null;

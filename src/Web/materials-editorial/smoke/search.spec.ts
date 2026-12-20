@@ -14,6 +14,28 @@ test('the search of the panel finds a material by its title and opens it', async
   await expect(panel.title).toHaveValue(name('do znalezienia'));
 });
 
+test('the search of the panel is left with its button, with a click beside it and with one Escape', async ({ panel }) => {
+  await panel.open('#/materials');
+  const search = panel.frame.getByRole('searchbox', { name: 'Szukaj w panelu' });
+  const openIt = async () => {
+    await panel.button('Szukaj w panelu').click();
+    await expect(search).toBeVisible();
+  };
+
+  await openIt();
+  await panel.button('Zamknij').click();
+  await expect(search).toBeHidden();
+
+  await openIt();
+  await panel.frame.locator('body').click({ position: { x: 10, y: 400 } });
+  await expect(search).toBeHidden();
+
+  await openIt();
+  await search.fill('cokolwiek');
+  await search.press('Escape');
+  await expect(search).toBeHidden();
+});
+
 test('the panel on the right is made wider and narrower, and the document takes the rest', async ({ panel, name }) => {
   await panel.open('#/materials');
   await panel.create('Nowy materiał', name('szerokość'));
