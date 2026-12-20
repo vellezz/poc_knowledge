@@ -102,6 +102,7 @@ internal sealed class MediaFileConfiguration : IEntityTypeConfiguration<MediaFil
             versions.Property(v => v.FileName).HasColumnName("mvers_file_name").HasMaxLength(MediaLimits.FileNameMaxLength);
             versions.Property(v => v.ReplacedBy).HasColumnName("mvers_replaced_by").HasMaxLength(64);
             versions.Property(v => v.ReplacedAt).HasColumnName("mvers_replaced_at");
+            versions.Property(v => v.DurationSeconds).HasColumnName("mvers_duration_seconds");
             versions.HasIndex(FileId).HasDatabaseName("IX_mvers_mfile_id");
         });
         builder.Navigation(x => x.Versions).UsePropertyAccessMode(PropertyAccessMode.Field);

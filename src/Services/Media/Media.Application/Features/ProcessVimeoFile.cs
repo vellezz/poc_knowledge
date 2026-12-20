@@ -55,8 +55,7 @@ internal sealed partial class ProcessVimeoFileHandler(
                 file.VimeoProcessing(next);
                 break;
             case VideoStatus.Ready:
-                // From now on the audio lives in Vimeo only; a failed save repeats the removal, which is harmless.
-                if (file.Kind == MediaKind.Audio) await storage.DeleteAsync(file.StorageKey, ct);
+                // The recording stays in the storage too: an earlier version is sent to Vimeo again from there when it is restored.
                 file.VimeoReady();
                 break;
             default:
@@ -65,22 +64,24 @@ internal sealed partial class ProcessVimeoFileHandler(
                 break;
         }
 
-        await files.SaveChangesAsync(ct); // a conflict means the file has been deleted, with its video
+        await files.SaveChangesAsync(ct); // after a conflict the same check comes again when the lease ends
     }
 
     private async Task SendAsync(MediaFile file, CancellationToken ct)
     {
+        var attempt = new Attempt(file.StorageKey);
+        Action change;
         using var limited = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limited.CancelAfter(settings.ConversionTimeout);
         try
         {
-            await ConvertAndUploadAsync(file, limited.Token);
+            await ConvertAndUploadAsync(file, attempt, limited.Token);
             return;
         }
         catch (VideoPlatformBusyException e)
         {
             LogPostponed(logger, file.Code.Value, e);
-            file.RetryVimeoAt(e.RetryAt, countsAsAttempt: false);
+            change = () => file.RetryVimeoAt(e.RetryAt, countsAsAttempt: false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -90,20 +91,22 @@ internal sealed partial class ProcessVimeoFileHandler(
         }
         catch (Exception e)
         {
-            var attempt = file.Vimeo!.Attempts + 1;
-            LogFailedAttempt(logger, file.Code.Value, attempt, settings.MaxAttempts, e);
-            file.RetryVimeoAt(clock.GetUtcNow() + settings.RetryDelay * Math.Pow(2, attempt - 1), countsAsAttempt: true);
-            if (attempt >= settings.MaxAttempts)
+            var number = file.Vimeo!.Attempts + 1;
+            var last = number >= settings.MaxAttempts;
+            LogFailedAttempt(logger, file.Code.Value, number, settings.MaxAttempts, e);
+            var retryAt = clock.GetUtcNow() + settings.RetryDelay * Math.Pow(2, number - 1);
+            change = () =>
             {
-                file.VimeoFailed();
-                await CleanUpAsync(file);
-            }
+                file.RetryVimeoAt(retryAt, countsAsAttempt: true);
+                if (last) file.VimeoFailed();
+            };
+            if (last) await CleanUpAsync(file, attempt);
         }
 
-        if ((await files.SaveChangesAsync(ct)).TryGetFailure(out _)) await CleanUpAsync(file);
+        if (!await SaveAsync(file, change, ct)) await CleanUpAsync(file, attempt);
     }
 
-    private async Task ConvertAndUploadAsync(MediaFile file, CancellationToken ct)
+    private async Task ConvertAndUploadAsync(MediaFile file, Attempt attempt, CancellationToken ct)
     {
         if (file.Vimeo!.VideoId is { } previous) await videos.DeleteAsync(previous, ct);
 
@@ -112,35 +115,51 @@ internal sealed partial class ProcessVimeoFileHandler(
         var input = await storage.GetConverterInputAsync(file.StorageKey, settings.ConversionTimeout + LeaseMargin, ct);
         await converter.ConvertToMp4Async(input, (mp4, token) => storage.UploadAsync(converted, mp4, Mp4, token), ct);
 
-        if (!await UploadAsync(file, converted, ct))
+        if (!await UploadAsync(file, attempt, converted, ct))
         {
-            await CleanUpAsync(file);
+            await CleanUpAsync(file, attempt);
             return;
         }
 
         // Before the state changes: a removal that fails repeats the attempt instead of spoiling a video that is already there.
         await storage.DeleteAsync(converted, ct);
-        file.VimeoProcessing(clock.GetUtcNow() + settings.StatusCheckInterval);
-        if ((await files.SaveChangesAsync(ct)).TryGetFailure(out _)) await CleanUpAsync(file);
+        var checkAt = clock.GetUtcNow() + settings.StatusCheckInterval;
+        if (!await SaveAsync(file, () => file.VimeoProcessing(checkAt), ct)) await CleanUpAsync(file, attempt);
     }
 
     // False when the file has been deleted in the meantime. The object is closed on return; an open file on a share cannot be removed.
-    private async Task<bool> UploadAsync(MediaFile file, string converted, CancellationToken ct)
+    private async Task<bool> UploadAsync(MediaFile file, Attempt attempt, string converted, CancellationToken ct)
     {
         await using var stored = await storage.OpenReadAsync(converted, ct);
         var video = await videos.CreateAsync(file.Code, file.OriginalFileName, stored.SizeBytes, ct);
-        file.VimeoUploadStarted(video.VideoId);
-        if ((await files.SaveChangesAsync(ct)).TryGetFailure(out _)) return false;
+        attempt.VideoId = video.VideoId;
+        if (!await SaveAsync(file, () => file.VimeoUploadStarted(video.VideoId), ct)) return false;
 
         await videos.UploadAsync(video.UploadUrl, stored.Content, stored.SizeBytes, ct);
         return true;
     }
 
-    // Also after a conflict: the file has been deleted in the meantime, before its video and its MP4 were there to delete.
-    private async Task CleanUpAsync(MediaFile file)
+    /// <summary>Saves a step of the worker. An editor who changed the file in the meantime (its name, its rights, the bin) is no reason
+    /// to throw the conversion away: the row is read again and the step is taken once more. False when the file is gone for good
+    /// or holds another recording by now.</summary>
+    private async Task<bool> SaveAsync(MediaFile file, Action change, CancellationToken ct)
     {
-        await storage.DeleteAsync(MediaKey.Converted(file.StorageKey), CancellationToken.None);
-        if (file.Vimeo?.VideoId is not { } videoId) return;
+        var key = file.StorageKey;
+        change();
+        while ((await files.SaveChangesAsync(ct)).TryGetFailure(out _))
+        {
+            if (!await files.ReloadAsync(file, ct) || file.StorageKey != key || file.Vimeo is null) return false;
+            change();
+        }
+
+        return true;
+    }
+
+    // After the file has been deleted or replaced in the meantime, before its video and its MP4 were there to delete.
+    private async Task CleanUpAsync(MediaFile file, Attempt attempt)
+    {
+        await storage.DeleteAsync(MediaKey.Converted(attempt.StorageKey), CancellationToken.None);
+        if (attempt.VideoId is not { } videoId) return;
         try
         {
             await videos.DeleteAsync(videoId, CancellationToken.None);
@@ -149,6 +168,14 @@ internal sealed partial class ProcessVimeoFileHandler(
         {
             LogVideoLeft(logger, videoId, file.Code.Value, e);
         }
+    }
+
+    /// <summary>What one sending made, kept apart from the file, which may be read again in the meantime.</summary>
+    private sealed class Attempt(string storageKey)
+    {
+        public string StorageKey { get; } = storageKey;
+
+        public string? VideoId { get; set; }
     }
 
     private bool IsAbandoned(MediaFile file)

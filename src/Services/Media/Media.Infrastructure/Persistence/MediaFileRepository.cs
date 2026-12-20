@@ -119,18 +119,41 @@ internal sealed class MediaFileRepository(MediaDbContext db) : IMediaFileReposit
         }
     }
 
+    public async Task<bool> ReloadAsync(MediaFile file, CancellationToken ct)
+    {
+        var entry = db.Entry(file);
+        await entry.ReloadAsync(ct);
+        if (entry.State == EntityState.Detached) return false;
+        if (entry.Reference(f => f.Vimeo).TargetEntry is { } vimeo) await vimeo.ReloadAsync(ct);
+        return true;
+    }
+
     public void Add(MediaFile file) => db.Files.Add(file);
 
     public void Remove(MediaFile file) => db.Files.Remove(file);
 
+    // Two editors who add the same label or the same language at once: the second one is told to read the file again.
+    private static bool IsUniqueViolation(DbUpdateException exception)
+        => exception.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 };
+
     public async Task<Result> SaveChangesAsync(CancellationToken ct)
     {
+        // Labels, texts and versions live in their own tables, so a change of them alone would not move the version of the row
+        // and two editors would not see each other. A file whose parts changed is saved as changed itself.
+        foreach (var part in db.ChangeTracker.Entries().Where(e => e.State != EntityState.Unchanged && e.Metadata.IsOwned()).ToList())
+        {
+            var owner = part.Metadata.FindOwnership()!;
+            var file = db.ChangeTracker.Entries<MediaFile>().FirstOrDefault(f => owner.PrincipalKey.Properties
+                .Zip(owner.Properties, (key, foreign) => Equals(f.Property(key.Name).CurrentValue, part.Property(foreign.Name).CurrentValue)).All(same => same));
+            if (file is { State: EntityState.Unchanged }) file.Property(f => f.OriginalFileName).IsModified = true;
+        }
+
         try
         {
             await db.SaveChangesAsync(ct);
             return Result.Success();
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException || IsUniqueViolation(exception))
         {
             return Failure.Conflict(ConcurrencyConflictCode, "Plik zmienił się w międzyczasie; pobierz go i spróbuj ponownie.");
         }

@@ -321,4 +321,57 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
         result.TryGetFailure(out var failure).Should().BeTrue();
         failure!.Kind.Should().Be(FailureKind.Conflict);
     }
+
+    [Fact]
+    public async Task Two_editors_changing_the_labels_or_texts_of_one_file_at_once_meet_a_conflict()
+    {
+        var saved = await SaveAsync("image/png", DateTimeOffset.UtcNow);
+        await using var first = sql.CreateDb();
+        await using var second = sql.CreateDb();
+        var a = new MediaFileRepository(first);
+        var b = new MediaFileRepository(second);
+        var fileA = await a.FindAsync(saved.Code, Ct);
+        var fileB = await b.FindAsync(saved.Code, Ct);
+        var label = MediaLabel.FromStored("kampania");
+
+        fileA!.ChangeLabels([label], []);
+        (await a.SaveChangesAsync(Ct)).IsSuccess.Should().BeTrue();
+        fileB!.SetTexts(Polish, "alt", null, null); // another part of the same file
+        var result = await b.SaveChangesAsync(Ct);
+
+        result.TryGetFailure(out var failure).Should().BeTrue();
+        failure!.Kind.Should().Be(FailureKind.Conflict);
+    }
+
+    [Fact]
+    public async Task A_worker_reads_again_a_file_changed_in_the_meantime_and_learns_that_a_deleted_one_is_gone()
+    {
+        var saved = await SaveAsync("audio/mpeg", DateTimeOffset.UtcNow, f => f.SendToVimeo(DateTimeOffset.UtcNow));
+        await using var worker = sql.CreateDb();
+        await using var editor = sql.CreateDb();
+        var a = new MediaFileRepository(worker);
+        var b = new MediaFileRepository(editor);
+        var claimed = await a.FindAsync(saved.Code, Ct);
+        var edited = await b.FindAsync(saved.Code, Ct);
+
+        edited!.Rename("Inna nazwa.mp3");
+        (await b.SaveChangesAsync(Ct)).IsSuccess.Should().BeTrue();
+        claimed!.VimeoUploadStarted("v1");
+        (await a.SaveChangesAsync(Ct)).IsSuccess.Should().BeFalse();
+
+        (await a.ReloadAsync(claimed, Ct)).Should().BeTrue();
+        claimed.OriginalFileName.Should().Be(edited.OriginalFileName);
+        claimed.Vimeo!.VideoId.Should().BeNull();
+        claimed.VimeoUploadStarted("v1");
+        (await a.SaveChangesAsync(Ct)).IsSuccess.Should().BeTrue();
+
+        b.Remove(edited);
+        (await b.SaveChangesAsync(Ct)).IsSuccess.Should().BeFalse("wiersz zmienił worker");
+        (await b.ReloadAsync(edited, Ct)).Should().BeTrue();
+        b.Remove(edited);
+        (await b.SaveChangesAsync(Ct)).IsSuccess.Should().BeTrue();
+        claimed.VimeoReady();
+        (await a.SaveChangesAsync(Ct)).IsSuccess.Should().BeFalse();
+        (await a.ReloadAsync(claimed, Ct)).Should().BeFalse();
+    }
 }

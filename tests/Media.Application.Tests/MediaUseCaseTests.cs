@@ -427,6 +427,37 @@ public sealed class MediaUseCaseTests
     }
 
     [Fact]
+    public async Task A_replacement_stays_when_the_old_objects_cannot_be_removed()
+    {
+        var file = _files.Seed("audio/mpeg");
+        var old = await _vimeo.CreateAsync(file.Code, "stary", 1, CancellationToken.None);
+        file.SendToVimeo(_clock.GetUtcNow());
+        file.VimeoUploadStarted(old.VideoId);
+        file.VimeoReady();
+        _storage.DeleteFails = new IOException("magazyn nie odpowiada");
+
+        (await ReplaceAsync(file.Code.Value, "audio/mpeg", audio: AudioProvider.Vimeo)).Ok();
+
+        _storage.Objects.Should().ContainKey(file.StorageKey, "wiersz już na niego wskazuje");
+        _files.Saves.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_replaced_picture_loses_its_point_and_a_restored_recording_plays_as_long_as_before()
+    {
+        var picture = _files.Seed("image/png");
+        picture.SetFocalPoint(FocalPoint.Create(0.2, 0.8).Ok()).IsSuccess.Should().BeTrue();
+        (await ReplaceAsync(picture.Code.Value, "image/png")).Ok();
+        picture.FocalX.Should().BeNull();
+
+        var recording = _files.Seed("audio/mpeg");
+        recording.Replace(recording.StorageKey + "-1", recording.ContentType, 10, "redaktor-1", _clock.GetUtcNow(), 90).IsSuccess.Should().BeTrue();
+        recording.Replace(recording.StorageKey + "-2", recording.ContentType, 10, "redaktor-1", _clock.GetUtcNow(), 30).IsSuccess.Should().BeTrue();
+        recording.RestoreVersion(recording.Versions.Single(v => v.DurationSeconds == 90).Id, "redaktor-1", _clock.GetUtcNow()).IsSuccess.Should().BeTrue();
+        recording.DurationSeconds.Should().Be(90);
+    }
+
+    [Fact]
     public async Task A_replaced_recording_goes_to_vimeo_again_and_its_old_video_is_deleted()
     {
         var file = _files.Seed("audio/mpeg");

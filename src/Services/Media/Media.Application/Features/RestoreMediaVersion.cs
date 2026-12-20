@@ -18,7 +18,7 @@ internal sealed class RestoreMediaVersionHandler(
         if (user.Subject is not { } editor) return AuthorizationFailures.EditorRequired;
         if (await files.FindByTextAsync(command.Code, cancellationToken) is not { } file) return MediaErrors.NotFound(command.Code);
 
-        // What the present file has in Vimeo goes; the restored one is sent there again.
+        // What the present file has in Vimeo goes; the restored one is sent there again, from its object in the storage.
         var converted = file.Vimeo is null ? null : MediaKey.Converted(file.StorageKey);
         var video = file.Vimeo?.VideoId;
         var now = clock.GetUtcNow();
@@ -26,7 +26,7 @@ internal sealed class RestoreMediaVersionHandler(
         if (file.Kind == MediaKind.Audio && settings.AudioProvider == AudioProvider.Vimeo) file.SendToVimeo(now);
         if ((await files.SaveChangesAsync(cancellationToken)).TryGetFailure(out var conflict)) return conflict;
 
-        await remover.RemoveObjectsAsync(file.Code, converted is null ? [] : [converted], video, cancellationToken);
+        await remover.RemoveObjectsAsync(file.Code, converted is null ? [] : [converted], video);
         return MediaSummary.Of(file);
     }
 }

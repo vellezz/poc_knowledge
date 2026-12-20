@@ -225,6 +225,10 @@ namespace Media.Infrastructure.Migrations
                                 .HasColumnType("nvarchar(100)")
                                 .HasColumnName("mvers_content_type");
 
+                            b1.Property<int?>("DurationSeconds")
+                                .HasColumnType("int")
+                                .HasColumnName("mvers_duration_seconds");
+
                             b1.Property<Guid>("FileId")
                                 .HasColumnType("uniqueidentifier")
                                 .HasColumnName("mfile_id");

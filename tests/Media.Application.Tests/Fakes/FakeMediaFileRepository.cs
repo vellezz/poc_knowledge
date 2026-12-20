@@ -51,6 +51,15 @@ internal sealed class FakeMediaFileRepository : IMediaFileRepository
 
     public void Remove(MediaFile file) => _removed.Add(file);
 
+    /// <summary>Whether a file whose save met a conflict is still there; reading it again ends the conflict.</summary>
+    public bool StillThere { get; set; }
+
+    public Task<bool> ReloadAsync(MediaFile file, CancellationToken ct)
+    {
+        if (StillThere) ConflictOnSave = false;
+        return Task.FromResult(StillThere);
+    }
+
     public Task<Result> SaveChangesAsync(CancellationToken ct)
     {
         if (FailOnSave is { } failure) throw failure;

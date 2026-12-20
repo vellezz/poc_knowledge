@@ -7,8 +7,10 @@ public sealed class MediaFileVersion
     {
     }
 
-    internal MediaFileVersion(string storageKey, MediaContentType contentType, long sizeBytes, string fileName, string replacedBy, DateTimeOffset replacedAt)
+    internal MediaFileVersion(string storageKey, MediaContentType contentType, long sizeBytes, string fileName, string replacedBy, DateTimeOffset replacedAt,
+        int? durationSeconds)
     {
+        DurationSeconds = durationSeconds;
         Id = Guid.CreateVersion7();
         StorageKey = storageKey;
         ContentType = contentType;
@@ -31,4 +33,7 @@ public sealed class MediaFileVersion
     public string ReplacedBy { get; private set; } = null!;
 
     public DateTimeOffset ReplacedAt { get; private set; }
+
+    /// <summary>How long the recording plays; null for what does not play and for versions made before it was kept.</summary>
+    public int? DurationSeconds { get; private set; }
 }

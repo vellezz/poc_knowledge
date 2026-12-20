@@ -86,7 +86,7 @@ public sealed class ProcessVimeoFileTests
     }
 
     [Fact]
-    public async Task When_vimeo_is_ready_the_original_is_removed_and_the_file_is_ready()
+    public async Task When_vimeo_is_ready_the_file_is_ready_and_its_original_stays_for_its_versions()
     {
         var audio = await ProcessingAudioAsync();
         _vimeo.Status = VideoStatus.Ready;
@@ -94,7 +94,7 @@ public sealed class ProcessVimeoFileTests
         await ProcessAsync();
 
         audio.IsReady.Should().BeTrue();
-        _storage.Objects.Should().BeEmpty();
+        _storage.Objects.Keys.Should().Equal([audio.StorageKey], "z tego obiektu wcześniejsza wersja trafia do Vimeo ponownie");
         _vimeo.Videos.Should().ContainKey("v1");
     }
 
@@ -204,6 +204,23 @@ public sealed class ProcessVimeoFileTests
         _vimeo.Created.Should().HaveCount(1);
         _vimeo.Videos.Should().BeEmpty();
         _storage.Objects.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_file_changed_by_an_editor_during_the_conversion_keeps_its_video()
+    {
+        var audio = await UploadAsync();
+        _ffmpeg.Before = () =>
+        {
+            _files.ConflictOnSave = true; // a new name, the rights, the bin
+            _files.StillThere = true;
+        };
+
+        (await ProcessAsync()).Should().BeTrue();
+
+        audio.Vimeo!.State.Should().Be(VimeoState.Processing);
+        _vimeo.Videos.Should().ContainKey(audio.Vimeo.VideoId!);
+        _vimeo.Created.Should().HaveCount(1);
     }
 
     [Fact]

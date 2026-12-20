@@ -21,20 +21,19 @@ internal sealed class ReplaceMediaFileHandler(
         if (file.RefuseReplacement(type) is { } refusal) return refusal;
 
         // As with an upload, the object goes first and a row that is not saved takes it with it. The old object stays as a version;
-        // what it had in Vimeo goes, and comes back when the version is restored.
+        // what it had in Vimeo goes, and is made again from that object when the version is restored.
         var replaced = file.Vimeo is null ? null : MediaKey.Converted(file.StorageKey);
         var replacedVideo = file.Vimeo?.VideoId;
         var key = MediaKey.ForReplacement(file.StorageKey, command.FileName, type);
         if (!(await storage.WriteAsync(key, command.Content, type, cancellationToken)).TryGetValue(out var size, out var tooLarge)) return tooLarge;
+        IReadOnlyList<string> dropped;
         try
         {
-            if (!(await SaveAsync(file, key, type, size, editor, command.DurationSeconds, cancellationToken)).TryGetValue(out var dropped, out var failure))
+            if (!(await SaveAsync(file, key, type, size, editor, command.DurationSeconds, cancellationToken)).TryGetValue(out dropped!, out var failure))
             {
                 await storage.DeleteAsync(key, CancellationToken.None);
                 return failure;
             }
-
-            await remover.RemoveObjectsAsync(file.Code, replaced is null ? dropped : [.. dropped, replaced], replacedVideo, cancellationToken);
         }
         catch
         {
@@ -42,6 +41,8 @@ internal sealed class ReplaceMediaFileHandler(
             throw;
         }
 
+        // Only after the row is saved: from here on the new object is the file, whatever happens to the old ones.
+        await remover.RemoveObjectsAsync(file.Code, replaced is null ? dropped : [.. dropped, replaced], replacedVideo);
         return MediaSummary.Of(file);
     }
 

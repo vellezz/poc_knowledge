@@ -38,7 +38,7 @@ rejestru).
 | `PUT /v1/media/{code}/rights` `{ author, source, license, rightsExpireOn }` | 204; brak pola czyści wartość; `rightsExpireOn` to dzień `rrrr-MM-dd`, ostatni, w którym plik wolno pokazywać |
 | `PUT /v1/media/{code}/focal-point` `{ x, y }` | 204; punkt obrazu, który ma zostać w kadrze (ułamki 0–1 szerokości i wysokości); bez liczb punkt znika; tylko obrazy |
 | `POST /v1/media/{code}/versions/{versionId}/restore` | 200 jak przy wgraniu; wcześniejsza wersja staje się plikiem, a obecny plik wersją |
-| `PUT /v1/media/{code}/file?durationSeconds=` (multipart, część `file`) | 200 jak przy wgraniu; plik tego samego rodzaju pod tym samym kodem, teksty zostają, a dotychczasowy plik zostaje jako wcześniejsza wersja. Filmu nie można zastąpić; nagranie trzymane w Vimeo jest przetwarzane od nowa i do tego czasu niedostępne |
+| `PUT /v1/media/{code}/file?durationSeconds=` (multipart, część `file`) | 200 jak przy wgraniu; plik tego samego rodzaju pod tym samym kodem, teksty zostają, a dotychczasowy plik zostaje jako wcześniejsza wersja. Filmu nie można zastąpić; nagranie trzymane w Vimeo jest przetwarzane od nowa i do tego czasu niedostępne. Zastąpienie i przywrócenie wersji zdejmują punkt kadru (to już inne zdjęcie); przywrócone nagranie odzyskuje swój czas trwania |
 | `GET /v1/media/{code}` | plik ze `status`, tekstami we wszystkich językach (`hasSubtitles` per język), `labels`, prawami, `focalPoint`, `durationSeconds` i `versions` (`id`, `fileName`, `contentType`, `sizeBytes`, `replacedAt`, `replacedBy`), od najnowszej |
 | `DELETE /v1/media/{code}` | 204; plik trafia do kosza: znika z list, `lookup` i `resolve`, a obiekty w magazynie zostają |
 | `POST /v1/media/bin/{code}/restore` | 204; plik wraca z kosza |
@@ -90,7 +90,7 @@ bez tokenu; plik nie przechodzi przez BFF ani rejestr. Wideo, którego plik nie 
 (domyślnie doba), znika z rejestru.
 
 **Audio** wgrywa się zawsze przez `POST /v1/media`. `Audio:Provider` rejestru decyduje, co dalej: `Storage` zostawia plik w
-magazynie, `Vimeo` robi z niego film z czarnym obrazem, a po `ready` usuwa wgrany plik. Zmiana ustawienia dotyczy nowych plików.
+magazynie, `Vimeo` robi z niego film z czarnym obrazem, a wgrany plik zostaje w magazynie, bo z niego wcześniejsza wersja trafia do Vimeo ponownie po przywróceniu. Zmiana ustawienia dotyczy nowych plików.
 
 ## Co dostaje czytelnik
 
@@ -117,7 +117,7 @@ adresu, jest w `missing`.
 | 422 | `video_not_supported` | wideo, gdy wdrożenie nie ma tokenu Vimeo |
 | 422 | `validation_failed` (`subtitles_not_allowed` w `errors[]`) | napisy dla pliku, który nie jest audio ani wideo |
 | 422 | `validation_failed` (`invalid_value` w `errors[]`) | zły język, za długi tekst, brak tekstu alternatywnego obrazu, za dużo kodów, zła etykieta albo ponad 20 etykiet, punkt kadru spoza 0–1 albo dla pliku, który nie jest obrazem |
-| 409 | `concurrency_conflict` | równoległa zmiana tego samego pliku |
+| 409 | `concurrency_conflict` | równoległa zmiana tego samego pliku, także samych etykiet albo tekstów (w tym ta sama etykieta dodana jednocześnie przez dwie osoby) |
 | 503 | `retry_later` | Vimeo nie przyjmuje teraz filmów (rejestracja wideo) |
 
 ## Admin BFF

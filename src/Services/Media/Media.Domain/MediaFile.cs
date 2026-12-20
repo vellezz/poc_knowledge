@@ -146,7 +146,7 @@ public sealed class MediaFile : Entity<Guid>
 
         _versions.Remove(version);
         KeepAsVersion(restoredBy, now);
-        Become(version.StorageKey, version.ContentType, version.SizeBytes, null);
+        Become(version.StorageKey, version.ContentType, version.SizeBytes, version.DurationSeconds);
         return Result.Success();
     }
 
@@ -275,7 +275,7 @@ public sealed class MediaFile : Entity<Guid>
     public void RetryVimeoAt(DateTimeOffset nextCheckAt, bool countsAsAttempt) => InVimeo.RetryAt(nextCheckAt, countsAsAttempt);
 
     private void KeepAsVersion(string by, DateTimeOffset now)
-        => _versions.Add(new MediaFileVersion(StorageKey, ContentType, SizeBytes, OriginalFileName, by, now));
+        => _versions.Add(new MediaFileVersion(StorageKey, ContentType, SizeBytes, OriginalFileName, by, now, DurationSeconds));
 
     private void Become(string storageKey, MediaContentType type, long sizeBytes, int? durationSeconds)
     {
@@ -283,7 +283,8 @@ public sealed class MediaFile : Entity<Guid>
         StorageKey = storageKey;
         ContentType = type;
         SizeBytes = sizeBytes;
-        DurationSeconds = durationSeconds;
+        DurationSeconds = type.Kind == MediaKind.Audio ? durationSeconds : null;
+        (FocalX, FocalY) = (null, null); // it was a place in the picture that is no longer here
         Vimeo = null;
     }
 

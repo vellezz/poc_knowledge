@@ -74,6 +74,7 @@ public sealed class MediaApiTests(MediaAppFixture app)
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await client.PutAsJsonAsync($"/v1/media/{code}/focal-point", new { x = 0.25, y = 2 }, Ct)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await client.PutAsJsonAsync($"/v1/media/{code}/focal-point", new { x = 0.25, y = 0.5 }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ResolveAsync(code)).GetProperty("items")[0].GetProperty("focalPoint").GetProperty("y").GetDouble().Should().Be(0.5);
         using var replaced = await client.PutAsync($"/v1/media/{code}/file", Form("JPEG!"u8.ToArray(), "image/jpeg", "nowe.jpg"), Ct);
         replaced.StatusCode.Should().Be(HttpStatusCode.OK, await replaced.Content.ReadAsStringAsync(Ct));
 
@@ -81,12 +82,11 @@ public sealed class MediaApiTests(MediaAppFixture app)
         detail.GetProperty("labels").EnumerateArray().Select(l => l.GetString()).Should().Equal("sen zk4");
         detail.GetProperty("author").GetString().Should().Be("Jan Kowalski");
         detail.GetProperty("rightsExpireOn").GetString().Should().Be("2020-01-31");
-        detail.GetProperty("focalPoint").GetProperty("x").GetDouble().Should().Be(0.25);
+        detail.GetProperty("focalPoint").ValueKind.Should().Be(JsonValueKind.Null, "to już inne zdjęcie");
         var version = detail.GetProperty("versions")[0];
         version.GetProperty("contentType").GetString().Should().Be("image/png");
         (await client.GetFromJsonAsync<JsonElement>("/v1/media/labels", Ct)).EnumerateArray().Select(l => l.GetProperty("name").GetString()).Should().Contain("sen zk4");
         (await SearchAsync(client, new { label = "SEN zk4", view = "expired" })).GetProperty("items")[0].GetProperty("code").GetString().Should().Be(code);
-        (await ResolveAsync(code)).GetProperty("items")[0].GetProperty("focalPoint").GetProperty("y").GetDouble().Should().Be(0.5);
 
         using var restored = await client.PostAsync($"/v1/media/{code}/versions/{version.GetProperty("id").GetString()}/restore", null, Ct);
         restored.StatusCode.Should().Be(HttpStatusCode.OK, await restored.Content.ReadAsStringAsync(Ct));

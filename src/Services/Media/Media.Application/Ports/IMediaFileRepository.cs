@@ -28,6 +28,9 @@ public interface IMediaFileRepository
     /// <summary>The longest waiting file whose next check is due, kept from other workers for <paramref name="lease"/>; null when none is due.</summary>
     Task<MediaFile?> ClaimForVimeoAsync(DateTimeOffset now, TimeSpan lease, CancellationToken ct);
 
+    /// <summary>Reads a tracked file again after a conflict; false when its row is gone.</summary>
+    Task<bool> ReloadAsync(MediaFile file, CancellationToken ct);
+
     void Add(MediaFile file);
 
     /// <summary>The row goes for good.</summary>
