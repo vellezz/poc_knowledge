@@ -197,6 +197,27 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_translation_of_a_course_confirmed_by_the_editor_is_no_longer_stale()
+    {
+        var (courseId, v1, _) = await CreateCourseDraftAsync(_author);
+        await SetCourseStateAsync(fixture, v1, VersionState.Published);
+        var (translation, _) = await CreateCourseVersionAsync(_author, courseId, "en", v1);
+        var v2 = await InsertCourseVersionAsync(fixture, courseId, "pl", 2, VersionState.Draft);
+        (await ConfirmAsync(v2)).StatusCode.Should().Be(HttpStatusCode.Conflict, "wersja w języku źródłowym nie jest tłumaczeniem");
+        await SetCourseStateAsync(fixture, v1, VersionState.Withdrawn);
+        await SetCourseStateAsync(fixture, v2, VersionState.Published);
+        (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{translation}")).GetProperty("isStale").GetBoolean().Should().BeTrue();
+
+        (await ConfirmAsync(translation)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var version = await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{translation}");
+        version.GetProperty("isStale").GetBoolean().Should().BeFalse();
+        version.GetProperty("sourceVersionId").GetGuid().Should().Be(v2);
+    }
+
+    private Task<HttpResponseMessage> ConfirmAsync(Guid versionId) => _author.PostAsync($"{Routes.Editorial.CourseVersions}/{versionId}/confirm-translation", null, Ct);
+
+    [Fact]
     public async Task Saving_two_modules_with_three_lessons_keeps_the_order()
     {
         var (a, b, c) = (await ContentAsync("a"), await ContentAsync("b"), await ContentAsync("c"));

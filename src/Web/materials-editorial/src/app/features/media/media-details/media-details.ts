@@ -19,6 +19,7 @@ import { MediaPreviews } from '../media-previews';
 import { MediaRemoval } from '../media-removal';
 import { mediaChangeLabels, mediaDeleteSubtitles, mediaPutTexts, mediaRename, mediaRestoreVersion, mediaSetFocalPoint, mediaSetRights } from '../../../api/generated';
 import { mediaGetResource, mediaLabelsResource, whereUsedFindResource } from '../../../api/generated/@angular/common.gen';
+import { typedOver } from '../../../shared/typed-over';
 
 const POLL_MS = 10_000;
 
@@ -44,17 +45,6 @@ const NUDGE = 0.05;
 const sameTexts = (one: Texts, other: Texts) => one.alt === other.alt && one.caption === other.caption && one.transcript === other.transcript;
 
 /** A file of the library. What is typed is saved when the field is left. */
-/**
- * What is stored, except the fields the user has changed: saving one field or reading the file again must not take away what
- * is being typed in another. Another file or another language starts from what is stored.
- */
-function typedOver<T extends object>(now: { place: string; stored: T }, before?: { source: { place: string; stored: T }; value: T }): T {
-  if (!before || before.source.place !== now.place) return now.stored;
-  const typed = before.value as Record<string, unknown>;
-  const was = before.source.stored as Record<string, unknown>;
-  return Object.fromEntries(Object.entries(now.stored).map(([field, stored]) => [field, typed[field] !== was[field] ? typed[field] : stored])) as T;
-}
-
 @Component({
   selector: 'app-media-details',
   changeDetection: ChangeDetectionStrategy.OnPush,

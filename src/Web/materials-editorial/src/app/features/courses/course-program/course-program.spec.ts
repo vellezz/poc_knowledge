@@ -36,6 +36,36 @@ describe('program of a course', () => {
     expect(order()).toEqual(['ba', 'c']);
   });
 
+  it('keeps adding lessons to the same module when modules move or disappear', async () => {
+    fakeApi({});
+    const fixture = TestBed.createComponent(CourseProgram);
+    fixture.componentRef.setInput('modules', [{ title: 'M1', lessons: [] }, { title: 'M2', lessons: [] }, { title: 'M3', lessons: [] }]);
+    fixture.componentRef.setInput('filling', 1);
+    const adding: (number | null)[] = [];
+    fixture.componentInstance.adding.subscribe(module => {
+      adding.push(module);
+      fixture.componentRef.setInput('filling', module);
+    });
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const arrow = async (module: number, key: string) => {
+      element.querySelector(`button[aria-label="Przesuń moduł ${module}"]`)!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await fixture.whenStable();
+    };
+    const drop = async (index: number) => {
+      [...element.querySelectorAll<HTMLButtonElement>('button[aria-label="Usuń moduł"]')][index].click();
+      await fixture.whenStable();
+    };
+
+    await arrow(1, 'ArrowDown'); // M1 goes under M2, which is now the first
+    await arrow(1, 'ArrowDown'); // M2 itself goes under M1
+    await drop(0); // M1 disappears from above it
+    await drop(0); // and then M2 itself
+
+    expect(fixture.componentInstance.modules().map(({ title }) => title)).toEqual(['M3']);
+    expect(adding).toEqual([0, 1, 0, null]);
+  });
+
   it('puts a lesson at an exact place and never twice', () => {
     const modules = [{ title: 'M1', lessons: [lesson('a'), lesson('b'), lesson('c')] }, { title: 'M2', lessons: [] }];
     const order = (changed: Module[]) => changed.map(module => module.lessons.map(one => one.contentId).join(''));
