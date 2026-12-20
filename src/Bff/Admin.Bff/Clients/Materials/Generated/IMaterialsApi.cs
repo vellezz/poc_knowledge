@@ -38,19 +38,27 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="q">q parameter</param>
         /// <param name="cursor">cursor parameter</param>
         /// <param name="limit">limit parameter</param>
+        /// <param name="sort">sort parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/contents")]
-        Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] string? tag = default, [Query] bool? stale = default, [Query] bool? reviewOverdue = default, [Query] bool? todo = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] string? tag = default, [Query] bool? stale = default, [Query] bool? reviewOverdue = default, [Query] bool? todo = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, [Query] string? sort = default, CancellationToken cancellationToken = default);
 
+        /// <param name="language">language parameter</param>
+        /// <param name="type">type parameter</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="tag">tag parameter</param>
+        /// <param name="stale">stale parameter</param>
+        /// <param name="reviewOverdue">reviewOverdue parameter</param>
+        /// <param name="q">q parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/contents/counts")]
-        Task<ContentCounts> EditorialContentsCountsAsync(CancellationToken cancellationToken = default);
+        Task<ContentCounts> EditorialContentsCountsAsync([Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] string? tag = default, [Query] bool? stale = default, [Query] bool? reviewOverdue = default, [Query] string? q = default, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -89,12 +97,23 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="q">q parameter</param>
         /// <param name="cursor">cursor parameter</param>
         /// <param name="limit">limit parameter</param>
+        /// <param name="sort">sort parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/courses")]
-        Task<PageOfCourseListItem> EditorialCoursesListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? experience = default, [Query] bool? todo = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfCourseListItem> EditorialCoursesListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? experience = default, [Query] bool? todo = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, [Query] string? sort = default, CancellationToken cancellationToken = default);
+
+        /// <param name="language">language parameter</param>
+        /// <param name="experience">experience parameter</param>
+        /// <param name="q">q parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Get("/v1/editorial/courses/counts")]
+        Task<CourseCounts> EditorialCoursesCountsAsync([Query] string? language = default, [Query] string? experience = default, [Query] string? q = default, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -457,6 +476,24 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("reviewOverdue")]
         public int ReviewOverdue { get; set; }
 
+        [JsonPropertyName("all")]
+        public int All { get; set; }
+
+        [JsonPropertyName("todo")]
+        public int Todo { get; set; }
+
+        [JsonPropertyName("draft")]
+        public int Draft { get; set; }
+
+        [JsonPropertyName("approved")]
+        public int Approved { get; set; }
+
+        [JsonPropertyName("published")]
+        public int Published { get; set; }
+
+        [JsonPropertyName("withdrawn")]
+        public int Withdrawn { get; set; }
+
         private IDictionary<string, object> _additionalProperties;
 
         [JsonExtensionData]
@@ -628,6 +665,42 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("isStale")]
         public bool IsStale { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CourseCounts
+    {
+
+        [JsonPropertyName("all")]
+        public int All { get; set; }
+
+        [JsonPropertyName("todo")]
+        public int Todo { get; set; }
+
+        [JsonPropertyName("draft")]
+        public int Draft { get; set; }
+
+        [JsonPropertyName("inReview")]
+        public int InReview { get; set; }
+
+        [JsonPropertyName("approved")]
+        public int Approved { get; set; }
+
+        [JsonPropertyName("published")]
+        public int Published { get; set; }
+
+        [JsonPropertyName("withdrawn")]
+        public int Withdrawn { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 

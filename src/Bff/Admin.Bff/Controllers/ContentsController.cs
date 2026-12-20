@@ -19,21 +19,25 @@ public sealed class ContentsController(IMaterialsApi materials) : ControllerBase
         return Created(Url.Action(nameof(Get), new { id = created.Id }), created);
     }
 
+    /// <summary>Lista materiałów. <c>sort</c>: <c>updated</c> (ostatnio zmieniane, domyślnie), <c>updated_asc</c>, <c>title</c>, <c>title_desc</c>, <c>review</c> (najbliższy termin recenzji).</summary>
     [HttpGet]
     [ProducesResponseType<PageOfContentListItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfContentListItem> List(
         [FromQuery] string? state, [FromQuery] string? language, [FromQuery] string? type, [FromQuery] string? experience, [FromQuery] string? tag,
         [FromQuery] bool? stale, [FromQuery] bool? reviewOverdue, [FromQuery] bool? todo, [FromQuery] string? q, [FromQuery] string? cursor,
-        [FromQuery] int? limit, CancellationToken cancellationToken)
+        [FromQuery] int? limit, [FromQuery] string? sort, CancellationToken cancellationToken)
     {
-        return materials.EditorialContentsListAsync(state, language, type, experience, tag, stale, reviewOverdue, todo, q, cursor, limit, cancellationToken);
+        return materials.EditorialContentsListAsync(state, language, type, experience, tag, stale, reviewOverdue, todo, q, cursor, limit, sort, cancellationToken);
     }
 
+    /// <summary>Ile materiałów ma każdy widok listy przy tych samych filtrach.</summary>
     [HttpGet("counts")]
     [ProducesResponseType<ContentCounts>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<ContentCounts> Counts(CancellationToken cancellationToken)
+    public Task<ContentCounts> Counts(
+        [FromQuery] string? language, [FromQuery] string? type, [FromQuery] string? experience, [FromQuery] string? tag,
+        [FromQuery] bool? stale, [FromQuery] bool? reviewOverdue, [FromQuery] string? q, CancellationToken cancellationToken)
     {
-        return materials.EditorialContentsCountsAsync(cancellationToken);
+        return materials.EditorialContentsCountsAsync(language, type, experience, tag, stale, reviewOverdue, q, cancellationToken);
     }
 
     [HttpGet("{id:guid}")]
