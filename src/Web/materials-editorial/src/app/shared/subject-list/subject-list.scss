@@ -14,7 +14,7 @@
 .item {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 170px) 190px 150px;
+  grid-template-columns: minmax(0, 1fr) 160px minmax(0, 170px) 190px 150px;
   gap: 16px;
   align-items: center;
   padding: 10px 14px 10px 16px;
@@ -35,9 +35,41 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+// The state of a row: plain words after a dot in the colour of the state.
+.state {
+  display: flex;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.35;
+  &::before {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: #8a8f98;
+    content: '';
+  }
+  &.review::before {
+    background: #c98a00;
+  }
+  &.approved::before {
+    background: var(--mark);
+  }
+  &.published::before {
+    background: #1e8a45;
+  }
+  &.late::before {
+    background: var(--warn);
+  }
+  &.withdrawn::before {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px #8a8f98;
+  }
+}
 .cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 170px) 190px 150px;
+  grid-template-columns: minmax(0, 1fr) 160px minmax(0, 170px) 190px 150px;
   gap: 16px;
   padding: 7px 14px 7px 16px;
   border-bottom: 1px solid var(--line);
@@ -93,6 +125,20 @@
     outline: 0;
   }
 }
+@include below($medium) {
+  .item {
+    grid-template-columns: minmax(0, 1fr) 160px 190px 150px;
+  }
+  .cols {
+    grid-template-columns: minmax(0, 1fr) 160px 190px 150px;
+  }
+  .item .about {
+    display: none;
+  }
+  .cols .about {
+    display: none;
+  }
+}
 @include below($narrow) {
   .item {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -103,22 +149,15 @@
     .who {
       display: none;
     }
+    .state {
+      grid-area: 2 / 1;
+    }
+    > .go,
+    > button {
+      grid-area: 1 / 2 / span 2;
+    }
   }
   .cols {
-    display: none;
-  }
-}
-@include below($medium) {
-  .item {
-    grid-template-columns: minmax(0, 1fr) 190px 150px;
-  }
-  .cols {
-    grid-template-columns: minmax(0, 1fr) 190px 150px;
-  }
-  .item .about {
-    display: none;
-  }
-  .cols .about {
     display: none;
   }
 }
