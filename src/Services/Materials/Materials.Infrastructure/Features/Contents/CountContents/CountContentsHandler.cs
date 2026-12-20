@@ -1,6 +1,7 @@
 using Materials.Application.Features.Contents.CountContents;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
+using Materials.Domain.Contents;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -13,16 +14,17 @@ internal sealed class CountContentsHandler(MaterialsDbContext db, TimeProvider c
     {
         if (!ContentCriteria.Create(query.Language, query.Type, query.Experience, query.Tag, query.Stale, query.ReviewOverdue, query.Q).TryGetValue(out var criteria, out var invalid)) return invalid;
 
-        Task<int> In(VersionState state) => criteria.Matching(db, clock, state, null).CountAsync(cancellationToken);
-        return new ContentCounts(
-            await In(VersionState.InReview),
-            await (criteria with { Stale = true }).Matching(db, clock, null, null).CountAsync(cancellationToken),
-            await (criteria with { ReviewOverdue = true }).Matching(db, clock, null, null).CountAsync(cancellationToken),
-            await criteria.Matching(db, clock, null, null).CountAsync(cancellationToken),
-            await criteria.Matching(db, clock, null, true).CountAsync(cancellationToken),
-            await In(VersionState.Draft),
-            await In(VersionState.Approved),
-            await In(VersionState.Published),
-            await In(VersionState.Withdrawn));
+        IQueryable<Content> In(VersionState state) => criteria.Matching(db, clock, state, null);
+        var (inReview, draft, approved, published, withdrawn) = (In(VersionState.InReview), In(VersionState.Draft), In(VersionState.Approved), In(VersionState.Published), In(VersionState.Withdrawn));
+        var stale = (criteria with { Stale = true }).Matching(db, clock, null, null);
+        var overdue = (criteria with { ReviewOverdue = true }).Matching(db, clock, null, null);
+        var all = criteria.Matching(db, clock, null, null);
+        var todo = criteria.Matching(db, clock, null, true);
+
+        // All the numbers in one question to the database. Without a single material there is no row to hang them on, and they are all zero.
+        var counts = await db.Contents.AsNoTracking().OrderBy(c => c.Id).Take(1)
+            .Select(_ => new ContentCounts(inReview.Count(), stale.Count(), overdue.Count(), all.Count(), todo.Count(), draft.Count(), approved.Count(), published.Count(), withdrawn.Count()))
+            .FirstOrDefaultAsync(cancellationToken);
+        return counts ?? new ContentCounts(0, 0, 0, 0, 0, 0, 0, 0, 0);
     }
 }

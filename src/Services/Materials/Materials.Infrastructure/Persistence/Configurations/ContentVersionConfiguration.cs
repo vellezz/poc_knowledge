@@ -36,7 +36,11 @@ internal sealed class ContentVersionConfiguration : IEntityTypeConfiguration<Con
         builder.HasMany(x => x.ChecklistItems).WithOne().HasForeignKey(VersionChildren.VersionId).HasConstraintName("FK_cvchk_covex_id").OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne<Content>().WithMany().HasForeignKey(x => x.ContentId).HasConstraintName("FK_covex_contx_id").OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(x => x.ContentId).HasDatabaseName("IX_covex_contx_id");
+        // The lists read these facts of every version of a material; with them in the index the long texts stay untouched.
+        builder.HasIndex(x => x.ContentId).HasDatabaseName("IX_covex_contx_id")
+            .IncludeProperties(x => new { x.Language, x.State, x.VersionNo, x.Title, x.ReviewDueAt, x.SourceVersionId });
+        // A view of one state begins with the versions in that state.
+        builder.HasIndex(x => new { x.State, x.ContentId }).HasDatabaseName("IX_covex_covex_state_contx_id");
         builder.HasIndex(x => new { x.ContentId, x.Language, x.VersionNo }).IsUnique().HasDatabaseName(VersionNoIndex);
         builder.HasIndex(x => new { x.ContentId, x.Language, x.State }).IsUnique().HasDatabaseName(PublishedIndex).HasFilter("[covex_state] = 'published'");
     }

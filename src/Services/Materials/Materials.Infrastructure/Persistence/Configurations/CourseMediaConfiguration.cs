@@ -12,5 +12,6 @@ internal sealed class CourseMediaConfiguration : IEntityTypeConfiguration<Course
         builder.Property(x => x.MediaId).HasColumnName("cumed_media_id");
 
         builder.HasIndex(VersionChildren.VersionId, nameof(CourseMedia.MediaId)).IsUnique().HasDatabaseName("UQ_cumed_cuvex_id_cumed_media_id");
+        builder.HasIndex(x => x.MediaId).HasDatabaseName("IX_cumed_cumed_media_id");
     }
 }

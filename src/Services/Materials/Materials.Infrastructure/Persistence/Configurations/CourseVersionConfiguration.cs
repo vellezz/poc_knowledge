@@ -27,7 +27,9 @@ internal sealed class CourseVersionConfiguration : IEntityTypeConfiguration<Cour
         builder.HasMany(x => x.Media).WithOne().HasForeignKey(VersionChildren.VersionId).HasConstraintName("FK_cumed_cuvex_id").OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne<Course>().WithMany().HasForeignKey(x => x.CourseId).HasConstraintName("FK_cuvex_courx_id").OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(x => x.CourseId).HasDatabaseName("IX_cuvex_courx_id");
+        builder.HasIndex(x => x.CourseId).HasDatabaseName("IX_cuvex_courx_id")
+            .IncludeProperties(x => new { x.Language, x.State, x.VersionNo, x.Title, x.ReviewDueAt, x.SourceVersionId });
+        builder.HasIndex(x => new { x.State, x.CourseId }).HasDatabaseName("IX_cuvex_cuvex_state_courx_id");
         builder.HasIndex(x => new { x.CourseId, x.Language, x.VersionNo }).IsUnique().HasDatabaseName(VersionNoIndex);
         builder.HasIndex(x => new { x.CourseId, x.Language }).IsUnique().HasDatabaseName(PublishedIndex).HasFilter("[cuvex_state] = 'published'");
     }

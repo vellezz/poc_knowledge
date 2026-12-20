@@ -26,5 +26,7 @@ internal sealed class ContentConfiguration : IEntityTypeConfiguration<Content>
         builder.Property<byte[]>(ShadowProperties.RowVersion).HasColumnName("contx_row_version").IsRowVersion().IsRequired();
 
         builder.HasQueryFilter(x => !x.IsDeleted);
+        // The list in its usual order, the newest change first, is read page by page along this index.
+        builder.HasIndex(x => new { x.UpdatedAt, x.Id }).HasDatabaseName("IX_contx_contx_updated_at_contx_id").HasFilter("[contx_is_deleted] = 0");
     }
 }

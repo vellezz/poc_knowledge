@@ -305,11 +305,23 @@ namespace Materials.Infrastructure.Migrations
                     b.HasIndex("ContentId")
                         .HasDatabaseName("IX_covex_contx_id");
 
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("ContentId"), new[] { "Language", "State", "VersionNo", "Title", "ReviewDueAt", "SourceVersionId" });
+
                     b.HasIndex("Language")
                         .HasDatabaseName("IX_covex_covex_language");
 
+                    b.HasIndex("ReviewDueAt")
+                        .HasDatabaseName("IX_covex_covex_review_due_at")
+                        .HasFilter("[covex_state] = 'published' AND [covex_review_due_at] IS NOT NULL");
+
+                    b.HasIndex("RowVersion")
+                        .HasDatabaseName("IX_covex_covex_row_version");
+
                     b.HasIndex("SourceVersionId")
                         .HasDatabaseName("IX_covex_covex_id_source");
+
+                    b.HasIndex("State", "ContentId")
+                        .HasDatabaseName("IX_covex_covex_state_contx_id");
 
                     b.HasIndex("ContentId", "Language", "State")
                         .IsUnique()
@@ -459,6 +471,9 @@ namespace Materials.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("PK_cvmed_content_version_media");
+
+                    b.HasIndex("MediaId")
+                        .HasDatabaseName("IX_cvmed_cvmed_media_id");
 
                     b.HasIndex("VersionId", "MediaId")
                         .IsUnique()
@@ -681,6 +696,10 @@ namespace Materials.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("PK_contx_content");
 
+                    b.HasIndex("UpdatedAt", "Id")
+                        .HasDatabaseName("IX_contx_contx_updated_at_contx_id")
+                        .HasFilter("[contx_is_deleted] = 0");
+
                     b.ToTable("contx_content", "materials", t =>
                         {
                             t.HasCheckConstraint("CK_contx_contx_type", "[contx_type] IN ('article', 'audio', 'video')");
@@ -734,6 +753,9 @@ namespace Materials.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("PK_cumed_course_version_media");
+
+                    b.HasIndex("MediaId")
+                        .HasDatabaseName("IX_cumed_cumed_media_id");
 
                     b.HasIndex("VersionId", "MediaId")
                         .IsUnique()
@@ -931,8 +953,17 @@ namespace Materials.Infrastructure.Migrations
                     b.HasIndex("CourseId")
                         .HasDatabaseName("IX_cuvex_courx_id");
 
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CourseId"), new[] { "Language", "State", "VersionNo", "Title", "ReviewDueAt", "SourceVersionId" });
+
                     b.HasIndex("Language")
                         .HasDatabaseName("IX_cuvex_cuvex_language");
+
+                    b.HasIndex("ReviewDueAt")
+                        .HasDatabaseName("IX_cuvex_cuvex_review_due_at")
+                        .HasFilter("[cuvex_state] = 'published' AND [cuvex_review_due_at] IS NOT NULL");
+
+                    b.HasIndex("RowVersion")
+                        .HasDatabaseName("IX_cuvex_cuvex_row_version");
 
                     b.HasIndex("SourceVersionId")
                         .HasDatabaseName("IX_cuvex_cuvex_id_source");
@@ -941,6 +972,9 @@ namespace Materials.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("UQ_cuvex_courx_id_cuvex_language_published")
                         .HasFilter("[cuvex_state] = 'published'");
+
+                    b.HasIndex("State", "CourseId")
+                        .HasDatabaseName("IX_cuvex_cuvex_state_courx_id");
 
                     b.HasIndex("CourseId", "Language", "VersionNo")
                         .IsUnique()
@@ -1015,6 +1049,10 @@ namespace Materials.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("PK_courx_course");
+
+                    b.HasIndex("UpdatedAt", "Id")
+                        .HasDatabaseName("IX_courx_courx_updated_at_courx_id")
+                        .HasFilter("[courx_is_deleted] = 0");
 
                     b.ToTable("courx_course", "materials");
                 });

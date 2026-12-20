@@ -42,6 +42,11 @@ internal static class EditorialVersionColumns
         builder.HasOne<Language>().WithMany().HasForeignKey(x => x.Language).HasPrincipalKey(l => l.Code)
             .HasConstraintName($"FK_{prefix}_langu_code").OnDelete(DeleteBehavior.NoAction);
         builder.HasIndex(x => x.Language).HasDatabaseName($"IX_{prefix}_{prefix}_language");
+        // The readers' synchronisation walks the versions in the order of their changes.
+        builder.HasIndex(x => x.RowVersion).HasDatabaseName($"IX_{prefix}_{prefix}_row_version");
+        // What is past its review day is looked for among the published versions only.
+        builder.HasIndex(x => x.ReviewDueAt).HasDatabaseName($"IX_{prefix}_{prefix}_review_due_at")
+            .HasFilter($"[{prefix}_state] = 'published' AND [{prefix}_review_due_at] IS NOT NULL");
     }
 
     // The log is part of the version: a transition appends its entry and both are saved together.

@@ -21,5 +21,6 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.Property<byte[]>(ShadowProperties.RowVersion).HasColumnName("courx_row_version").IsRowVersion().IsRequired();
 
         builder.HasQueryFilter(x => !x.IsDeleted);
+        builder.HasIndex(x => new { x.UpdatedAt, x.Id }).HasDatabaseName("IX_courx_courx_updated_at_courx_id").HasFilter("[courx_is_deleted] = 0");
     }
 }

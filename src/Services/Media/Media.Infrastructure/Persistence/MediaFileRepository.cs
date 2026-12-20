@@ -54,7 +54,9 @@ internal sealed class MediaFileRepository(MediaDbContext db) : IMediaFileReposit
             MediaSort.Largest => files.OrderByDescending(f => f.SizeBytes).ThenByDescending(f => f.Id),
             _ => files.OrderByDescending(f => f.CreatedAt).ThenByDescending(f => f.Id),
         };
-        return await sorted.Take(take).ToListAsync(ct);
+        // The texts, labels and versions of a page each in a question of their own: joined in one, every file comes back once
+        // for every combination of them.
+        return await sorted.Take(take).AsSplitQuery().ToListAsync(ct);
     }
 
     public async Task<MediaCounts> CountAsync(MediaFilter filter, CancellationToken ct)

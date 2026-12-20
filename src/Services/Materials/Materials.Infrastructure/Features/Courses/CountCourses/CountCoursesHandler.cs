@@ -1,6 +1,7 @@
 using Materials.Application.Features.Courses.CountCourses;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
+using Materials.Domain.Courses;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -13,14 +14,15 @@ internal sealed class CountCoursesHandler(MaterialsDbContext db, TimeProvider cl
     {
         if (!CourseCriteria.Create(query.Language, query.Experience, query.Q).TryGetValue(out var criteria, out var invalid)) return invalid;
 
-        Task<int> In(VersionState state) => criteria.Matching(db, clock, state, null).CountAsync(cancellationToken);
-        return new CourseCounts(
-            await criteria.Matching(db, clock, null, null).CountAsync(cancellationToken),
-            await criteria.Matching(db, clock, null, true).CountAsync(cancellationToken),
-            await In(VersionState.Draft),
-            await In(VersionState.InReview),
-            await In(VersionState.Approved),
-            await In(VersionState.Published),
-            await In(VersionState.Withdrawn));
+        IQueryable<Course> In(VersionState state) => criteria.Matching(db, clock, state, null);
+        var (draft, inReview, approved, published, withdrawn) = (In(VersionState.Draft), In(VersionState.InReview), In(VersionState.Approved), In(VersionState.Published), In(VersionState.Withdrawn));
+        var all = criteria.Matching(db, clock, null, null);
+        var todo = criteria.Matching(db, clock, null, true);
+
+        // All the numbers in one question to the database. Without a single course there is no row to hang them on, and they are all zero.
+        var counts = await db.Courses.AsNoTracking().OrderBy(c => c.Id).Take(1)
+            .Select(_ => new CourseCounts(all.Count(), todo.Count(), draft.Count(), inReview.Count(), approved.Count(), published.Count(), withdrawn.Count()))
+            .FirstOrDefaultAsync(cancellationToken);
+        return counts ?? new CourseCounts(0, 0, 0, 0, 0, 0, 0);
     }
 }

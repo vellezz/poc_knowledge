@@ -13,5 +13,7 @@ internal sealed class VersionMediaConfiguration : IEntityTypeConfiguration<Versi
         builder.Property(x => x.MediaId).HasColumnName("cvmed_media_id");
 
         builder.HasIndex(VersionChildren.VersionId, nameof(VersionMedia.MediaId)).IsUnique().HasDatabaseName("UQ_cvmed_covex_id_cvmed_media_id");
+        // "Where is this file used" starts from the file.
+        builder.HasIndex(x => x.MediaId).HasDatabaseName("IX_cvmed_cvmed_media_id");
     }
 }
