@@ -3403,7 +3403,8 @@
           "experiences",
           "tags",
           "reviewDueAt",
-          "isStale"
+          "isStale",
+          "publishAt"
         ],
         "type": "object",
         "properties": {
@@ -3455,6 +3456,11 @@
           },
           "isStale": {
             "type": "boolean"
+          },
+          "publishAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         }
       },
@@ -3872,7 +3878,8 @@
           "title",
           "experiences",
           "reviewDueAt",
-          "isStale"
+          "isStale",
+          "publishAt"
         ],
         "type": "object",
         "properties": {
@@ -3914,6 +3921,11 @@
           },
           "isStale": {
             "type": "boolean"
+          },
+          "publishAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         }
       },

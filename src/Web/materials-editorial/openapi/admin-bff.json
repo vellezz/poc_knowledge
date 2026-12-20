@@ -8239,6 +8239,11 @@
           },
           "isStale": {
             "type": "boolean"
+          },
+          "publishAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         }
       },
@@ -8490,6 +8495,11 @@
           },
           "isStale": {
             "type": "boolean"
+          },
+          "publishAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         }
       },

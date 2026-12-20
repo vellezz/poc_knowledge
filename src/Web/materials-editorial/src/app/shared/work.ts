@@ -1,6 +1,8 @@
-import { IN_LANGUAGE, type VersionLike } from './labels';
+import { dayOf, IN_LANGUAGE, type VersionLike } from './labels';
 
-type Version = VersionLike & { isStale?: boolean; reviewDueAt?: unknown };
+type Version = VersionLike & { isStale?: boolean; reviewDueAt?: unknown; publishAt?: string | null };
+
+const hour = (at: string) => new Date(at).toLocaleTimeString('pl', { hour: '2-digit', minute: '2-digit' });
 
 export interface Work {
   version: string;
@@ -21,6 +23,7 @@ export function workOf(versions: readonly Version[]): Work | null {
   const asked = inState('in_review');
   if (asked) return work(asked, 'Czeka na sprawdzenie.', 'Sprawdź', 'Do sprawdzenia', 'review');
   const checked = inState('approved');
+  if (checked?.publishAt) return work(checked, `Opublikuje się sama ${dayOf(checked.publishAt)} o ${hour(checked.publishAt)}.`, 'Otwórz', 'Zaplanowane', 'approved');
   if (checked) return work(checked, 'Sprawdzone, czeka na publikację.', 'Dokończ', 'Sprawdzone', 'approved');
   const draft = inState('draft');
   if (draft) {

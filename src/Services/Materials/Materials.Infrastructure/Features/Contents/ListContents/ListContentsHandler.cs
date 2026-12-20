@@ -70,7 +70,7 @@ internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider cl
         var known = criteria.Deleted ? db.ContentVersions.IgnoreQueryFilters() : db.ContentVersions;
         var versions = (await known.AsNoTracking()
                 .Where(v => ids.Contains(v.ContentId))
-                .Select(v => new { v.ContentId, v.Id, v.Language, v.VersionNo, v.State, v.Title, v.Summary, v.ReviewDueAt, v.SourceVersionId, Last = v.WorkflowLog.OrderByDescending(l => l.At).Select(l => new { l.UserId, l.At }).FirstOrDefault(), Experiences = v.Experiences.Select(e => e.Code).ToList(), Tags = v.Tags.Select(t => t.Code).ToList() })
+                .Select(v => new { v.ContentId, v.Id, v.Language, v.VersionNo, v.State, v.Title, v.Summary, v.ReviewDueAt, v.PublishAt, v.SourceVersionId, Last = v.WorkflowLog.OrderByDescending(l => l.At).Select(l => new { l.UserId, l.At }).FirstOrDefault(), Experiences = v.Experiences.Select(e => e.Code).ToList(), Tags = v.Tags.Select(t => t.Code).ToList() })
                 .ToListAsync(cancellationToken))
             .ToLookup(v => v.ContentId);
         var facts = versions.ToDictionary(g => g.Key,
@@ -81,7 +81,7 @@ internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider cl
                 [.. versions[c.Id].OrderBy(v => v.Language.Value, StringComparer.Ordinal).ThenByDescending(v => v.VersionNo.Value)
                     .Select(v => new ContentListVersion(v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title, v.Summary,
                         [.. v.Experiences.Select(e => e.Value).Order(StringComparer.Ordinal)], [.. v.Tags.Select(t => t.Value).Order(StringComparer.Ordinal)], v.ReviewDueAt,
-                        StaleCheck.IsStale(v.SourceVersionId?.Value, facts[v.ContentId])))],
+                        StaleCheck.IsStale(v.SourceVersionId?.Value, facts[v.ContentId]), v.PublishAt))],
                 // The one who took the newest step of any version: started a draft, asked for a review, published.
                 versions[c.Id].Where(v => v.Last is not null).OrderByDescending(v => v.Last!.At).Select(v => v.Last!.UserId).FirstOrDefault()))],
             page.NextCursor(rows, c => new SortKey(sort, c.UpdatedAt, c.Title, c.Review, c.Id.Value)));

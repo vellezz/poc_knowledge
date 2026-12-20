@@ -16,6 +16,7 @@ const ROWS = [
   material('c5'),
   material('c6', version('gotowe', 'published')),
 ];
+const PLANNED = material('c8', version('plan', 'approved', { publishAt: '2099-01-03T08:00:00' }));
 const COUNTS = { all: 40, todo: 5, draft: 1, inReview: 1, approved: 0, published: 4, withdrawn: 0 };
 
 async function open(scopes?: string, more: Record<string, object> = {}) {
@@ -123,6 +124,13 @@ describe('list of materials', () => {
     press(page, 'Przegląd');
     await settle();
     expect(lists().at(-1)!.get('sort')).toBe('review');
+  });
+
+  it('says when a checked version will be published by itself', async () => {
+    const { show } = await open(undefined, { [LIST]: { items: [PLANNED] } });
+    const row = (await show()).querySelector('.item')!;
+    expect(row.querySelector('.small')!.textContent).toBe('Opublikuje się sama 3 stycznia 2099 o 08:00.');
+    expect(row.querySelector('.state')!.textContent).toBe('Zaplanowane');
   });
 
   it('asks for a review of every marked draft at once and says what could not be done', async () => {

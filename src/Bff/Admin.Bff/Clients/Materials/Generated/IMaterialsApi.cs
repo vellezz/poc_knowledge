@@ -639,6 +639,9 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("isStale")]
         public bool IsStale { get; set; }
 
+        [JsonPropertyName("publishAt")]
+        public System.DateTimeOffset? PublishAt { get; set; }
+
         private IDictionary<string, object> _additionalProperties;
 
         [JsonExtensionData]
@@ -831,6 +834,9 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("isStale")]
         public bool IsStale { get; set; }
+
+        [JsonPropertyName("publishAt")]
+        public System.DateTimeOffset? PublishAt { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 

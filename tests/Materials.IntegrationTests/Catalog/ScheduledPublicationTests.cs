@@ -44,6 +44,8 @@ public class ScheduledPublicationTests(MaterialsAppFixture fixture) : IAsyncLife
         var planned = await VersionAsync(ready);
         planned.GetProperty("publishAt").GetDateTimeOffset().Should().BeCloseTo(tomorrow, TimeSpan.FromSeconds(1));
         planned.GetProperty("publishBy").GetString().Should().Be("operator-1");
+        var listed = (await GetJsonAsync(_operator, $"{Routes.Editorial.Contents}?q=Gotowy")).GetProperty("items")[0].GetProperty("versions")[0];
+        listed.GetProperty("publishAt").ValueKind.Should().Be(JsonValueKind.String);
         (await PublishDueAsync()).Should().Be(new DuePublications(0, 0), "the time has not come yet");
 
         await fixture.WithTestDbAsync(db => db.ContentVersions.ExecuteUpdateAsync(s => s.SetProperty(v => v.PublishAt, DateTimeOffset.UtcNow.AddMinutes(-1)), Ct));
@@ -78,6 +80,36 @@ public class ScheduledPublicationTests(MaterialsAppFixture fixture) : IAsyncLife
         (await PlanAsync(_operator, versionId, tomorrow)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await VersionWorkflow.TransitionAsync(_operator, versionId, "draft")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await VersionAsync(versionId)).GetProperty("publishAt").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Fact]
+    public async Task A_course_version_takes_remarks_and_a_plan_the_same_way_and_one_that_cannot_be_published_gets_a_remark()
+    {
+        var created = await _operator.PostAsJsonAsync(Routes.Editorial.Courses, new { }, Ct);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(Ct));
+        var courseId = (await created.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+        var added = await _operator.PostAsJsonAsync($"{Routes.Editorial.Courses}/{courseId}/versions", new { language = "pl" }, Ct);
+        added.StatusCode.Should().Be(HttpStatusCode.Created, await added.Content.ReadAsStringAsync(Ct));
+        var versionId = (await added.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
+        var versions = Routes.Editorial.CourseVersions;
+
+        (await VersionWorkflow.PostAsync(_operator, versions, versionId, Routes.Editorial.VersionActions.Comment, "Dodaj lekcje.")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await VersionWorkflow.TransitionAsync(_operator, versions, versionId, "in_review")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await VersionWorkflow.TransitionAsync(_operator, versions, versionId, "approved")).StatusCode.Should().Be(HttpStatusCode.OK);
+        var plan = await _operator.PostAsJsonAsync($"{versions}/{versionId}/transitions", new { action = "schedule", publishAt = DateTimeOffset.UtcNow.AddDays(1) }, Ct);
+        plan.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await GetJsonAsync(_operator, $"{versions}/{versionId}")).GetProperty("publishBy").GetString().Should().Be("operator-1");
+        var listed = (await GetJsonAsync(_operator, Routes.Editorial.Courses)).GetProperty("items")[0].GetProperty("versions")[0];
+        listed.GetProperty("publishAt").ValueKind.Should().Be(JsonValueKind.String);
+
+        await fixture.WithTestDbAsync(db => db.CourseVersions.ExecuteUpdateAsync(s => s.SetProperty(v => v.PublishAt, DateTimeOffset.UtcNow.AddMinutes(-1)), Ct));
+        (await PublishDueAsync()).Should().Be(new DuePublications(0, 1), "a course without an application cannot be published");
+
+        var left = await GetJsonAsync(_operator, $"{versions}/{versionId}");
+        (left.GetProperty("state").GetString(), left.GetProperty("publishAt").ValueKind).Should().Be(("approved", JsonValueKind.Null));
+        var log = (await GetJsonAsync(_operator, $"{versions}/{versionId}/workflow-log")).GetProperty("items");
+        log[1].GetProperty("comment").GetString().Should().Be("Dodaj lekcje.");
+        log[log.GetArrayLength() - 1].GetProperty("comment").GetString().Should().StartWith("Zaplanowana publikacja nie udała się.");
     }
 
     private static Task<HttpResponseMessage> PlanAsync(HttpClient client, Guid versionId, DateTimeOffset? publishAt)

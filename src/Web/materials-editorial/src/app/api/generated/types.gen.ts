@@ -50,6 +50,7 @@ export type ContentListVersion = {
     tags: Array<string>;
     reviewDueAt?: unknown;
     isStale?: boolean;
+    publishAt?: string | null;
 };
 
 export type ContentVersionSummary = {
@@ -98,6 +99,7 @@ export type CourseListVersion = {
     experiences: Array<string>;
     reviewDueAt?: unknown;
     isStale?: boolean;
+    publishAt?: string | null;
 };
 
 export type CourseModuleDto = {
