@@ -14,8 +14,7 @@ test('a course gets a lesson from the library and is published once the lesson i
   await panel.button('Dodaj moduł').click();
   await panel.frame.getByRole('textbox', { name: 'Tytuł modułu' }).fill('Moduł pierwszy');
   await panel.button('Dodaj lekcje').click();
-  await panel.frame.getByRole('searchbox', { name: 'Szukaj materiału' }).fill(name('lekcja'));
-  await panel.button(`Dodaj: ${name('lekcja')}`).click();
+  await panel.searchUntil(panel.frame.getByRole('searchbox', { name: 'Szukaj materiału' }), name('lekcja'), () => panel.button(`Dodaj: ${name('lekcja')}`).click({ timeout: 2000 }));
   const program = panel.frame.locator('app-course-program');
   await expect(program.getByRole('link', { name: name('lekcja') })).toBeVisible();
   await expect(program.getByText('Szkic')).toBeVisible();
@@ -58,8 +57,7 @@ test('lessons are put in order by dragging and with arrow keys', async ({ panel,
   }
   await panel.button('Dodaj lekcje').first().click();
   for (const title of [one, other]) {
-    await panel.frame.getByRole('searchbox', { name: 'Szukaj materiału' }).fill(title);
-    await panel.button(`Dodaj: ${title}`).click();
+    await panel.searchUntil(panel.frame.getByRole('searchbox', { name: 'Szukaj materiału' }), title, () => panel.button(`Dodaj: ${title}`).click({ timeout: 2000 }));
   }
   const modules = panel.frame.locator('app-course-program section');
   const lessons = modules.first().locator('.lesson .name a');

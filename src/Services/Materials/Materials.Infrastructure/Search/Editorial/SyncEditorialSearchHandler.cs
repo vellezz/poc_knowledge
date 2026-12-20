@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Materials.Infrastructure.Search.Editorial;
 
 // The versions are walked in the order of their changes, as the readers' synchronisation does. A version that is gone
-// stays in the index: the list asks the database for the versions found, so what does not exist is never shown.
+// is not noticed here; PruneEditorialSearchHandler takes it out of the index.
 internal sealed class SyncEditorialSearchHandler(MaterialsDbContext db, EditorialIndex index)
     : IRequestHandler<SyncEditorialSearchCommand, Result<EditorialSearchSync>>
 {

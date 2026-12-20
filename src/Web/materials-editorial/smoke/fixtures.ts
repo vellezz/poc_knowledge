@@ -1,5 +1,5 @@
 import { crc32, deflateSync } from 'node:zlib';
-import { type APIRequestContext, expect, type FrameLocator, type Page, test as base } from '@playwright/test';
+import { type APIRequestContext, expect, type FrameLocator, type Locator, type Page, test as base } from '@playwright/test';
 
 const API = process.env['API_URL'] ?? 'http://localhost:18112';
 const EDITORIAL = '/v1/materials/editorial';
@@ -27,6 +27,19 @@ export class Panel {
   }
 
   hash = () => this.frame.locator('body').evaluate(() => location.hash);
+
+  /**
+   * Types into a search until what it should bring is there. An index of the search follows a save a moment later,
+   * and the panel asks only after the text has settled, hence the pause after clearing it.
+   */
+  async searchUntil(box: Locator, text: string, found: () => Promise<void>) {
+    await expect(async () => {
+      await box.fill('');
+      await this.page.waitForTimeout(500);
+      await box.fill(text);
+      await found();
+    }).toPass();
+  }
 
   button = (name: string) => this.frame.getByRole('button', { name, exact: true });
 

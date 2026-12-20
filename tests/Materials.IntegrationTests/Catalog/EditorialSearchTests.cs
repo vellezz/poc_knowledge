@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Materials.Application.Features.Search.PruneEditorialSearch;
 using Materials.Application.Features.Search.SyncEditorialSearch;
+using Materials.Infrastructure.Migrations;
 using Materials.Infrastructure.Persistence;
 using Materials.Infrastructure.Search.Editorial;
 using Materials.IntegrationTests.Infrastructure;
@@ -49,6 +51,51 @@ public class EditorialSearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await FoundAsync(Routes.Editorial.Contents, "nieobecne")).Should().BeEmpty();
         (await FoundAsync(Routes.Editorial.Courses, "wieczoru")).Should().Equal(course);
         (await GetJsonAsync(_operator, $"{Routes.Editorial.Contents}/counts?q=melatonina")).GetProperty("all").GetInt32().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Without_its_index_the_full_text_engine_says_that_the_search_is_unavailable()
+    {
+        if (!await FullTextInstalledAsync()) Assert.Skip("Ten SQL Server nie ma wyszukiwania pełnotekstowego.");
+        await UseAsync(EditorialSearchEngine.FullText);
+        await fixture.WithTestDbAsync(db => db.Database.ExecuteSqlRawAsync(FullTextIndex.Drop, Ct));
+        try
+        {
+            var answer = await _operator.GetAsync($"{Routes.Editorial.Contents}?q=melatonina", Ct);
+
+            answer.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+            (await answer.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString().Should().Be("search_unavailable");
+            (await _operator.GetAsync(Routes.Editorial.Contents, Ct)).StatusCode.Should().Be(HttpStatusCode.OK, "a list without text does not need the index");
+        }
+        finally
+        {
+            await fixture.WithTestDbAsync(db => db.Database.ExecuteSqlRawAsync(FullTextIndex.Create, Ct));
+        }
+    }
+
+    [Fact]
+    public async Task A_version_that_is_gone_is_taken_out_of_the_index()
+    {
+        await CreateCourseAsync("Kurs spokojnego wieczoru");
+        var gone = await CreateCourseAsync("Podstawy ruchu");
+        await UseAsync(EditorialSearchEngine.Meilisearch);
+        await SendAsync(new SyncEditorialSearchCommand(0, 0, 200));
+        await SendAsync(new PruneEditorialSearchCommand()); // what earlier tests left behind
+
+        await fixture.WithTestDbAsync(db => db.CourseVersions.IgnoreQueryFilters()
+            .Where(v => v.CourseId == Materials.Domain.Courses.CourseId.From(gone)).ExecuteDeleteAsync(Ct));
+
+        (await SendAsync(new PruneEditorialSearchCommand())).Should().Be(1);
+        (await SendAsync(new PruneEditorialSearchCommand())).Should().Be(0);
+        (await FoundAsync(Routes.Editorial.Courses, "wieczoru")).Should().HaveCount(1, "the versions that exist stay");
+    }
+
+    private async Task<T> SendAsync<T>(IRequest<Materials.Domain.BuildingBlocks.Result<T>> request)
+    {
+        await using var scope = fixture.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(request, Ct);
+        result.TryGetValue(out var value, out _).Should().BeTrue();
+        return value!;
     }
 
     private async Task<Guid> CreateCourseAsync(string title)

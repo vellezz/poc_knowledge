@@ -16,7 +16,7 @@ public static class SearchModule
         services.AddMeilisearchIndex();
         services.AddOptions<EditorialSearchOptions>().BindConfiguration(EditorialSearchOptions.Section).ValidateDataAnnotations().ValidateOnStart();
         services.AddSingleton<EditorialIndex>();
-        services.AddSingleton<EditorialSearch>();
+        services.AddScoped<EditorialSearch>();
         return services;
     }
 }

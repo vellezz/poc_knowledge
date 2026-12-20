@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-test('the search of the panel finds a material by its title and opens it', async ({ panel, page, name }) => {
+test('the search of the panel finds a material by its title and opens it', async ({ panel, name }) => {
   await panel.open('#/materials');
   await panel.writeMaterial(name('do znalezienia'));
   await panel.save();
@@ -8,14 +8,7 @@ test('the search of the panel finds a material by its title and opens it', async
 
   await panel.button('Szukaj w panelu').click();
   const search = panel.frame.getByRole('searchbox', { name: 'Szukaj w panelu' });
-  // An index of the search follows what was saved a moment later, so the text is typed again until it is found.
-  // The panel asks only after the text has settled, hence the pause after clearing it.
-  await expect(async () => {
-    await search.fill('');
-    await page.waitForTimeout(500);
-    await search.fill(name('do znalezienia'));
-    await expect(panel.frame.getByRole('option', { name: name('do znalezienia') })).toBeVisible({ timeout: 1500 });
-  }).toPass();
+  await panel.searchUntil(search, name('do znalezienia'), () => expect(panel.frame.getByRole('option', { name: name('do znalezienia') })).toBeVisible({ timeout: 1500 }));
   await search.press('Enter');
   await expect(panel.title).toHaveValue(name('do znalezienia'));
 });

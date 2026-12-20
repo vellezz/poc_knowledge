@@ -3,6 +3,7 @@ using Materials.Application.Features;
 using Materials.Domain.Common;
 using Materials.Infrastructure.Search.Engine;
 using Meilisearch;
+using Meilisearch.QueryParameters;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -58,6 +59,38 @@ internal sealed class EditorialIndex(MeilisearchEngine engine, IOptions<Meilisea
         }
     }
 
+    /// <summary>A page of what the index holds, in its own order.</summary>
+    public async Task<IReadOnlyList<Held>> ListAsync(int offset, int limit, CancellationToken ct)
+    {
+        try
+        {
+            var client = engine.Client();
+            await EnsureAsync(client, ct);
+            var page = await client.Index(Uid).GetDocumentsAsync<Held>(new DocumentsQuery { Offset = offset, Limit = limit, Fields = [PrimaryKey, "kind"] }, ct);
+            return [.. page.Results];
+        }
+        catch (MeilisearchApiError e)
+        {
+            _ensured = false;
+            throw new SearchUnavailableException($"Silnik wyszukiwania odrzucił odczyt indeksu {Uid} ({e.Code}).", e);
+        }
+    }
+
+    public async Task RemoveAsync(IReadOnlyList<string> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0) return;
+        try
+        {
+            var client = engine.Client();
+            await engine.WaitAsync(client, await client.Index(Uid).DeleteDocumentsAsync(ids, ct), ct);
+        }
+        catch (MeilisearchApiError e)
+        {
+            _ensured = false;
+            throw new SearchIndexingException($"Silnik odrzucił zmianę indeksu {Uid} ({e.Code}).", e);
+        }
+    }
+
     private async Task EnsureAsync(MeilisearchClient client, CancellationToken ct)
     {
         if (_ensured) return;
@@ -70,6 +103,12 @@ internal sealed class EditorialIndex(MeilisearchEngine engine, IOptions<Meilisea
         };
         await engine.WaitAsync(client, await client.Index(Uid).UpdateSettingsAsync(settings, ct), ct);
         _ensured = true;
+    }
+
+    internal sealed class Held
+    {
+        [JsonPropertyName(PrimaryKey)] public string Id { get; set; } = "";
+        [JsonPropertyName("kind")] public string? Kind { get; set; }
     }
 
     private sealed class Hit

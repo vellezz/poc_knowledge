@@ -32,4 +32,8 @@ public sealed class EditorialSearchOptions
     /// <summary>How many versions Meilisearch may return for one text; what is beyond it is not on the list.</summary>
     [Range(1, 1000)]
     public int MaxHits { get; set; } = 1000;
+
+    /// <summary>How often the worker takes out of Meilisearch the versions that no longer exist.</summary>
+    [Range(typeof(TimeSpan), "00:01:00", "7.00:00:00")]
+    public TimeSpan PruneInterval { get; set; } = TimeSpan.FromHours(1);
 }
