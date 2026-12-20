@@ -36,8 +36,8 @@
       }
     </p>
   }
-  @if (current.state === 'draft' && current.reviewComment) {
-    <p class="comment" [hidden]="layout.previewing()"><strong>Uwagi ze sprawdzenia:</strong> {{ current.reviewComment }}</p>
+  @if (log.hasValue()) {
+    <app-review-talk [hidden]="layout.previewing()" [entries]="log.value().items" [busy]="busy()" (say)="say($event)" />
   }
   <app-content-editor [course]="true" [body]="current" [editable]="draft() && !locked()" [title]="form()!.title" [topic]="topic()" [meta]="meta()" [look]="look()" [language]="current.language" [owner]="{ courseId: courseId() }" [beside]="filling() !== null" (titleChange)="patch({ title: $event })">
     <app-course-program under [language]="current.language" [modules]="form()!.modules" [disabled]="!draft() || locked()" [reader]="layout.previewing()" [filling]="filling()" [incoming]="incoming()" (adding)="filling.set($event)" (modulesChange)="patch({ modules: $event })" />

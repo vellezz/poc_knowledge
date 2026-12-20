@@ -38,8 +38,8 @@
       }
     </p>
   }
-  @if (current.state === 'draft' && current.reviewComment) {
-    <p class="comment" [hidden]="layout.previewing()"><strong>Uwagi ze sprawdzenia:</strong> {{ current.reviewComment }}</p>
+  @if (log.hasValue()) {
+    <app-review-talk [hidden]="layout.previewing()" [entries]="log.value().items" [busy]="busy()" (say)="say($event)" />
   }
   <app-content-editor [body]="current" [editable]="draft() && !locked()" [title]="form()!.title" [topic]="topic()" [meta]="meta()" [look]="look()" [language]="current.language" [owner]="{ contentId: contentId() }" [sources]="form()!.sources" (titleChange)="patch({ title: $event })" (newSource)="addSource($event)">
     @if (layout.previewing() && buttons().length) {

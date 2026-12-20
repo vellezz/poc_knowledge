@@ -420,6 +420,20 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await admin.PostAsync($"{Routes.Editorial.Contents}/{contentId}/restore", null, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task A_remark_is_kept_in_the_log_of_the_version_and_its_state_stays()
+    {
+        var (_, versionId, _) = await CreateDraftAsync(_author);
+
+        (await VersionWorkflow.PostAsync(_author, versionId, Routes.Editorial.VersionActions.Comment, "Zerknij na wstęp.")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await VersionWorkflow.PostAsync(_author, versionId, Routes.Editorial.VersionActions.Comment)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        var log = (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{versionId}/workflow-log")).GetProperty("items");
+        var last = log[log.GetArrayLength() - 1];
+        (last.GetProperty("fromState").GetString(), last.GetProperty("toState").GetString(), last.GetProperty("comment").GetString()).Should().Be(("draft", "draft", "Zerknij na wstęp."));
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{versionId}")).GetProperty("state").GetString().Should().Be("draft");
+    }
+
     private async Task<List<Guid>> ListedAsync(string url)
         => [.. (await GetJsonAsync(_author, url)).GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid())];
 }

@@ -111,6 +111,21 @@ public class ContentVersionWorkflowTests
     }
 
     [Fact]
+    public void A_remark_joins_the_talk_about_the_version_and_leaves_its_state_alone()
+    {
+        var content = NewContent();
+        var version = Draft(content).MoveTo(content, VersionState.InReview);
+        var reader = new EditorialActor("gość-1", []);
+
+        version.Comment(Operator, "  ", T0).Failure.Should().BeEquivalentTo(new { Code = "validation_failed" });
+        version.Comment(reader, "Czy to pewne?", T0).Failure.Should().Be(EditorialVersionErrors.WriteRequired);
+        version.Comment(Operator, "  Sprawdź drugi akapit.  ", T0).IsSuccess.Should().BeTrue();
+
+        version.State.Should().Be(VersionState.InReview);
+        version.WorkflowLog.Last().Should().BeEquivalentTo(new { FromState = VersionState.InReview, ToState = VersionState.InReview, Comment = "Sprawdź drugi akapit.", UserId = "operator-1" });
+    }
+
+    [Fact]
     public void Publication_is_blocked_by_experience_then_completion_then_body_then_broken_references()
     {
         var content = NewContent();

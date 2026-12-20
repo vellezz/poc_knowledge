@@ -5,6 +5,7 @@ import { type CommonForm, commonForm, commonInput } from '../../../shared/versio
 import { CommonSettings } from '../../../shared/versions/common-settings/common-settings';
 import { MoreSettings } from '../../../shared/versions/more-settings/more-settings';
 import { type Gap, Gaps } from '../../../shared/gaps/gaps';
+import { ReviewTalk } from '../../../shared/review-talk/review-talk';
 import { Problem } from '../../../shared/problem/problem';
 import { VersionBar } from '../../../shared/versions/version-bar/version-bar';
 import { VersionHistory } from '../../../shared/versions/version-history/version-history';
@@ -40,7 +41,7 @@ const lessonOf = ({ id, type, versions }: Material): Lesson => ({ contentId: id,
 @Component({
   selector: 'app-course-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [VersionBar, VersionHistory, ContentEditor, CourseProgram, CommonSettings, MoreSettings, MaterialLibrary, Gaps, Problem, RouterLink],
+  imports: [ReviewTalk, VersionBar, VersionHistory, ContentEditor, CourseProgram, CommonSettings, MoreSettings, MaterialLibrary, Gaps, Problem, RouterLink],
   templateUrl: './course-editor.html',
   styleUrl: './course-editor.scss',
 })
@@ -65,7 +66,7 @@ export class CourseEditor extends VersionScreen<CourseVersionDetail, CourseForm>
   protected readonly version = courseVersionsGetResource(() => ({ path: { id: this.versionId() } }));
   protected readonly subject = coursesGetResource(() => ({ path: { id: this.courseId() } }));
   /** Read when looked at, and again after every change of the state. */
-  protected readonly log = courseVersionsWorkflowLogResource(() => (this.looking() && this.stored()?.state ? { path: { id: this.versionId() } } : undefined));
+  protected readonly log = courseVersionsWorkflowLogResource(() => (this.stored()?.state ? { path: { id: this.versionId() } } : undefined));
 
   /** The conditions of publication, as the service checks them. */
   protected readonly missing = computed<Gap[]>(() => {

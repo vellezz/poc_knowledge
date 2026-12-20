@@ -50,6 +50,8 @@ export abstract class VersionScreen<V extends StoredVersion, F extends CommonFor
   protected abstract readonly calls: VersionCalls<F>;
   protected abstract readonly version: ResourceRef<V | undefined>;
   protected abstract readonly subject: ResourceRef<{ versions: VersionLike[] } | undefined>;
+  /** The log of the workflow of the version, with what was said about it. */
+  protected abstract readonly log: { reload(): unknown };
   protected abstract owner(): string;
   protected abstract editor(): ContentEditor | undefined;
   protected abstract formOf(version: V): F;
@@ -197,6 +199,14 @@ export abstract class VersionScreen<V extends StoredVersion, F extends CommonFor
         this.readAgain();
       }
     });
+  }
+
+  /** Adds a remark to the talk about the version; what is being typed in the text stays untouched. */
+  protected async say(comment: string): Promise<void> {
+    await this.run(async () => {
+      await this.calls.transition({ action: 'comment', comment });
+      this.log.reload();
+    }, false);
   }
 
   protected create(language: string): Promise<void> {

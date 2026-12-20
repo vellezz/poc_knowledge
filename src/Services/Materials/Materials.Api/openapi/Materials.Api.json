@@ -6144,12 +6144,12 @@
         "properties": {
           "action": {
             "type": "string",
-            "description": "Krok obiegu: `submit`, `approve`, `reject`, `recall`, `send_back`, `publish` albo `withdraw`.",
+            "description": "Krok obiegu: `submit`, `approve`, `reject`, `recall`, `send_back`, `publish`, `withdraw` albo `comment` (uwaga w rozmowie o wersji, stan się nie zmienia).",
             "nullable": true
           },
           "comment": {
             "type": "string",
-            "description": "Komentarz do dziennika obiegu (do 2000 znaków). Wymagany przy `reject`; jest wtedy także uwagą recenzji dla autora.",
+            "description": "Komentarz do dziennika obiegu (do 2000 znaków). Wymagany przy `reject` i `comment`; przy `reject` jest wtedy także uwagą recenzji dla autora.",
             "nullable": true
           }
         },

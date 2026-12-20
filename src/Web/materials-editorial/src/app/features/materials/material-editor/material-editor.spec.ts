@@ -19,6 +19,7 @@ async function open(answers: Record<string, unknown>, version: Partial<typeof VE
   const calls = fakeApi({
     'GET /v1/materials/editorial/versions/v1': { ...VERSION, ...version },
     'GET /v1/materials/editorial/contents/c1': { id: 'c1', type: 'article', versions: [SUMMARY] },
+    'GET /v1/materials/editorial/versions/v1/workflow-log': { items: [{ fromState: 'in_review', toState: 'draft', userId: 'ewa', at: '2026-12-18T09:00:00Z', comment: 'Popraw źródła' }] },
     ...answers,
   }, scopes);
   const harness = await RouterTestingHarness.create();
@@ -94,6 +95,20 @@ describe('editor of a material', () => {
     const written = calls.filter((call: Call) => !call.key.startsWith('GET') && !call.key.includes('media'));
     expect(written.map(call => call.key)).toEqual([PUT, 'POST /v1/materials/editorial/versions/v1/transitions']);
     expect(written[1].body).toEqual({ action: 'submit', comment: 'Gotowe' });
+  });
+
+  it('adds a remark to the talk about the version without saving the draft', async () => {
+    const { calls, page, press, rename, settle } = await open({ 'POST /v1/materials/editorial/versions/v1/transitions': { state: 'draft', rowVersion: 'R1' } });
+    expect(page.querySelector('.talk')!.textContent).toContain('ewa');
+    await rename('Sen 2');
+    const box = page.querySelector<HTMLTextAreaElement>('.talk textarea')!;
+    box.value = 'Poprawione, zerknij.';
+    box.dispatchEvent(new Event('input'));
+    await settle();
+    await press('Dodaj uwagę');
+    const written = calls.filter((call: Call) => !call.key.startsWith('GET') && !call.key.includes('media'));
+    expect(written.map(call => [call.key, call.body])).toEqual([['POST /v1/materials/editorial/versions/v1/transitions', { action: 'comment', comment: 'Poprawione, zerknij.' }]]);
+    expect(calls.filter(call => call.key.endsWith('/workflow-log')).length).toBe(2);
   });
 
   it('saves what was typed and opens the copy of the material', async () => {

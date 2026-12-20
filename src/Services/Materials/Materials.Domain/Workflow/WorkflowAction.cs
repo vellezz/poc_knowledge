@@ -9,4 +9,5 @@ public enum WorkflowAction
     SendBack,
     Publish,
     Withdraw,
+    Comment,
 }

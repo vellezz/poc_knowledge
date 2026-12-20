@@ -107,6 +107,16 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         return Result.Success();
     }
 
+    /// <summary>A remark in the talk about the version; the state stays as it was.</summary>
+    public Result Comment(EditorialActor actor, string? comment, DateTimeOffset now)
+    {
+        if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);
+        if (string.IsNullOrWhiteSpace(comment)) return EditorialVersionErrors.RemarkRequired;
+        if (!actor.Can(EditorialPermission.Write) && !actor.Can(EditorialPermission.Review)) return EditorialVersionErrors.WriteRequired;
+        Log(State, State, actor.UserId, comment.Trim(), now);
+        return Result.Success();
+    }
+
     public Result SendBackToDraft(EditorialActor actor, string? comment, DateTimeOffset now)
     {
         if (IsTooLong(comment)) return EditorialVersionErrors.CommentTooLong(MaxCommentLength);

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ok } from '../../../core/api';
 import { type Gap, Gaps } from '../../../shared/gaps/gaps';
 import { CONTENT_TYPES, nameOf } from '../../../shared/labels';
+import { ReviewTalk } from '../../../shared/review-talk/review-talk';
 import { Problem } from '../../../shared/problem/problem';
 import { Usages, usagesOf } from '../../../shared/usages/usages';
 import { VersionBar } from '../../../shared/versions/version-bar/version-bar';
@@ -18,7 +19,7 @@ import { contentsGetResource, versionsGetResource, versionsWorkflowLogResource, 
 @Component({
   selector: 'app-material-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [VersionBar, VersionHistory, ContentEditor, MaterialSettings, Gaps, Problem, Usages, RouterLink],
+  imports: [ReviewTalk, VersionBar, VersionHistory, ContentEditor, MaterialSettings, Gaps, Problem, Usages, RouterLink],
   templateUrl: './material-editor.html',
   styleUrl: './material-editor.scss',
 })
@@ -32,8 +33,8 @@ export class MaterialEditor extends VersionScreen<VersionDetail, MaterialForm> {
 
   protected readonly version = versionsGetResource(() => ({ path: { id: this.versionId() } }));
   protected readonly subject = contentsGetResource(() => ({ path: { id: this.contentId() } }));
-  /** Read when looked at, and again after every change of the state. */
-  protected readonly log = versionsWorkflowLogResource(() => (this.looking() && this.stored()?.state ? { path: { id: this.versionId() } } : undefined));
+  /** Read with the version, and again after every change of the state. */
+  protected readonly log = versionsWorkflowLogResource(() => (this.stored()?.state ? { path: { id: this.versionId() } } : undefined));
   protected readonly askingUsage = signal(false);
   protected readonly usage = whereUsedFindResource(() => (this.askingUsage() ? { query: { kind: 'content', code: this.contentId() } } : undefined));
   protected readonly uses = computed(() => (this.usage.hasValue() ? usagesOf(this.usage.value().items) : []));

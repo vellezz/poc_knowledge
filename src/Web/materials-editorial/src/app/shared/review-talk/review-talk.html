@@ -1,0 +1,21 @@
+<details class="talk" [open]="remarks().length > 0">
+  <summary>Uwagi <span class="soft">{{ remarks().length || '' }}</span></summary>
+  @if (remarks().length) {
+    <ol>
+      @for (remark of remarks(); track $index) {
+        <li>
+          <span class="small soft"><b>{{ remark.who }}</b>, {{ remark.at | longDay }}, {{ remark.at | date: 'HH:mm' }}{{ remark.step ? ' — ' + remark.step : '' }}</span>
+          <span class="said">{{ remark.comment }}</span>
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="small soft">Nikt jeszcze nic nie napisał o tej wersji.</p>
+  }
+  @if (allowed()) {
+    <form (submit)="$event.preventDefault(); add()">
+      <textarea rows="2" aria-label="Twoja uwaga" placeholder="Napisz uwagę do tej wersji" [formField]="field"></textarea>
+      <button type="submit" [disabled]="busy() || !text().trim()">Dodaj uwagę</button>
+    </form>
+  }
+</details>

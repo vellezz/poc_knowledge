@@ -18,6 +18,9 @@ public static class EditorialVersionErrors
     public static readonly Failure CommentRequired =
         Failure.Validation(ValidationError.ForField("comment", CatalogErrorCodes.Required, "Odrzucenie wymaga komentarza."));
 
+    public static readonly Failure RemarkRequired =
+        Failure.Validation(ValidationError.ForField("comment", CatalogErrorCodes.Required, "Uwaga nie może być pusta."));
+
     public static Failure CommentTooLong(int maxLength)
         => Failure.Validation(ValidationError.ForField("comment", CatalogErrorCodes.TooLong, $"Komentarz może mieć najwyżej {maxLength} znaków."));
 
@@ -25,7 +28,7 @@ public static class EditorialVersionErrors
         Failure.Conflict(CatalogErrorCodes.ExperienceRequired, "Publikacja wymaga co najmniej jednego experience.");
 
     public static readonly Failure UnknownAction = Failure.Validation(
-        ValidationError.ForField("action", CatalogErrorCodes.InvalidValue, "Akcja to submit, approve, reject, recall, send_back, publish albo withdraw."));
+        ValidationError.ForField("action", CatalogErrorCodes.InvalidValue, "Akcja to submit, approve, reject, recall, send_back, publish, withdraw albo comment."));
 
     public static Failure NotFound(Guid versionId) => Failure.NotFound($"Wersja {versionId} nie istnieje.");
 

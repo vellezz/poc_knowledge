@@ -2142,13 +2142,13 @@ namespace Admin.Bff.Clients.Materials
     {
 
         /// <summary>
-        /// Krok obiegu: `submit`, `approve`, `reject`, `recall`, `send_back`, `publish` albo `withdraw`.
+        /// Krok obiegu: `submit`, `approve`, `reject`, `recall`, `send_back`, `publish`, `withdraw` albo `comment` (uwaga w rozmowie o wersji, stan się nie zmienia).
         /// </summary>
         [JsonPropertyName("action")]
         public string Action { get; set; }
 
         /// <summary>
-        /// Komentarz do dziennika obiegu (do 2000 znaków). Wymagany przy `reject`; jest wtedy także uwagą recenzji dla autora.
+        /// Komentarz do dziennika obiegu (do 2000 znaków). Wymagany przy `reject` i `comment`; przy `reject` jest wtedy także uwagą recenzji dla autora.
         /// </summary>
         [JsonPropertyName("comment")]
         public string Comment { get; set; }
