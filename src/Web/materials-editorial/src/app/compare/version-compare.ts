@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Api, ok, type Schemas } from '../core/api';
 import { Dictionaries } from '../core/dictionaries';
 import { Icon } from '../core/icon';
-import { nameOf, titleOf, type VersionLike, versionName } from '../core/labels';
+import { dayOf, nameOf, titleOf, type VersionLike, versionName } from '../core/labels';
 import { Problem } from '../core/ui';
 import type { Body } from '../editor/body';
 import { compareBlocks, compareText } from './compare';
@@ -57,7 +57,9 @@ type Version = Schemas['VersionDetail'] | Schemas['CourseVersionDetail'];
           <section [class]="'compared ' + row.kind" [attr.aria-label]="row.label + ': ' + kinds[row.kind]">
             @for (side of [row.left, row.right]; track $index) {
               <div class="card" [class.missing]="!side.length">
-                @if (side.length) {
+                @if (!side.length) {
+                  <span class="small soft">{{ $index ? 'Nie ma w późniejszej wersji' : 'Nie było we wcześniejszej wersji' }}</span>
+                } @else {
                   <span class="small soft">{{ row.label }}{{ row.kind === 'same' ? '' : ', ' + kinds[row.kind] }}{{ row.formatting ? ' (tylko formatowanie)' : '' }}</span>
                   <p class="said">@for (piece of side; track $index) {<span [class.differs]="piece.changed">{{ piece.text }}</span>}</p>
                 }
@@ -164,7 +166,7 @@ function settingsOf(version: Version, names: Names): Record<string, string> {
     Poziom: version.level ?? '',
     'Grupa wiekowa': version.ageBand ?? '',
     'Czas trwania (s)': String(version.durationSec ?? ''),
-    'Termin przeglądu': String(version.reviewDueAt ?? '').slice(0, 10),
+    'Termin przeglądu': version.reviewDueAt ? dayOf(String(version.reviewDueAt).slice(0, 10)) : '',
     'Duża zmiana': yesNo(version.isMajorChange),
   };
   if ('modules' in version) {

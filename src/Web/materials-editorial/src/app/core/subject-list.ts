@@ -52,7 +52,11 @@ export interface Subject {
     }
     @if (!todo().items().length && !done().items().length) {
       @if (todo().loading() || done().loading()) {
-        <p role="status">Wczytywanie…</p>
+        <ul class="items waiting" role="status" aria-label="Wczytywanie">
+          @for (row of [1, 2, 3, 4]; track row) {
+            <li class="item"><div><i></i><i></i></div></li>
+          }
+        </ul>
       } @else if (filtered()) {
         <h2 class="group">Nic nie pasuje</h2>
         <button type="button" (click)="clear.emit()">Pokaż wszystkie</button>

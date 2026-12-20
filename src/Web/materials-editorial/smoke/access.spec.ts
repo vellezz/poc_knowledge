@@ -38,7 +38,7 @@ test('a token the API refuses is replaced and the call repeated', async ({ panel
   await panel.open();
   await refused;
   await expect(panel.button('Nowy materiał')).toBeVisible();
-  await expect(panel.frame.getByText('Wczytywanie…')).toHaveCount(0);
+  await expect(panel.frame.locator('.waiting')).toHaveCount(0);
   await expect(panel.frame.getByRole('alert')).toHaveCount(0);
   expect(given).toBe(2);
 });

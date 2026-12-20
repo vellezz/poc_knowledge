@@ -77,7 +77,7 @@ const DEVICES: { code: Device; label: string }[] = [
           <button #moreButton type="button" class="quiet" (click)="more.open(moreButton.getBoundingClientRect(), true)">Więcej</button>
         }
         @for (step of steps(); track step.label) {
-          <button type="button" [class.primary]="step.main" [class.danger]="step.danger" [disabled]="busy()" (click)="start(step)">{{ step.label }}</button>
+          <button type="button" [class.primary]="step.main" [class.danger]="step.danger" [disabled]="busy()" [attr.data-left]="left(step) || null" [title]="left(step) ? 'Zanim to zrobisz, zostało do uzupełnienia: ' + left(step) : ''" (click)="start(step)">{{ step.label }}</button>
         }
         @if (renewable()) {
           <button type="button" class="primary" [disabled]="busy()" (click)="create.emit(version().language)">Zmień</button>
@@ -228,9 +228,13 @@ export class VersionBar {
     }
   }
 
+  /** How many things the step still waits for. */
+  protected left(step: Step): number {
+    return step.actions.includes('publish') ? this.missing().publish : step.actions.includes('submit') ? this.missing().review : 0;
+  }
+
   protected async start(step: Step): Promise<void> {
-    const missing = step.actions.includes('publish') ? this.missing().publish : step.actions.includes('submit') ? this.missing().review : 0;
-    if (missing) return this.incomplete.emit();
+    if (this.left(step)) return this.incomplete.emit();
     const { title, text, label, confirm, danger, comment } = step;
     const answer = await this.ask.ask({ title, text, action: confirm ?? label, danger, comment });
     if (answer !== null) this.act.emit({ actions: step.actions, comment: answer });

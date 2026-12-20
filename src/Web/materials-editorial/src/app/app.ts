@@ -2,13 +2,15 @@ import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Layout } from './core/layout';
 import { TokenBridge } from './core/token-bridge';
+import { Icon } from './core/icon';
+import { QuickJump } from './core/quick-jump';
 import { QuestionDialog } from './core/ui';
 import { UploadPanel } from './media/upload-panel';
 import { UploadQueue } from './media/upload-queue';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, QuestionDialog, UploadPanel],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, QuestionDialog, UploadPanel, QuickJump, Icon],
   template: `
     <header class="top" [hidden]="layout.previewing()">
       <strong>Redakcja</strong>
@@ -18,6 +20,7 @@ import { UploadQueue } from './media/upload-queue';
         <a routerLink="/media" routerLinkActive="current" ariaCurrentWhenActive="page">Media</a>
         <a routerLink="/dictionaries" routerLinkActive="current" ariaCurrentWhenActive="page">Słowniki</a>
       </nav>
+      <button type="button" class="seek" aria-label="Szukaj w panelu" title="Szukaj w materiałach, kursach i mediach" (click)="jump.open()"><app-icon name="find" />Szukaj<kbd>/</kbd></button>
     </header>
     @switch (bridge.state()) {
       @case ('no-host') {
@@ -35,6 +38,7 @@ import { UploadQueue } from './media/upload-queue';
         <app-upload-panel />
       }
     }
+    <app-quick-jump #jump />
     <app-question />
   `,
 })

@@ -6,6 +6,8 @@ export interface Option {
   name: string;
 }
 
+let lists = 0;
+
 /** Several positions of a dictionary: those chosen as chips, the rest in a list. */
 @Component({
   selector: 'app-chip-picker',
@@ -25,12 +27,12 @@ export interface Option {
         }
       </div>
       @if (!disabled() && others().length) {
-        <select #box [attr.aria-label]="'Dodaj: ' + label()" (change)="add(box.value); box.value = ''">
-          <option value="">Dodaj…</option>
+        <input #box type="text" autocomplete="off" placeholder="Dodaj: wpisz albo wybierz z listy" [attr.list]="list" [attr.aria-label]="'Dodaj: ' + label()" (input)="pick(box)" (change)="pick(box)" />
+        <datalist [id]="list">
           @for (option of others(); track option.code) {
-            <option [value]="option.code">{{ option.name }}</option>
+            <option [value]="option.name"></option>
           }
-        </select>
+        </datalist>
       }
     </div>
   `,
@@ -48,8 +50,15 @@ export class ChipPicker {
   });
   protected readonly others = computed(() => this.options().filter(option => !this.selected().includes(option.code)));
 
-  protected add(code: string): void {
-    if (code) this.selectedChange.emit([...this.selected(), code]);
+  protected readonly list = `chips-${++lists}`;
+
+  /** Takes the position as soon as its whole name is in the field, typed or chosen from the list. */
+  protected pick(box: HTMLInputElement): void {
+    const name = box.value.trim().toLocaleLowerCase('pl');
+    const option = this.others().find(other => other.name.toLocaleLowerCase('pl') === name);
+    if (!option) return;
+    box.value = '';
+    this.selectedChange.emit([...this.selected(), option.code]);
   }
 
   protected remove(code: string): void {
