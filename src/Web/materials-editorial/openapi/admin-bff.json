@@ -145,6 +145,13 @@
             }
           },
           {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "stale",
             "in": "query",
             "schema": {
@@ -6517,7 +6524,8 @@
           "language",
           "state",
           "title",
-          "experiences"
+          "experiences",
+          "tags"
         ],
         "type": "object",
         "properties": {
@@ -6546,7 +6554,16 @@
           "title": {
             "type": "string"
           },
+          "summary": {
+            "type": "string"
+          },
           "experiences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
             "type": "array",
             "items": {
               "type": "string"

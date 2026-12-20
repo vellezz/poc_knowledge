@@ -31,6 +31,7 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="language">language parameter</param>
         /// <param name="type">type parameter</param>
         /// <param name="experience">experience parameter</param>
+        /// <param name="tag">tag parameter</param>
         /// <param name="stale">stale parameter</param>
         /// <param name="reviewOverdue">reviewOverdue parameter</param>
         /// <param name="q">q parameter</param>
@@ -41,7 +42,7 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/contents")]
-        Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] bool? stale = default, [Query] bool? reviewOverdue = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
+        Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] string? tag = default, [Query] bool? stale = default, [Query] bool? reviewOverdue = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, CancellationToken cancellationToken = default);
 
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
@@ -555,9 +556,16 @@ namespace Admin.Bff.Clients.Materials
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Title { get; set; }
 
+        [JsonPropertyName("summary")]
+        public string Summary { get; set; }
+
         [JsonPropertyName("experiences")]
         [System.ComponentModel.DataAnnotations.Required]
         public ICollection<string> Experiences { get; set; } = new System.Collections.ObjectModel.Collection<string>();
+
+        [JsonPropertyName("tags")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Tags { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
         [JsonPropertyName("reviewDueAt")]
         [JsonConverter(typeof(DateFormatConverter))]

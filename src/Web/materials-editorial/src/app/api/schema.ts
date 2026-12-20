@@ -656,7 +656,9 @@ export interface components {
             versionNo?: number;
             state: string;
             title: string;
+            summary?: string;
             experiences: string[];
+            tags: string[];
             /** Format: date-time */
             reviewDueAt?: unknown;
             isStale?: boolean;
@@ -1213,6 +1215,7 @@ export interface operations {
                 language?: string;
                 type?: string;
                 experience?: string;
+                tag?: string;
                 stale?: boolean;
                 reviewOverdue?: boolean;
                 q?: string;

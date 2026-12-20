@@ -14,22 +14,27 @@ namespace Materials.Infrastructure.Features.Contents.ListContents;
 
 internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider clock) : IRequestHandler<ListContentsQuery, Result<Page<ContentListItem>>>
 {
+    /// <summary>Unlike the Polish collation of the database, it also finds "nałóg" by "nalog".</summary>
+    private const string SearchCollation = "Latin1_General_100_CI_AI";
+
     public async Task<Result<Page<ContentListItem>>> Handle(ListContentsQuery query, CancellationToken cancellationToken)
     {
         if (!QueryParameter.OptionalEnum<VersionState>(query.State, "state").TryGetValue(out var state, out var invalidState)) return invalidState;
         if (!QueryParameter.Optional(query.Language, "language", LanguageCode.Create).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
         if (!QueryParameter.OptionalEnum<ContentType>(query.Type, "type").TryGetValue(out var type, out var invalidType)) return invalidType;
         if (!QueryParameter.Optional(query.Experience, "experience", ExperienceCode.Create).TryGetValue(out var experience, out var invalidExperience)) return invalidExperience;
+        if (!QueryParameter.Optional(query.Tag, "tag", DictionaryCode.Create).TryGetValue(out var tag, out var invalidTag)) return invalidTag;
         if (!QueryParameter.OptionalText(query.Q, "q").TryGetValue(out var q, out var invalidQ)) return invalidQ;
         if (!PageRequest<UpdatedKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
 
         var contents = db.Contents.AsNoTracking();
         if (type is not null) contents = contents.Where(c => c.Type == type);
         // One version has to meet all the conditions, so a published material of another experience is not found.
-        if (state is not null || language is not null || experience is not null || query.Stale is true || query.ReviewOverdue is true)
+        if (state is not null || language is not null || experience is not null || tag is not null || query.Stale is true || query.ReviewOverdue is true)
         {
             var matching = db.ContentVersions.Where(v => (state == null || v.State == state) && (language == null || v.Language == language)
-                && (experience == null || v.Experiences.Any(e => e.Code == experience)));
+                && (experience == null || v.Experiences.Any(e => e.Code == experience))
+                && (tag == null || v.Tags.Any(t => t.Code == tag)));
             if (query.Stale is true) matching = matching.WhereStale(db);
             if (query.ReviewOverdue is true) matching = matching.WhereReviewOverdue(clock);
             contents = contents.Where(c => matching.Any(v => v.ContentId == c.Id));
@@ -37,7 +42,11 @@ internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider cl
 
         if (!string.IsNullOrWhiteSpace(q))
         {
-            contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id && v.Title.Contains(q)));
+            contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id
+                && (EF.Functions.Collate(v.Title, SearchCollation).Contains(q)
+                    || EF.Functions.Collate(v.Summary!, SearchCollation).Contains(q)
+                    || EF.Functions.Collate(v.Body.Markdown, SearchCollation).Contains(q)
+                    || db.Tags.Any(t => t.Language == v.Language && v.Tags.Any(own => own.Code == t.Code) && EF.Functions.Collate(t.Name, SearchCollation).Contains(q)))));
         }
 
         if (page.After is { } after)
@@ -54,7 +63,7 @@ internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider cl
         var ids = shown.Select(c => c.Id).ToList();
         var versions = (await db.ContentVersions.AsNoTracking()
                 .Where(v => ids.Contains(v.ContentId))
-                .Select(v => new { v.ContentId, v.Id, v.Language, v.VersionNo, v.State, v.Title, v.ReviewDueAt, v.IsMajorChange, v.SourceVersionId, Experiences = v.Experiences.Select(e => e.Code).ToList() })
+                .Select(v => new { v.ContentId, v.Id, v.Language, v.VersionNo, v.State, v.Title, v.Summary, v.ReviewDueAt, v.IsMajorChange, v.SourceVersionId, Experiences = v.Experiences.Select(e => e.Code).ToList(), Tags = v.Tags.Select(t => t.Code).ToList() })
                 .ToListAsync(cancellationToken))
             .ToLookup(v => v.ContentId);
         var facts = versions.ToDictionary(g => g.Key,
@@ -63,8 +72,8 @@ internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider cl
             [.. shown.Select(c => new ContentListItem(
                 c.Id.Value, EnumText.ToText(c.Type), c.CreatedAt, c.UpdatedAt,
                 [.. versions[c.Id].OrderBy(v => v.Language.Value, StringComparer.Ordinal).ThenByDescending(v => v.VersionNo.Value)
-                    .Select(v => new ContentListVersion(v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title,
-                        [.. v.Experiences.Select(e => e.Value).Order(StringComparer.Ordinal)], v.ReviewDueAt,
+                    .Select(v => new ContentListVersion(v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title, v.Summary,
+                        [.. v.Experiences.Select(e => e.Value).Order(StringComparer.Ordinal)], [.. v.Tags.Select(t => t.Value).Order(StringComparer.Ordinal)], v.ReviewDueAt,
                         StaleCheck.IsStale(v.SourceVersionId?.Value, facts[v.ContentId])))]))],
             page.NextCursor(rows, c => new UpdatedKey(c.UpdatedAt, c.Id.Value)));
     }

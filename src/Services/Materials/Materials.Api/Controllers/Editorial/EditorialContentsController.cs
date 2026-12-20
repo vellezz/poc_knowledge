@@ -34,10 +34,10 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [HttpGet]
     [ProducesResponseType<Page<ContentListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List(
-        string? state, string? language, string? type, string? experience, bool? stale, bool? reviewOverdue, string? q, string? cursor, int? limit,
+        string? state, string? language, string? type, string? experience, string? tag, bool? stale, bool? reviewOverdue, string? q, string? cursor, int? limit,
         CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListContentsQuery(state, language, type, experience, stale, reviewOverdue, q, cursor, limit), cancellationToken);
+        var result = await sender.Send(new ListContentsQuery(state, language, type, experience, tag, stale, reviewOverdue, q, cursor, limit), cancellationToken);
         if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
         return TypedResults.Ok(page);
     }

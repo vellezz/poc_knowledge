@@ -1106,6 +1106,13 @@
             }
           },
           {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "stale",
             "in": "query",
             "schema": {
@@ -3128,7 +3135,9 @@
           "versionNo",
           "state",
           "title",
+          "summary",
           "experiences",
+          "tags",
           "reviewDueAt",
           "isStale"
         ],
@@ -3159,7 +3168,17 @@
           "title": {
             "type": "string"
           },
+          "summary": {
+            "type": "string",
+            "nullable": true
+          },
           "experiences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
             "type": "array",
             "items": {
               "type": "string"

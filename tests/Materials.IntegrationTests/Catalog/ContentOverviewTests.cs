@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Materials.Domain.Common;
 using Materials.IntegrationTests.Infrastructure;
@@ -53,6 +54,28 @@ public class ContentOverviewTests(MaterialsAppFixture fixture) : IAsyncLifetime
         counts.GetProperty("inReview").GetInt32().Should().Be(1);
         counts.GetProperty("staleTranslations").GetInt32().Should().Be(1);
         counts.GetProperty("reviewOverdue").GetInt32().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task The_search_reads_titles_topics_summaries_and_texts_without_polish_letters()
+    {
+        using var editor = fixture.CreateClient(TestIdentity.Admin("editor"));
+        (await editor.PutAsJsonAsync($"{Routes.Editorial.Tags}/nawyki/pl", new { name = "Nałogi i nawyki" }, Ct)).EnsureSuccessStatusCode();
+        var (byTitle, titled, titleRow) = await CreateDraftAsync(_author);
+        await SaveOkAsync(_author, titled, titleRow, Command("Akapit.", "Żółta kartka"));
+        var (byTopic, tagged, tagRow) = await CreateDraftAsync(_author, "Kawa");
+        await SaveOkAsync(_author, tagged, tagRow, Command("Akapit.", "Kawa") with { Tags = ["nawyki"], Summary = "Krótko o kofeinie" });
+        var (byText, written, textRow) = await CreateDraftAsync(_author, "Wieczór");
+        await SaveOkAsync(_author, written, textRow, Command("Gaś światło godzinę przed snem.", "Wieczór"));
+
+        (await ListAsync("q=zolta")).Should().Equal(byTitle);
+        (await ListAsync("q=nalogi")).Should().Equal(byTopic);
+        (await ListAsync("q=kofeinie")).Should().Equal(byTopic);
+        (await ListAsync("q=swiatlo")).Should().Equal(byText);
+        (await ListAsync("tag=nawyki")).Should().Equal(byTopic);
+        var version = (await GetJsonAsync(_author, $"{Routes.Editorial.Contents}?tag=nawyki")).GetProperty("items")[0].GetProperty("versions")[0];
+        version.GetProperty("summary").GetString().Should().Be("Krótko o kofeinie");
+        version.GetProperty("tags").EnumerateArray().Select(t => t.GetString()).Should().Equal("nawyki");
     }
 
     [Fact]

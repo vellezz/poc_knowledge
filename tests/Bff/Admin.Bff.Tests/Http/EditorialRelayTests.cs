@@ -11,7 +11,7 @@ public class EditorialRelayTests
 
     [Theory]
     [InlineData("/v1/materials/editorial/contents?state=draft&language=pl", "/v1/editorial/contents", "?state=draft&language=pl")]
-    [InlineData("/v1/materials/editorial/contents?type=audio&experience=mental", "/v1/editorial/contents", "?type=audio&experience=mental")]
+    [InlineData("/v1/materials/editorial/contents?type=audio&experience=mental&tag=sen", "/v1/editorial/contents", "?type=audio&experience=mental&tag=sen")]
     [InlineData("/v1/materials/editorial/contents?stale=true&reviewOverdue=true", "/v1/editorial/contents", "?stale=True&reviewOverdue=True")]
     [InlineData("/v1/materials/editorial/contents/counts", "/v1/editorial/contents/counts", "")]
     [InlineData("/v1/materials/editorial/where-used/media?codes=a&codes=b", "/v1/editorial/where-used/media", "?codes=a&codes=b")]

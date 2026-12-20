@@ -5,5 +5,5 @@ using MediatR;
 namespace Materials.Application.Features.Contents.ListContents;
 
 public sealed record ListContentsQuery(
-    string? State, string? Language, string? Type, string? Experience, bool? Stale, bool? ReviewOverdue, string? Q, string? Cursor, int? Limit)
+    string? State, string? Language, string? Type, string? Experience, string? Tag, bool? Stale, bool? ReviewOverdue, string? Q, string? Cursor, int? Limit)
     : IRequest<Result<Page<ContentListItem>>>;

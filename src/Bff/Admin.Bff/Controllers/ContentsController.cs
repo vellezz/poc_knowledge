@@ -22,10 +22,10 @@ public sealed class ContentsController(IMaterialsApi materials) : ControllerBase
     [HttpGet]
     [ProducesResponseType<PageOfContentListItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfContentListItem> List(
-        [FromQuery] string? state, [FromQuery] string? language, [FromQuery] string? type, [FromQuery] string? experience,
+        [FromQuery] string? state, [FromQuery] string? language, [FromQuery] string? type, [FromQuery] string? experience, [FromQuery] string? tag,
         [FromQuery] bool? stale, [FromQuery] bool? reviewOverdue, [FromQuery] string? q, [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken)
     {
-        return materials.EditorialContentsListAsync(state, language, type, experience, stale, reviewOverdue, q, cursor, limit, cancellationToken);
+        return materials.EditorialContentsListAsync(state, language, type, experience, tag, stale, reviewOverdue, q, cursor, limit, cancellationToken);
     }
 
     [HttpGet("counts")]
