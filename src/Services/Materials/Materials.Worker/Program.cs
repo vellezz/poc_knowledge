@@ -21,6 +21,9 @@ builder.Services.AddInfrastructure(builder.Configuration, OutboxDelivery.Enabled
     bus.AddConsumer<CourseWithdrawnConsumer>();
 });
 
+builder.Services.AddOptions<ClientEventCleanupOptions>().BindConfiguration(ClientEventCleanupOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddHostedService<ClientEventCleanupService>();
+
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<MaterialsDbContext>(MaterialsDbContext.HealthCheckName);
 

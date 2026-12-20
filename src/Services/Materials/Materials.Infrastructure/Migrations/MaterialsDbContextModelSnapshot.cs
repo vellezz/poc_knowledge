@@ -1223,6 +1223,9 @@ namespace Materials.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("PK_pcevt_processed_client_event");
 
+                    b.HasIndex("ReceivedAt")
+                        .HasDatabaseName("IX_pcevt_pcevt_received_at");
+
                     b.HasIndex("UserId", "ClientEventId")
                         .IsUnique()
                         .HasDatabaseName("UQ_pcevt_pcevt_user_id_pcevt_client_event_id");

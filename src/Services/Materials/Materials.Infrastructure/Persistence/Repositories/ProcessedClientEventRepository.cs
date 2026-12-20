@@ -22,5 +22,8 @@ internal sealed class ProcessedClientEventRepository(MaterialsDbContext db) : IP
     public Task<bool> ExistsAsync(UserId userId, Guid clientEventId, CancellationToken ct)
         => db.ProcessedClientEvents.AnyAsync(p => p.UserId == userId && p.ClientEventId == clientEventId, ct);
 
+    public Task<int> DeleteReceivedBeforeAsync(DateTimeOffset before, int atMost, CancellationToken ct)
+        => db.ProcessedClientEvents.Where(p => p.ReceivedAt < before).OrderBy(p => p.ReceivedAt).Take(atMost).ExecuteDeleteAsync(ct);
+
     public void Add(ProcessedClientEvent marker) => db.ProcessedClientEvents.Add(marker);
 }

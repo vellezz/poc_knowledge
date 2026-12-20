@@ -19,5 +19,7 @@ internal sealed class ProcessedClientEventConfiguration : IEntityTypeConfigurati
 
         builder.HasIndex(x => new { x.UserId, x.ClientEventId }).IsUnique().HasDatabaseName("UQ_pcevt_pcevt_user_id_pcevt_client_event_id");
 
+        builder.HasIndex(x => x.ReceivedAt).HasDatabaseName("IX_pcevt_pcevt_received_at");
+
     }
 }
