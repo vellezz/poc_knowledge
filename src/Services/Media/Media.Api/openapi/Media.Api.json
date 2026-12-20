@@ -119,7 +119,7 @@
         "tags": [
           "Media"
         ],
-        "summary": "Wgrywa plik (jedna część `file` formularza multipart); typ pliku bierze z nagłówka tej części. `contentId` albo `courseId` wyznacza katalog w magazynie.",
+        "summary": "Wgrywa plik (jedna część `file` formularza multipart); typ pliku bierze z nagłówka tej części. `contentId` albo `courseId` wyznacza katalog w magazynie, `durationSeconds` to długość nagrania zmierzona w przeglądarce.",
         "operationId": "Media_Upload",
         "parameters": [
           {
@@ -136,6 +136,22 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "durationSeconds",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int32"
             }
           }
         ],
@@ -313,12 +329,68 @@
         }
       }
     },
+    "/v1/media/labels": {
+      "get": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Etykiety w użyciu z liczbą plików.",
+        "operationId": "Media_Labels",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MediaLabelCount"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Dodaje etykiety wszystkim wskazanym plikom i zdejmuje inne; albo wszystkim, albo żadnemu.",
+        "operationId": "Media_ChangeLabels",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLabelsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLabelsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLabelsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/v1/media/{code}": {
       "get": {
         "tags": [
           "Media"
         ],
-        "summary": "Plik z tekstami we wszystkich językach.",
+        "summary": "Plik z tekstami we wszystkich językach, prawami, etykietami i wcześniejszymi wersjami.",
         "operationId": "Media_Get",
         "parameters": [
           {
@@ -347,7 +419,7 @@
         "tags": [
           "Media"
         ],
-        "summary": "Usuwa plik i jego obiekty w magazynie; wydane adresy przestają działać.",
+        "summary": "Przenosi plik do kosza: czytelnik przestaje go dostawać, a obiekty zostają w magazynie.",
         "operationId": "Media_Delete",
         "parameters": [
           {
@@ -410,12 +482,100 @@
         }
       }
     },
+    "/v1/media/{code}/rights": {
+      "put": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Autor, źródło, licencja i ostatni dzień praw do pliku.",
+        "operationId": "Media_SetRights",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaRightsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaRightsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaRightsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/media/{code}/focal-point": {
+      "put": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Punkt obrazu, który ma zostać widoczny po przycięciu; bez liczb punkt znika.",
+        "operationId": "Media_SetFocalPoint",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FocalPointRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FocalPointRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/FocalPointRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/v1/media/{code}/file": {
       "put": {
         "tags": [
           "Media"
         ],
-        "summary": "Zastępuje plik innym tego samego rodzaju (część `file` formularza multipart); kod i teksty zostają, więc zmienia się wszędzie, gdzie go użyto. Filmu nie można zastąpić.",
+        "summary": "Zastępuje plik innym tego samego rodzaju (część `file` formularza multipart); kod i teksty zostają, więc zmienia się wszędzie, gdzie go użyto, a dotychczasowy plik zostaje jako wcześniejsza wersja. Filmu nie można zastąpić.",
         "operationId": "Media_Replace",
         "parameters": [
           {
@@ -424,6 +584,22 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "durationSeconds",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int32"
             }
           }
         ],
@@ -456,6 +632,94 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/media/{code}/versions/{versionId}/restore": {
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Przywraca wcześniejszą wersję pliku; obecna staje się wersją.",
+        "operationId": "Media_RestoreVersion",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/media/bin/{code}/restore": {
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Przywraca plik z kosza.",
+        "operationId": "Media_Restore",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/media/bin/{code}": {
+      "delete": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Usuwa plik z kosza na zawsze, razem z obiektami w magazynie i wcześniejszymi wersjami.",
+        "operationId": "Media_Purge",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -708,6 +972,38 @@
   },
   "components": {
     "schemas": {
+      "ChangeLabelsRequest": {
+        "required": [
+          "codes"
+        ],
+        "type": "object",
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Kody plików (najwyżej 500)."
+          },
+          "add": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Etykiety do dodania (do 40 znaków, bez przecinka; wielkość liter bez znaczenia).",
+            "nullable": true
+          },
+          "remove": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Etykiety do zdjęcia.",
+            "nullable": true
+          }
+        },
+        "description": "Zmiana etykiet wielu plików naraz."
+      },
       "CountMediaRequest": {
         "type": "object",
         "properties": {
@@ -736,9 +1032,57 @@
               "type": "string"
             },
             "nullable": true
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
           }
         },
         "description": "Które pliki policzyć; pola jak przy szukaniu."
+      },
+      "FocalPointRequest": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "double",
+            "nullable": true
+          },
+          "y": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "description": "Punkt skupienia obrazu: ułamki szerokości i wysokości od 0 do 1."
       },
       "LookupRequest": {
         "required": [
@@ -782,7 +1126,9 @@
           "all",
           "undescribed",
           "unused",
-          "preparing"
+          "preparing",
+          "expired",
+          "bin"
         ],
         "type": "object",
         "properties": {
@@ -833,6 +1179,30 @@
               }
             ],
             "format": "int32"
+          },
+          "expired": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "bin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
           }
         }
       },
@@ -846,7 +1216,15 @@
           "createdAt",
           "createdBy",
           "status",
-          "texts"
+          "texts",
+          "labels",
+          "author",
+          "source",
+          "license",
+          "rightsExpireOn",
+          "focalPoint",
+          "durationSeconds",
+          "versions"
         ],
         "type": "object",
         "properties": {
@@ -889,6 +1267,124 @@
             "items": {
               "$ref": "#/components/schemas/MediaTextsDto"
             }
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "author": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "license": {
+            "type": "string",
+            "nullable": true
+          },
+          "rightsExpireOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "focalPoint": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/MediaFocalPoint"
+              }
+            ]
+          },
+          "durationSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "int32",
+            "nullable": true
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaVersionDto"
+            }
+          }
+        }
+      },
+      "MediaFocalPoint": {
+        "required": [
+          "x",
+          "y"
+        ],
+        "type": "object",
+        "properties": {
+          "x": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "double"
+          },
+          "y": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "MediaLabelCount": {
+        "required": [
+          "name",
+          "files"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "files": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
           }
         }
       },
@@ -902,7 +1398,12 @@
           "createdAt",
           "status",
           "alt",
-          "altLanguages"
+          "altLanguages",
+          "labels",
+          "rightsExpireOn",
+          "durationSeconds",
+          "deletedAt",
+          "deletedBy"
         ],
         "type": "object",
         "properties": {
@@ -946,8 +1447,74 @@
             "items": {
               "type": "string"
             }
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rightsExpireOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "durationSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "int32",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "deletedBy": {
+            "type": "string",
+            "nullable": true
           }
         }
+      },
+      "MediaRightsRequest": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "type": "string",
+            "description": "Autor zdjęcia albo nagrania (do 200 znaków).",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "description": "Skąd pochodzi plik (do 500 znaków).",
+            "nullable": true
+          },
+          "license": {
+            "type": "string",
+            "description": "Licencja (do 100 znaków).",
+            "nullable": true
+          },
+          "rightsExpireOn": {
+            "type": "string",
+            "description": "Ostatni dzień, w którym plik wolno pokazywać.",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "description": "Prawa do pliku; puste pole czyści wartość."
       },
       "MediaSummary": {
         "required": [
@@ -1036,6 +1603,48 @@
         },
         "description": "Teksty pliku w jednym języku."
       },
+      "MediaVersionDto": {
+        "required": [
+          "id",
+          "fileName",
+          "contentType",
+          "sizeBytes",
+          "replacedAt",
+          "replacedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int64"
+          },
+          "replacedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "replacedBy": {
+            "type": "string"
+          }
+        }
+      },
       "PageOfMediaListItem": {
         "required": [
           "items",
@@ -1099,6 +1708,26 @@
             ],
             "description": "Rozmiar pliku w bajtach.",
             "format": "int64"
+          },
+          "durationSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "description": "Długość filmu zmierzona w przeglądarce.",
+            "format": "int32",
+            "nullable": true
           }
         },
         "description": "Wideo, którego plik panel wyśle prosto do Vimeo."
@@ -1126,7 +1755,8 @@
           "alt",
           "caption",
           "transcript",
-          "subtitlesUrl"
+          "subtitlesUrl",
+          "focalPoint"
         ],
         "type": "object",
         "properties": {
@@ -1182,6 +1812,19 @@
             "type": "string",
             "format": "uri",
             "nullable": true
+          },
+          "focalPoint": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/MediaFocalPoint"
+              }
+            ]
           }
         }
       },
@@ -1207,6 +1850,11 @@
           "purpose": {
             "type": "string",
             "description": "`view` (oglądanie i odtwarzanie) albo `download` (paczka offline)."
+          },
+          "withBin": {
+            "type": "boolean",
+            "description": "Także pliki z kosza; tylko dla panelu redakcji.",
+            "default": false
           }
         },
         "description": "Kody plików, dla których czytelnik dostaje adresy."
@@ -1247,7 +1895,7 @@
           },
           "view": {
             "type": "string",
-            "description": "`all`, `undescribed` (obrazy bez opisu), `unused` (spoza `usedCodes`) albo `preparing` (jeszcze niegotowe).",
+            "description": "`all`, `undescribed` (obrazy bez opisu), `unused` (spoza `usedCodes`), `preparing` (jeszcze niegotowe), `expired` (po terminie praw) albo `bin` (kosz).",
             "nullable": true
           },
           "sort": {
@@ -1319,6 +1967,11 @@
             ],
             "description": "Liczba plików na stronie.",
             "format": "int32",
+            "nullable": true
+          },
+          "label": {
+            "type": "string",
+            "description": "Tylko pliki z tą etykietą.",
             "nullable": true
           }
         },

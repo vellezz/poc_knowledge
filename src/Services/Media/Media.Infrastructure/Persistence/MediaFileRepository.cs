@@ -17,17 +17,35 @@ internal sealed class MediaFileRepository(MediaDbContext db) : IMediaFileReposit
     public Task<MediaFile?> FindAsync(MediaCode code, CancellationToken ct)
         => db.Files.SingleOrDefaultAsync(f => f.Id == code.Id, ct);
 
-    public async Task<IReadOnlyList<MediaFile>> FindManyAsync(IReadOnlyCollection<MediaCode> codes, CancellationToken ct)
+    public Task<MediaFile?> FindInBinAsync(MediaCode code, CancellationToken ct)
+        => db.Files.IgnoreQueryFilters().SingleOrDefaultAsync(f => f.Id == code.Id && f.DeletedAt != null, ct);
+
+    public async Task<IReadOnlyList<MediaFile>> FindManyAsync(IReadOnlyCollection<MediaCode> codes, CancellationToken ct, bool withBin = false)
     {
         if (codes.Count == 0) return [];
         var ids = codes.Select(c => c.Id).ToList();
-        return await db.Files.AsNoTracking().Where(f => ids.Contains(f.Id)).ToListAsync(ct);
+        var files = withBin ? db.Files.IgnoreQueryFilters() : db.Files;
+        return await files.AsNoTracking().Where(f => ids.Contains(f.Id)).ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<MediaFile>> FindManyToChangeAsync(IReadOnlyCollection<MediaCode> codes, CancellationToken ct)
+    {
+        if (codes.Count == 0) return [];
+        var ids = codes.Select(c => c.Id).ToList();
+        return await db.Files.Where(f => ids.Contains(f.Id)).ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<MediaLabelCount>> LabelsAsync(CancellationToken ct)
+    {
+        var labels = await db.Files.AsNoTracking().SelectMany(f => f.Labels).GroupBy(l => l.Name)
+            .Select(g => new { Name = g.Key, Files = g.Count() }).ToListAsync(ct);
+        return [.. labels.Select(l => new MediaLabelCount(l.Name.Value, l.Files)).OrderBy(l => l.Name, StringComparer.Ordinal)];
     }
 
     public async Task<IReadOnlyList<MediaFile>> ListAsync(
         MediaFilter filter, MediaView view, MediaSort sort, MediaPageKey? after, int take, CancellationToken ct)
     {
-        var files = In(view, Matching(filter), filter);
+        var files = In(view, Matching(filter, view == MediaView.Bin), filter);
         if (after is not null) files = After(files, sort, after);
         var sorted = sort switch
         {
@@ -41,18 +59,21 @@ internal sealed class MediaFileRepository(MediaDbContext db) : IMediaFileReposit
 
     public async Task<MediaCounts> CountAsync(MediaFilter filter, CancellationToken ct)
     {
-        var files = Matching(filter);
+        var files = Matching(filter, bin: false);
         return new MediaCounts(
             await files.CountAsync(ct),
             await In(MediaView.Undescribed, files, filter).CountAsync(ct),
             await In(MediaView.Unused, files, filter).CountAsync(ct),
-            await In(MediaView.Preparing, files, filter).CountAsync(ct));
+            await In(MediaView.Preparing, files, filter).CountAsync(ct),
+            await In(MediaView.Expired, files, filter).CountAsync(ct),
+            await Matching(filter, bin: true).CountAsync(ct));
     }
 
     // The lists of codes have no limit, so each goes as one parameter.
-    private IQueryable<MediaFile> Matching(MediaFilter filter)
+    private IQueryable<MediaFile> Matching(MediaFilter filter, bool bin)
     {
-        var files = db.Files.AsNoTracking();
+        var files = bin ? db.Files.IgnoreQueryFilters().AsNoTracking().Where(f => f.DeletedAt != null) : db.Files.AsNoTracking();
+        if (filter.Label is { } label) files = files.Where(f => f.Labels.Any(l => l.Name == label));
         if (filter.Kind is { } kind) files = files.Where(f => f.Kind == kind);
         if (filter.SizeBytes is { } size) files = files.Where(f => f.SizeBytes == size);
         if (filter.Among is { } among) files = files.Where(f => EF.Parameter(among).Contains(f.Id));
@@ -70,6 +91,7 @@ internal sealed class MediaFileRepository(MediaDbContext db) : IMediaFileReposit
         MediaView.Undescribed => files.Where(f => f.Kind == MediaKind.Image && !f.Texts.Any(t => t.Language == filter.Language && t.Alt != null)),
         MediaView.Unused => files.Where(f => !EF.Parameter(filter.Used).Contains(f.Id)),
         MediaView.Preparing => files.Where(f => f.Vimeo != null && f.Vimeo.State != VimeoState.Ready),
+        MediaView.Expired => files.Where(f => f.RightsExpireOn < filter.Today),
         _ => files,
     };
 
@@ -98,6 +120,8 @@ internal sealed class MediaFileRepository(MediaDbContext db) : IMediaFileReposit
     }
 
     public void Add(MediaFile file) => db.Files.Add(file);
+
+    public void Remove(MediaFile file) => db.Files.Remove(file);
 
     public async Task<Result> SaveChangesAsync(CancellationToken ct)
     {

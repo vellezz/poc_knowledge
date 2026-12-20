@@ -208,7 +208,7 @@ public sealed class VideoUseCaseTests
         var image = _files.Seed("image/png", createdAt: FakeClock.T0.AddMinutes(-1));
 
         var lookup = (await new LookupMediaHandler(_files).Handle(new LookupMediaQuery([video.Code.Value, image.Code.Value]), CancellationToken.None)).Ok();
-        var list = (await new ListMediaHandler(_files).Handle(new ListMediaQuery(new MediaSearch()), CancellationToken.None)).Ok();
+        var list = (await new ListMediaHandler(_files, _clock).Handle(new ListMediaQuery(new MediaSearch()), CancellationToken.None)).Ok();
         var detail = (await new GetMediaHandler(_files).Handle(new GetMediaQuery(video.Code.Value), CancellationToken.None)).Ok();
 
         lookup.Found.ToDictionary(f => f.Code, f => f.Status).Should().BeEquivalentTo(
@@ -217,7 +217,11 @@ public sealed class VideoUseCaseTests
         detail.Status.Should().Be("uploading");
     }
 
-    private Task<Result> DeleteAsync(MediaFile file)
-        => new DeleteMediaHandler(_files, new MediaFileRemover(_files, _storage, _vimeo, _clock, NullLogger<MediaFileRemover>.Instance))
-            .Handle(new DeleteMediaCommand(file.Code.Value), CancellationToken.None);
+    // Into the bin and out of it for good.
+    private async Task<Result> DeleteAsync(MediaFile file)
+    {
+        (await new DeleteMediaHandler(_files, new FakeCurrentUser(), _clock).Handle(new DeleteMediaCommand(file.Code.Value), CancellationToken.None)).Ok();
+        return await new PurgeMediaHandler(_files, new MediaFileRemover(_files, _storage, _vimeo, NullLogger<MediaFileRemover>.Instance))
+            .Handle(new PurgeMediaCommand(file.Code.Value), CancellationToken.None);
+    }
 }

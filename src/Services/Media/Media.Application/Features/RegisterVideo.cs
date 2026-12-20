@@ -6,7 +6,7 @@ using MediatR;
 
 namespace Media.Application.Features;
 
-public sealed record RegisterVideoCommand(string? FileName, string? ContentType, long SizeBytes, Guid? ContentId, Guid? CourseId)
+public sealed record RegisterVideoCommand(string? FileName, string? ContentType, long SizeBytes, Guid? ContentId, Guid? CourseId, int? DurationSeconds = null)
     : IRequest<Result<RegisteredVideo>>;
 
 /// <summary>The code of the video and the address its file is sent to with the tus protocol, straight to Vimeo.</summary>
@@ -39,7 +39,7 @@ internal sealed class RegisterVideoHandler(IMediaFileRepository files, IVideoPla
         try
         {
             var key = MediaKey.ForFile(folder, command.FileName, type, code);
-            var registration = MediaFile.RegisterVideo(code, key, type, command.SizeBytes, settings.MaxVideoBytes, command.FileName, editor, video.VideoId, now);
+            var registration = MediaFile.RegisterVideo(code, key, type, command.SizeBytes, settings.MaxVideoBytes, command.FileName, editor, video.VideoId, now, command.DurationSeconds);
             if (!registration.TryGetValue(out var file, out var invalid))
             {
                 await videos.DeleteAsync(video.VideoId, CancellationToken.None);

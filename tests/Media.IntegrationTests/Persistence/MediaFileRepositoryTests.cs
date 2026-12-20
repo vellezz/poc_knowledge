@@ -160,7 +160,9 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
         next.Single().Id.Should().Be(older.Id);
     }
 
-    private static MediaFilter Of(MediaKind? kind, params string[] words) => new(kind, words, null, Polish, null, []);
+    private static readonly DateOnly Today = new(2026, 12, 20);
+
+    private static MediaFilter Of(MediaKind? kind, params string[] words) => new(kind, words, null, Polish, null, [], null, Today);
 
     [Theory]
     [InlineData(MediaSort.Newest, "łóżko", "zegar", "lampa", "Lampa", "biurko")]
@@ -220,7 +222,7 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
         (await In(MediaView.Undescribed)).Should().Equal(bare.Id);
         (await In(MediaView.Unused)).Should().Equal(ready.Id, bare.Id);
         (await In(MediaView.Preparing)).Should().Equal(processing.Id);
-        (await repository.CountAsync(filter, Ct)).Should().Be(new MediaCounts(4, 1, 2, 1));
+        (await repository.CountAsync(filter, Ct)).Should().Be(new MediaCounts(4, 1, 2, 1, 0, 0));
     }
 
     [Fact]
@@ -250,7 +252,7 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
         {
             var files = new MediaFileRepository(db);
             var file = (await files.FindAsync(saved.Code, Ct))!;
-            file.Replace("shared/nowy.ogg", MediaContentType.FromStored("audio/ogg"), 7).IsSuccess.Should().BeTrue();
+            file.Replace("shared/nowy.ogg", MediaContentType.FromStored("audio/ogg"), 7, "redaktor-2", now).IsSuccess.Should().BeTrue();
             file.SendToVimeo(now);
             (await files.SaveChangesAsync(Ct)).IsSuccess.Should().BeTrue();
         }
@@ -260,6 +262,42 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
 
         found.Should().BeEquivalentTo(new { StorageKey = "shared/nowy.ogg", SizeBytes = 7L, OriginalFileName = "plik.ogg" });
         found.Vimeo.Should().BeEquivalentTo(new { VideoId = (string?)null, State = VimeoState.Pending, Attempts = 0, NextCheckAt = (DateTimeOffset?)now });
+        found.Versions.Single().Should().BeEquivalentTo(new { StorageKey = saved.StorageKey, FileName = "plik.bin", SizeBytes = 100L, ReplacedBy = "redaktor-2", ReplacedAt = now });
+    }
+
+    [Fact]
+    public async Task Labels_rights_and_the_bin_narrow_the_list()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var sleep = MediaLabel.FromStored("sen-qx9");
+        var labelled = await SaveAsync("image/png", now, f => f.ChangeLabels([sleep, MediaLabel.FromStored("inna-qx9")], []));
+        var expired = await SaveAsync("image/png", now.AddSeconds(1), f =>
+        {
+            f.ChangeLabels([sleep], []);
+            f.SetRights("Jan Kowalski", "Agencja", "CC BY 4.0", Today.AddDays(-1));
+            f.SetFocalPoint(FocalPoint.FromStored(0.25, 0.75));
+        });
+        var lasting = await SaveAsync("image/png", now.AddSeconds(2), f => f.SetRights(null, null, null, Today));
+        var binned = await SaveAsync("image/png", now.AddSeconds(3), f =>
+        {
+            f.ChangeLabels([sleep], []);
+            f.Delete(now, "redaktor-2");
+        });
+        var filter = Of(null) with { Among = [labelled.Id, expired.Id, lasting.Id, binned.Id] };
+        await using var db = sql.CreateDb();
+        var repository = new MediaFileRepository(db);
+        async Task<IEnumerable<Guid>> In(MediaView view, MediaFilter of) => (await repository.ListAsync(of, view, MediaSort.Oldest, null, 10, Ct)).Select(f => f.Id);
+
+        (await In(MediaView.All, filter with { Label = sleep })).Should().Equal(labelled.Id, expired.Id);
+        (await In(MediaView.Expired, filter)).Should().Equal(expired.Id);
+        (await In(MediaView.Bin, filter)).Should().Equal(binned.Id);
+        (await repository.CountAsync(filter, Ct)).Should().Be(new MediaCounts(3, 3, 3, 0, 1, 1));
+        (await repository.LabelsAsync(Ct)).Should().Contain([new MediaLabelCount("inna-qx9", 1), new MediaLabelCount("sen-qx9", 2)]);
+        (await repository.FindAsync(binned.Code, Ct)).Should().BeNull();
+        (await repository.FindInBinAsync(binned.Code, Ct))!.DeletedBy.Should().Be("redaktor-2");
+        (await repository.FindManyAsync([binned.Code], Ct, withBin: true)).Should().ContainSingle();
+        (await repository.FindAsync(expired.Code, Ct)).Should().BeEquivalentTo(
+            new { Author = "Jan Kowalski", Source = "Agencja", License = "CC BY 4.0", RightsExpireOn = (DateOnly?)Today.AddDays(-1), FocalX = (double?)0.25, FocalY = (double?)0.75 });
     }
 
     [Fact]

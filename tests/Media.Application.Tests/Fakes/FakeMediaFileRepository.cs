@@ -3,6 +3,7 @@ namespace Media.Application.Tests.Fakes;
 internal sealed class FakeMediaFileRepository : IMediaFileRepository
 {
     private readonly List<MediaFile> _pending = [];
+    private readonly List<MediaFile> _removed = [];
 
     public List<MediaFile> Saved { get; } = [];
 
@@ -16,8 +17,18 @@ internal sealed class FakeMediaFileRepository : IMediaFileRepository
     public Task<MediaFile?> FindAsync(MediaCode code, CancellationToken ct)
         => Task.FromResult(Saved.Find(f => f.Id == code.Id && f.DeletedAt is null));
 
-    public Task<IReadOnlyList<MediaFile>> FindManyAsync(IReadOnlyCollection<MediaCode> codes, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<MediaFile>>(Saved.Where(f => f.DeletedAt is null && codes.Any(c => c.Id == f.Id)).ToList());
+    public Task<MediaFile?> FindInBinAsync(MediaCode code, CancellationToken ct)
+        => Task.FromResult(Saved.Find(f => f.Id == code.Id && f.DeletedAt is not null));
+
+    public Task<IReadOnlyList<MediaFile>> FindManyAsync(IReadOnlyCollection<MediaCode> codes, CancellationToken ct, bool withBin = false)
+        => Task.FromResult<IReadOnlyList<MediaFile>>(Saved.Where(f => (withBin || f.DeletedAt is null) && codes.Any(c => c.Id == f.Id)).ToList());
+
+    public Task<IReadOnlyList<MediaFile>> FindManyToChangeAsync(IReadOnlyCollection<MediaCode> codes, CancellationToken ct)
+        => FindManyAsync(codes, ct);
+
+    public Task<IReadOnlyList<MediaLabelCount>> LabelsAsync(CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<MediaLabelCount>>(Saved.Where(f => f.DeletedAt is null).SelectMany(f => f.Labels).GroupBy(l => l.Name.Value)
+            .Select(g => new MediaLabelCount(g.Key, g.Count())).OrderBy(l => l.Name, StringComparer.Ordinal).ToList());
 
     /// <summary>Only the kind and the newest first; the rest is the work of the database.</summary>
     public Task<IReadOnlyList<MediaFile>> ListAsync(MediaFilter filter, MediaView view, MediaSort sort, MediaPageKey? after, int take, CancellationToken ct)
@@ -38,6 +49,8 @@ internal sealed class FakeMediaFileRepository : IMediaFileRepository
 
     public void Add(MediaFile file) => _pending.Add(file);
 
+    public void Remove(MediaFile file) => _removed.Add(file);
+
     public Task<Result> SaveChangesAsync(CancellationToken ct)
     {
         if (FailOnSave is { } failure) throw failure;
@@ -45,6 +58,8 @@ internal sealed class FakeMediaFileRepository : IMediaFileRepository
         Saves++;
         Saved.AddRange(_pending);
         _pending.Clear();
+        Saved.RemoveAll(_removed.Contains);
+        _removed.Clear();
         return Task.FromResult(Result.Success());
     }
 

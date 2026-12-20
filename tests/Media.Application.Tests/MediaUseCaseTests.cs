@@ -209,15 +209,28 @@ public sealed class MediaUseCaseTests
     }
 
     [Fact]
-    public async Task Deleting_a_file_hides_it_and_removes_its_objects()
+    public async Task A_deleted_file_waits_in_the_bin_until_it_is_restored_or_removed_for_good()
     {
         var summary = (await UploadAsync("audio/mpeg")).Ok();
         await new PutSubtitlesHandler(_files, _storage).Handle(new PutSubtitlesCommand(summary.Code, "pl", new MemoryStream("WEBVTT"u8.ToArray()), "text/vtt"), CancellationToken.None);
 
-        (await new DeleteMediaHandler(_files, new MediaFileRemover(_files, _storage, _vimeo, _clock, NullLogger<MediaFileRemover>.Instance)).Handle(new DeleteMediaCommand(summary.Code), CancellationToken.None)).Ok();
+        var remover = new MediaFileRemover(_files, _storage, _vimeo, NullLogger<MediaFileRemover>.Instance);
+        Task<Result> DeleteAsync() => new DeleteMediaHandler(_files, _user, _clock).Handle(new DeleteMediaCommand(summary.Code), CancellationToken.None);
+        Task<Result<MediaDetail>> GetAsync() => new GetMediaHandler(_files).Handle(new GetMediaQuery(summary.Code), CancellationToken.None);
 
+        (await DeleteAsync()).Ok();
+        _storage.Objects.Should().HaveCount(2);
+        (await GetAsync()).Failed().Code.Should().Be(MediaErrorCodes.MediaNotFound);
+        _files.Saved.Single().DeletedBy.Should().Be("redaktor-1");
+
+        (await new RestoreMediaHandler(_files).Handle(new RestoreMediaCommand(summary.Code), CancellationToken.None)).Ok();
+        (await GetAsync()).Ok().Code.Should().Be(summary.Code);
+        (await new PurgeMediaHandler(_files, remover).Handle(new PurgeMediaCommand(summary.Code), CancellationToken.None)).Failed().Code.Should().Be(MediaErrorCodes.MediaNotFound);
+
+        (await DeleteAsync()).Ok();
+        (await new PurgeMediaHandler(_files, remover).Handle(new PurgeMediaCommand(summary.Code), CancellationToken.None)).Ok();
         _storage.Objects.Should().BeEmpty();
-        (await new GetMediaHandler(_files).Handle(new GetMediaQuery(summary.Code), CancellationToken.None)).Failed().Code.Should().Be(MediaErrorCodes.MediaNotFound);
+        _files.Saved.Should().BeEmpty();
     }
 
     [Fact]
@@ -312,7 +325,7 @@ public sealed class MediaUseCaseTests
         _files.Seed("audio/mpeg", createdAt: FakeClock.T0.AddMinutes(1));
         var middle = _files.Seed("image/png", createdAt: FakeClock.T0.AddMinutes(2));
         var newest = _files.Seed("image/png", createdAt: FakeClock.T0.AddMinutes(3));
-        var handler = new ListMediaHandler(_files);
+        var handler = new ListMediaHandler(_files, _clock);
 
         var first = (await handler.Handle(new ListMediaQuery(new MediaSearch("image"), Limit: 2), CancellationToken.None)).Ok();
         var second = (await handler.Handle(new ListMediaQuery(new MediaSearch("image"), Cursor: first.NextCursor, Limit: 2), CancellationToken.None)).Ok();
@@ -328,7 +341,7 @@ public sealed class MediaUseCaseTests
     [InlineData(null, null, "losowo")]
     public async Task The_list_refuses_an_unknown_kind_view_or_order(string? kind, string? view, string? sort)
     {
-        (await new ListMediaHandler(_files).Handle(new ListMediaQuery(new MediaSearch(kind), view, sort), CancellationToken.None)).Failed()
+        (await new ListMediaHandler(_files, _clock).Handle(new ListMediaQuery(new MediaSearch(kind), view, sort), CancellationToken.None)).Failed()
             .Kind.Should().Be(FailureKind.Validation);
     }
 
@@ -337,7 +350,7 @@ public sealed class MediaUseCaseTests
     {
         _files.Seed("image/png");
         _files.Seed("image/png");
-        var handler = new ListMediaHandler(_files);
+        var handler = new ListMediaHandler(_files, _clock);
         var first = (await handler.Handle(new ListMediaQuery(new MediaSearch(), Limit: 1), CancellationToken.None)).Ok();
 
         (await handler.Handle(new ListMediaQuery(new MediaSearch(), Sort: "name", Cursor: first.NextCursor, Limit: 1), CancellationToken.None)).Failed()
@@ -346,13 +359,13 @@ public sealed class MediaUseCaseTests
 
     private Task<Result<MediaSummary>> ReplaceAsync(string code, string contentType, string text = "nowy", AudioProvider audio = AudioProvider.Storage)
     {
-        var remover = new MediaFileRemover(_files, _storage, _vimeo, _clock, NullLogger<MediaFileRemover>.Instance);
-        return new ReplaceMediaFileHandler(_files, _storage, remover, new MediaSettings(audio, 1000), _clock)
+        var remover = new MediaFileRemover(_files, _storage, _vimeo, NullLogger<MediaFileRemover>.Instance);
+        return new ReplaceMediaFileHandler(_files, _storage, remover, new MediaSettings(audio, 1000), _user, _clock)
             .Handle(new ReplaceMediaFileCommand(code, new MemoryStream(Encoding.UTF8.GetBytes(text)), contentType, "sen.jpg"), CancellationToken.None);
     }
 
     [Fact]
-    public async Task A_replaced_file_keeps_its_code_name_and_texts_and_the_old_object_goes()
+    public async Task A_replaced_file_keeps_its_code_name_and_texts_and_the_old_one_can_come_back()
     {
         var code = (await UploadAsync(fileName: "Głęboki sen.png")).Ok().Code;
         var file = _files.Saved.Single();
@@ -365,7 +378,37 @@ public sealed class MediaUseCaseTests
         file.OriginalFileName.Should().Be("Głęboki sen.jpg");
         file.Texts.Single().Alt.Should().Be("Okno");
         file.StorageKey.Should().StartWith("shared/2026/12/sen-").And.NotBe(oldKey);
-        _storage.Objects.Keys.Should().Equal(file.StorageKey);
+        _storage.Objects.Keys.Should().BeEquivalentTo([file.StorageKey, oldKey]);
+        var version = file.Versions.Single();
+        version.Should().BeEquivalentTo(new { StorageKey = oldKey, FileName = "Głęboki sen.png", SizeBytes = 5L, ReplacedBy = "redaktor-1" });
+
+        var remover = new MediaFileRemover(_files, _storage, _vimeo, NullLogger<MediaFileRemover>.Instance);
+        var restored = (await new RestoreMediaVersionHandler(_files, remover, StorageAudio, _user, _clock)
+            .Handle(new RestoreMediaVersionCommand(code, version.Id), CancellationToken.None)).Ok();
+
+        restored.Should().Be(new MediaSummary(code, "image", "image/png", 5, "ready"));
+        file.Should().BeEquivalentTo(new { StorageKey = oldKey, OriginalFileName = "Głęboki sen.png" });
+        file.Versions.Single().ContentType.Value.Should().Be("image/jpeg");
+        _storage.Objects.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Labels_are_changed_on_many_files_at_once_or_on_none()
+    {
+        var first = _files.Seed("image/png");
+        var second = _files.Seed("application/pdf");
+        first.ChangeLabels([MediaLabel.FromStored("stare")], []);
+        Task<Result> ChangeAsync(string[] codes, string[] add, string[] remove)
+            => new ChangeMediaLabelsHandler(_files).Handle(new ChangeMediaLabelsCommand(codes, add, remove), CancellationToken.None);
+
+        (await ChangeAsync([first.Code.Value, second.Code.Value], [" Sen ", "kręgosłup"], ["stare"])).Ok();
+        (await ChangeAsync([first.Code.Value, MediaCode.New().Value], ["inna"], [])).Failed().Code.Should().Be(MediaErrorCodes.MediaNotFound);
+        (await ChangeAsync([first.Code.Value], ["a,b"], [])).Failed().Kind.Should().Be(FailureKind.Validation);
+
+        first.Labels.Select(l => l.Name.Value).Should().BeEquivalentTo("sen", "kręgosłup");
+        second.Labels.Select(l => l.Name.Value).Should().BeEquivalentTo("sen", "kręgosłup");
+        (await new ListMediaLabelsHandler(_files).Handle(new ListMediaLabelsQuery(), CancellationToken.None)).Ok()
+            .Should().Equal(new MediaLabelCount("kręgosłup", 2), new MediaLabelCount("sen", 2));
     }
 
     [Fact]

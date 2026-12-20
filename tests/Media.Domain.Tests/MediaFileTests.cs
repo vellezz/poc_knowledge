@@ -165,6 +165,76 @@ public sealed class MediaFileTests
     }
 
     [Fact]
+    public void A_replaced_file_keeps_the_ten_newest_versions_and_any_of_them_can_come_back()
+    {
+        var file = Upload("image/png", 10, "sen.png").Ok();
+        var first = file.StorageKey;
+        IReadOnlyList<string> dropped = [];
+        for (var i = 1; i <= 11; i++)
+            dropped = file.Replace($"shared/v{i}.jpg", MediaContentType.FromStored("image/jpeg"), 10 + i, "editor-2", Now.AddMinutes(i)).Ok();
+
+        dropped.Should().Equal(first);
+        file.Versions.Should().HaveCount(10);
+        file.Versions[0].Should().BeEquivalentTo(new { StorageKey = "shared/v10.jpg", SizeBytes = 20L, ReplacedBy = "editor-2", ReplacedAt = Now.AddMinutes(11) });
+        var oldest = file.Versions[^1];
+        oldest.StorageKey.Should().Be("shared/v1.jpg");
+
+        file.RestoreVersion(oldest.Id, "editor-3", Now.AddHours(1)).IsSuccess.Should().BeTrue();
+
+        file.Should().BeEquivalentTo(new { StorageKey = oldest.StorageKey, SizeBytes = oldest.SizeBytes });
+        file.Versions.Should().HaveCount(10);
+        file.Versions[0].Should().BeEquivalentTo(new { StorageKey = "shared/v11.jpg", ReplacedBy = "editor-3" });
+        file.StorageKeys().Should().HaveCount(11);
+        file.RestoreVersion(Guid.NewGuid(), "editor-3", Now).Failed().Kind.Should().Be(FailureKind.NotFound);
+    }
+
+    [Fact]
+    public void Labels_are_small_letters_without_repeats_and_at_most_twenty()
+    {
+        var file = Upload("image/png", 10).Ok();
+        MediaLabel Label(string name) => MediaLabel.Create(name).Ok();
+
+        file.ChangeLabels([Label(" Zdrowy  Sen "), Label("zdrowy sen"), Label("plecy")], []).IsSuccess.Should().BeTrue();
+        file.ChangeLabels([], [Label("PLECY")]).IsSuccess.Should().BeTrue();
+
+        file.Labels.Select(l => l.Name.Value).Should().Equal("zdrowy sen");
+        MediaLabel.Create("a,b").Failed().Kind.Should().Be(FailureKind.Validation);
+        MediaLabel.Create(new string('a', 41)).Failed().Kind.Should().Be(FailureKind.Validation);
+        file.ChangeLabels([.. Enumerable.Range(0, 20).Select(i => Label($"e{i}"))], []).Failed().Kind.Should().Be(FailureKind.Validation);
+    }
+
+    [Fact]
+    public void Rights_a_focal_point_and_the_length_are_checked()
+    {
+        var image = Upload("image/png", 10).Ok();
+        var pdf = Upload("application/pdf", 10).Ok();
+
+        image.SetRights(" Jan Kowalski ", " ", "CC BY 4.0", new DateOnly(2027, 1, 31)).IsSuccess.Should().BeTrue();
+        image.SetFocalPoint(FocalPoint.Create(0.123456, 1).Ok()).IsSuccess.Should().BeTrue();
+
+        image.Should().BeEquivalentTo(new { Author = "Jan Kowalski", Source = (string?)null, License = "CC BY 4.0", RightsExpireOn = (DateOnly?)new DateOnly(2027, 1, 31), FocalX = (double?)0.1235, FocalY = (double?)1 });
+        image.SetRights(new string('a', 201), null, null, null).Failed().Kind.Should().Be(FailureKind.Validation);
+        FocalPoint.Create(-0.1, 0.5).Failed().Kind.Should().Be(FailureKind.Validation);
+        pdf.SetFocalPoint(FocalPoint.Create(0.5, 0.5).Ok()).Failed().Kind.Should().Be(FailureKind.Validation);
+        image.SetFocalPoint(null).IsSuccess.Should().BeTrue();
+        image.FocalX.Should().BeNull();
+        MediaFile.Upload(MediaCode.New(), "shared/a.mp3", MediaContentType.FromStored("audio/mpeg"), 10, "a.mp3", "editor-1", Now, 95).Ok().DurationSeconds.Should().Be(95);
+        MediaFile.Upload(MediaCode.New(), "shared/a.mp3", MediaContentType.FromStored("audio/mpeg"), 10, "a.mp3", "editor-1", Now, 0).Failed().Kind.Should().Be(FailureKind.Validation);
+    }
+
+    [Fact]
+    public void A_file_goes_into_the_bin_and_out_of_it()
+    {
+        var file = Upload("image/png", 10).Ok();
+
+        file.Delete(Now, "editor-2");
+        file.DeletedBy.Should().Be("editor-2");
+        file.Restore();
+
+        file.Should().BeEquivalentTo(new { DeletedAt = (DateTimeOffset?)null, DeletedBy = (string?)null });
+    }
+
+    [Fact]
     public void A_deleted_file_records_when()
     {
         var file = Upload("image/png", 10).Ok();

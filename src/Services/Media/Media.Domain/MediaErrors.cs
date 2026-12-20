@@ -39,6 +39,10 @@ public static class MediaErrors
 
     public static Failure NotFound(string code) => Failure.NotFound($"Plik '{code}' nie istnieje.") with { Code = MediaErrorCodes.MediaNotFound };
 
+    public static Failure VersionNotFound() => Failure.NotFound("Plik nie ma takiej wcześniejszej wersji.");
+
+    public static Failure NotInBin(string code) => Failure.NotFound($"W koszu nie ma pliku '{code}'.") with { Code = MediaErrorCodes.MediaNotFound };
+
     public static Failure VideoNotSupported()
         => Failure.Validation(ValidationError.ForField("contentType", MediaErrorCodes.VideoNotSupported, "To wdrożenie nie obsługuje wideo: Vimeo nie jest skonfigurowane."))
             with { Code = MediaErrorCodes.VideoNotSupported };

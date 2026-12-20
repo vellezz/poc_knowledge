@@ -16,6 +16,19 @@ public static class MediaLimits
 
     public const int TranscriptMaxLength = 100_000;
 
+    public const int AuthorMaxLength = 200;
+
+    public const int SourceMaxLength = 500;
+
+    public const int LicenseMaxLength = 100;
+
+    public const int MaxLabels = 20;
+
+    /// <summary>How many earlier versions of a file are kept.</summary>
+    public const int MaxVersions = 10;
+
+    public const int MaxDurationSeconds = 24 * 60 * 60;
+
     public static long MaxBytes(MediaKind kind) => kind switch
     {
         MediaKind.Image => 20 * Megabyte,

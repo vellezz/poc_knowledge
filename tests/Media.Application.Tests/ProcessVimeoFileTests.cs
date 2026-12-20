@@ -25,7 +25,7 @@ public sealed class ProcessVimeoFileTests
 
     private Task<bool> ProcessAsync()
         => new ProcessVimeoFileHandler(_files, _storage, _vimeo, _ffmpeg,
-                new MediaFileRemover(_files, _storage, _vimeo, _clock, NullLogger<MediaFileRemover>.Instance), Settings, _clock, NullLogger<ProcessVimeoFileHandler>.Instance)
+                new MediaFileRemover(_files, _storage, _vimeo, NullLogger<MediaFileRemover>.Instance), Settings, _clock, NullLogger<ProcessVimeoFileHandler>.Instance)
             .Handle(new ProcessVimeoFileCommand(), CancellationToken.None);
 
     private async Task<MediaFile> ProcessingAudioAsync()
@@ -259,12 +259,12 @@ public sealed class ProcessVimeoFileTests
         _vimeo.Status = VideoStatus.Uploading;
         _clock.Now = T0 + Settings.AbandonedUploadAfter - TimeSpan.FromSeconds(1);
         await ProcessAsync();
-        video.DeletedAt.Should().BeNull();
+        _files.Saved.Should().Contain(video);
 
         _clock.Now = video.Vimeo!.NextCheckAt!.Value;
         await ProcessAsync();
 
-        video.DeletedAt.Should().Be(_clock.Now);
+        _files.Saved.Should().BeEmpty();
         _vimeo.Videos.Should().BeEmpty();
     }
 

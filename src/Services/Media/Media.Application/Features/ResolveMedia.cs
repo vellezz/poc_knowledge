@@ -6,14 +6,15 @@ using MediatR;
 
 namespace Media.Application.Features;
 
-public sealed record ResolveMediaQuery(IReadOnlyList<string>? Codes, string? Language, string? Purpose) : IRequest<Result<ResolveResult>>;
+/// <param name="WithBin">Also the files of the bin, for the editor who looks into it.</param>
+public sealed record ResolveMediaQuery(IReadOnlyList<string>? Codes, string? Language, string? Purpose, bool WithBin = false) : IRequest<Result<ResolveResult>>;
 
 public sealed record ResolveResult(IReadOnlyList<ResolvedMedia> Items, IReadOnlyList<string> Missing);
 
 /// <summary>What is under <paramref name="Url"/>; the size of a stream is not known.</summary>
 public sealed record ResolvedMedia(
     string Code, string Kind, string ContentType, long? SizeBytes, Uri Url, DateTimeOffset ExpiresAt,
-    string? Alt, string? Caption, string? Transcript, Uri? SubtitlesUrl);
+    string? Alt, string? Caption, string? Transcript, Uri? SubtitlesUrl, MediaFocalPoint? FocalPoint);
 
 internal sealed class ResolveMediaHandler(IMediaFileRepository files, IMediaStorage storage, IVideoPlatform videos, TimeProvider clock)
     : IRequestHandler<ResolveMediaQuery, Result<ResolveResult>>
@@ -30,7 +31,7 @@ internal sealed class ResolveMediaHandler(IMediaFileRepository files, IMediaStor
         if (ParsePurpose(query.Purpose) is not { } purpose)
             return Failure.Validation(ValidationError.ForField("purpose", MediaErrorCodes.InvalidValue, "Cel to view albo download."));
 
-        var found = await files.FindManyAsync(codes.WellFormed, cancellationToken);
+        var found = await files.FindManyAsync(codes.WellFormed, cancellationToken, query.WithBin);
         var links = await VideoLinksAsync(found, purpose, cancellationToken);
         // Where a file lives is said by its row, not by the settings, so a change of Audio:Provider leaves the older files where they are.
         var available = found.Where(f => f.Vimeo is null || links.ContainsKey(f.Id)).ToDictionary(f => f.Code.Value, StringComparer.Ordinal);
@@ -47,7 +48,7 @@ internal sealed class ResolveMediaHandler(IMediaFileRepository files, IMediaStor
                 ? await storage.GetTemporaryUrlAsync(subtitles, validFor, purpose, cancellationToken)
                 : null;
             items.Add(new ResolvedMedia(code, MediaKindNames.Of(file.Kind), link.ContentType, link.SizeBytes, link.Url, link.ExpiresAt,
-                texts?.Alt, texts?.Caption, texts?.Transcript, subtitlesUrl));
+                texts?.Alt, texts?.Caption, texts?.Transcript, subtitlesUrl, MediaFocalPoint.Of(file)));
         }
 
         return new ResolveResult(items, codes.MissingFrom(available.Values));

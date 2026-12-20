@@ -5,13 +5,13 @@ using Microsoft.Extensions.Logging;
 
 namespace Media.Application.Features;
 
-/// <summary>Deletes a file with everything it has in the storage and in Vimeo.</summary>
+/// <summary>Deletes a file for good, with everything it has in the storage and in Vimeo.</summary>
 internal sealed partial class MediaFileRemover(
-    IMediaFileRepository files, IMediaStorage storage, IVideoPlatform videos, TimeProvider clock, ILogger<MediaFileRemover> logger)
+    IMediaFileRepository files, IMediaStorage storage, IVideoPlatform videos, ILogger<MediaFileRemover> logger)
 {
     public async Task<Result> RemoveAsync(MediaFile file, CancellationToken ct)
     {
-        file.Delete(clock.GetUtcNow());
+        files.Remove(file);
         if ((await files.SaveChangesAsync(ct)).TryGetFailure(out var conflict)) return conflict;
 
         // The row is gone first, so no address is given for an object being removed.

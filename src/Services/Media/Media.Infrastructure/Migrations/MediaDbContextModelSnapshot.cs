@@ -29,6 +29,11 @@ namespace Media.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("mfile_id");
 
+                    b.Property<string>("Author")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("mfile_author");
+
                     b.Property<string>("ContentType")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -49,17 +54,43 @@ namespace Media.Infrastructure.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("mfile_deleted_at");
 
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("mfile_deleted_by");
+
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("int")
+                        .HasColumnName("mfile_duration_seconds");
+
+                    b.Property<double?>("FocalX")
+                        .HasColumnType("float")
+                        .HasColumnName("mfile_focal_x");
+
+                    b.Property<double?>("FocalY")
+                        .HasColumnType("float")
+                        .HasColumnName("mfile_focal_y");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)")
                         .HasColumnName("mfile_kind");
 
+                    b.Property<string>("License")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("mfile_license");
+
                     b.Property<string>("OriginalFileName")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)")
                         .HasColumnName("mfile_original_file_name");
+
+                    b.Property<DateOnly?>("RightsExpireOn")
+                        .HasColumnType("date")
+                        .HasColumnName("mfile_rights_expire_on");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -71,6 +102,11 @@ namespace Media.Infrastructure.Migrations
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint")
                         .HasColumnName("mfile_size_bytes");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("mfile_source");
 
                     b.Property<string>("StorageKey")
                         .IsRequired()
@@ -93,6 +129,40 @@ namespace Media.Infrastructure.Migrations
 
             modelBuilder.Entity("Media.Domain.MediaFile", b =>
                 {
+                    b.OwnsMany("Media.Domain.MediaFileLabel", "Labels", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("mlabl_id");
+
+                            b1.Property<Guid>("FileId")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("mfile_id");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(40)
+                                .HasColumnType("nvarchar(40)")
+                                .HasColumnName("mlabl_name");
+
+                            b1.HasKey("Id")
+                                .HasName("PK_mlabl_media_file_label");
+
+                            b1.HasIndex("Name")
+                                .HasDatabaseName("IX_mlabl_mlabl_name");
+
+                            b1.HasIndex("FileId", "Name")
+                                .IsUnique()
+                                .HasDatabaseName("UQ_mlabl_mfile_id_mlabl_name");
+
+                            b1.ToTable("mlabl_media_file_label", "media");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FileId")
+                                .HasConstraintName("FK_mlabl_mfile_id");
+                        });
+
                     b.OwnsMany("Media.Domain.MediaFileText", "Texts", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -143,6 +213,61 @@ namespace Media.Infrastructure.Migrations
                                 .HasConstraintName("FK_mtext_mfile_id");
                         });
 
+                    b.OwnsMany("Media.Domain.MediaFileVersion", "Versions", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("mvers_id");
+
+                            b1.Property<string>("ContentType")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("nvarchar(100)")
+                                .HasColumnName("mvers_content_type");
+
+                            b1.Property<Guid>("FileId")
+                                .HasColumnType("uniqueidentifier")
+                                .HasColumnName("mfile_id");
+
+                            b1.Property<string>("FileName")
+                                .IsRequired()
+                                .HasMaxLength(255)
+                                .HasColumnType("nvarchar(255)")
+                                .HasColumnName("mvers_file_name");
+
+                            b1.Property<DateTime>("ReplacedAt")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("mvers_replaced_at");
+
+                            b1.Property<string>("ReplacedBy")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("nvarchar(64)")
+                                .HasColumnName("mvers_replaced_by");
+
+                            b1.Property<long>("SizeBytes")
+                                .HasColumnType("bigint")
+                                .HasColumnName("mvers_size_bytes");
+
+                            b1.Property<string>("StorageKey")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("nvarchar(200)")
+                                .HasColumnName("mvers_storage_key");
+
+                            b1.HasKey("Id")
+                                .HasName("PK_mvers_media_file_version");
+
+                            b1.HasIndex("FileId")
+                                .HasDatabaseName("IX_mvers_mfile_id");
+
+                            b1.ToTable("mvers_media_file_version", "media");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FileId")
+                                .HasConstraintName("FK_mvers_mfile_id");
+                        });
+
                     b.OwnsOne("Media.Domain.VimeoAsset", "Vimeo", b1 =>
                         {
                             b1.Property<Guid>("FileId")
@@ -182,7 +307,11 @@ namespace Media.Infrastructure.Migrations
                                 .HasConstraintName("FK_mfile_mfile_id");
                         });
 
+                    b.Navigation("Labels");
+
                     b.Navigation("Texts");
+
+                    b.Navigation("Versions");
 
                     b.Navigation("Vimeo");
                 });

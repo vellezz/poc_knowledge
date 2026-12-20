@@ -18,7 +18,7 @@ public sealed class MediaResolveController(ISender sender) : ApiControllerBase
     [ProducesResponseType<ResolveResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Resolve(ResolveRequest request, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ResolveMediaQuery(request.Codes, request.Language, request.Purpose), cancellationToken);
+        var result = await sender.Send(new ResolveMediaQuery(request.Codes, request.Language, request.Purpose, request.WithBin), cancellationToken);
         if (!result.TryGetValue(out var resolved, out var failure)) return Problem(failure);
         return TypedResults.Ok(resolved);
     }

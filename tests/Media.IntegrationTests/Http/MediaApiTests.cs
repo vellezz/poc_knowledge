@@ -58,7 +58,46 @@ public sealed class MediaApiTests(MediaAppFixture app)
 
         using var response = await client.PostAsJsonAsync("/v1/media/counts", new { q = "licznik kw4", usedCodes = new[] { code, "zły kod" } }, Ct);
 
-        (await response.Content.ReadAsStringAsync(Ct)).Should().Be("{\"all\":1,\"undescribed\":1,\"unused\":0,\"preparing\":0}");
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Be("{\"all\":1,\"undescribed\":1,\"unused\":0,\"preparing\":0,\"expired\":0,\"bin\":0}");
+    }
+
+    [Fact]
+    public async Task A_file_gets_labels_rights_and_a_focal_point_and_comes_back_from_the_bin_and_from_an_earlier_version()
+    {
+        var code = await UploadAsync("PNG"u8.ToArray(), "image/png");
+        using var client = app.Client(Editor);
+        async Task<JsonElement> DetailAsync() => await client.GetFromJsonAsync<JsonElement>($"/v1/media/{code}", Ct);
+
+        (await client.PostAsJsonAsync("/v1/media/labels", new { codes = new[] { code }, add = new[] { "Sen zk4", "plecy zk4" } }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.PostAsJsonAsync("/v1/media/labels", new { codes = new[] { code }, remove = new[] { "plecy zk4" } }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.PutAsJsonAsync($"/v1/media/{code}/rights", new { author = "Jan Kowalski", license = "CC BY 4.0", rightsExpireOn = "2020-01-31" }, Ct))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.PutAsJsonAsync($"/v1/media/{code}/focal-point", new { x = 0.25, y = 2 }, Ct)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await client.PutAsJsonAsync($"/v1/media/{code}/focal-point", new { x = 0.25, y = 0.5 }, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var replaced = await client.PutAsync($"/v1/media/{code}/file", Form("JPEG!"u8.ToArray(), "image/jpeg", "nowe.jpg"), Ct);
+        replaced.StatusCode.Should().Be(HttpStatusCode.OK, await replaced.Content.ReadAsStringAsync(Ct));
+
+        var detail = await DetailAsync();
+        detail.GetProperty("labels").EnumerateArray().Select(l => l.GetString()).Should().Equal("sen zk4");
+        detail.GetProperty("author").GetString().Should().Be("Jan Kowalski");
+        detail.GetProperty("rightsExpireOn").GetString().Should().Be("2020-01-31");
+        detail.GetProperty("focalPoint").GetProperty("x").GetDouble().Should().Be(0.25);
+        var version = detail.GetProperty("versions")[0];
+        version.GetProperty("contentType").GetString().Should().Be("image/png");
+        (await client.GetFromJsonAsync<JsonElement>("/v1/media/labels", Ct)).EnumerateArray().Select(l => l.GetProperty("name").GetString()).Should().Contain("sen zk4");
+        (await SearchAsync(client, new { label = "SEN zk4", view = "expired" })).GetProperty("items")[0].GetProperty("code").GetString().Should().Be(code);
+        (await ResolveAsync(code)).GetProperty("items")[0].GetProperty("focalPoint").GetProperty("y").GetDouble().Should().Be(0.5);
+
+        using var restored = await client.PostAsync($"/v1/media/{code}/versions/{version.GetProperty("id").GetString()}/restore", null, Ct);
+        restored.StatusCode.Should().Be(HttpStatusCode.OK, await restored.Content.ReadAsStringAsync(Ct));
+        using var storage = new HttpClient();
+        (await storage.GetStringAsync((await ResolveAsync(code)).GetProperty("items")[0].GetProperty("url").GetString(), Ct)).Should().Be("PNG");
+        (await DetailAsync()).GetProperty("versions")[0].GetProperty("contentType").GetString().Should().Be("image/jpeg");
+
+        (await client.DeleteAsync($"/v1/media/{code}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.GetAsync($"/v1/media/{code}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await client.PostAsync($"/v1/media/bin/{code}/restore", null, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await DetailAsync()).GetProperty("code").GetString().Should().Be(code);
     }
 
     [Fact]
@@ -185,6 +224,8 @@ public sealed class MediaApiTests(MediaAppFixture app)
         (await resolved.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("missing")[0].GetString().Should().Be(code);
 
         (await client.DeleteAsync($"/v1/media/{code}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        vimeo.Deleted.Should().BeEmpty();
+        (await client.DeleteAsync($"/v1/media/bin/{code}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         vimeo.Deleted.Should().Equal("v1");
     }
 
@@ -320,7 +361,7 @@ public sealed class MediaApiTests(MediaAppFixture app)
     }
 
     [Fact]
-    public async Task A_deleted_file_is_missing_and_its_address_stops_working()
+    public async Task A_file_in_the_bin_is_missing_for_readers_and_its_address_stops_working_when_it_is_removed_for_good()
     {
         var code = await UploadAsync("PNG"u8.ToArray(), "image/png");
         var url = (await ResolveAsync(code)).GetProperty("items")[0].GetProperty("url").GetString();
@@ -328,9 +369,14 @@ public sealed class MediaApiTests(MediaAppFixture app)
 
         (await client.DeleteAsync($"/v1/media/{code}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
+        var resolved = await ResolveAsync(code);
+        using var reader = app.Client(MediaScopes.Access);
+        using var inBin = await reader.PostAsJsonAsync("/v1/media/resolve", new { codes = new[] { code }, language = "pl", purpose = "view", withBin = true }, Ct);
+        (await inBin.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("items").GetArrayLength().Should().Be(1);
+        (await SearchAsync(client, new { view = "bin", codes = new[] { code } })).GetProperty("items")[0].GetProperty("deletedBy").GetString().Should().NotBeNullOrEmpty();
+        (await client.DeleteAsync($"/v1/media/bin/{code}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var storage = new HttpClient();
         (await storage.GetAsync(url, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var resolved = await ResolveAsync(code);
         resolved.GetProperty("items").GetArrayLength().Should().Be(0);
         resolved.GetProperty("missing")[0].GetString().Should().Be(code);
         (await client.GetAsync($"/v1/media/{code}", Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);

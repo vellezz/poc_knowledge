@@ -8,7 +8,7 @@ namespace Media.Application.Features;
 
 // Content is the request body read forward once; its size is known only after it has been stored.
 public sealed record UploadMediaCommand(
-    Stream Content, string? ContentType, string? FileName, Guid? ContentId = null, Guid? CourseId = null) : IRequest<Result<MediaSummary>>;
+    Stream Content, string? ContentType, string? FileName, Guid? ContentId = null, Guid? CourseId = null, int? DurationSeconds = null) : IRequest<Result<MediaSummary>>;
 
 internal sealed class UploadMediaHandler(
     IMediaFileRepository files, IMediaStorage storage, MediaSettings settings, ICurrentUser user, TimeProvider clock)
@@ -27,7 +27,7 @@ internal sealed class UploadMediaHandler(
         // The object goes first: a row never points at an object that is not there. A row that is not saved takes its object with it.
         if (!(await storage.WriteAsync(key, command.Content, type, cancellationToken)).TryGetValue(out var size, out var tooLarge)) return tooLarge;
 
-        var upload = MediaFile.Upload(code, key, type, size, command.FileName, editor, now);
+        var upload = MediaFile.Upload(code, key, type, size, command.FileName, editor, now, command.DurationSeconds);
         if (!upload.TryGetValue(out var file, out var invalid))
         {
             await storage.DeleteAsync(key, CancellationToken.None);
