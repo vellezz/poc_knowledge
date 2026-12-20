@@ -9,6 +9,9 @@ internal sealed class ContentRepository(MaterialsDbContext db) : IContentReposit
     public Task<Content?> GetAsync(ContentId id, CancellationToken ct)
         => db.Contents.SingleOrDefaultAsync(c => c.Id == id, ct);
 
+    public Task<Content?> GetDeletedAsync(ContentId id, CancellationToken ct)
+        => db.Contents.IgnoreQueryFilters().SingleOrDefaultAsync(c => c.Id == id && c.IsDeleted, ct);
+
     public void Add(Content content) => db.Contents.Add(content);
 
     public async Task<ContentUsage> FindUsageAsync(ContentId id, CancellationToken ct)

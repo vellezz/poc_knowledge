@@ -15,6 +15,9 @@ internal sealed record ContentCriteria(LanguageCode? Language, ContentType? Type
     /// <summary>Only the materials this editor has worked on: started a version or moved it through the workflow.</summary>
     public string? Editor { get; init; }
 
+    /// <summary>The bin: the deleted materials instead of the living ones.</summary>
+    public bool Deleted { get; init; }
+
     public static Result<ContentCriteria> Create(string? language, string? type, string? experience, string? tag, bool? stale, bool? reviewOverdue, string? q)
     {
         if (!QueryParameter.Optional(language, "language", LanguageCode.Create).TryGetValue(out var parsedLanguage, out var invalidLanguage)) return invalidLanguage;
@@ -28,7 +31,7 @@ internal sealed record ContentCriteria(LanguageCode? Language, ContentType? Type
     public IQueryable<Content> Matching(MaterialsDbContext db, TimeProvider clock, VersionState? state, bool? todo)
     {
         var (language, type, experience, tag, q) = (Language, Type, Experience, Tag, Q);
-        var contents = db.Contents.AsNoTracking();
+        var contents = Deleted ? db.Contents.IgnoreQueryFilters().Where(c => c.IsDeleted).AsNoTracking() : db.Contents.AsNoTracking();
         if (type is not null) contents = contents.Where(c => c.Type == type);
         // One version has to meet all the conditions, so a published material of another experience is not found.
         if (state is not null || language is not null || experience is not null || tag is not null || Stale || ReviewOverdue)

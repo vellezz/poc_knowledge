@@ -400,4 +400,26 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task A_deleted_material_waits_in_the_bin_until_somebody_restores_it()
+    {
+        using var admin = fixture.CreateClient(TestIdentity.Admin("operator", "operator-1"));
+        var (contentId, _, _) = await CreateDraftAsync(_author);
+        (await admin.DeleteAsync($"{Routes.Editorial.Contents}/{contentId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await ListedAsync(Routes.Editorial.Contents)).Should().BeEmpty();
+        (await ListedAsync($"{Routes.Editorial.Contents}?deleted=true")).Should().Equal(contentId);
+        var inBin = (await GetJsonAsync(_author, $"{Routes.Editorial.Contents}?deleted=true")).GetProperty("items")[0];
+        inBin.GetProperty("versions").GetArrayLength().Should().Be(1, "the bin says what was deleted");
+
+        (await admin.PostAsync($"{Routes.Editorial.Contents}/{contentId}/restore", null, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await ListedAsync(Routes.Editorial.Contents)).Should().Equal(contentId);
+        (await ListedAsync($"{Routes.Editorial.Contents}?deleted=true")).Should().BeEmpty();
+        (await admin.PostAsync($"{Routes.Editorial.Contents}/{contentId}/restore", null, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    private async Task<List<Guid>> ListedAsync(string url)
+        => [.. (await GetJsonAsync(_author, url)).GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid())];
 }

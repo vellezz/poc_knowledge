@@ -67,7 +67,7 @@ describe('list of materials', () => {
   it('shows the views as tabs with their numbers and asks for the chosen one', async () => {
     const { show, settle, lists } = await open();
     const page = await show();
-    expect([...page.querySelectorAll('.tabs button')].map(tab => tab.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Wszystkie 40', 'Do zrobienia 5', 'Szkice 1', 'Do sprawdzenia 1', 'Sprawdzone 0', 'Opublikowane 4', 'Wycofane 0']);
+    expect([...page.querySelectorAll('.tabs button')].map(tab => tab.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Wszystkie 40', 'Do zrobienia 5', 'Szkice 1', 'Do sprawdzenia 1', 'Sprawdzone 0', 'Opublikowane 4', 'Wycofane 0', 'Kosz']);
     expect(page.querySelector('.paging [role=status]')!.textContent).toBe('1–6 z 40');
 
     press(page, 'Do zrobienia');
@@ -78,6 +78,11 @@ describe('list of materials', () => {
     await settle();
     expect(lists().at(-1)!.get('state')).toBe('published');
     expect(lists().at(-1)!.has('todo')).toBe(false);
+    press(page, 'Kosz');
+    await settle();
+    expect(lists().at(-1)!.get('deleted')).toBe('true');
+    expect(lists().at(-1)!.has('state')).toBe(false);
+    expect(page.querySelector('.items a')).toBeNull();
   });
 
   it('narrows the list and its numbers with the same filters and keeps them after coming back', async () => {

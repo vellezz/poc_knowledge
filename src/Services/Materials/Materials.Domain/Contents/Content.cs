@@ -63,6 +63,14 @@ public sealed class Content : AggregateRoot<ContentId>
         return Result.Success();
     }
 
+    public Result Restore(EditorialActor actor, DateTimeOffset now)
+    {
+        if (!actor.Can(EditorialPermission.Delete)) return EditorialVersionErrors.DeleteRequired;
+        IsDeleted = false;
+        UpdatedAt = now;
+        return Result.Success();
+    }
+
     internal void RecordDraftChange(DateTimeOffset now) => UpdatedAt = now;
 
     internal void RecordPublication(DateTimeOffset now) => LastPublishedAt = now;

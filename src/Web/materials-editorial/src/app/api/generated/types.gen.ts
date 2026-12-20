@@ -654,6 +654,7 @@ export type ContentsListData = {
         limit?: number;
         sort?: string;
         mine?: boolean;
+        deleted?: boolean;
     };
     url: '/v1/materials/editorial/contents';
 };
@@ -884,6 +885,53 @@ export type ContentsGetResponses = {
 };
 
 export type ContentsGetResponse = ContentsGetResponses[keyof ContentsGetResponses];
+
+export type ContentsRestoreData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/materials/editorial/contents/{id}/restore';
+};
+
+export type ContentsRestoreErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type ContentsRestoreError = ContentsRestoreErrors[keyof ContentsRestoreErrors];
+
+export type ContentsRestoreResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ContentsRestoreResponse = ContentsRestoreResponses[keyof ContentsRestoreResponses];
 
 export type ContentsAddVersionData = {
     body: CreateVersionRequest;

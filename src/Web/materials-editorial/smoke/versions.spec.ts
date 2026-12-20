@@ -5,7 +5,7 @@ async function history(panel: Panel) {
   return panel.frame.getByRole('dialog', { name: 'Historia zmian' });
 }
 
-test('a published version can be opened and withdrawn while a newer draft waits; the draft is discarded', async ({ panel, name }) => {
+test('a published version can be opened and withdrawn while a newer draft waits; the draft is discarded', async ({ panel, page, name }) => {
   await panel.open();
   await panel.writeMaterial(name('wersje'));
   await panel.publish();
@@ -37,6 +37,14 @@ test('a published version can be opened and withdrawn while a newer draft waits;
   await panel.answer('Usuń');
   await panel.frame.getByRole('searchbox', { name: 'Szukaj' }).fill(name('wersje'));
   await expect(panel.frame.getByText('Nic nie pasuje')).toBeVisible();
+
+  // The deleted material waits in the bin and comes back from it.
+  await panel.button('Kosz').click();
+  const restored = page.waitForResponse(response => response.url().endsWith('/restore') && response.status() === 204);
+  await panel.frame.locator('.item', { hasText: name('wersje') }).first().getByRole('button', { name: 'Przywróć' }).click(); // earlier runs left theirs there too
+  await restored;
+  await panel.frame.getByRole('button', { name: /^Wszystkie/ }).click();
+  await expect(panel.frame.getByRole('link', { name: name('wersje') }).first()).toBeVisible();
 });
 
 test('a translation falls behind its source and is confirmed as current', async ({ panel, name }) => {

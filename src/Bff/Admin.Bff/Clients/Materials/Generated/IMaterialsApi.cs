@@ -40,12 +40,13 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="limit">limit parameter</param>
         /// <param name="sort">sort parameter</param>
         /// <param name="mine">mine parameter</param>
+        /// <param name="deleted">deleted parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/contents")]
-        Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] string? tag = default, [Query] bool? stale = default, [Query] bool? reviewOverdue = default, [Query] bool? todo = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, [Query] string? sort = default, [Query] bool? mine = default, CancellationToken cancellationToken = default);
+        Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] string? tag = default, [Query] bool? stale = default, [Query] bool? reviewOverdue = default, [Query] bool? todo = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, [Query] string? sort = default, [Query] bool? mine = default, [Query] bool? deleted = default, CancellationToken cancellationToken = default);
 
         /// <param name="language">language parameter</param>
         /// <param name="type">type parameter</param>
@@ -76,6 +77,13 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Delete("/v1/editorial/contents/{id}")]
         Task EditorialContentsDeleteAsync(System.Guid id, CancellationToken cancellationToken = default);
+
+        /// <param name="id">id parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Post("/v1/editorial/contents/{id}/restore")]
+        Task EditorialContentsRestoreAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="body">body parameter</param>

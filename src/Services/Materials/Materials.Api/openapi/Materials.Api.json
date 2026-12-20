@@ -1129,6 +1129,13 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "deleted",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -1258,6 +1265,30 @@
           "EditorialContents"
         ],
         "operationId": "EditorialContents_Delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/editorial/contents/{id}/restore": {
+      "post": {
+        "tags": [
+          "EditorialContents"
+        ],
+        "operationId": "EditorialContents_Restore",
         "parameters": [
           {
             "name": "id",

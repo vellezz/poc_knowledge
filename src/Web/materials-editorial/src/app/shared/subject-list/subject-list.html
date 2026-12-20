@@ -17,7 +17,9 @@
     @for (row of rows(); track row.id) {
       <li class="item">
         <div>
-          @if (row.open; as version) {
+          @if (view() === 'bin') {
+            <span class="name">{{ row.title }}</span>
+          } @else if (row.open; as version) {
             <a class="name" [routerLink]="[home(), row.id, version]">{{ row.title }}</a>
           } @else {
             <span class="name">{{ row.title }}</span>
@@ -30,7 +32,11 @@
         <span class="small soft who" [title]="row.who ? 'Ostatni krok zrobił(a) ' + row.who + '. Ostatnia zmiana: ' + row.day : 'Ostatnia zmiana: ' + row.day">
           <time [attr.datetime]="row.changed">{{ row.when }}</time>{{ row.who ? ', ' + row.who : '' }}
         </span>
-        @if (row.open; as version) {
+        @if (view() === 'bin') {
+          @if (restorable()) {
+            <button type="button" (click)="restore.emit(row.id)">Przywróć</button>
+          }
+        } @else if (row.open; as version) {
           <a class="button go" tabindex="-1" aria-hidden="true" [routerLink]="[home(), row.id, version]">{{ row.action }}<app-icon name="forward" /></a>
         } @else if (writable()) {
           <button type="button" (click)="begin.emit(row.id)">Zacznij pisać</button>
@@ -60,6 +66,8 @@
   </ul>
 } @else if (filtered()) {
   <p class="none soft">Nic nie pasuje do wyszukiwania i filtrów w tym widoku.</p>
+} @else if (view() === 'bin') {
+  <p class="none soft">Kosz jest pusty.</p>
 } @else if (view() !== 'all') {
   <p class="none soft">W tym widoku nie ma teraz nic.</p>
 } @else if (!list().error()) {

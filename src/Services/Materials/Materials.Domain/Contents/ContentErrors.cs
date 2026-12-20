@@ -8,6 +8,8 @@ public static class ContentErrors
 {
     public static Failure NotFound(Guid contentId) => Failure.NotFound($"Materiał {contentId} nie istnieje.");
 
+    public static Failure NotInBin(Guid contentId) => Failure.NotFound($"Materiału {contentId} nie ma w koszu.");
+
     public static readonly Failure UnknownType = Failure.Validation(
         ValidationError.ForField("type", CatalogErrorCodes.InvalidValue, "Typ to article, audio albo video."));
 

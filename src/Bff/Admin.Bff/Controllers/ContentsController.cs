@@ -25,9 +25,9 @@ public sealed class ContentsController(IMaterialsApi materials) : ControllerBase
     public Task<PageOfContentListItem> List(
         [FromQuery] string? state, [FromQuery] string? language, [FromQuery] string? type, [FromQuery] string? experience, [FromQuery] string? tag,
         [FromQuery] bool? stale, [FromQuery] bool? reviewOverdue, [FromQuery] bool? todo, [FromQuery] string? q, [FromQuery] string? cursor,
-        [FromQuery] int? limit, [FromQuery] string? sort, [FromQuery] bool? mine, CancellationToken cancellationToken)
+        [FromQuery] int? limit, [FromQuery] string? sort, [FromQuery] bool? mine, [FromQuery] bool? deleted, CancellationToken cancellationToken)
     {
-        return materials.EditorialContentsListAsync(state, language, type, experience, tag, stale, reviewOverdue, todo, q, cursor, limit, sort, mine, cancellationToken);
+        return materials.EditorialContentsListAsync(state, language, type, experience, tag, stale, reviewOverdue, todo, q, cursor, limit, sort, mine, deleted, cancellationToken);
     }
 
     /// <summary>Ile materiałów ma każdy widok listy przy tych samych filtrach.</summary>
@@ -55,6 +55,16 @@ public sealed class ContentsController(IMaterialsApi materials) : ControllerBase
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         await materials.EditorialContentsDeleteAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Wyjmuje usunięty materiał z kosza. To, co widzieli czytelnicy, zostaje wycofane do ponownej publikacji.</summary>
+    [HttpPost("{id:guid}/restore")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+    public async Task<IActionResult> Restore(Guid id, CancellationToken cancellationToken)
+    {
+        await materials.EditorialContentsRestoreAsync(id, cancellationToken);
         return NoContent();
     }
 

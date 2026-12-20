@@ -11,6 +11,7 @@ using Materials.Application.Features.Contents.GetContent;
 using Materials.Application.Features.Contents.ListContents;
 using Materials.Application.Features.ContentVersions.CreateVersion;
 using Materials.Application.Paging;
+using Materials.Application.Features.Contents.RestoreContent;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -35,9 +36,9 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesResponseType<Page<ContentListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List(
         string? state, string? language, string? type, string? experience, string? tag, bool? stale, bool? reviewOverdue, bool? todo, string? q, string? cursor, int? limit,
-        string? sort, bool? mine, CancellationToken cancellationToken)
+        string? sort, bool? mine, bool? deleted, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListContentsQuery(state, language, type, experience, tag, stale, reviewOverdue, todo, q, cursor, limit, sort, mine), cancellationToken);
+        var result = await sender.Send(new ListContentsQuery(state, language, type, experience, tag, stale, reviewOverdue, todo, q, cursor, limit, sort, mine, deleted), cancellationToken);
         if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
         return TypedResults.Ok(page);
     }
@@ -67,6 +68,16 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     public async Task<IResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new DeleteContentCommand(id), cancellationToken);
+        if (result.TryGetFailure(out var failure)) return Problem(failure);
+        return TypedResults.NoContent();
+    }
+
+    [HttpPost("{id:guid}/restore")]
+    [Authorize(Policy = MaterialsScopes.ContentDelete)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IResult> Restore(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new RestoreContentCommand(id), cancellationToken);
         if (result.TryGetFailure(out var failure)) return Problem(failure);
         return TypedResults.NoContent();
     }

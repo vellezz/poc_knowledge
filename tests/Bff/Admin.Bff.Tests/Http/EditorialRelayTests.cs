@@ -15,7 +15,7 @@ public class EditorialRelayTests
     [InlineData("/v1/materials/editorial/contents?type=audio&experience=mental&tag=sen", "/v1/editorial/contents", "?type=audio&experience=mental&tag=sen")]
     [InlineData("/v1/materials/editorial/contents?stale=true&reviewOverdue=true&todo=true", "/v1/editorial/contents", "?stale=True&reviewOverdue=True&todo=True")]
     [InlineData("/v1/materials/editorial/contents/counts", "/v1/editorial/contents/counts", "")]
-    [InlineData("/v1/materials/editorial/contents?q=sen&cursor=abc&limit=50&sort=title_desc&mine=true", "/v1/editorial/contents", "?q=sen&cursor=abc&limit=50&sort=title_desc&mine=True")]
+    [InlineData("/v1/materials/editorial/contents?q=sen&cursor=abc&limit=50&sort=title_desc&mine=true&deleted=true", "/v1/editorial/contents", "?q=sen&cursor=abc&limit=50&sort=title_desc&mine=True&deleted=True")]
     [InlineData("/v1/materials/editorial/contents/counts?language=pl&type=audio&experience=mental&tag=sen&q=sen&mine=true", "/v1/editorial/contents/counts", "?language=pl&type=audio&experience=mental&tag=sen&q=sen&mine=True")]
     [InlineData("/v1/materials/editorial/courses?state=published&cursor=abc&limit=25&sort=review&mine=true", "/v1/editorial/courses", "?state=published&cursor=abc&limit=25&sort=review&mine=True")]
     [InlineData("/v1/materials/editorial/courses/counts?language=pl&experience=mental&q=sen&mine=true", "/v1/editorial/courses/counts", "?language=pl&experience=mental&q=sen&mine=True")]
@@ -167,6 +167,20 @@ public class EditorialRelayTests
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await response.Content.ReadAsByteArrayAsync(Ct)).Should().BeEmpty();
         downstream.Last.Method.Should().Be(HttpMethod.Delete);
+    }
+
+    [Fact]
+    public async Task A_material_restored_from_the_bin_is_204()
+    {
+        var downstream = StubDownstream.Json(HttpStatusCode.NoContent, "");
+        await using var bff = new BffHost(downstream);
+        var id = Guid.NewGuid();
+
+        var response = await bff.Client().PostAsync($"/v1/materials/editorial/contents/{id}/restore", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        downstream.Last.Method.Should().Be(HttpMethod.Post);
+        downstream.Last.Uri.AbsolutePath.Should().Be($"/v1/editorial/contents/{id}/restore");
     }
 
     [Fact]

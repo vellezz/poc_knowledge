@@ -2,7 +2,7 @@ import { Service, signal } from '@angular/core';
 import type { KeptPage } from '../shared/pages';
 
 /** A view of the list of materials or courses: everything, what waits for someone, or one state. */
-export type SubjectView = 'all' | 'todo' | 'draft' | 'in_review' | 'approved' | 'published' | 'withdrawn';
+export type SubjectView = 'all' | 'todo' | 'draft' | 'in_review' | 'approved' | 'published' | 'withdrawn' | 'bin';
 export type SubjectSort = 'updated' | 'updated_asc' | 'title' | 'title_desc' | 'review';
 
 /** The views with the names of their tabs and of their numbers in what the service counts. */
@@ -17,7 +17,8 @@ export const SUBJECT_VIEWS: { view: SubjectView; name: string; count: 'all' | 't
 ];
 
 /** What the service is asked for to get a view. */
-export const viewQuery = (view: SubjectView): { todo?: boolean; state?: string } => (view === 'all' ? {} : view === 'todo' ? { todo: true } : { state: view });
+export const viewQuery = (view: SubjectView): { todo?: boolean; state?: string; deleted?: boolean } =>
+  view === 'all' ? {} : view === 'todo' ? { todo: true } : view === 'bin' ? { deleted: true } : { state: view };
 
 export type MediaView = 'all' | 'undescribed' | 'unused' | 'preparing' | 'expired' | 'bin';
 

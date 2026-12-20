@@ -11,7 +11,7 @@ import { type Subject, SubjectList } from '../../../shared/subject-list/subject-
 import { Dialog } from '../../../shared/dialog/dialog';
 import { Problem } from '../../../shared/problem/problem';
 import { contentsCountsResource } from '../../../api/generated/@angular/common.gen';
-import { contentsAddVersion, contentsCreate, contentsDelete, contentsList, type ContentListItem } from '../../../api/generated';
+import { contentsAddVersion, contentsCreate, contentsDelete, contentsList, contentsRestore, type ContentListItem } from '../../../api/generated';
 
 @Component({
   selector: 'app-material-list',
@@ -97,6 +97,18 @@ export class MaterialList {
     this.beginError.set(null);
     try {
       await this.router.navigate(['/materials', id, await this.firstVersion(id, 'pl')]);
+    } catch (error) {
+      this.beginError.set(error);
+    }
+  }
+
+  /** Takes a deleted material out of the bin; what readers saw stays withdrawn until it is published again. */
+  protected async restore(id: string): Promise<void> {
+    this.beginError.set(null);
+    try {
+      await ok(contentsRestore({ path: { id } }));
+      this.list.reload();
+      this.counted.reload();
     } catch (error) {
       this.beginError.set(error);
     }

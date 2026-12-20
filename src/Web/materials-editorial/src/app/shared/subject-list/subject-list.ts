@@ -49,14 +49,22 @@ export class SubjectList {
   readonly kindOf = input<(subject: Subject) => string>(() => '');
   /** A subject left without any version. */
   readonly begin = output<string>();
+  /** Whether the deleted subjects can be looked at and restored. */
+  readonly bin = input(false);
+  /** A deleted subject to take out of the bin. */
+  readonly restore = output<string>();
 
   private readonly dictionaries = inject(Dictionaries);
   private readonly permissions = inject(Permissions);
   protected readonly writable = computed(() => this.permissions.can('write'));
+  protected readonly restorable = computed(() => this.permissions.can('delete'));
   protected readonly sizes = SIZES;
   protected readonly sizeField = form(this.size);
 
-  protected readonly tabs = computed(() => SUBJECT_VIEWS.map(({ view, name, count }) => ({ view, name, count: this.counts()?.[count] })));
+  protected readonly tabs = computed((): { view: SubjectView; name: string; count?: number }[] => [
+    ...SUBJECT_VIEWS.map(({ view, name, count }) => ({ view, name, count: this.counts()?.[count] })),
+    ...(this.bin() ? [{ view: 'bin' as const, name: 'Kosz' }] : []),
+  ]);
   private readonly total = computed(() => this.tabs().find(({ view }) => view === this.view())?.count);
   /** Which rows are on the screen, as "26–50 z 340". */
   protected readonly range = computed(() => {
