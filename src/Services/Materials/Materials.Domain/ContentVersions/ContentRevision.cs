@@ -95,8 +95,8 @@ public sealed record ContentRevision
             experiences, tags, persons, sources, followUps, requiredQuizIds);
     }
 
-    public static ContentRevision CopyOf(ContentVersion source) => new(
-        source.Title, source.Summary, source.DurationSec, source.Level, source.AgeBand,
+    public static ContentRevision CopyOf(ContentVersion source, string? title = null) => new(
+        title ?? source.Title, source.Summary, source.DurationSec, source.Level, source.AgeBand,
         source.ReviewDueAt,
         source.Completion,
         source.MinAppVersion,

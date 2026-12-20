@@ -12,7 +12,7 @@ import { ContentEditor } from '../../../shared/editor/content-editor/content-edi
 import type { SourceRef } from '../../../shared/editor/link-dialog/link-dialog';
 import { type MaterialForm, materialForm, materialInput } from '../material-form';
 import { MaterialSettings } from '../material-settings/material-settings';
-import { contentsAddVersion, contentsDelete, versionsConfirmTranslation, versionsDiscard, versionsSave, versionsTransition, type VersionDetail } from '../../../api/generated';
+import { contentsAddVersion, contentsDelete, versionsConfirmTranslation, versionsDiscard, versionsDuplicate, versionsSave, versionsTransition, type VersionDetail } from '../../../api/generated';
 import { contentsGetResource, versionsGetResource, versionsWorkflowLogResource, whereUsedFindResource } from '../../../api/generated/@angular/common.gen';
 
 @Component({
@@ -86,6 +86,10 @@ export class MaterialEditor extends VersionScreen<VersionDetail, MaterialForm> {
     confirmTranslation: () => ok(versionsConfirmTranslation(this.place())),
     discard: () => ok(versionsDiscard(this.place())),
     remove: () => ok(contentsDelete({ path: { id: this.contentId() } })),
+    duplicate: async () => {
+      const { contentId, versionId } = await ok(versionsDuplicate(this.place()));
+      return { owner: contentId, versionId };
+    },
   };
 
   private place = () => ({ path: { id: this.versionId() } });

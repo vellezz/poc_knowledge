@@ -80,6 +80,30 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
         return version;
     }
 
+    // The first draft of another material: the same words under a title that tells the two apart, and no language it would be a translation of.
+    internal static ContentVersion StartCopy(ContentId contentId, ContentVersion original, MarkupResult body, string userId, DateTimeOffset now)
+    {
+        var version = new ContentVersion(ContentVersionId.New(), contentId, original.Language, VersionNo.First);
+        var revision = ContentRevision.CopyOf(original, CopyTitle(original.Title));
+        if (body.IsValid)
+        {
+            version.Write(revision, body);
+        }
+        else
+        {
+            version.WriteVerbatim(revision, original);
+        }
+
+        version.StartedAsDraft(null, userId, now);
+        return version;
+    }
+
+    private static string CopyTitle(string title)
+    {
+        const string mark = " (kopia)";
+        return title.Length + mark.Length > TitleMaxLength ? title[..(TitleMaxLength - mark.Length)] + mark : title + mark;
+    }
+
     internal Result Revise(EditorialActor actor, ContentRevision revision, MarkupResult markup, IReadOnlyList<ValidationError> unknownCodes)
     {
         if (CheckEditable(actor).TryGetFailure(out var failure)) return failure;

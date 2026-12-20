@@ -96,6 +96,20 @@ describe('editor of a material', () => {
     expect(written[1].body).toEqual({ action: 'submit', comment: 'Gotowe' });
   });
 
+  it('saves what was typed and opens the copy of the material', async () => {
+    const { calls, press, rename, settle } = await open({
+      [PUT]: { rowVersion: 'R2' },
+      'POST /v1/materials/editorial/versions/v1/duplicate': { contentId: 'c2', versionId: 'v9' },
+    });
+    const going = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await rename('Sen 2');
+    await press('Duplikuj materiał');
+    await settle();
+    const written = calls.filter((call: Call) => !call.key.startsWith('GET') && !call.key.includes('media'));
+    expect(written.map(call => call.key)).toEqual([PUT, 'POST /v1/materials/editorial/versions/v1/duplicate']);
+    expect(going).toHaveBeenCalledWith(['/materials', 'c2', 'v9']);
+  });
+
   it('says what is missing before the review and leads there', async () => {
     const { calls, page, press, rename, settle } = await open({}, { title: '', bodyJson: '{"schemaVersion":1,"blocks":[]}', experiences: [], completionPercent: null });
     const gaps = () => [...page.querySelectorAll('#gaps button')].map(one => one.textContent);

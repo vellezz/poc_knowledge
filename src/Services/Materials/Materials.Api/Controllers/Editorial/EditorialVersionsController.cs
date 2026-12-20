@@ -13,6 +13,7 @@ using Materials.Application.Features.ContentVersions.GetVersion;
 using Materials.Application.Features.ContentVersions.GetWorkflowLog;
 using Materials.Application.Features.ContentVersions.SaveVersion;
 using Materials.Application.Features.ContentVersions.TransitionVersion;
+using Materials.Application.Features.Contents.DuplicateContent;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -67,6 +68,16 @@ public sealed class EditorialVersionsController(ISender sender) : ApiControllerB
         var result = await sender.Send(new ConfirmTranslationCommand(id), cancellationToken);
         if (result.TryGetFailure(out var failure)) return Problem(failure);
         return TypedResults.NoContent();
+    }
+
+    [HttpPost("{id:guid}/duplicate")]
+    [Authorize(Policy = MaterialsScopes.ContentWrite)]
+    [ProducesResponseType<DuplicatedContent>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    public async Task<IResult> Duplicate(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new DuplicateContentCommand(id), cancellationToken);
+        if (!result.TryGetValue(out var duplicate, out var failure)) return Problem(failure);
+        return TypedResults.Created(Url.Action(nameof(Get), new { id = duplicate.VersionId }), duplicate);
     }
 
     [HttpPost("{id:guid}/transitions")]

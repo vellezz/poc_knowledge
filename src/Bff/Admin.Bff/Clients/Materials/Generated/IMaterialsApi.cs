@@ -386,6 +386,14 @@ namespace Admin.Bff.Clients.Materials
         Task EditorialVersionsConfirmTranslationAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Post("/v1/editorial/versions/{id}/duplicate")]
+        Task<DuplicatedContent> EditorialVersionsDuplicateAsync(System.Guid id, CancellationToken cancellationToken = default);
+
+        /// <param name="id">id parameter</param>
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
@@ -1124,6 +1132,29 @@ namespace Admin.Bff.Clients.Materials
         /// </summary>
         [JsonPropertyName("fromVersionId")]
         public System.Guid? FromVersionId { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class DuplicatedContent
+    {
+
+        [JsonPropertyName("contentId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid ContentId { get; set; }
+
+        [JsonPropertyName("versionId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid VersionId { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 

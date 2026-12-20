@@ -369,4 +369,35 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         page.GetProperty("items").EnumerateArray().Names().Should().Equal("sen");
     }
+
+    [Fact]
+    public async Task A_duplicate_is_another_material_whose_first_draft_says_the_same_under_a_title_that_tells_them_apart()
+    {
+        var (contentId, versionId, rowVersion) = await CreateDraftAsync(_author);
+        await SaveOkAsync(_author, versionId, rowVersion, Command("Kładź się o stałej porze.", "Sen"));
+        await SetStateAsync(fixture, versionId, VersionState.Published);
+
+        var response = await _author.PostAsync($"{Routes.Editorial.Versions}/{versionId}/duplicate", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var (copyId, draftId) = (json.GetProperty("contentId").GetGuid(), json.GetProperty("versionId").GetGuid());
+        copyId.Should().NotBe(contentId);
+        response.Headers.Location!.ToString().Should().Be($"{Routes.Editorial.Versions}/{draftId}");
+        var draft = await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{draftId}");
+        draft.GetProperty("title").GetString().Should().Be("Sen (kopia)");
+        draft.GetProperty("state").GetString().Should().Be("draft");
+        draft.GetProperty("versionNo").GetInt32().Should().Be(1);
+        draft.GetProperty("contentId").GetGuid().Should().Be(copyId);
+        draft.GetProperty("bodyMarkdown").GetString().Should().Contain("Kładź się o stałej porze.");
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{versionId}")).GetProperty("title").GetString().Should().Be("Sen");
+    }
+
+    [Fact]
+    public async Task A_version_that_does_not_exist_cannot_be_duplicated()
+    {
+        var response = await _author.PostAsync($"{Routes.Editorial.Versions}/{Guid.NewGuid()}/duplicate", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 }

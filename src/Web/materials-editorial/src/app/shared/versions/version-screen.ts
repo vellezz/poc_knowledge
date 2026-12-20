@@ -29,6 +29,8 @@ export interface VersionCalls<F> {
   confirmTranslation(): Promise<unknown>;
   discard(): Promise<unknown>;
   remove(): Promise<unknown>;
+  /** Another subject that starts as a copy of this version; only where the kind can be copied. */
+  duplicate?(): Promise<{ owner: string; versionId: string }>;
 }
 
 /** What the screens of a material and of a course share: the form, saving, the workflow and leaving. */
@@ -221,6 +223,17 @@ export abstract class VersionScreen<V extends StoredVersion, F extends CommonFor
       if (next) await this.goTo(next.id);
       else await this.router.navigate([this.home]);
     });
+  }
+
+  /** Opens another subject that starts with what this version says, as it is stored. */
+  protected async duplicate(): Promise<void> {
+    await this.autosaving;
+    const work = async () => {
+      const { owner, versionId } = await this.calls.duplicate!();
+      await this.router.navigate([this.home, owner, versionId]);
+    };
+    if (this.dirty()) await this.afterSaving(work);
+    else await this.run(work);
   }
 
   protected async remove(): Promise<void> {

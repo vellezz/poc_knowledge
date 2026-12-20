@@ -175,6 +175,11 @@ export type DevToken = {
     expiresAt: string;
 };
 
+export type DuplicatedContent = {
+    contentId: string;
+    versionId: string;
+};
+
 export type ExperienceDto = {
     code: string;
     name: string;
@@ -3899,6 +3904,53 @@ export type VersionsConfirmTranslationResponses = {
 };
 
 export type VersionsConfirmTranslationResponse = VersionsConfirmTranslationResponses[keyof VersionsConfirmTranslationResponses];
+
+export type VersionsDuplicateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/materials/editorial/versions/{id}/duplicate';
+};
+
+export type VersionsDuplicateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type VersionsDuplicateError = VersionsDuplicateErrors[keyof VersionsDuplicateErrors];
+
+export type VersionsDuplicateResponses = {
+    /**
+     * Created
+     */
+    201: DuplicatedContent;
+};
+
+export type VersionsDuplicateResponse = VersionsDuplicateResponses[keyof VersionsDuplicateResponses];
 
 export type VersionsTransitionData = {
     body: TransitionRequest;

@@ -44,6 +44,15 @@ public sealed class Content : AggregateRoot<ContentId>
         return ContentVersion.StartDraft(Id, language, VersionNo.After(line.HighestVersionNo), source, body, actor.UserId, now);
     }
 
+    /// <summary>A new material of the same kind whose first draft says what the given version says.</summary>
+    public Result<ContentDuplicate> Duplicate(ContentVersion original, MarkupResult body, EditorialActor actor, DateTimeOffset now)
+    {
+        if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
+        if (original.ContentId != Id) return ContentVersionErrors.UnknownSourceVersion(original.Id.Value);
+        var copy = Create(Type, now);
+        return new ContentDuplicate(copy, ContentVersion.StartCopy(copy.Id, original, body, actor.UserId, now));
+    }
+
     internal Result Delete(EditorialActor actor, ContentUsage usage, DateTimeOffset now)
     {
         if (!actor.Can(EditorialPermission.Delete)) return EditorialVersionErrors.DeleteRequired;

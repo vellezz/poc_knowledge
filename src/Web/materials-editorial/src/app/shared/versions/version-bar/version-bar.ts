@@ -68,6 +68,8 @@ export class VersionBar {
   readonly create = output<string>();
   readonly discard = output<void>();
   readonly remove = output<void>();
+  readonly duplicable = input(false);
+  readonly duplicate = output<void>();
   readonly history = output<void>();
 
   protected readonly layout = inject(Layout);
@@ -92,7 +94,8 @@ export class VersionBar {
   protected readonly newer = computed(() => (OPEN.includes(this.version().state) ? undefined : this.line().find(({ state }) => OPEN.includes(state))));
   protected readonly renewable = computed(() => !OPEN.includes(this.version().state) && !this.newer() && this.can('write'));
   protected readonly discardable = computed(() => this.version().state === 'draft' && this.versions().length > 1 && this.can('write'));
-  protected readonly hasMore = computed(() => this.editable() || this.discardable() || this.can('delete'));
+  protected readonly copyable = computed(() => this.duplicable() && this.can('write'));
+  protected readonly hasMore = computed(() => this.editable() || this.copyable() || this.discardable() || this.can('delete'));
 
   protected readonly languages = computed(() =>
     this.dictionaries.languages().map(({ code, name }) => ({

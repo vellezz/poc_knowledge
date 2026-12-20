@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -166,6 +167,22 @@ public class EditorialRelayTests
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await response.Content.ReadAsByteArrayAsync(Ct)).Should().BeEmpty();
         downstream.Last.Method.Should().Be(HttpMethod.Delete);
+    }
+
+    [Fact]
+    public async Task A_duplicate_of_a_material_is_201_with_the_address_of_its_draft()
+    {
+        var (contentId, draftId) = (Guid.NewGuid(), Guid.NewGuid());
+        var downstream = StubDownstream.Json(HttpStatusCode.Created, $$"""{"contentId":"{{contentId}}","versionId":"{{draftId}}"}""");
+        await using var bff = new BffHost(downstream);
+
+        var response = await bff.Client().PostAsync($"/v1/materials/editorial/versions/{VersionId}/duplicate", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Headers.Location!.ToString().Should().EndWith($"/v1/materials/editorial/versions/{draftId}");
+        (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("contentId").GetGuid().Should().Be(contentId);
+        downstream.Last.Method.Should().Be(HttpMethod.Post);
+        downstream.Last.Uri.AbsolutePath.Should().Be($"/v1/editorial/versions/{VersionId}/duplicate");
     }
 
     [Theory]

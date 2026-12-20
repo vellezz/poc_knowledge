@@ -2753,6 +2753,37 @@
         }
       }
     },
+    "/v1/editorial/versions/{id}/duplicate": {
+      "post": {
+        "tags": [
+          "EditorialVersions"
+        ],
+        "operationId": "EditorialVersions_Duplicate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicatedContent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/editorial/versions/{id}/transitions": {
       "post": {
         "tags": [
@@ -4278,6 +4309,23 @@
           }
         },
         "description": "Ciało tworzenia wersji materiału."
+      },
+      "DuplicatedContent": {
+        "required": [
+          "contentId",
+          "versionId"
+        ],
+        "type": "object",
+        "properties": {
+          "contentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
       },
       "EventRequest": {
         "required": [

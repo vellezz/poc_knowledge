@@ -45,6 +45,9 @@
     @if (editable()) {
       <button type="button" [disabled]="!dirty() || busy()" (click)="more.close(); save.emit()">Zapisz teraz<small>Ctrl S</small></button>
     }
+    @if (copyable()) {
+      <button type="button" [disabled]="busy()" (click)="more.close(); duplicate.emit()">Duplikuj materiał<small>nowy szkic z tą treścią</small></button>
+    }
     @if (discardable()) {
       <button type="button" class="danger" [disabled]="busy()" (click)="more.close(); confirmDiscard()">Porzuć szkic</button>
     }

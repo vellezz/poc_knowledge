@@ -17,6 +17,8 @@
     (history)="history.open()"
     (discard)="discard()"
     (remove)="remove()"
+    [duplicable]="true"
+    (duplicate)="duplicate()"
     (save)="save()"
     (act)="act($event)"
     (create)="create($event)"

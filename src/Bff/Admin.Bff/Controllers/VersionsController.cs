@@ -57,6 +57,14 @@ public sealed class VersionsController(IMaterialsApi materials) : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id:guid}/duplicate")]
+    [ProducesResponseType<DuplicatedContent>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    public async Task<IActionResult> Duplicate(Guid id, CancellationToken cancellationToken)
+    {
+        var duplicate = await materials.EditorialVersionsDuplicateAsync(id, cancellationToken);
+        return Created(Url.Action(nameof(Get), new { id = duplicate.VersionId }), duplicate);
+    }
+
     [HttpPost("{id:guid}/transitions")]
     [ProducesResponseType<TransitionResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
