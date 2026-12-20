@@ -3,11 +3,12 @@ import { Router, RouterLink } from '@angular/router';
 import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
 import { Icon } from '../../../shared/icon/icon';
-import { dayOf, nameOf, titleOf, type VersionLike, versionName } from '../../../shared/labels';
+import { dayOf, nameOf, titleOf, type VersionLike } from '../../../shared/labels';
 import { Problem } from '../../../shared/problem/problem';
 import type { Body } from '../../../shared/editor/body';
 import { compareBlocks, compareText } from '../compare';
 import { contentsGet, courseVersionsGet, coursesGet, versionsGet, type CourseVersionDetail, type VersionDetail } from '../../../api/generated';
+import { VersionTitle } from '../../../shared/pipes/version-title';
 
 type Version = VersionDetail | CourseVersionDetail;
 
@@ -15,7 +16,7 @@ type Version = VersionDetail | CourseVersionDetail;
 @Component({
   selector: 'app-version-compare',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Problem, Icon],
+  imports: [RouterLink, Problem, Icon, VersionTitle],
   templateUrl: './version-compare.html',
   styleUrl: './version-compare.scss',
 })
@@ -50,7 +51,6 @@ export class VersionCompare {
       .filter(version => version.language === language)
       .sort((a, b) => (b.versionNo ?? 0) - (a.versionNo ?? 0));
   });
-  protected nameOfVersion = versionName;
 
   protected readonly pair = resource({
     params: () => ({ course: !!this.courseId(), left: this.left(), right: this.right() }),

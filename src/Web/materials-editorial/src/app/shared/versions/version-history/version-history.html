@@ -8,9 +8,9 @@
         @for (one of line(); track one.id) {
           <li>
             @if (one.id === version().id) {
-              <b>{{ nameOf(one) }} (otwarta teraz)</b>
+              <b>{{ one | versionTitle }} (otwarta teraz)</b>
             } @else {
-              <a [routerLink]="[home(), owner(), one.id]" (click)="close()">{{ nameOf(one) }}</a>
+              <a [routerLink]="[home(), owner(), one.id]" (click)="close()">{{ one | versionTitle }}</a>
               <a [routerLink]="[home(), owner(), 'compare']" [queryParams]="comparison(one)" [attr.aria-label]="'Porównaj z wersją ' + one.versionNo" (click)="close()">Zobacz, co się zmieniło</a>
             }
           </li>

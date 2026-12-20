@@ -90,8 +90,8 @@
                   </button>
                 </td>
                 <td>{{ useOf(item.code) }}</td>
-                <td>{{ sizeOf(item.sizeBytes) }}</td>
-                <td>{{ dayOf(item.createdAt) }}</td>
+                <td>{{ item.sizeBytes | fileSize }}</td>
+                <td>{{ item.createdAt | longDay }}</td>
               </tr>
             }
           </tbody>

@@ -2,7 +2,7 @@
   @for (entry of entries(); track $index) {
     <li>
       <strong>{{ label(entry.toState) }}</strong>
-      <span class="soft small">{{ entry.userId }}, {{ day(entry.at) }}, {{ entry.at | date: 'HH:mm' }}</span>
+      <span class="soft small">{{ entry.userId }}, {{ entry.at | longDay }}, {{ entry.at | date: 'HH:mm' }}</span>
       @if (entry.comment) {
         <span class="said">{{ entry.comment }}</span>
       }

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, debounced, type ElementRe
 import { Router } from '@angular/router';
 import { ok } from '../../../core/api';
 import { Icon } from '../../../shared/icon/icon';
-import { dayOf, fileSize, MEDIA_STATES, nameOf, titleOf } from '../../../shared/labels';
+import { MEDIA_STATES, nameOf, titleOf } from '../../../shared/labels';
 import { ListFilters, type MediaView } from '../../../core/list-filters';
 import { paged } from '../../../shared/paged';
 import { Permissions } from '../../../core/permissions';
@@ -15,6 +15,8 @@ import { MediaThumb } from '../media-thumb/media-thumb';
 import { UploadQueue } from '../upload-queue';
 import { mediaList, type MediaListItem } from '../../../api/generated';
 import { contentsListResource, mediaCountResource } from '../../../api/generated/@angular/common.gen';
+import { FileSize } from '../../../shared/pipes/file-size';
+import { LongDay } from '../../../shared/pipes/long-day';
 
 type Item = MediaListItem;
 
@@ -46,7 +48,7 @@ const ORDERS = [
 @Component({
   selector: 'app-media-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Problem, MediaThumb, MediaDetails, Icon],
+  imports: [Problem, MediaThumb, MediaDetails, Icon, FileSize, LongDay],
   host: {
     '(window:beforeunload)': 'warn($event)',
     '(dragover)': 'over($event)',
@@ -72,8 +74,6 @@ export class MediaScreen {
   protected readonly orders = ORDERS;
   protected readonly accepted = extensionsOf();
   protected readonly none: ReadonlySet<string> = new Set();
-  protected sizeOf = fileSize;
-  protected dayOf = dayOf;
 
   protected readonly filters = inject(ListFilters).media;
   private readonly settled = debounced(() => this.filters.query().trim(), 300);

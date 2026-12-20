@@ -1,16 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type VersionLike, versionName } from '../../labels';
+import { type VersionLike } from '../../labels';
 import { Dialog } from '../../dialog/dialog';
 import { Problem } from '../../problem/problem';
 import { WorkflowLog } from '../../workflow-log/workflow-log';
 import type { WorkflowLogItem } from '../../../api/generated';
+import { VersionTitle } from '../../pipes/version-title';
 
 /** What has happened to a version, and its other versions to look at or to compare. */
 @Component({
   selector: 'app-version-history',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Dialog, Problem, RouterLink, WorkflowLog],
+  imports: [Dialog, Problem, RouterLink, WorkflowLog, VersionTitle],
   templateUrl: './version-history.html',
   styleUrl: './version-history.scss',
 })
@@ -26,7 +27,6 @@ export class VersionHistory {
 
   private readonly dialog = viewChild.required(Dialog);
   protected readonly opened = signal(false);
-  protected nameOf = versionName;
 
   protected readonly line = computed(() =>
     this.versions()
