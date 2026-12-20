@@ -51,8 +51,8 @@ automatycznie: przy pierwszym uruchomieniu i po każdej nowej migracji stosuje s
 
 ```
 docker compose up -d mssql rabbitmq meilisearch seaweedfs seaweedfs-init
-dotnet ef database update --project src/Services/Materials/Materials.Infrastructure --connection "Server=localhost,1433;Database=materials;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True"
-dotnet ef database update --project src/Services/Media/Media.Infrastructure --connection "Server=localhost,1433;Database=media;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True"
+dotnet ef database update --project src/Services/Materials/Materials.Infrastructure --connection "Server=127.0.0.1,1433;Database=materials;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True"
+dotnet ef database update --project src/Services/Media/Media.Infrastructure --connection "Server=127.0.0.1,1433;Database=media;User Id=sa;Password=Materials_Dev_1!;TrustServerCertificate=True"
 docker compose up -d --build
 curl "http://localhost:18112/dev/token?sub=redaktor-1"         # token redakcji z Admin BFF
 curl "http://localhost:18110/dev/token?sub=czytelnik-1"        # token czytelnika z Mental BFF
@@ -121,7 +121,7 @@ dotnet run --project src/Bff/Mental.Bff      # i/lub Fizjo.Bff, Admin.Bff
 ```
 
 Serwis nie migruje bazy przy starcie. Compose jest tylko do pracy lokalnej (domyślne hasła, SeaweedFS bez ograniczeń dostępu).
-Domyślne dane z compose: SQL Server `sa` / `Materials_Dev_1!` na `localhost,1433`, RabbitMQ `materials` / `materials-dev`, klucz główny
+Domyślne dane z compose: SQL Server `sa` / `Materials_Dev_1!` na `127.0.0.1,1433` (porty compose słuchają tylko na tym komputerze; z nazwą `localhost` klient SQL próbuje najpierw IPv6 i nie łączy się), RabbitMQ `materials` / `materials-dev`, klucz główny
 Meilisearch `materials-dev-master-key`. Rejestr mediów używa tego samego SQL Servera (własna baza, schemat `media`) i
 SeaweedFS z compose; kubełek `media` zakłada `seaweedfs-init` (rejestr go nie zakłada). SeaweedFS z compose nie sprawdza
 kluczy, ale rejestr ich wymaga: lokalnie dowolne, np. `Storage__S3__AccessKey=dev`, `Storage__S3__SecretKey=dev`.
