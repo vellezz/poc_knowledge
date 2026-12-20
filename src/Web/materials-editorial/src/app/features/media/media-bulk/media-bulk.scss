@@ -1,0 +1,20 @@
+:host {
+  display: grid;
+  gap: 16px;
+}
+h2 {
+  font-size: 20px;
+}
+section {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  h3 {
+    font-size: 16px;
+  }
+}
+// Two fields side by side start at the same height, whatever their labels.
+.pair {
+  align-items: start;
+}

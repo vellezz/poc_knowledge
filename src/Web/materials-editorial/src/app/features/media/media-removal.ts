@@ -2,47 +2,53 @@ import { inject, Service } from '@angular/core';
 import { ok } from '../../core/api';
 import { ApiError } from '../../core/api-error';
 import { Ask } from '../../core/ask';
-import { mediaDelete, whereUsedFindUsedMedia } from '../../api/generated';
+import { inParts } from './media-labels';
+import { mediaDelete, mediaPurge, mediaRestore, whereUsedFindUsedMedia } from '../../api/generated';
 
-/** As many codes as the service takes in one question. */
-const CODES_AT_ONCE = 100;
-
-/** Which files are used, and the removal of those that are not. */
+/** Which files are used, and the way of those that are not into the bin and out of it. */
 @Service()
 export class MediaRemoval {
   private readonly ask = inject(Ask);
 
   async used(codes: readonly string[], signal?: AbortSignal): Promise<Set<string>> {
-    const parts = Array.from({ length: Math.ceil(codes.length / CODES_AT_ONCE) }, (_, at) => codes.slice(at * CODES_AT_ONCE, (at + 1) * CODES_AT_ONCE));
     const answers = await Promise.all(
-      parts.map(part => ok(whereUsedFindUsedMedia({ query: { codes: part }, signal }))),
+      inParts(codes).map(part => ok(whereUsedFindUsedMedia({ query: { codes: part }, signal }))),
     );
     return new Set(answers.flatMap(({ items }) => items));
   }
 
-  /** Asks and removes the files nothing uses; the removed ones, or null when the user gave up. */
-  async remove(files: readonly { code: string; name: string }[]): Promise<string[] | null> {
-    const used = await this.used(files.map(({ code }) => code));
-    const free = files.filter(({ code }) => !used.has(code));
-    const kept = files.length - free.length;
-    if (!free.length) throw new Error('Te pliki są w użyciu, więc nie można ich usunąć.');
-    const answer = await this.ask.ask({
-      title: free.length === 1 ? `Usunąć „${free[0].name}”?` : `Usunąć pliki: ${free.length}?`,
-      text: `Nie da się tego cofnąć.${kept ? ` Pominiemy pliki, które są w użyciu: ${kept}.` : ''}`,
-      action: 'Usuń',
-      danger: true,
-    });
-    if (answer === null) return null;
-    const removed: string[] = [];
-    for (const { code } of free) {
+  /** Puts the files nothing uses into the bin; says which went there and how many were left because something uses them. */
+  async bin(codes: readonly string[]): Promise<{ binned: string[]; kept: number }> {
+    const used = await this.used(codes);
+    const free = codes.filter(code => !used.has(code));
+    const binned: string[] = [];
+    for (const code of free) {
       try {
         await ok(mediaDelete({ path: { code } }));
-        removed.push(code);
+        binned.push(code);
       } catch (error) {
         // Used or removed by someone in the meantime; the others still go.
         if (!(error instanceof ApiError && [404, 409].includes(error.status))) throw error;
       }
     }
-    return removed;
+    return { binned, kept: codes.length - binned.length };
+  }
+
+  /** Out of the bin, back among the files. */
+  async restore(codes: readonly string[]): Promise<void> {
+    for (const code of codes) await ok(mediaRestore({ path: { code } }));
+  }
+
+  /** Asks and removes files of the bin for good; false when the user gave up. */
+  async purge(codes: readonly string[]): Promise<boolean> {
+    const answer = await this.ask.ask({
+      title: codes.length === 1 ? 'Usunąć plik na zawsze?' : `Usunąć na zawsze pliki: ${codes.length}?`,
+      text: 'Znikną razem z wcześniejszymi wersjami. Tego nie da się cofnąć.',
+      action: 'Usuń na zawsze',
+      danger: true,
+    });
+    if (answer === null) return false;
+    for (const code of codes) await ok(mediaPurge({ path: { code } }));
+    return true;
   }
 }

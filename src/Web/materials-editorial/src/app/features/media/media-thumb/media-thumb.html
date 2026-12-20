@@ -1,6 +1,12 @@
 @if (preview.hasValue() && preview.value(); as media) {
   <img [src]="media.url" alt="" loading="lazy" />
+} @else if (extension()) {
+  <b class="sheet">{{ extension() }}</b>
+  <span>{{ text() }}</span>
 } @else {
   <app-icon [name]="icon()" />
   <span>{{ text() }}</span>
+}
+@if (duration() | playTime; as time) {
+  <span class="time">{{ time }}</span>
 }

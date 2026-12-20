@@ -1,4 +1,4 @@
-import { expect, type Panel, PNG, test, unique, WAV } from './fixtures';
+import { expect, type Panel, picture, PNG, test, unique, WAV } from './fixtures';
 
 const fileName = (text: string, extension: string) => `${text.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.${extension}`;
 
@@ -38,9 +38,62 @@ test('a picture is described, found by its description, shown large and deleted'
   await panel.button('Angielski').click();
   await expect(panel.frame.getByLabel('Co widać na obrazie')).toHaveValue('');
 
-  await panel.button('Usuń plik').click();
-  await panel.answer('Usuń');
+  await panel.button('Przenieś do kosza').click();
+  await expect(panel.frame.getByText('Przeniesiono do kosza: 1.')).toBeVisible();
   await expect(panel.frame.getByText('Nic nie pasuje do wybranych filtrów.')).toBeVisible();
+  await panel.button('Cofnij').click();
+  await expect(tile(panel, file)).toBeVisible();
+
+  await tile(panel, file).click();
+  await panel.button('Przenieś do kosza').click();
+  await panel.frame.getByRole('group', { name: 'Pokaż' }).getByRole('button', { name: /^Kosz/ }).click();
+  await tile(panel, file).click();
+  await panel.button('Usuń na zawsze').click();
+  await panel.answer('Usuń na zawsze');
+  await expect(panel.frame.getByText('Kosz jest pusty.')).toBeVisible();
+});
+
+test('a picture gets labels and rights, a point of its frame, is cropped and comes back as it was', async ({ panel, name }) => {
+  const file = fileName(name('kadr'), 'png');
+  const label = name('etykieta').toLowerCase();
+  const answered = (method: string, part: string) => panel.page.waitForResponse(response => response.request().method() === method && response.url().includes(part));
+  await panel.open('#/media');
+  await add(panel, file, 'image/png', picture(40, 30));
+
+  const labelled = answered('POST', '/v1/media/labels');
+  await panel.frame.getByLabel('Etykiety pliku').fill(label);
+  await panel.frame.getByLabel('Etykiety pliku').blur();
+  expect((await labelled).ok()).toBe(true);
+  await fill(panel, 'Autor', 'Anna Nowak');
+  await fill(panel, 'Wolno pokazywać do', '2020-01-31');
+  await expect(panel.frame.getByText('Prawa do tego pliku wygasły 31 stycznia 2020.')).toBeVisible();
+
+  await panel.button('Ustaw punkt kadru').click();
+  const pointed = answered('PUT', '/focal-point');
+  await panel.frame.locator('.big img').click({ position: { x: 2, y: 2 } });
+  expect((await pointed).ok()).toBe(true);
+  await expect(panel.frame.locator('.big .focal')).toBeVisible();
+
+  await panel.button('Przytnij').click();
+  const box = panel.frame.locator('app-image-crop .box');
+  await box.focus();
+  for (let step = 0; step < 10; step++) await box.press('Shift+ArrowLeft');
+  await expect(panel.frame.locator('app-image-crop .size')).toHaveText('32 × 30 px');
+  const cropped = answered('PUT', '/file');
+  await panel.button('Zapisz przycięty obraz').click();
+  expect((await cropped).ok()).toBe(true);
+  await expect(panel.frame.locator('app-media-details')).toContainText('32 × 30');
+  await expect(panel.frame.locator('.big .focal')).toHaveCount(0);
+
+  await panel.frame.locator('.versions').getByRole('button', { name: /^Przywróć wersję/ }).click();
+  await expect(panel.frame.locator('app-media-details')).toContainText('40 × 30');
+
+  await panel.frame.locator('app-media-details').getByRole('button', { name: 'Zamknij' }).click();
+  await panel.frame.getByLabel('Etykieta').selectOption(label);
+  await expect(panel.frame.locator('button.tile')).toHaveCount(1);
+  await expect(tile(panel, file)).toContainText('Prawa wygasły');
+  await panel.frame.getByRole('group', { name: 'Pokaż' }).getByRole('button', { name: /^Po terminie praw/ }).click();
+  await expect(tile(panel, file)).toBeVisible();
 });
 
 test('several pictures are added at once, described one after another and deleted together', async ({ panel, name }) => {
@@ -63,9 +116,14 @@ test('several pictures are added at once, described one after another and delete
   await find(panel, fileName(name('seria'), '').slice(0, -1));
   await expect(panel.frame.locator('button.tile')).toHaveCount(2);
   for (const file of files) await panel.frame.getByRole('checkbox', { name: `Zaznacz: ${file.name}` }).check();
-  await panel.frame.locator('.marked').getByRole('button', { name: 'Usuń' }).click();
-  await panel.answer('Usuń');
+  await panel.button('Etykiety i prawa').click();
+  await expect(panel.frame.getByRole('heading', { name: 'Zaznaczone pliki: 2' })).toBeVisible();
+  await panel.frame.getByLabel('Licencja').fill('CC0');
+  await panel.button('Zmień w zaznaczonych').click();
+  await expect(panel.frame.getByText('Zmieniono pliki: 2')).toBeVisible();
+  await panel.frame.locator('.marked').getByRole('button', { name: 'Do kosza' }).click();
   await expect(panel.frame.locator('button.tile')).toHaveCount(0);
+  await expect(panel.frame.getByText('Przeniesiono do kosza: 2.')).toBeVisible();
 });
 
 test('a recording gets a transcript and subtitles, which can be taken away', async ({ panel, name }) => {
@@ -100,7 +158,7 @@ test('a file used in a material cannot be deleted, only replaced, and leads to t
   await tile(panel, file).click();
   const use = panel.frame.locator('app-media-details').getByRole('link', { name: name('z obrazem') });
   await expect(use).toBeVisible();
-  await expect(panel.button('Usuń plik')).toBeDisabled();
+  await expect(panel.button('Przenieś do kosza')).toBeDisabled();
 
   const before = await panel.frame.locator('.big img').getAttribute('src');
   await panel.frame.getByLabel('Nowy plik').setInputFiles({ name: 'nowy.png', mimeType: 'image/png', buffer: unique(PNG) });

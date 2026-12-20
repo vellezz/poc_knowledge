@@ -4,6 +4,12 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type ChangeLabelsRequest = {
+    codes: Array<string>;
+    add?: Array<string> | null;
+    remove?: Array<string> | null;
+};
+
 export type ContentCounts = {
     inReview?: number;
     staleTranslations?: number;
@@ -162,6 +168,11 @@ export type ExperienceInput = {
     name?: string;
 };
 
+export type FocalPointRequest = {
+    x?: number | null | null;
+    y?: number | null | null;
+};
+
 export type FollowUpDto = {
     kind: string;
     code: string;
@@ -230,6 +241,8 @@ export type MediaCounts = {
     undescribed?: number;
     unused?: number;
     preparing?: number;
+    expired?: number;
+    bin?: number;
 };
 
 export type MediaDetail = {
@@ -242,6 +255,24 @@ export type MediaDetail = {
     createdBy: string;
     status: string;
     texts: Array<MediaTextsDto>;
+    labels: Array<string>;
+    author?: string | null;
+    source?: string | null;
+    license?: string | null;
+    rightsExpireOn?: string | null;
+    focalPoint?: null | MediaFocalPoint;
+    durationSeconds?: number | null | null;
+    versions: Array<MediaVersionDto>;
+};
+
+export type MediaFocalPoint = {
+    x?: number;
+    y?: number;
+};
+
+export type MediaLabelCount = {
+    name: string;
+    files?: number;
 };
 
 export type MediaListItem = {
@@ -254,6 +285,18 @@ export type MediaListItem = {
     status: string;
     alt?: string | null;
     altLanguages: Array<string>;
+    labels: Array<string>;
+    rightsExpireOn?: string | null;
+    durationSeconds?: number | null | null;
+    deletedAt?: string | null;
+    deletedBy?: string | null;
+};
+
+export type MediaRightsRequest = {
+    author?: string | null;
+    source?: string | null;
+    license?: string | null;
+    rightsExpireOn?: string | null;
 };
 
 export type MediaSummary = {
@@ -276,6 +319,15 @@ export type MediaTextsRequest = {
     alt?: string | null;
     caption?: string | null;
     transcript?: string | null;
+};
+
+export type MediaVersionDto = {
+    id: string;
+    fileName: string;
+    contentType: string;
+    sizeBytes?: number;
+    replacedAt: string;
+    replacedBy: string;
 };
 
 export type PageOfContentListItem = {
@@ -359,6 +411,7 @@ export type RegisterVideoRequest = {
     fileName: string;
     contentType: string;
     sizeBytes?: number;
+    durationSeconds?: number | null | null;
 };
 
 export type ReindexResult = {
@@ -380,12 +433,14 @@ export type ResolvedMedia = {
     caption?: string | null;
     transcript?: string | null;
     subtitlesUrl?: string | null;
+    focalPoint?: null | MediaFocalPoint;
 };
 
 export type ResolveRequest = {
     codes: Array<string>;
     language: string;
     purpose: string;
+    withBin?: boolean | null;
 };
 
 export type ResolveResult = {
@@ -1862,6 +1917,7 @@ export type MediaListData = {
         language?: string;
         sizeBytes?: number;
         contentId?: string;
+        label?: string;
         cursor?: string;
         limit?: number;
     };
@@ -1912,6 +1968,7 @@ export type MediaUploadData = {
     query?: {
         contentId?: string;
         courseId?: string;
+        durationSeconds?: number;
     };
     url: '/v1/media';
 };
@@ -2026,6 +2083,7 @@ export type MediaCountData = {
         q?: string;
         language?: string;
         contentId?: string;
+        label?: string;
     };
     url: '/v1/media/counts';
 };
@@ -2067,6 +2125,100 @@ export type MediaCountResponses = {
 };
 
 export type MediaCountResponse = MediaCountResponses[keyof MediaCountResponses];
+
+export type MediaLabelsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/media/labels';
+};
+
+export type MediaLabelsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type MediaLabelsError = MediaLabelsErrors[keyof MediaLabelsErrors];
+
+export type MediaLabelsResponses = {
+    /**
+     * OK
+     */
+    200: Array<MediaLabelCount>;
+};
+
+export type MediaLabelsResponse = MediaLabelsResponses[keyof MediaLabelsResponses];
+
+export type MediaChangeLabelsData = {
+    body: ChangeLabelsRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/media/labels';
+};
+
+export type MediaChangeLabelsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type MediaChangeLabelsError = MediaChangeLabelsErrors[keyof MediaChangeLabelsErrors];
+
+export type MediaChangeLabelsResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type MediaChangeLabelsResponse = MediaChangeLabelsResponses[keyof MediaChangeLabelsResponses];
 
 export type MediaResolveData = {
     body: ResolveRequest;
@@ -2266,12 +2418,164 @@ export type MediaRenameResponses = {
 
 export type MediaRenameResponse = MediaRenameResponses[keyof MediaRenameResponses];
 
+export type MediaSetRightsData = {
+    body: MediaRightsRequest;
+    path: {
+        code: string;
+    };
+    query?: never;
+    url: '/v1/media/{code}/rights';
+};
+
+export type MediaSetRightsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type MediaSetRightsError = MediaSetRightsErrors[keyof MediaSetRightsErrors];
+
+export type MediaSetRightsResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type MediaSetRightsResponse = MediaSetRightsResponses[keyof MediaSetRightsResponses];
+
+export type MediaSetFocalPointData = {
+    body: FocalPointRequest;
+    path: {
+        code: string;
+    };
+    query?: never;
+    url: '/v1/media/{code}/focal-point';
+};
+
+export type MediaSetFocalPointErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type MediaSetFocalPointError = MediaSetFocalPointErrors[keyof MediaSetFocalPointErrors];
+
+export type MediaSetFocalPointResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type MediaSetFocalPointResponse = MediaSetFocalPointResponses[keyof MediaSetFocalPointResponses];
+
+export type MediaRestoreVersionData = {
+    body?: never;
+    path: {
+        code: string;
+        versionId: string;
+    };
+    query?: never;
+    url: '/v1/media/{code}/versions/{versionId}/restore';
+};
+
+export type MediaRestoreVersionErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type MediaRestoreVersionError = MediaRestoreVersionErrors[keyof MediaRestoreVersionErrors];
+
+export type MediaRestoreVersionResponses = {
+    /**
+     * OK
+     */
+    200: MediaSummary;
+};
+
+export type MediaRestoreVersionResponse = MediaRestoreVersionResponses[keyof MediaRestoreVersionResponses];
+
 export type MediaReplaceData = {
     body?: never;
     path: {
         code: string;
     };
-    query?: never;
+    query?: {
+        durationSeconds?: number;
+    };
     url: '/v1/media/{code}/file';
 };
 
@@ -2320,6 +2624,100 @@ export type MediaReplaceResponses = {
 };
 
 export type MediaReplaceResponse = MediaReplaceResponses[keyof MediaReplaceResponses];
+
+export type MediaRestoreData = {
+    body?: never;
+    path: {
+        code: string;
+    };
+    query?: never;
+    url: '/v1/media/bin/{code}/restore';
+};
+
+export type MediaRestoreErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type MediaRestoreError = MediaRestoreErrors[keyof MediaRestoreErrors];
+
+export type MediaRestoreResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type MediaRestoreResponse = MediaRestoreResponses[keyof MediaRestoreResponses];
+
+export type MediaPurgeData = {
+    body?: never;
+    path: {
+        code: string;
+    };
+    query?: never;
+    url: '/v1/media/bin/{code}';
+};
+
+export type MediaPurgeErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type MediaPurgeError = MediaPurgeErrors[keyof MediaPurgeErrors];
+
+export type MediaPurgeResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type MediaPurgeResponse = MediaPurgeResponses[keyof MediaPurgeResponses];
 
 export type MediaDeleteTextsData = {
     body?: never;

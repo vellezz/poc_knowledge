@@ -1,0 +1,54 @@
+:host {
+  display: grid;
+  gap: 12px;
+}
+.frame {
+  position: relative;
+  justify-self: center;
+  max-width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  line-height: 0;
+  img {
+    display: block;
+    max-width: 100%;
+    max-height: 360px;
+  }
+}
+.box {
+  position: absolute;
+  border: 2px solid #fff;
+  // What falls outside the box goes dark.
+  box-shadow: 0 0 0 9999px rgb(20 24 31 / 0.6);
+  cursor: move;
+  &:focus-visible {
+    outline: 3px solid var(--mark);
+    outline-offset: 2px;
+  }
+  // The grips sit inside the corners, so that they stay in view at the edge of the picture.
+  i {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border: 2px solid #fff;
+    background: var(--mark);
+    cursor: nwse-resize;
+  }
+  .nw {
+    top: -2px;
+    left: -2px;
+    border-radius: 0 0 8px;
+  }
+  .se {
+    right: -2px;
+    bottom: -2px;
+    border-radius: 8px 0 0;
+  }
+}
+.size {
+  align-self: end;
+  padding-bottom: 12px;
+  font-variant-numeric: tabular-nums;
+}

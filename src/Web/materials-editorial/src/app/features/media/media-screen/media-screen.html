@@ -15,6 +15,12 @@
         <option [value]="option[0]">{{ option[1] }}</option>
       }
     </select>
+    <select aria-label="Etykieta" [formField]="fields.label">
+      <option value="">Każda etykieta</option>
+      @for (label of labels(); track label.name) {
+        <option [value]="label.name">{{ label.name }} ({{ label.files }})</option>
+      }
+    </select>
     <input #place type="search" list="materials" aria-label="Materiał" placeholder="Każdy materiał" [value]="materialText()" (input)="lookFor(place.value)" />
     <datalist id="materials">
       @for (option of materials(); track option.id) {
@@ -26,10 +32,9 @@
         <option [value]="option[0]">{{ option[1] }}</option>
       }
     </select>
-    <div class="segments" role="group" aria-label="Wygląd">
-      <button type="button" [attr.aria-pressed]="filters.tiles()" (click)="filters.tiles.set(true)">Kafelki</button>
-      <button type="button" [attr.aria-pressed]="!filters.tiles()" (click)="filters.tiles.set(false)">Lista</button>
-    </div>
+    @if (filtered()) {
+      <button type="button" class="quiet" (click)="clear()">Wyczyść filtry</button>
+    }
   </div>
   <app-problem [error]="error() ?? list.error()" />
   <div class="files">
@@ -38,38 +43,68 @@
         <div class="marked" role="group" aria-label="Zaznaczone pliki">
           <b role="status">Zaznaczono: {{ marked().size }}</b>
           <button type="button" (click)="markAll()">Zaznacz wszystkie na liście ({{ list.items().length }})</button>
-          <button type="button" (click)="downloadMarked()">Pobierz</button>
-          @if (removable()) {
-            <button type="button" class="danger" [disabled]="removing()" (click)="removeMarked()">Usuń</button>
+          @if (bin()) {
+            @if (writable()) {
+              <button type="button" [disabled]="removing()" (click)="restoreMarked()">Przywróć</button>
+            }
+            @if (removable()) {
+              <button type="button" class="danger" [disabled]="removing()" (click)="purgeMarked()">Usuń na zawsze</button>
+            }
+          } @else {
+            @if (writable()) {
+              <button type="button" [attr.aria-pressed]="bulk()" (click)="changeMarked()">Etykiety i prawa</button>
+            }
+            <button type="button" (click)="downloadMarked()">Pobierz</button>
+            @if (removable()) {
+              <button type="button" class="danger" [disabled]="removing()" (click)="binMarked()">Do kosza</button>
+            }
           }
           <button type="button" class="quiet" (click)="marked.set(none)">Odznacz</button>
         </div>
       } @else {
         <div class="views">
-          <div class="segments" role="group" aria-label="Pokaż">
+          <div class="tabs" role="group" aria-label="Pokaż">
             @for (view of views; track view[0]) {
-              <button type="button" [attr.aria-pressed]="filters.view() === view[0]" (click)="filters.view.set(view[0])">{{ view[1] }} {{ countOf(view[0]) }}</button>
+              <button type="button" [class.apart]="view[0] === 'bin'" [attr.aria-pressed]="filters.view() === view[0]" (click)="show(view[0])">{{ view[1] }} <span>{{ countOf(view[0]) }}</span></button>
             }
           </div>
-          @if (filtered()) {
-            <button type="button" class="quiet" (click)="clear()">Wyczyść filtry</button>
-          }
           @if (filters.view() === 'undescribed' && list.items().length && writable()) {
             <button type="button" (click)="fill()">Uzupełnij po kolei</button>
           }
+          <div class="look">
+            <div class="segments" role="group" aria-label="Wygląd">
+              <button type="button" [attr.aria-pressed]="filters.tiles()" (click)="filters.tiles.set(true)">Kafelki</button>
+              <button type="button" [attr.aria-pressed]="!filters.tiles()" (click)="filters.tiles.set(false)">Lista</button>
+            </div>
+          </div>
         </div>
       }
+      @if (binned(); as gone) {
+        <p class="comment note" role="status">
+          <span class="grow">{{ gone.codes.length ? 'Przeniesiono do kosza: ' + gone.codes.length + '.' : '' }}{{ gone.kept ? ' Zostały pliki, które są w użyciu: ' + gone.kept + '.' : '' }}</span>
+          @if (gone.codes.length && writable()) {
+            <button type="button" [disabled]="removing()" (click)="takeBack()">Cofnij</button>
+          }
+          <button type="button" class="quiet" (click)="binned.set(null)">Ukryj</button>
+        </p>
+      }
+      @if (bin() && list.items().length) {
+        <p class="soft hint-bin">Plików z kosza nie widzą czytelnicy i nie da się ich wstawić do materiału. Zaznacz plik, aby go przywrócić albo usunąć na zawsze.</p>
+      }
       @if (!list.items().length) {
-        <p class="none">{{ list.loading() ? 'Wczytywanie…' : filtered() || filters.view() !== 'all' ? 'Nic nie pasuje do wybranych filtrów.' : 'Nie ma jeszcze plików. Przeciągnij je tutaj z dysku.' }}</p>
+        <p class="none">{{ list.loading() ? 'Wczytywanie…' : bin() ? 'Kosz jest pusty.' : filtered() || filters.view() !== 'all' ? 'Nic nie pasuje do wybranych filtrów.' : 'Nie ma jeszcze plików. Przeciągnij je tutaj z dysku.' }}</p>
       } @else if (filters.tiles()) {
-        <div class="tiles" [class.marking]="marked().size">
+        <div class="tiles" [class.marking]="marked().size || bin()">
           @for (item of list.items(); track item.code; let at = $index) {
             <div class="slot">
               <input #box type="checkbox" [attr.aria-label]="'Zaznacz: ' + item.originalFileName" [checked]="marked().has(item.code)" (click)="mark(at, box.checked, $event.shiftKey)" />
-              <button type="button" class="tile" [attr.aria-pressed]="selected() === item.code" (click)="select(item.code)">
-                <app-media-thumb [code]="item.code" [kind]="item.kind" [status]="item.status" />
+              <button type="button" class="tile" [attr.aria-pressed]="bin() ? marked().has(item.code) : selected() === item.code" (click)="press(item, at)">
+                <app-media-thumb [code]="item.code" [kind]="item.kind" [status]="item.status" [name]="item.originalFileName" [duration]="item.durationSeconds" [binned]="bin()" />
                 <b>{{ item.originalFileName }}</b>
-                <small [class.warn]="bare(item)">{{ stateOf(item) }}</small>
+                <small [class.warn]="!bin() && (bare(item) || late(item))">{{ stateOf(item) }}</small>
+                @if (item.labels.length) {
+                  <small class="labels">{{ item.labels.join(', ') }}</small>
+                }
               </button>
             </div>
           }
@@ -77,21 +112,22 @@
       } @else {
         <table>
           <thead>
-            <tr><th></th><th>Plik</th><th>Użycie</th><th>Rozmiar</th><th>Dodano</th></tr>
+            <tr><th></th><th>Plik</th><th>Etykiety</th><th>{{ bin() ? 'Usunął' : 'Użycie' }}</th><th>Rozmiar</th><th>{{ bin() ? 'W koszu od' : 'Dodano' }}</th></tr>
           </thead>
           <tbody>
             @for (item of list.items(); track item.code; let at = $index) {
               <tr [class.on]="selected() === item.code">
                 <td><input #box type="checkbox" [attr.aria-label]="'Zaznacz: ' + item.originalFileName" [checked]="marked().has(item.code)" (click)="mark(at, box.checked, $event.shiftKey)" /></td>
                 <td>
-                  <button type="button" class="line" [attr.aria-pressed]="selected() === item.code" (click)="select(item.code)">
-                    <app-media-thumb [code]="item.code" [kind]="item.kind" [status]="item.status" />
-                    <span><b>{{ item.originalFileName }}</b><small [class.warn]="bare(item)">{{ item.alt || (bare(item) ? 'Bez opisu' : '') }}</small></span>
+                  <button type="button" class="line" [attr.aria-pressed]="bin() ? marked().has(item.code) : selected() === item.code" (click)="press(item, at)">
+                    <app-media-thumb [code]="item.code" [kind]="item.kind" [status]="item.status" [name]="item.originalFileName" [binned]="bin()" />
+                    <span><b>{{ item.originalFileName }}</b><small [class.warn]="bare(item) || late(item)">{{ late(item) ? 'Prawa wygasły' : item.alt || (bare(item) ? 'Bez opisu' : '') }}</small></span>
                   </button>
                 </td>
-                <td>{{ useOf(item.code) }}</td>
-                <td>{{ item.sizeBytes | fileSize }}</td>
-                <td>{{ item.createdAt | longDay }}</td>
+                <td class="soft">{{ item.labels.join(', ') }}</td>
+                <td>{{ bin() ? item.deletedBy : useOf(item.code) }}</td>
+                <td>{{ item.sizeBytes | fileSize }}{{ item.durationSeconds ? ', ' + (item.durationSeconds | playTime) : '' }}</td>
+                <td>{{ (item.deletedAt ?? item.createdAt) | longDay }}</td>
               </tr>
             }
           </tbody>
@@ -101,20 +137,24 @@
         <button type="button" class="more" [disabled]="list.loadingMore()" (click)="list.more()">Pokaż więcej</button>
       }
     </div>
-    @if (selected(); as code) {
+    @if (bulk() && marked().size) {
+      <aside aria-label="Zaznaczone pliki" (keydown.escape)="bulk.set(false)">
+        <app-media-bulk [codes]="markedCodes()" (closed)="bulk.set(false)" (changed)="refresh()" />
+      </aside>
+    } @else if (!bin() && selected()) {
       <aside aria-label="Plik" (keydown.escape)="close()">
         <app-media-details
-          [code]="code"
+          [code]="selected()!"
           [first]="index() <= 0"
           [last]="index() < 0 || index() === list.items().length - 1"
           [filling]="toFill()"
           (step)="step($event)"
           (fillNext)="fillNext()"
           (zoom)="zoomBox().nativeElement.showModal()"
-          (download)="download([code])"
+          (download)="download([selected()!])"
           (closed)="close()"
           (changedFile)="refresh()"
-          (deleted)="forget([$event])"
+          (deleted)="binnedOne($event)"
         />
       </aside>
     }

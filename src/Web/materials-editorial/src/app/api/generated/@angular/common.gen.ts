@@ -4,7 +4,7 @@ import { type HttpRequest, httpResource } from '@angular/common/http';
 
 import { client } from '../client.gen';
 import type { Options } from '../sdk.gen';
-import type { ContentsAddVersionData, ContentsAddVersionResponse, ContentsCountsData, ContentsCountsResponse, ContentsCreateData, ContentsCreateResponse, ContentsDeleteData, ContentsDeleteResponse, ContentsGetData, ContentsGetResponse, ContentsListData, ContentsListResponse, CoursesAddVersionData, CoursesAddVersionResponse, CoursesCreateData, CoursesCreateResponse, CoursesDeleteData, CoursesDeleteResponse, CoursesGetData, CoursesGetResponse, CoursesListData, CoursesListResponse, CourseVersionsConfirmTranslationData, CourseVersionsConfirmTranslationResponse, CourseVersionsDiscardData, CourseVersionsDiscardResponse, CourseVersionsGetData, CourseVersionsGetResponse, CourseVersionsSaveData, CourseVersionsSaveResponse, CourseVersionsTransitionData, CourseVersionsTransitionResponse, CourseVersionsWorkflowLogData, CourseVersionsWorkflowLogResponse, DevTokenIssueData, DevTokenIssueResponse, ExperiencesDeleteData, ExperiencesDeleteResponse, ExperiencesListData, ExperiencesListResponse, ExperiencesUpsertData, ExperiencesUpsertResponse, LanguagesDeleteData, LanguagesDeleteResponse, LanguagesListData, LanguagesListResponse, LanguagesUpsertData, LanguagesUpsertResponse, MediaContentGetData, MediaContentHeadData, MediaCountData, MediaCountResponse, MediaDeleteData, MediaDeleteResponse, MediaDeleteSubtitlesData, MediaDeleteSubtitlesResponse, MediaDeleteTextsData, MediaDeleteTextsResponse, MediaGetData, MediaGetResponse, MediaListData, MediaListResponse, MediaPutSubtitlesData, MediaPutSubtitlesResponse, MediaPutTextsData, MediaPutTextsResponse, MediaRegisterVideoData, MediaRegisterVideoResponse, MediaRenameData, MediaRenameResponse, MediaReplaceData, MediaReplaceResponse, MediaResolveData, MediaResolveResponse, MediaUploadData, MediaUploadResponse, PersonsDeleteData, PersonsDeleteResponse, PersonsGetData, PersonsGetResponse, PersonsListData, PersonsListResponse, PersonsUpsertData, PersonsUpsertResponse, ReviewDueListData, ReviewDueListResponse, SearchIndexReindexData, SearchIndexReindexResponse, TagsDeleteData, TagsDeleteResponse, TagsGetData, TagsGetResponse, TagsListData, TagsListResponse, TagsUpsertData, TagsUpsertResponse, TermsDeleteData, TermsDeleteResponse, TermsGetData, TermsGetResponse, TermsListData, TermsListResponse, TermsUpsertData, TermsUpsertResponse, VersionsCompareData, VersionsCompareResponse, VersionsConfirmTranslationData, VersionsConfirmTranslationResponse, VersionsDiscardData, VersionsDiscardResponse, VersionsGetData, VersionsGetResponse, VersionsSaveData, VersionsSaveResponse, VersionsTransitionData, VersionsTransitionResponse, VersionsWorkflowLogData, VersionsWorkflowLogResponse, WhereUsedFindData, WhereUsedFindResponse, WhereUsedFindUsedMediaData, WhereUsedFindUsedMediaResponse } from '../types.gen';
+import type { ContentsAddVersionData, ContentsAddVersionResponse, ContentsCountsData, ContentsCountsResponse, ContentsCreateData, ContentsCreateResponse, ContentsDeleteData, ContentsDeleteResponse, ContentsGetData, ContentsGetResponse, ContentsListData, ContentsListResponse, CoursesAddVersionData, CoursesAddVersionResponse, CoursesCreateData, CoursesCreateResponse, CoursesDeleteData, CoursesDeleteResponse, CoursesGetData, CoursesGetResponse, CoursesListData, CoursesListResponse, CourseVersionsConfirmTranslationData, CourseVersionsConfirmTranslationResponse, CourseVersionsDiscardData, CourseVersionsDiscardResponse, CourseVersionsGetData, CourseVersionsGetResponse, CourseVersionsSaveData, CourseVersionsSaveResponse, CourseVersionsTransitionData, CourseVersionsTransitionResponse, CourseVersionsWorkflowLogData, CourseVersionsWorkflowLogResponse, DevTokenIssueData, DevTokenIssueResponse, ExperiencesDeleteData, ExperiencesDeleteResponse, ExperiencesListData, ExperiencesListResponse, ExperiencesUpsertData, ExperiencesUpsertResponse, LanguagesDeleteData, LanguagesDeleteResponse, LanguagesListData, LanguagesListResponse, LanguagesUpsertData, LanguagesUpsertResponse, MediaChangeLabelsData, MediaChangeLabelsResponse, MediaContentGetData, MediaContentHeadData, MediaCountData, MediaCountResponse, MediaDeleteData, MediaDeleteResponse, MediaDeleteSubtitlesData, MediaDeleteSubtitlesResponse, MediaDeleteTextsData, MediaDeleteTextsResponse, MediaGetData, MediaGetResponse, MediaLabelsData, MediaLabelsResponse, MediaListData, MediaListResponse, MediaPurgeData, MediaPurgeResponse, MediaPutSubtitlesData, MediaPutSubtitlesResponse, MediaPutTextsData, MediaPutTextsResponse, MediaRegisterVideoData, MediaRegisterVideoResponse, MediaRenameData, MediaRenameResponse, MediaReplaceData, MediaReplaceResponse, MediaResolveData, MediaResolveResponse, MediaRestoreData, MediaRestoreResponse, MediaRestoreVersionData, MediaRestoreVersionResponse, MediaSetFocalPointData, MediaSetFocalPointResponse, MediaSetRightsData, MediaSetRightsResponse, MediaUploadData, MediaUploadResponse, PersonsDeleteData, PersonsDeleteResponse, PersonsGetData, PersonsGetResponse, PersonsListData, PersonsListResponse, PersonsUpsertData, PersonsUpsertResponse, ReviewDueListData, ReviewDueListResponse, SearchIndexReindexData, SearchIndexReindexResponse, TagsDeleteData, TagsDeleteResponse, TagsGetData, TagsGetResponse, TagsListData, TagsListResponse, TagsUpsertData, TagsUpsertResponse, TermsDeleteData, TermsDeleteResponse, TermsGetData, TermsGetResponse, TermsListData, TermsListResponse, TermsUpsertData, TermsUpsertResponse, VersionsCompareData, VersionsCompareResponse, VersionsConfirmTranslationData, VersionsConfirmTranslationResponse, VersionsDiscardData, VersionsDiscardResponse, VersionsGetData, VersionsGetResponse, VersionsSaveData, VersionsSaveResponse, VersionsTransitionData, VersionsTransitionResponse, VersionsWorkflowLogData, VersionsWorkflowLogResponse, WhereUsedFindData, WhereUsedFindResponse, WhereUsedFindUsedMediaData, WhereUsedFindUsedMediaResponse } from '../types.gen';
 
 export const contentsListRequest = <ThrowOnError extends boolean = false>(options?: Options<ContentsListData, ThrowOnError>): HttpRequest<ContentsListResponse> => (options?.client ?? client).requestOptions<ContentsListResponse, ThrowOnError>({
     responseStyle: 'data',
@@ -221,6 +221,20 @@ export const mediaCountRequest = <ThrowOnError extends boolean = false>(options?
     ...options
 });
 
+export const mediaLabelsRequest = <ThrowOnError extends boolean = false>(options?: Options<MediaLabelsData, ThrowOnError>): HttpRequest<MediaLabelsResponse> => (options?.client ?? client).requestOptions<MediaLabelsResponse, ThrowOnError>({
+    responseStyle: 'data',
+    method: 'GET',
+    url: '/v1/media/labels',
+    ...options
+});
+
+export const mediaChangeLabelsRequest = <ThrowOnError extends boolean = false>(options: Options<MediaChangeLabelsData, ThrowOnError>): HttpRequest<MediaChangeLabelsResponse> => (options?.client ?? client).requestOptions<MediaChangeLabelsResponse, ThrowOnError>({
+    responseStyle: 'data',
+    method: 'POST',
+    url: '/v1/media/labels',
+    ...options
+});
+
 export const mediaResolveRequest = <ThrowOnError extends boolean = false>(options: Options<MediaResolveData, ThrowOnError>): HttpRequest<MediaResolveResponse> => (options?.client ?? client).requestOptions<MediaResolveResponse, ThrowOnError>({
     responseStyle: 'data',
     method: 'POST',
@@ -249,10 +263,45 @@ export const mediaRenameRequest = <ThrowOnError extends boolean = false>(options
     ...options
 });
 
+export const mediaSetRightsRequest = <ThrowOnError extends boolean = false>(options: Options<MediaSetRightsData, ThrowOnError>): HttpRequest<MediaSetRightsResponse> => (options?.client ?? client).requestOptions<MediaSetRightsResponse, ThrowOnError>({
+    responseStyle: 'data',
+    method: 'PUT',
+    url: '/v1/media/{code}/rights',
+    ...options
+});
+
+export const mediaSetFocalPointRequest = <ThrowOnError extends boolean = false>(options: Options<MediaSetFocalPointData, ThrowOnError>): HttpRequest<MediaSetFocalPointResponse> => (options?.client ?? client).requestOptions<MediaSetFocalPointResponse, ThrowOnError>({
+    responseStyle: 'data',
+    method: 'PUT',
+    url: '/v1/media/{code}/focal-point',
+    ...options
+});
+
+export const mediaRestoreVersionRequest = <ThrowOnError extends boolean = false>(options: Options<MediaRestoreVersionData, ThrowOnError>): HttpRequest<MediaRestoreVersionResponse> => (options?.client ?? client).requestOptions<MediaRestoreVersionResponse, ThrowOnError>({
+    responseStyle: 'data',
+    method: 'POST',
+    url: '/v1/media/{code}/versions/{versionId}/restore',
+    ...options
+});
+
 export const mediaReplaceRequest = <ThrowOnError extends boolean = false>(options: Options<MediaReplaceData, ThrowOnError>): HttpRequest<MediaReplaceResponse> => (options?.client ?? client).requestOptions<MediaReplaceResponse, ThrowOnError>({
     responseStyle: 'data',
     method: 'PUT',
     url: '/v1/media/{code}/file',
+    ...options
+});
+
+export const mediaRestoreRequest = <ThrowOnError extends boolean = false>(options: Options<MediaRestoreData, ThrowOnError>): HttpRequest<MediaRestoreResponse> => (options?.client ?? client).requestOptions<MediaRestoreResponse, ThrowOnError>({
+    responseStyle: 'data',
+    method: 'POST',
+    url: '/v1/media/bin/{code}/restore',
+    ...options
+});
+
+export const mediaPurgeRequest = <ThrowOnError extends boolean = false>(options: Options<MediaPurgeData, ThrowOnError>): HttpRequest<MediaPurgeResponse> => (options?.client ?? client).requestOptions<MediaPurgeResponse, ThrowOnError>({
+    responseStyle: 'data',
+    method: 'DELETE',
+    url: '/v1/media/bin/{code}',
     ...options
 });
 
@@ -600,6 +649,16 @@ export const mediaCountResource = <ThrowOnError extends boolean = false>(options
     return opts ? mediaCountRequest(opts) : undefined;
 });
 
+export const mediaLabelsResource = <ThrowOnError extends boolean = false>(options?: () => Options<MediaLabelsData, ThrowOnError> | undefined) => httpResource<MediaLabelsResponse>(() => {
+    const opts = options ? options() : undefined;
+    return opts ? mediaLabelsRequest(opts) : undefined;
+});
+
+export const mediaChangeLabelsResource = <ThrowOnError extends boolean = false>(options: () => Options<MediaChangeLabelsData, ThrowOnError> | undefined) => httpResource<MediaChangeLabelsResponse>(() => {
+    const opts = options ? options() : undefined;
+    return opts ? mediaChangeLabelsRequest(opts) : undefined;
+});
+
 export const mediaResolveResource = <ThrowOnError extends boolean = false>(options: () => Options<MediaResolveData, ThrowOnError> | undefined) => httpResource<MediaResolveResponse>(() => {
     const opts = options ? options() : undefined;
     return opts ? mediaResolveRequest(opts) : undefined;
@@ -620,9 +679,34 @@ export const mediaRenameResource = <ThrowOnError extends boolean = false>(option
     return opts ? mediaRenameRequest(opts) : undefined;
 });
 
+export const mediaSetRightsResource = <ThrowOnError extends boolean = false>(options: () => Options<MediaSetRightsData, ThrowOnError> | undefined) => httpResource<MediaSetRightsResponse>(() => {
+    const opts = options ? options() : undefined;
+    return opts ? mediaSetRightsRequest(opts) : undefined;
+});
+
+export const mediaSetFocalPointResource = <ThrowOnError extends boolean = false>(options: () => Options<MediaSetFocalPointData, ThrowOnError> | undefined) => httpResource<MediaSetFocalPointResponse>(() => {
+    const opts = options ? options() : undefined;
+    return opts ? mediaSetFocalPointRequest(opts) : undefined;
+});
+
+export const mediaRestoreVersionResource = <ThrowOnError extends boolean = false>(options: () => Options<MediaRestoreVersionData, ThrowOnError> | undefined) => httpResource<MediaRestoreVersionResponse>(() => {
+    const opts = options ? options() : undefined;
+    return opts ? mediaRestoreVersionRequest(opts) : undefined;
+});
+
 export const mediaReplaceResource = <ThrowOnError extends boolean = false>(options: () => Options<MediaReplaceData, ThrowOnError> | undefined) => httpResource<MediaReplaceResponse>(() => {
     const opts = options ? options() : undefined;
     return opts ? mediaReplaceRequest(opts) : undefined;
+});
+
+export const mediaRestoreResource = <ThrowOnError extends boolean = false>(options: () => Options<MediaRestoreData, ThrowOnError> | undefined) => httpResource<MediaRestoreResponse>(() => {
+    const opts = options ? options() : undefined;
+    return opts ? mediaRestoreRequest(opts) : undefined;
+});
+
+export const mediaPurgeResource = <ThrowOnError extends boolean = false>(options: () => Options<MediaPurgeData, ThrowOnError> | undefined) => httpResource<MediaPurgeResponse>(() => {
+    const opts = options ? options() : undefined;
+    return opts ? mediaPurgeRequest(opts) : undefined;
 });
 
 export const mediaDeleteTextsResource = <ThrowOnError extends boolean = false>(options: () => Options<MediaDeleteTextsData, ThrowOnError> | undefined) => httpResource<MediaDeleteTextsResponse>(() => {

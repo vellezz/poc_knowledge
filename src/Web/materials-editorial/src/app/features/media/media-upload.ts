@@ -14,21 +14,42 @@ export class MediaUpload {
   async upload(given: File, owner: Owner, progress: (percent: number | null) => void, signal?: AbortSignal): Promise<string> {
     const file = typed(given);
     progress(null);
+    const durationSeconds = await playTimeOf(file);
     if (!file.type.startsWith('video/')) {
-      const folder = owner ? `?${new URLSearchParams(owner)}` : '';
-      return (await this.uploads.send<MediaSummary>('POST', `/v1/media${folder}`, file, { progress, signal })).code;
+      const query = new URLSearchParams({ ...owner, ...(durationSeconds ? { durationSeconds: String(durationSeconds) } : {}) });
+      return (await this.uploads.send<MediaSummary>('POST', `/v1/media${query.size ? `?${query}` : ''}`, file, { progress, signal })).code;
     }
 
     const video = await ok(
       mediaRegisterVideo({
         query: owner ?? {},
-        body: { fileName: file.name, contentType: file.type, sizeBytes: file.size },
+        body: { fileName: file.name, contentType: file.type, sizeBytes: file.size, durationSeconds },
         signal,
       }),
     );
     await sendToVimeo(file, video.uploadUrl, progress, signal);
     return video.code;
   }
+}
+
+/** How long a recording plays, in seconds, as the browser reads it from the file; nothing for other files and for those it cannot read. */
+export function playTimeOf(file: File): Promise<number | undefined> {
+  const tag = file.type.startsWith('audio/') ? 'audio' : file.type.startsWith('video/') ? 'video' : null;
+  if (!tag) return Promise.resolve(undefined);
+  return new Promise(resolve => {
+    const player = document.createElement(tag);
+    const url = URL.createObjectURL(file);
+    const done = (seconds?: number) => {
+      clearTimeout(timer);
+      URL.revokeObjectURL(url);
+      resolve(seconds && Number.isFinite(seconds) && seconds >= 1 ? Math.min(Math.round(seconds), 86_400) : undefined);
+    };
+    const timer = setTimeout(done, 5000);
+    player.preload = 'metadata';
+    player.onloadedmetadata = () => done(player.duration);
+    player.onerror = () => done();
+    player.src = url;
+  });
 }
 
 /** A video given up stays in the registry as being uploaded until the service removes it. */

@@ -1,4 +1,4 @@
-<div class="row">
+<div class="row top">
   <button type="button" class="icon" aria-label="Poprzedni plik" [disabled]="first()" (click)="step.emit(-1)"><app-icon name="back" /></button>
   <button type="button" class="icon" aria-label="Następny plik" [disabled]="last()" (click)="step.emit(1)"><app-icon name="forward" /></button>
   <span class="grow small soft" role="status">{{ busy() ? 'Zapisywanie…' : saved() ? 'Zapisano' : '' }}</span>
@@ -9,71 +9,153 @@
   @if (current.status !== 'ready') {
     <p class="comment" role="status">{{ statusName() }}{{ current.status === 'failed' ? '. Usuń ten plik i dodaj go jeszcze raz.' : '. Możesz już wstawić ten plik do materiału.' }}</p>
   }
+  @if (expired()) {
+    <p class="comment stale" role="status">Prawa do tego pliku wygasły {{ expired() }}.{{ uses().length ? ' Nadal jest użyty: zastąp go albo zdejmij z materiałów.' : '' }}</p>
+  }
   @if (preview.hasValue() && preview.value(); as media) {
     @switch (current.kind) {
       @case ('image') {
-        <button type="button" class="big" aria-label="Pokaż duży podgląd" (click)="zoom.emit()"><img #picture [src]="media.url" alt="" (load)="dimensions.set(picture.naturalWidth + ' × ' + picture.naturalHeight)" /></button>
+        @if (cropping()) {
+          <app-image-crop [url]="media.url" [name]="current.originalFileName" [type]="current.contentType" [busy]="busy()" (cropped)="putCropped($event)" (cancelled)="cropping.set(false)" />
+        } @else {
+          <div class="stage">
+            <button
+              type="button"
+              class="big"
+              [class.pointing]="pointing()"
+              [attr.aria-label]="pointing() ? 'Wskaż najważniejsze miejsce obrazu. Strzałki przesuwają punkt.' : 'Pokaż duży podgląd'"
+              (click)="pointing() ? point($event, picture) : zoom.emit()"
+              (keydown)="nudge($event)"
+            >
+              <img #picture [src]="media.url" alt="" (load)="dimensions.set(picture.naturalWidth + ' × ' + picture.naturalHeight)" />
+              @if (current.focalPoint; as at) {
+                <i class="focal" [style.left.%]="(at.x ?? 0.5) * 100" [style.top.%]="(at.y ?? 0.5) * 100"></i>
+              }
+            </button>
+          </div>
+          @if (writable()) {
+            <div class="row wrap tools">
+              @if (croppable()) {
+                <button type="button" [disabled]="busy()" (click)="pointing.set(false); cropping.set(true)">Przytnij</button>
+              }
+              <button type="button" [attr.aria-pressed]="pointing()" (click)="pointing.set(!pointing())">{{ current.focalPoint ? 'Zmień punkt' : 'Ustaw punkt kadru' }}</button>
+              @if (current.focalPoint) {
+                <button type="button" class="quiet" [disabled]="busy()" (click)="dropPoint()">Usuń punkt</button>
+              }
+            </div>
+            @if (pointing()) {
+              <p class="small soft">Kliknij na obrazie to, co ma zostać widoczne, gdy aplikacja przytnie go do swojej ramki.</p>
+            }
+          }
+        }
       }
       @case ('video') { <video controls preload="metadata" [src]="media.url"></video> }
       @case ('audio') { <audio controls preload="metadata" [src]="media.url"></audio> }
     }
   }
   <app-problem [error]="error()" />
-  <label>Nazwa pliku<input #name type="text" maxlength="255" [readonly]="!writable()" [value]="current.originalFileName" (change)="rename(name)" /></label>
+  <label>Nazwa pliku<input #name type="text" maxlength="255" [readonly]="!writable()" [value]="current.originalFileName" (change)="rename(name)" /><small>{{ facts() }}</small></label>
+
   @if (current.kind !== 'attachment') {
-    <div class="segments" role="group" aria-label="Język opisu">
-      @for (option of languages(); track option.code) {
-        <button type="button" [attr.aria-pressed]="language() === option.code" (click)="show(option.code)">{{ option.name }}</button>
+    <section>
+      <div class="row between">
+        <h3>Opis</h3>
+        <div class="segments" role="group" aria-label="Język opisu">
+          @for (option of languages(); track option.code) {
+            <button type="button" [attr.aria-pressed]="language() === option.code" (click)="show(option.code)">{{ option.name }}</button>
+          }
+        </div>
+      </div>
+      @if (current.kind === 'image') {
+        <label>Co widać na obrazie<textarea #alt rows="2" [formField]="fields.alt" (input)="saved.set(false)" (change)="save()"></textarea>
+          @if (lacksAlt()) {
+            <span class="small warn" role="alert">Najpierw napisz, co widać na obrazie. Bez tego nie zapiszemy podpisu.</span>
+          } @else {
+            <small>Czyta to osoba, która nie widzi obrazu.</small>
+          }
+        </label>
       }
-    </div>
-  }
-  @if (current.kind === 'image') {
-    <label>Co widać na obrazie<textarea #alt rows="2" [formField]="fields.alt" (input)="saved.set(false)" (change)="save()"></textarea>
-      @if (lacksAlt()) {
-        <span class="small warn" role="alert">Najpierw napisz, co widać na obrazie. Bez tego nie zapiszemy podpisu.</span>
-      } @else {
-        <small>Czyta to osoba, która nie widzi obrazu.</small>
+      <label>Podpis pod {{ current.kind === 'image' ? 'obrazem' : 'nagraniem' }}<input type="text" [formField]="fields.caption" (input)="saved.set(false)" (change)="save()" /></label>
+      @if (timed()) {
+        <label>Zapis nagrania<textarea rows="5" [formField]="fields.transcript" (input)="saved.set(false)" (change)="save()"></textarea></label>
+        <div class="row">
+          <span class="grow">Napisy: {{ own()?.hasSubtitles ? 'dodane' : 'brak' }}</span>
+          @if (writable()) {
+            <input #vtt type="file" accept=".vtt,text/vtt" hidden aria-label="Plik z napisami" (change)="putSubtitles(vtt)" />
+            <button type="button" [disabled]="busy()" (click)="vtt.click()">{{ own()?.hasSubtitles ? 'Zmień napisy' : 'Dodaj napisy' }}</button>
+            @if (own()?.hasSubtitles) {
+              <button type="button" class="danger" [disabled]="busy()" (click)="dropSubtitles()">Usuń napisy</button>
+            }
+          }
+        </div>
       }
-    </label>
+      @if (filling() !== null) {
+        <button type="button" class="primary" [disabled]="!filling()" (click)="fillNext.emit()">{{ filling() ? 'Następny obraz (zostało ' + filling() + ')' : 'To już ostatni obraz' }}</button>
+      }
+    </section>
   }
-  @if (current.kind !== 'attachment') {
-    <label>Podpis pod {{ current.kind === 'image' ? 'obrazem' : 'nagraniem' }}<input type="text" [formField]="fields.caption" (input)="saved.set(false)" (change)="save()" /></label>
-  }
-  @if (timed()) {
-    <label>Zapis nagrania<textarea rows="5" [formField]="fields.transcript" (input)="saved.set(false)" (change)="save()"></textarea></label>
-    <div class="row">
-      <span class="grow">Napisy: {{ own()?.hasSubtitles ? 'dodane' : 'brak' }}</span>
-      @if (writable()) {
-        <input #vtt type="file" accept=".vtt,text/vtt" hidden aria-label="Plik z napisami" (change)="putSubtitles(vtt)" />
-        <button type="button" [disabled]="busy()" (click)="vtt.click()">{{ own()?.hasSubtitles ? 'Zmień napisy' : 'Dodaj napisy' }}</button>
-        @if (own()?.hasSubtitles) {
-          <button type="button" class="danger" [disabled]="busy()" (click)="dropSubtitles()">Usuń napisy</button>
+
+  <section>
+    <h3>Etykiety</h3>
+    <label>Etykiety pliku<input type="text" autocomplete="off" placeholder="np. okładka, lato 2026" [formField]="labelField" (input)="saved.set(false)" (change)="saveLabels()" /><small>Oddziel je przecinkami. Po etykiecie znajdziesz plik na liście.</small></label>
+    @if (writable() && offered().length) {
+      <div class="row wrap offered">
+        <span class="small soft">Dodaj:</span>
+        @for (label of offered(); track label) {
+          <button type="button" class="quiet" [disabled]="busy()" (click)="addLabel(label)">{{ label }}</button>
         }
-      }
+      </div>
+    }
+  </section>
+
+  <section>
+    <h3>Prawa do pliku</h3>
+    <label>Autor<input type="text" autocomplete="off" [formField]="rightFields.author" (input)="saved.set(false)" (change)="saveRights()" /></label>
+    <label>Źródło<input type="text" autocomplete="off" placeholder="skąd pochodzi plik" [formField]="rightFields.source" (input)="saved.set(false)" (change)="saveRights()" /></label>
+    <div class="pair">
+      <label>Licencja<input type="text" autocomplete="off" [formField]="rightFields.license" (input)="saved.set(false)" (change)="saveRights()" /></label>
+      <label>Wolno pokazywać do<input type="date" [formField]="rightFields.expireOn" (change)="saveRights()" /></label>
     </div>
-  }
-  @if (filling() !== null) {
-    <button type="button" class="primary" [disabled]="!filling()" (click)="fillNext.emit()">{{ filling() ? 'Następny obraz (zostało ' + filling() + ')' : 'To już ostatni obraz' }}</button>
-  }
-  <div class="field">
+  </section>
+
+  <section>
     <h3>Gdzie użyto</h3>
     <app-usages [uses]="uses()" [loading]="usage.isLoading()" empty="Nigdzie." />
     <app-problem [error]="usage.error()" />
-  </div>
-  <div class="row">
-    @if (writable() && current.kind !== 'video') {
-      <input #other type="file" hidden aria-label="Nowy plik" [accept]="accepted()" (change)="choose(other)" />
-      <button type="button" [disabled]="busy()" (click)="other.click()">Zastąp plik</button>
-    }
-    <button type="button" [disabled]="current.status !== 'ready'" (click)="download.emit()">Pobierz</button>
-    @if (removable()) {
-      <button type="button" class="danger" [disabled]="busy() || !usage.hasValue() || uses().length > 0" (click)="remove()">Usuń plik</button>
-    }
-  </div>
-  @if (removable() && uses().length) {
-    <p class="small soft">Usunąć można tylko plik, którego nic nie używa.{{ current.kind === 'video' ? '' : ' Aby zmienić go wszędzie naraz, wybierz „Zastąp plik”.' }}</p>
+  </section>
+
+  @if (current.versions.length) {
+    <section>
+      <h3>Wcześniejsze wersje</h3>
+      <ul class="versions">
+        @for (version of current.versions; track version.id) {
+          <li>
+            <span class="grow"><b>{{ version.fileName }}</b><small>{{ version.sizeBytes | fileSize }}, zastąpiono {{ version.replacedAt | longDay }}</small></span>
+            @if (writable()) {
+              <button type="button" [disabled]="busy()" [attr.aria-label]="'Przywróć wersję: ' + version.fileName + ', ' + (version.replacedAt | longDay)" (click)="restoreVersion(version.id)">Przywróć</button>
+            }
+          </li>
+        }
+      </ul>
+      <p class="small soft">Przywrócona wersja pojawi się wszędzie, gdzie plik jest użyty. Obecna trafi na tę listę.</p>
+    </section>
   }
-  <p class="small soft">{{ facts() }}</p>
+
+  <section class="actions">
+    <div class="row wrap">
+      @if (writable() && current.kind !== 'video') {
+        <input #other type="file" hidden aria-label="Nowy plik" [accept]="accepted()" (change)="choose(other)" />
+        <button type="button" [disabled]="busy()" (click)="other.click()">Zastąp plik</button>
+      }
+      <button type="button" [disabled]="current.status !== 'ready'" (click)="download.emit()">Pobierz</button>
+      @if (removable()) {
+        <button type="button" class="danger" [disabled]="busy() || !usage.hasValue() || uses().length > 0" (click)="remove()">Przenieś do kosza</button>
+      }
+    </div>
+    @if (removable() && uses().length) {
+      <p class="small soft">Do kosza można przenieść tylko plik, którego nic nie używa.{{ current.kind === 'video' ? '' : ' Aby zmienić go wszędzie naraz, wybierz „Zastąp plik”.' }}</p>
+    }
+  </section>
 } @else if (detail.isLoading()) {
   <p class="soft">Wczytywanie…</p>
 }
@@ -93,7 +175,7 @@
         <figcaption>Po zmianie: {{ next.size }}</figcaption>
       </figure>
     </div>
-    <p>{{ uses().length ? 'Nowy plik od razu zobaczą czytelnicy wszędzie, gdzie jest użyty (liczba miejsc: ' + uses().length + ').' : 'Plik nie jest nigdzie użyty.' }} Opisy zostają, sprawdź, czy nadal pasują.</p>
+    <p>{{ uses().length ? 'Nowy plik od razu zobaczą czytelnicy wszędzie, gdzie jest użyty (liczba miejsc: ' + uses().length + ').' : 'Plik nie jest nigdzie użyty.' }} Opisy zostają, sprawdź, czy nadal pasują. Dotychczasowy plik zostanie we wcześniejszych wersjach.</p>
     @if (file()?.kind === 'audio') {
       <p>Jeśli nagranie wymaga przygotowania, przez kilka minut nie będzie można go odtworzyć.</p>
     }

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ContentsAddVersionData, ContentsAddVersionErrors, ContentsAddVersionResponses, ContentsCountsData, ContentsCountsErrors, ContentsCountsResponses, ContentsCreateData, ContentsCreateErrors, ContentsCreateResponses, ContentsDeleteData, ContentsDeleteErrors, ContentsDeleteResponses, ContentsGetData, ContentsGetErrors, ContentsGetResponses, ContentsListData, ContentsListErrors, ContentsListResponses, CoursesAddVersionData, CoursesAddVersionErrors, CoursesAddVersionResponses, CoursesCreateData, CoursesCreateErrors, CoursesCreateResponses, CoursesDeleteData, CoursesDeleteErrors, CoursesDeleteResponses, CoursesGetData, CoursesGetErrors, CoursesGetResponses, CoursesListData, CoursesListErrors, CoursesListResponses, CourseVersionsConfirmTranslationData, CourseVersionsConfirmTranslationErrors, CourseVersionsConfirmTranslationResponses, CourseVersionsDiscardData, CourseVersionsDiscardErrors, CourseVersionsDiscardResponses, CourseVersionsGetData, CourseVersionsGetErrors, CourseVersionsGetResponses, CourseVersionsSaveData, CourseVersionsSaveErrors, CourseVersionsSaveResponses, CourseVersionsTransitionData, CourseVersionsTransitionErrors, CourseVersionsTransitionResponses, CourseVersionsWorkflowLogData, CourseVersionsWorkflowLogErrors, CourseVersionsWorkflowLogResponses, DevTokenIssueData, DevTokenIssueErrors, DevTokenIssueResponses, ExperiencesDeleteData, ExperiencesDeleteErrors, ExperiencesDeleteResponses, ExperiencesListData, ExperiencesListErrors, ExperiencesListResponses, ExperiencesUpsertData, ExperiencesUpsertErrors, ExperiencesUpsertResponses, LanguagesDeleteData, LanguagesDeleteErrors, LanguagesDeleteResponses, LanguagesListData, LanguagesListErrors, LanguagesListResponses, LanguagesUpsertData, LanguagesUpsertErrors, LanguagesUpsertResponses, MediaContentGetData, MediaContentGetErrors, MediaContentGetResponses, MediaContentHeadData, MediaContentHeadErrors, MediaContentHeadResponses, MediaCountData, MediaCountErrors, MediaCountResponses, MediaDeleteData, MediaDeleteErrors, MediaDeleteResponses, MediaDeleteSubtitlesData, MediaDeleteSubtitlesErrors, MediaDeleteSubtitlesResponses, MediaDeleteTextsData, MediaDeleteTextsErrors, MediaDeleteTextsResponses, MediaGetData, MediaGetErrors, MediaGetResponses, MediaListData, MediaListErrors, MediaListResponses, MediaPutSubtitlesData, MediaPutSubtitlesErrors, MediaPutSubtitlesResponses, MediaPutTextsData, MediaPutTextsErrors, MediaPutTextsResponses, MediaRegisterVideoData, MediaRegisterVideoErrors, MediaRegisterVideoResponses, MediaRenameData, MediaRenameErrors, MediaRenameResponses, MediaReplaceData, MediaReplaceErrors, MediaReplaceResponses, MediaResolveData, MediaResolveErrors, MediaResolveResponses, MediaUploadData, MediaUploadErrors, MediaUploadResponses, PersonsDeleteData, PersonsDeleteErrors, PersonsDeleteResponses, PersonsGetData, PersonsGetErrors, PersonsGetResponses, PersonsListData, PersonsListErrors, PersonsListResponses, PersonsUpsertData, PersonsUpsertErrors, PersonsUpsertResponses, ReviewDueListData, ReviewDueListErrors, ReviewDueListResponses, SearchIndexReindexData, SearchIndexReindexErrors, SearchIndexReindexResponses, TagsDeleteData, TagsDeleteErrors, TagsDeleteResponses, TagsGetData, TagsGetErrors, TagsGetResponses, TagsListData, TagsListErrors, TagsListResponses, TagsUpsertData, TagsUpsertErrors, TagsUpsertResponses, TermsDeleteData, TermsDeleteErrors, TermsDeleteResponses, TermsGetData, TermsGetErrors, TermsGetResponses, TermsListData, TermsListErrors, TermsListResponses, TermsUpsertData, TermsUpsertErrors, TermsUpsertResponses, VersionsCompareData, VersionsCompareErrors, VersionsCompareResponses, VersionsConfirmTranslationData, VersionsConfirmTranslationErrors, VersionsConfirmTranslationResponses, VersionsDiscardData, VersionsDiscardErrors, VersionsDiscardResponses, VersionsGetData, VersionsGetErrors, VersionsGetResponses, VersionsSaveData, VersionsSaveErrors, VersionsSaveResponses, VersionsTransitionData, VersionsTransitionErrors, VersionsTransitionResponses, VersionsWorkflowLogData, VersionsWorkflowLogErrors, VersionsWorkflowLogResponses, WhereUsedFindData, WhereUsedFindErrors, WhereUsedFindResponses, WhereUsedFindUsedMediaData, WhereUsedFindUsedMediaErrors, WhereUsedFindUsedMediaResponses } from './types.gen';
+import type { ContentsAddVersionData, ContentsAddVersionErrors, ContentsAddVersionResponses, ContentsCountsData, ContentsCountsErrors, ContentsCountsResponses, ContentsCreateData, ContentsCreateErrors, ContentsCreateResponses, ContentsDeleteData, ContentsDeleteErrors, ContentsDeleteResponses, ContentsGetData, ContentsGetErrors, ContentsGetResponses, ContentsListData, ContentsListErrors, ContentsListResponses, CoursesAddVersionData, CoursesAddVersionErrors, CoursesAddVersionResponses, CoursesCreateData, CoursesCreateErrors, CoursesCreateResponses, CoursesDeleteData, CoursesDeleteErrors, CoursesDeleteResponses, CoursesGetData, CoursesGetErrors, CoursesGetResponses, CoursesListData, CoursesListErrors, CoursesListResponses, CourseVersionsConfirmTranslationData, CourseVersionsConfirmTranslationErrors, CourseVersionsConfirmTranslationResponses, CourseVersionsDiscardData, CourseVersionsDiscardErrors, CourseVersionsDiscardResponses, CourseVersionsGetData, CourseVersionsGetErrors, CourseVersionsGetResponses, CourseVersionsSaveData, CourseVersionsSaveErrors, CourseVersionsSaveResponses, CourseVersionsTransitionData, CourseVersionsTransitionErrors, CourseVersionsTransitionResponses, CourseVersionsWorkflowLogData, CourseVersionsWorkflowLogErrors, CourseVersionsWorkflowLogResponses, DevTokenIssueData, DevTokenIssueErrors, DevTokenIssueResponses, ExperiencesDeleteData, ExperiencesDeleteErrors, ExperiencesDeleteResponses, ExperiencesListData, ExperiencesListErrors, ExperiencesListResponses, ExperiencesUpsertData, ExperiencesUpsertErrors, ExperiencesUpsertResponses, LanguagesDeleteData, LanguagesDeleteErrors, LanguagesDeleteResponses, LanguagesListData, LanguagesListErrors, LanguagesListResponses, LanguagesUpsertData, LanguagesUpsertErrors, LanguagesUpsertResponses, MediaChangeLabelsData, MediaChangeLabelsErrors, MediaChangeLabelsResponses, MediaContentGetData, MediaContentGetErrors, MediaContentGetResponses, MediaContentHeadData, MediaContentHeadErrors, MediaContentHeadResponses, MediaCountData, MediaCountErrors, MediaCountResponses, MediaDeleteData, MediaDeleteErrors, MediaDeleteResponses, MediaDeleteSubtitlesData, MediaDeleteSubtitlesErrors, MediaDeleteSubtitlesResponses, MediaDeleteTextsData, MediaDeleteTextsErrors, MediaDeleteTextsResponses, MediaGetData, MediaGetErrors, MediaGetResponses, MediaLabelsData, MediaLabelsErrors, MediaLabelsResponses, MediaListData, MediaListErrors, MediaListResponses, MediaPurgeData, MediaPurgeErrors, MediaPurgeResponses, MediaPutSubtitlesData, MediaPutSubtitlesErrors, MediaPutSubtitlesResponses, MediaPutTextsData, MediaPutTextsErrors, MediaPutTextsResponses, MediaRegisterVideoData, MediaRegisterVideoErrors, MediaRegisterVideoResponses, MediaRenameData, MediaRenameErrors, MediaRenameResponses, MediaReplaceData, MediaReplaceErrors, MediaReplaceResponses, MediaResolveData, MediaResolveErrors, MediaResolveResponses, MediaRestoreData, MediaRestoreErrors, MediaRestoreResponses, MediaRestoreVersionData, MediaRestoreVersionErrors, MediaRestoreVersionResponses, MediaSetFocalPointData, MediaSetFocalPointErrors, MediaSetFocalPointResponses, MediaSetRightsData, MediaSetRightsErrors, MediaSetRightsResponses, MediaUploadData, MediaUploadErrors, MediaUploadResponses, PersonsDeleteData, PersonsDeleteErrors, PersonsDeleteResponses, PersonsGetData, PersonsGetErrors, PersonsGetResponses, PersonsListData, PersonsListErrors, PersonsListResponses, PersonsUpsertData, PersonsUpsertErrors, PersonsUpsertResponses, ReviewDueListData, ReviewDueListErrors, ReviewDueListResponses, SearchIndexReindexData, SearchIndexReindexErrors, SearchIndexReindexResponses, TagsDeleteData, TagsDeleteErrors, TagsDeleteResponses, TagsGetData, TagsGetErrors, TagsGetResponses, TagsListData, TagsListErrors, TagsListResponses, TagsUpsertData, TagsUpsertErrors, TagsUpsertResponses, TermsDeleteData, TermsDeleteErrors, TermsDeleteResponses, TermsGetData, TermsGetErrors, TermsGetResponses, TermsListData, TermsListErrors, TermsListResponses, TermsUpsertData, TermsUpsertErrors, TermsUpsertResponses, VersionsCompareData, VersionsCompareErrors, VersionsCompareResponses, VersionsConfirmTranslationData, VersionsConfirmTranslationErrors, VersionsConfirmTranslationResponses, VersionsDiscardData, VersionsDiscardErrors, VersionsDiscardResponses, VersionsGetData, VersionsGetErrors, VersionsGetResponses, VersionsSaveData, VersionsSaveErrors, VersionsSaveResponses, VersionsTransitionData, VersionsTransitionErrors, VersionsTransitionResponses, VersionsWorkflowLogData, VersionsWorkflowLogErrors, VersionsWorkflowLogResponses, WhereUsedFindData, WhereUsedFindErrors, WhereUsedFindResponses, WhereUsedFindUsedMediaData, WhereUsedFindUsedMediaErrors, WhereUsedFindUsedMediaResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -223,6 +223,22 @@ export const mediaCount = <ThrowOnError extends boolean = false>(options?: Optio
     ...options
 });
 
+export const mediaLabels = <ThrowOnError extends boolean = false>(options?: Options<MediaLabelsData, ThrowOnError>): RequestResult<MediaLabelsResponses, MediaLabelsErrors, ThrowOnError> => (options?.client ?? client).get<MediaLabelsResponses, MediaLabelsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/media/labels',
+    ...options
+});
+
+export const mediaChangeLabels = <ThrowOnError extends boolean = false>(options: Options<MediaChangeLabelsData, ThrowOnError>): RequestResult<MediaChangeLabelsResponses, MediaChangeLabelsErrors, ThrowOnError> => (options.client ?? client).post<MediaChangeLabelsResponses, MediaChangeLabelsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/media/labels',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const mediaResolve = <ThrowOnError extends boolean = false>(options: Options<MediaResolveData, ThrowOnError>): RequestResult<MediaResolveResponses, MediaResolveErrors, ThrowOnError> => (options.client ?? client).post<MediaResolveResponses, MediaResolveErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/v1/media/resolve',
@@ -255,9 +271,47 @@ export const mediaRename = <ThrowOnError extends boolean = false>(options: Optio
     }
 });
 
+export const mediaSetRights = <ThrowOnError extends boolean = false>(options: Options<MediaSetRightsData, ThrowOnError>): RequestResult<MediaSetRightsResponses, MediaSetRightsErrors, ThrowOnError> => (options.client ?? client).put<MediaSetRightsResponses, MediaSetRightsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/media/{code}/rights',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const mediaSetFocalPoint = <ThrowOnError extends boolean = false>(options: Options<MediaSetFocalPointData, ThrowOnError>): RequestResult<MediaSetFocalPointResponses, MediaSetFocalPointErrors, ThrowOnError> => (options.client ?? client).put<MediaSetFocalPointResponses, MediaSetFocalPointErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/media/{code}/focal-point',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const mediaRestoreVersion = <ThrowOnError extends boolean = false>(options: Options<MediaRestoreVersionData, ThrowOnError>): RequestResult<MediaRestoreVersionResponses, MediaRestoreVersionErrors, ThrowOnError> => (options.client ?? client).post<MediaRestoreVersionResponses, MediaRestoreVersionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/media/{code}/versions/{versionId}/restore',
+    ...options
+});
+
 export const mediaReplace = <ThrowOnError extends boolean = false>(options: Options<MediaReplaceData, ThrowOnError>): RequestResult<MediaReplaceResponses, MediaReplaceErrors, ThrowOnError> => (options.client ?? client).put<MediaReplaceResponses, MediaReplaceErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/v1/media/{code}/file',
+    ...options
+});
+
+export const mediaRestore = <ThrowOnError extends boolean = false>(options: Options<MediaRestoreData, ThrowOnError>): RequestResult<MediaRestoreResponses, MediaRestoreErrors, ThrowOnError> => (options.client ?? client).post<MediaRestoreResponses, MediaRestoreErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/media/bin/{code}/restore',
+    ...options
+});
+
+export const mediaPurge = <ThrowOnError extends boolean = false>(options: Options<MediaPurgeData, ThrowOnError>): RequestResult<MediaPurgeResponses, MediaPurgeErrors, ThrowOnError> => (options.client ?? client).delete<MediaPurgeResponses, MediaPurgeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/media/bin/{code}',
     ...options
 });
 

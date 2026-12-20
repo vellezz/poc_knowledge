@@ -1,0 +1,38 @@
+@if (picture.hasValue()) {
+  <div #frame class="frame" (pointermove)="move($event, frame)" (pointerup)="stop()" (pointercancel)="stop()">
+    <img [src]="url()" alt="" draggable="false" />
+    <div
+      class="box"
+      tabindex="0"
+      role="group"
+      aria-label="Część obrazu, która zostanie. Strzałki przesuwają, z Shift zmieniają rozmiar."
+      [style.left.%]="box().x * 100"
+      [style.top.%]="box().y * 100"
+      [style.width.%]="box().w * 100"
+      [style.height.%]="box().h * 100"
+      (pointerdown)="start($event, 'move')"
+      (keydown)="key($event)"
+    >
+      <i class="nw" (pointerdown)="start($event, 'nw')"></i>
+      <i class="se" (pointerdown)="start($event, 'se')"></i>
+    </div>
+  </div>
+  <div class="row">
+    <label class="grow">Proporcje
+      <select [formField]="fields.proportion">
+        @for (option of proportions; track option[0]) {
+          <option [value]="option[0]">{{ option[1] }}</option>
+        }
+      </select>
+    </label>
+    <span class="small soft size" role="status">{{ size() }} px</span>
+  </div>
+  <p class="small soft">Przesuń ramkę albo złap ją za róg. Obraz sprzed przycięcia zostanie we wcześniejszych wersjach.</p>
+} @else if (picture.isLoading()) {
+  <p class="soft">Wczytywanie obrazu…</p>
+}
+<app-problem [error]="error() ?? picture.error()" />
+<div class="row end">
+  <button type="button" (click)="cancelled.emit()">Anuluj</button>
+  <button type="button" class="primary" [disabled]="!picture.hasValue() || whole() || busy()" (click)="save()">Zapisz przycięty obraz</button>
+</div>

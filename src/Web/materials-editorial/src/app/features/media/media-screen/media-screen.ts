@@ -3,21 +3,23 @@ import { form, FormField } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { ok } from '../../../core/api';
 import { Icon } from '../../../shared/icon/icon';
-import { MEDIA_STATES, nameOf, titleOf } from '../../../shared/labels';
+import { MEDIA_STATES, nameOf, shortDay, titleOf, today } from '../../../shared/labels';
 import { ListFilters, type MediaView } from '../../../core/list-filters';
 import { paged } from '../../../shared/paged';
 import { Permissions } from '../../../core/permissions';
 import { Problem } from '../../../shared/problem/problem';
 import { extensionsOf } from '../file-types';
+import { MediaBulk } from '../media-bulk/media-bulk';
 import { MediaDetails } from '../media-details/media-details';
 import { MediaPreviews } from '../media-previews';
 import { MediaRemoval } from '../media-removal';
 import { MediaThumb } from '../media-thumb/media-thumb';
 import { UploadQueue } from '../upload-queue';
 import { mediaList, type MediaListItem } from '../../../api/generated';
-import { contentsListResource, mediaCountResource } from '../../../api/generated/@angular/common.gen';
+import { contentsListResource, mediaCountResource, mediaLabelsResource } from '../../../api/generated/@angular/common.gen';
 import { FileSize } from '../../../shared/pipes/file-size';
 import { LongDay } from '../../../shared/pipes/long-day';
+import { PlayTime } from '../../../shared/pipes/play-time';
 
 type Item = MediaListItem;
 
@@ -30,6 +32,8 @@ const VIEWS: [MediaView, string][] = [
   ['undescribed', 'Bez opisu'],
   ['unused', 'Nieużywane'],
   ['preparing', 'W przygotowaniu'],
+  ['expired', 'Po terminie praw'],
+  ['bin', 'Kosz'],
 ];
 
 const KINDS = [
@@ -49,7 +53,7 @@ const ORDERS = [
 @Component({
   selector: 'app-media-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Problem, MediaThumb, MediaDetails, Icon, FileSize, LongDay, FormField],
+  imports: [Problem, MediaThumb, MediaDetails, MediaBulk, Icon, FileSize, LongDay, PlayTime, FormField],
   host: {
     '(window:beforeunload)': 'warn($event)',
     '(dragover)': 'over($event)',
@@ -77,12 +81,15 @@ export class MediaScreen {
   protected readonly none: ReadonlySet<string> = new Set();
 
   protected readonly filters = inject(ListFilters).media;
-  protected readonly fields = { query: form(this.filters.query), kind: form(this.filters.kind), sort: form(this.filters.sort) };
+  protected readonly fields = { query: form(this.filters.query), kind: form(this.filters.kind), label: form(this.filters.label), sort: form(this.filters.sort) };
   private readonly settled = debounced(() => this.filters.query().trim(), 300);
-  protected readonly filtered = computed(() => !!(this.filters.query() || this.filters.kind() || this.filters.material()));
+  protected readonly filtered = computed(() => !!(this.filters.query() || this.filters.kind() || this.filters.label() || this.filters.material()));
+  /** The files of the bin: they can only come back or go for good. */
+  protected readonly bin = computed(() => this.filters.view() === 'bin');
   private readonly asked = computed(() => ({
     kind: this.filters.kind() || undefined,
     q: this.settled.value() || undefined,
+    label: this.filters.label() || undefined,
     contentId: this.filters.material()?.id,
   }));
 
@@ -97,15 +104,21 @@ export class MediaScreen {
   });
   protected countOf = (view: MediaView) => (this.counts.hasValue() ? (this.counts.value()[view] ?? '') : '');
 
+  private readonly labelsInUse = mediaLabelsResource(() => ({}));
+  protected readonly labels = computed(() => (this.labelsInUse.hasValue() ? this.labelsInUse.value() : []));
+
   /** The files on the screen that something uses. */
   private readonly used = resource({
-    params: () => this.list.items().map(({ code }) => code),
+    params: () => (this.bin() ? undefined : this.list.items().map(({ code }) => code)),
     loader: ({ params: codes, abortSignal }) => this.removal.used(codes, abortSignal),
   });
   protected useOf = (code: string) => (this.used.hasValue() ? (this.used.value().has(code) ? 'W użyciu' : 'Nieużywany') : '');
   protected bare = ({ kind, alt }: Item) => kind === 'image' && !alt;
+  protected late = ({ rightsExpireOn }: Item) => !!rightsExpireOn && rightsExpireOn < today();
   protected stateOf(item: Item): string {
+    if (item.deletedAt) return `W koszu od ${shortDay(item.deletedAt)}`;
     if (item.status !== 'ready') return nameOf(MEDIA_STATES, item.status);
+    if (this.late(item)) return 'Prawa wygasły';
     return this.bare(item) ? 'Bez opisu' : this.useOf(item.code);
   }
 
@@ -127,6 +140,7 @@ export class MediaScreen {
   protected clear(): void {
     this.filters.query.set('');
     this.filters.kind.set('');
+    this.filters.label.set('');
     this.filters.material.set(null);
     this.materialText.set('');
   }
@@ -157,7 +171,15 @@ export class MediaScreen {
   }
 
   protected async select(code: string): Promise<void> {
-    if (code !== this.selected() && (await this.canLeave())) this.selected.set(code);
+    if (code === this.selected() || !(await this.canLeave())) return;
+    this.bulk.set(false);
+    this.selected.set(code);
+  }
+
+  protected async show(view: MediaView): Promise<void> {
+    if (view === this.filters.view() || !(await this.canLeave())) return;
+    this.selected.set(null);
+    this.filters.view.set(view);
   }
 
   protected async step(by: -1 | 1): Promise<void> {
@@ -195,11 +217,17 @@ export class MediaScreen {
   protected refresh(): void {
     this.list.reload();
     this.counts.reload();
+    this.labelsInUse.reload();
   }
 
   // Marked files.
-  protected readonly marked = signal<ReadonlySet<string>>(this.none);
+  protected readonly marked = linkedSignal<MediaView, ReadonlySet<string>>({ source: this.filters.view, computation: () => this.none });
+  protected readonly markedCodes = computed(() => [...this.marked()]);
   protected readonly removing = signal(false);
+  /** Labels and rights of the marked files, in place of the details of one file. */
+  protected readonly bulk = linkedSignal<MediaView, boolean>({ source: this.filters.view, computation: () => false });
+  /** What has just gone into the bin, so that it can be taken back at once. */
+  protected readonly binned = linkedSignal<MediaView, { codes: string[]; kept: number } | null>({ source: this.filters.view, computation: () => null });
   private lastMarked = 0;
 
   /** With Shift everything from the last marked file to this one. */
@@ -209,6 +237,12 @@ export class MediaScreen {
     const codes = this.list.items().slice(from, to + 1).map(({ code }) => code);
     this.marked.update(marked => new Set(on ? [...marked, ...codes] : [...marked].filter(code => !codes.includes(code))));
     this.lastMarked = at;
+  }
+
+  /** A file of the bin has no details: pressing it marks it. */
+  protected press(item: Item, at: number): void {
+    if (this.bin()) this.mark(at, !this.marked().has(item.code), false);
+    else void this.select(item.code);
   }
 
   protected markAll(): void {
@@ -232,23 +266,67 @@ export class MediaScreen {
     }
   }
 
-  protected async removeMarked(): Promise<void> {
-    const names = new Map(this.list.items().map(({ code, originalFileName }) => [code, originalFileName]));
+  protected async changeMarked(): Promise<void> {
+    if (!(await this.canLeave())) return;
+    this.selected.set(null);
+    this.bulk.set(true);
+  }
+
+  protected binMarked(): Promise<void> {
+    return this.act(async () => this.intoBin(await this.removal.bin(this.markedCodes())));
+  }
+
+  /** A file put into the bin from its details. */
+  protected binnedOne(code: string): void {
+    this.intoBin({ binned: [code], kept: 0 });
+  }
+
+  protected takeBack(): Promise<void> {
+    const codes = this.binned()?.codes ?? [];
+    return this.act(async () => {
+      await this.removal.restore(codes);
+      this.binned.set(null);
+      this.refresh();
+    });
+  }
+
+  protected restoreMarked(): Promise<void> {
+    return this.act(async () => {
+      const codes = this.markedCodes();
+      await this.removal.restore(codes);
+      this.forget(codes);
+    });
+  }
+
+  protected purgeMarked(): Promise<void> {
+    return this.act(async () => {
+      const codes = this.markedCodes();
+      if (await this.removal.purge(codes)) this.forget(codes);
+    });
+  }
+
+  private intoBin({ binned, kept }: { binned: string[]; kept: number }): void {
+    this.binned.set({ codes: binned, kept });
+    this.forget(binned);
+  }
+
+  private async act(work: () => Promise<void>): Promise<void> {
     this.removing.set(true);
     this.error.set(null);
     try {
-      const removed = await this.removal.remove([...this.marked()].map(code => ({ code, name: names.get(code) ?? code })));
-      if (removed) this.forget(removed);
+      await work();
     } catch (error) {
       this.error.set(error);
+      this.refresh();
     } finally {
       this.removing.set(false);
     }
   }
 
-  protected forget(codes: readonly string[]): void {
+  private forget(codes: readonly string[]): void {
     this.marked.update(marked => new Set([...marked].filter(code => !codes.includes(code))));
     if (codes.includes(this.selected() ?? '')) this.selected.set(null);
+    if (!this.marked().size) this.bulk.set(false);
     this.refresh();
   }
 

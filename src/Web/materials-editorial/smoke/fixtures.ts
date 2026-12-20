@@ -1,3 +1,4 @@
+import { crc32, deflateSync } from 'node:zlib';
 import { type APIRequestContext, expect, type FrameLocator, type Page, test as base } from '@playwright/test';
 
 const API = process.env['API_URL'] ?? 'http://localhost:18112';
@@ -111,6 +112,8 @@ async function removeAll(request: APIRequestContext, paths: string[]) {
   for (const path of paths.sort((one, other) => rank(one) - rank(other))) {
     const response = await request.delete(API + path, { headers: { Authorization: `Bearer ${accessToken}` } });
     expect([204, 404], `${path}: ${response.status()}`).toContain(response.status());
+    // A deleted file only goes into the bin; from there it goes for good.
+    if (path.startsWith('/v1/media/')) await request.delete(`${API}/v1/media/bin/${path.split('/').pop()}`, { headers: { Authorization: `Bearer ${accessToken}` } });
   }
 }
 
@@ -147,6 +150,25 @@ export { expect };
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGNgaGjAg0alG7BJAwCsSGQB/q7wFAAAAABJRU5ErkJggg==', 'base64');
 
 /** The same file with a length of its own, so that the panel does not take it for one that is already there. */
+/** A picture of one colour that no other file is the same as; unlike `unique` it is a correct file to the last byte. */
+export function picture(width: number, height: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const sizes = Buffer.alloc(8);
+    sizes.writeUInt32BE(data.length, 0);
+    sizes.writeUInt32BE(crc32(body), 4);
+    return Buffer.concat([sizes.subarray(0, 4), body, sizes.subarray(4)]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 150)]);
+  const pixels = deflateSync(Buffer.concat(Array.from({ length: height }, () => row)));
+  const note = Buffer.from(`Comment\0${'x'.repeat(1 + Math.floor(Math.random() * 50_000))}`, 'latin1');
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('tEXt', note), chunk('IDAT', pixels), chunk('IEND', Buffer.alloc(0))]);
+}
+
 export const unique = (file: Buffer) => Buffer.concat([file, Buffer.alloc(1 + Math.floor(Math.random() * 50_000))]);
 
 /** A tenth of a second of silence. */

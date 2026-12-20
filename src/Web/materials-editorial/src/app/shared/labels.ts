@@ -48,6 +48,18 @@ export function fileSize(bytes: number | null | undefined): string {
   return megabytes >= 1 ? `${megabytes.toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
+/** The length of a recording: 4:05, or 1:02:03 from an hour on. */
+export function playTime(seconds: number | null | undefined): string {
+  if (!seconds) return '';
+  const two = (value: number) => String(value).padStart(2, '0');
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return hours ? `${hours}:${two(minutes)}:${two(seconds % 60)}` : `${minutes}:${two(seconds % 60)}`;
+}
+
+/** Today as the service writes a day. */
+export const today = () => new Date().toLocaleDateString('sv');
+
 /** What names a version; a lesson of a course comes without ids of its versions. */
 export interface VersionName {
   language: string;

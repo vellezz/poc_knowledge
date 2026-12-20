@@ -15,6 +15,9 @@
   align-items: center;
   gap: 8px;
 }
+.wrap {
+  flex-wrap: wrap;
+}
 .between {
   justify-content: space-between;
 }

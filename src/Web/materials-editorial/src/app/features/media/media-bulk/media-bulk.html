@@ -1,0 +1,24 @@
+<div class="row top">
+  <h2 class="grow">Zaznaczone pliki: {{ codes().length }}</h2>
+  <button type="button" (click)="closed.emit()">Zamknij</button>
+</div>
+<p class="soft">Wpisz tylko to, co chcesz zmienić. Puste pola zostawią pliki bez zmian.</p>
+<section>
+  <h3>Etykiety</h3>
+  <label>Dodaj etykiety<input type="text" autocomplete="off" placeholder="np. okładka, lato 2026" [formField]="fields.add" /><small>Oddziel je przecinkami.</small></label>
+  <label>Zdejmij etykiety<input type="text" autocomplete="off" [formField]="fields.remove" /></label>
+</section>
+<section>
+  <h3>Prawa do plików</h3>
+  <label>Autor<input type="text" autocomplete="off" [formField]="fields.author" /></label>
+  <label>Źródło<input type="text" autocomplete="off" [formField]="fields.source" /></label>
+  <div class="pair">
+    <label>Licencja<input type="text" autocomplete="off" [formField]="fields.license" /></label>
+    <label>Wolno pokazywać do<input type="date" [formField]="fields.expireOn" /></label>
+  </div>
+</section>
+<app-problem [error]="error()" />
+<div class="row">
+  <span class="grow small soft" role="status">{{ busy() ? 'Zapisywanie…' : done() ? 'Zmieniono pliki: ' + done() : '' }}</span>
+  <button type="button" class="primary" [disabled]="busy() || nothing() || !codes().length" (click)="apply()">Zmień w zaznaczonych</button>
+</div>

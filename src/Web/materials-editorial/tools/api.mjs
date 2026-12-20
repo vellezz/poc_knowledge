@@ -5,4 +5,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const types = 'src/app/api/generated/types.gen.ts';
 execSync('npx openapi-ts', { stdio: 'inherit' });
-writeFileSync(types, readFileSync(types, 'utf8').replaceAll('number | string', 'number'));
+// A day (rightsExpireOn) comes as yyyy-MM-dd; the document gives it no type.
+writeFileSync(
+  types,
+  readFileSync(types, 'utf8').replaceAll('number | string', 'number').replaceAll('rightsExpireOn?: unknown;', 'rightsExpireOn?: string | null;'),
+);
