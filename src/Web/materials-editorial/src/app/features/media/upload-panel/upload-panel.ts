@@ -9,6 +9,7 @@ import { type Upload, UploadQueue } from '../upload-queue';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'uploads', role: 'region', 'aria-label': 'Wgrywanie plików', '(window:beforeunload)': 'warn($event)' },
   templateUrl: './upload-panel.html',
+  styleUrl: './upload-panel.scss',
 })
 export class UploadPanel {
   protected readonly queue = inject(UploadQueue);

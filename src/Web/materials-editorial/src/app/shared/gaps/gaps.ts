@@ -17,6 +17,7 @@ export interface Gap {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   templateUrl: './gaps.html',
+  styleUrl: './gaps.scss',
 })
 export class Gaps {
   readonly gaps = input.required<readonly Gap[]>();

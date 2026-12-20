@@ -43,6 +43,7 @@ const DEVICES: { code: Device; label: string }[] = [
   imports: [RouterLink, Icon, Popup],
   host: { '(document:keydown.escape)': 'layout.previewing.set(false)' },
   templateUrl: './version-bar.html',
+  styleUrl: './version-bar.scss',
 })
 export class VersionBar {
   readonly back = input.required<string>();

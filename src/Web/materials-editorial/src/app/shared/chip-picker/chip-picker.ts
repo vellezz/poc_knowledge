@@ -14,6 +14,7 @@ let lists = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   templateUrl: './chip-picker.html',
+  styleUrl: './chip-picker.scss',
 })
 export class ChipPicker {
   readonly label = input.required<string>();

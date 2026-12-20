@@ -1,0 +1,5 @@
+.choices { display: grid; max-height: 320px; overflow: auto; }
+.choices:has(button) { border-block: 1px solid var(--line); }
+.choices button { display: grid; box-shadow: none; justify-content: stretch; gap: 0; padding: 8px 10px; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); text-align: left; white-space: normal; line-height: 1.35; }
+.choices button[aria-pressed='true'], .choices button[aria-pressed='true']:hover { background: var(--mark-bg); color: var(--mark-ink); }
+.choices button[aria-pressed='true'] small { color: inherit; }

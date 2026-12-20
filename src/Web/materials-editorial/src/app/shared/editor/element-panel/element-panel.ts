@@ -56,6 +56,7 @@ const VARIANTS = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   templateUrl: './element-panel.html',
+  styleUrl: './element-panel.scss',
 })
 export class ElementPanel {
   readonly editor = input.required<Editor>();

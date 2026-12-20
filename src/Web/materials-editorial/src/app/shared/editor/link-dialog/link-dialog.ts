@@ -44,6 +44,7 @@ export function addressIn(text: string): string | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Dialog, Problem],
   templateUrl: './link-dialog.html',
+  styleUrl: './link-dialog.scss',
 })
 export class LinkDialog {
   readonly language = input('pl');

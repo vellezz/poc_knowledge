@@ -16,6 +16,7 @@ type Version = Schemas['VersionDetail'] | Schemas['CourseVersionDetail'];
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, Problem, Icon],
   templateUrl: './version-compare.html',
+  styleUrl: './version-compare.scss',
 })
 export class VersionCompare {
   readonly contentId = input<string>();

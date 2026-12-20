@@ -18,6 +18,7 @@ import { MaterialSettings } from '../material-settings/material-settings';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [VersionBar, VersionHistory, ContentEditor, MaterialSettings, Gaps, Problem, Usages, RouterLink],
   templateUrl: './material-editor.html',
+  styleUrl: './material-editor.scss',
 })
 export class MaterialEditor extends VersionScreen<Schemas['VersionDetail'], MaterialForm> {
   readonly contentId = input.required<string>();

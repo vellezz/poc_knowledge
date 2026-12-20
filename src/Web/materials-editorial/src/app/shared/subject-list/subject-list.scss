@@ -1,0 +1,37 @@
+@use 'breakpoints' as *;
+
+.items { padding: 0; list-style: none; }
+.items { border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; }
+.items + button { margin-top: 12px; }
+.item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 170px) 190px 150px; gap: 16px; align-items: center; padding: 10px 14px 10px 16px; transition: background-color var(--quick); }
+.item + .item { border-top: 1px solid var(--line); }
+.waiting .item:first-child { border-top: 0; }
+.item .about, .cols .about { margin: 0; }
+.item .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 170px) 190px 150px; gap: 16px; padding: 7px 14px 7px 16px; border-bottom: 1px solid var(--line); background: var(--pale); }
+.item .go { justify-self: end; min-height: 32px; padding: 0 6px 0 12px; border-color: transparent; background: none; box-shadow: none; color: var(--soft); }
+.item .go { --icon-size: 16px; }
+.item .go app-icon { transition: transform var(--quick); }
+.item:hover .go { color: var(--ink); }
+.item:hover .go app-icon { transform: translateX(3px); }
+.item > button { justify-self: end; z-index: 1; }
+.item:hover { background: var(--pale); }
+.item .name { margin-right: 8px; font-size: 17px; font-weight: 650; line-height: 1.35; text-decoration: none; overflow-wrap: anywhere; }
+.item a.name::after { position: absolute; inset: 0; content: ''; }
+.item:has(a.name:focus-visible) { outline: 2px solid var(--mark); outline-offset: -2px; }
+.item a.name:focus-visible { outline: 0; }
+@include below($narrow) {
+  .item { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .item .about { display: none; }
+  .item .who { display: none; }
+  .cols { display: none; }
+}
+@include below($medium) {
+  .item { grid-template-columns: minmax(0, 1fr) 190px 150px; }
+  .cols { grid-template-columns: minmax(0, 1fr) 190px 150px; }
+  .item .about { display: none; }
+  .cols .about { display: none; }
+}
+.waiting .item { grid-template-columns: 1fr; }
+.waiting i { display: block; width: 38%; height: 14px; margin: 6px 0; border-radius: 6px; background: var(--desk); }
+.waiting i + i { width: 22%; height: 10px; }

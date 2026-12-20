@@ -47,6 +47,7 @@ const keyOf = (code: string, language: string) => `${code}/${language}`;
   imports: [RouterLink, RouterLinkActive, Problem, Usages, MediaLibrary, MediaThumb],
   host: { '(window:beforeunload)': 'warn($event)' },
   templateUrl: './dictionary-screen.html',
+  styleUrl: './dictionary-screen.scss',
 })
 export class DictionaryScreen {
   readonly kind = input.required<Kind>();

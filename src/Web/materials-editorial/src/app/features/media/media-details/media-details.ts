@@ -28,6 +28,7 @@ const sameTexts = (one: Texts, other: Texts) => one.alt === other.alt && one.cap
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Problem, Usages, Icon, Dialog],
   templateUrl: './media-details.html',
+  styleUrl: './media-details.scss',
 })
 export class MediaDetails {
   readonly code = input.required<string>();

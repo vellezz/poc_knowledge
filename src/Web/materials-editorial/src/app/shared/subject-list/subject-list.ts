@@ -22,6 +22,7 @@ export interface Subject {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, Problem, Icon],
   templateUrl: './subject-list.html',
+  styleUrl: './subject-list.scss',
 })
 export class SubjectList {
   readonly home = input.required<string>();

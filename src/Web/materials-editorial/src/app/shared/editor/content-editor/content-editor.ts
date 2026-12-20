@@ -74,6 +74,7 @@ interface MediaChoice {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ElementPanel, MediaLibrary, MaterialLibrary, LinkDialog, InsertMenu, BlockMenu, FindBar, Popup, Dialog, Icon],
   templateUrl: './content-editor.html',
+  styleUrl: './content-editor.scss',
   host: { '(keydown.control.f)': 'openFind($event)' },
 })
 export class ContentEditor {

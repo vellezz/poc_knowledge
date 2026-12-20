@@ -12,6 +12,7 @@ import { WorkflowLog } from '../../workflow-log/workflow-log';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Dialog, Problem, RouterLink, WorkflowLog],
   templateUrl: './version-history.html',
+  styleUrl: './version-history.scss',
 })
 export class VersionHistory {
   readonly home = input.required<string>();

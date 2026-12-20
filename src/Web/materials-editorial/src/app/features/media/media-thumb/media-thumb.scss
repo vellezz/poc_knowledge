@@ -1,0 +1,8 @@
+:host { position: relative; display: grid; place-items: center; height: 118px; border-radius: 8px; background: var(--desk); color: var(--soft); font-size: 14px; text-align: center; overflow: hidden; }
+:host img { width: 100%; height: 100%; object-fit: cover; }
+:host { align-content: center; gap: 6px; }
+:host { --icon-size: 26px; }
+
+// In a row of a list only the sign stays; a large view shows the whole picture.
+:host-context(.line) span { display: none; }
+:host-context(.zoom) img { min-height: 0; object-fit: contain; }

@@ -8,6 +8,7 @@ import { MediaPreviews } from '../media-previews';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   templateUrl: './media-thumb.html',
+  styleUrl: './media-thumb.scss',
 })
 export class MediaThumb {
   readonly code = input.required<string>();

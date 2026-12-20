@@ -8,6 +8,7 @@ const LEVELS = ['podstawowy', 'średni', 'zaawansowany'];
   selector: 'app-more-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './more-settings.html',
+  styleUrl: './more-settings.scss',
 })
 export class MoreSettings {
   readonly form = model.required<CommonForm>();

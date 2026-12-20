@@ -18,6 +18,7 @@ const READ_PERCENT = 90;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonSettings, MoreSettings, ChipPicker],
   templateUrl: './material-settings.html',
+  styleUrl: './material-settings.scss',
 })
 export class MaterialSettings {
   readonly form = model.required<MaterialForm>();

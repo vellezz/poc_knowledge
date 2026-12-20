@@ -1,0 +1,5 @@
+:host { display: grid; gap: 16px; }
+:host > .segments { justify-self: start; background: #fff; }
+:host audio, :host video { display: block; width: 100%; border-radius: 8px; }
+.big { display: block; width: 100%; min-height: 0; padding: 0; border: 0; box-shadow: none; border-radius: 8px; background: var(--desk); overflow: hidden; cursor: zoom-in; }
+.big img { display: block; width: 100%; max-height: 300px; object-fit: contain; }

@@ -1,0 +1,10 @@
+// The widths at which the panel rearranges itself.
+$narrow: 900px;
+$medium: 1100px;
+$wide: 1240px;
+
+@mixin below($width) {
+  @media (max-width: $width) {
+    @content;
+  }
+}

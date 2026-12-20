@@ -52,6 +52,7 @@ const ORDERS = [
     '(drop)': 'dropped($event)',
   },
   templateUrl: './media-screen.html',
+  styleUrl: './media-screen.scss',
 })
 export class MediaScreen {
   /** A file to show at once. */

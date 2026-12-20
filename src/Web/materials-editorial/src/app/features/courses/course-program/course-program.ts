@@ -13,6 +13,7 @@ type Dragged = { module: number } | { module: number; lesson: number };
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon, RouterLink],
   templateUrl: './course-program.html',
+  styleUrl: './course-program.scss',
 })
 export class CourseProgram {
   readonly modules = model.required<Module[]>();

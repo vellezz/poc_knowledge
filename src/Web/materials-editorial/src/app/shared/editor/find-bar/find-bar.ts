@@ -8,6 +8,7 @@ import { findNext, findPrev, getMatchHighlights, replaceAll, replaceNext, Search
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'find', role: 'search', '(keydown.escape)': '$event.stopPropagation(); closed.emit()' },
   templateUrl: './find-bar.html',
+  styleUrl: './find-bar.scss',
 })
 export class FindBar {
   readonly editor = input.required<Editor>();

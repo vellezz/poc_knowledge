@@ -40,6 +40,7 @@ const lessonOf = ({ id, type, versions }: Material): Lesson => ({ contentId: id,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [VersionBar, VersionHistory, ContentEditor, CourseProgram, CommonSettings, MoreSettings, MaterialLibrary, Gaps, Problem, RouterLink],
   templateUrl: './course-editor.html',
+  styleUrl: './course-editor.scss',
 })
 export class CourseEditor extends VersionScreen<Schemas['CourseVersionDetail'], CourseForm> {
   readonly courseId = input.required<string>();

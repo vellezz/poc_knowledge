@@ -1,0 +1,14 @@
+@use 'breakpoints' as *;
+
+.compared { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.compared + .compared { margin-top: 8px; }
+.check.only { margin-top: 14px; }
+.compared .card { display: grid; gap: 4px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; }
+.compared .missing { border-style: dashed; }
+.compared .said { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--reader); }
+.compared .card:first-child .differs, .compared.removed .said { background: #f9dede; text-decoration: line-through; }
+.compared .card:last-child .differs, .compared.added .said { background: #d8f0df; }
+@include below($narrow) {
+  .compared { grid-template-columns: 1fr; }
+}
+.compared .missing { align-content: center; background: var(--pale); }

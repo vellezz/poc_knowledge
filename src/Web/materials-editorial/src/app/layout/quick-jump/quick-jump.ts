@@ -29,6 +29,7 @@ const LIMIT = 6;
   imports: [Icon],
   host: { '(document:keydown)': 'key($event)' },
   templateUrl: './quick-jump.html',
+  styleUrl: './quick-jump.scss',
 })
 export class QuickJump {
   private readonly api = inject(Api);

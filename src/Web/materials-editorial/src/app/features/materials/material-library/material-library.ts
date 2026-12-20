@@ -18,6 +18,7 @@ const BEGINNING = 700;
   imports: [Icon, Problem],
   host: { class: 'shelf' },
   templateUrl: './material-library.html',
+  styleUrl: './material-library.scss',
 })
 export class MaterialLibrary {
   readonly heading = input.required<string>();

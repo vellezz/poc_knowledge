@@ -9,6 +9,7 @@ import { CommonForm } from '../common-form';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ChipPicker],
   templateUrl: './common-settings.html',
+  styleUrl: './common-settings.scss',
 })
 export class CommonSettings {
   readonly form = model.required<CommonForm>();

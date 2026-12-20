@@ -5,6 +5,7 @@ import { Ask } from '../../core/ask';
   selector: 'app-question',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './question-dialog.html',
+  styleUrl: './question-dialog.scss',
 })
 export class QuestionDialog {
   protected readonly ask = inject(Ask);

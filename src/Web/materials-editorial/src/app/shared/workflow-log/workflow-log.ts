@@ -16,6 +16,7 @@ const EVENTS: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe],
   templateUrl: './workflow-log.html',
+  styleUrl: './workflow-log.scss',
 })
 export class WorkflowLog {
   readonly entries = input.required<readonly Schemas['WorkflowLogItem'][]>();

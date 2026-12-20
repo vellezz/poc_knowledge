@@ -13,6 +13,7 @@ import { UploadQueue } from './features/media/upload-queue';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, QuestionDialog, UploadPanel, QuickJump, Icon],
   templateUrl: './app.html',
+  styleUrl: './app.scss',
 })
 export class App {
   protected readonly bridge = inject(TokenBridge);

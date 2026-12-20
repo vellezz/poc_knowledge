@@ -1,0 +1,4 @@
+:host { display: grid; align-content: start; gap: 24px; }
+:host > details + details { margin-top: -12px; }
+
+section { display: grid; gap: 12px; }

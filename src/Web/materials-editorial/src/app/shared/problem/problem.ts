@@ -6,6 +6,7 @@ import { ApiError, messageFrom } from '../../core/api-error';
   selector: 'app-problem',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './problem.html',
+  styleUrl: './problem.scss',
 })
 export class Problem {
   readonly error = input<unknown>();
