@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Common;
 using Materials.Application.Features.Courses.ListCourses;
 using Materials.Application.Paging;
@@ -12,13 +13,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Courses.ListCourses;
 
-internal sealed class ListCoursesHandler(MaterialsDbContext db, TimeProvider clock) : IRequestHandler<ListCoursesQuery, Result<Page<CourseListItem>>>
+internal sealed class ListCoursesHandler(MaterialsDbContext db, TimeProvider clock, ICurrentUser user) : IRequestHandler<ListCoursesQuery, Result<Page<CourseListItem>>>
 {
     public async Task<Result<Page<CourseListItem>>> Handle(ListCoursesQuery query, CancellationToken cancellationToken)
     {
         if (!QueryParameter.OptionalEnum<VersionState>(query.State, "state").TryGetValue(out var state, out var invalidState)) return invalidState;
         if (!QueryParameter.OptionalEnum<ListSort>(query.Sort, "sort").TryGetValue(out var chosen, out var invalidSort)) return invalidSort;
         if (!CourseCriteria.Create(query.Language, query.Experience, query.Q).TryGetValue(out var criteria, out var invalid)) return invalid;
+        if (query.Mine is true) criteria = criteria with { Editor = user.Subject };
         if (!PageRequest<SortKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
         var sort = chosen ?? ListSort.Updated;
         if (page.After is not null && page.After.Sort != sort) return PagingErrors.InvalidCursor;

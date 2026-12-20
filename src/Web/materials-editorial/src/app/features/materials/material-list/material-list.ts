@@ -42,6 +42,7 @@ export class MaterialList {
     tag: form(this.filters.tag),
     language: form(this.filters.language),
     attention: form(this.filters.attention),
+    whose: form(this.filters.whose),
   };
   private readonly settled = debounced(this.filters.query, 300);
   /** What narrows the list whatever its view; the numbers of the views are counted with the same. */
@@ -53,6 +54,7 @@ export class MaterialList {
     language: this.filters.language() || undefined,
     stale: this.filters.attention() === 'stale' || undefined,
     reviewOverdue: this.filters.attention() === 'overdue' || undefined,
+    mine: this.filters.whose() === 'mine' || undefined,
   }));
   protected readonly filtered = computed(() => Object.values(this.narrowing()).some(Boolean) || !!this.filters.query());
   private readonly counted = contentsCountsResource(() => ({ query: this.narrowing() }));
@@ -65,8 +67,8 @@ export class MaterialList {
   protected kindOf = (subject: Subject) => nameOf(CONTENT_TYPES, (subject as ContentListItem).type);
 
   protected clear(): void {
-    const { query, type, experience, tag, language, attention } = this.filters;
-    for (const filter of [query, type, experience, tag, language, attention]) filter.set('');
+    const { query, type, experience, tag, language, attention, whose } = this.filters;
+    for (const filter of [query, type, experience, tag, language, attention, whose]) filter.set('');
   }
 
   protected readonly creating = signal(false);

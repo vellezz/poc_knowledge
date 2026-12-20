@@ -653,6 +653,7 @@ export type ContentsListData = {
         cursor?: string;
         limit?: number;
         sort?: string;
+        mine?: boolean;
     };
     url: '/v1/materials/editorial/contents';
 };
@@ -747,6 +748,7 @@ export type ContentsCountsData = {
         stale?: boolean;
         reviewOverdue?: boolean;
         q?: string;
+        mine?: boolean;
     };
     url: '/v1/materials/editorial/contents/counts';
 };
@@ -950,6 +952,7 @@ export type CoursesListData = {
         cursor?: string;
         limit?: number;
         sort?: string;
+        mine?: boolean;
     };
     url: '/v1/materials/editorial/courses';
 };
@@ -1036,6 +1039,7 @@ export type CoursesCountsData = {
         language?: string;
         experience?: string;
         q?: string;
+        mine?: boolean;
     };
     url: '/v1/materials/editorial/courses/counts';
 };

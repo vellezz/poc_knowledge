@@ -1,3 +1,4 @@
+using Materials.Application.BuildingBlocks.Security;
 using Materials.Application.Common;
 using Materials.Application.Features.Contents.ListContents;
 using Materials.Application.Paging;
@@ -12,13 +13,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Contents.ListContents;
 
-internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider clock) : IRequestHandler<ListContentsQuery, Result<Page<ContentListItem>>>
+internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider clock, ICurrentUser user) : IRequestHandler<ListContentsQuery, Result<Page<ContentListItem>>>
 {
     public async Task<Result<Page<ContentListItem>>> Handle(ListContentsQuery query, CancellationToken cancellationToken)
     {
         if (!QueryParameter.OptionalEnum<VersionState>(query.State, "state").TryGetValue(out var state, out var invalidState)) return invalidState;
         if (!QueryParameter.OptionalEnum<ListSort>(query.Sort, "sort").TryGetValue(out var chosen, out var invalidSort)) return invalidSort;
         if (!ContentCriteria.Create(query.Language, query.Type, query.Experience, query.Tag, query.Stale, query.ReviewOverdue, query.Q).TryGetValue(out var criteria, out var invalid)) return invalid;
+        if (query.Mine is true) criteria = criteria with { Editor = user.Subject };
         if (!PageRequest<SortKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
         var sort = chosen ?? ListSort.Updated;
         if (page.After is not null && page.After.Sort != sort) return PagingErrors.InvalidCursor;

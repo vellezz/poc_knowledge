@@ -33,6 +33,8 @@ export class ListFilters {
     language: signal(''),
     /** `stale`: a translation to correct; `overdue`: past the review day. */
     attention: signal(''),
+    /** `mine`: only what the editor has worked on. */
+    whose: signal(''),
     sort: signal<SubjectSort>('updated'),
     size: signal('25'),
     page: signal<KeptPage | null>(null),
@@ -42,6 +44,8 @@ export class ListFilters {
     view: signal<SubjectView>('all'),
     experience: signal(''),
     language: signal(''),
+    /** `mine`: only what the editor has worked on. */
+    whose: signal(''),
     sort: signal<SubjectSort>('updated'),
     size: signal('25'),
     page: signal<KeptPage | null>(null),

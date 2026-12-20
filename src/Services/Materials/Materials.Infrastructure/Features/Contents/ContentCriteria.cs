@@ -12,6 +12,9 @@ namespace Materials.Infrastructure.Features.Contents;
 /// <summary>What narrows the materials, the same for the list and for the numbers above it.</summary>
 internal sealed record ContentCriteria(LanguageCode? Language, ContentType? Type, ExperienceCode? Experience, DictionaryCode? Tag, bool Stale, bool ReviewOverdue, string? Q)
 {
+    /// <summary>Only the materials this editor has worked on: started a version or moved it through the workflow.</summary>
+    public string? Editor { get; init; }
+
     public static Result<ContentCriteria> Create(string? language, string? type, string? experience, string? tag, bool? stale, bool? reviewOverdue, string? q)
     {
         if (!QueryParameter.Optional(language, "language", LanguageCode.Create).TryGetValue(out var parsedLanguage, out var invalidLanguage)) return invalidLanguage;
@@ -37,6 +40,8 @@ internal sealed record ContentCriteria(LanguageCode? Language, ContentType? Type
             if (ReviewOverdue) matching = matching.WhereReviewOverdue(clock);
             contents = contents.Where(c => matching.Any(v => v.ContentId == c.Id));
         }
+
+        if (Editor is { } editor) contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id && v.WorkflowLog.Any(entry => entry.UserId == editor)));
 
         if (todo is { } waits)
         {

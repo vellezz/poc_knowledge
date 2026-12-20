@@ -25,6 +25,26 @@ public class ContentOverviewTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Mine_are_the_materials_and_the_courses_whose_versions_I_started_or_moved()
+    {
+        using var other = fixture.CreateClient(TestIdentity.Admin("author", "autor-9"));
+        var (started, _, _) = await CreateDraftAsync(_author, "moje");
+        var (reviewed, theirVersion, _) = await CreateDraftAsync(other, "sprawdzone");
+        await CreateDraftAsync(other, "cudze");
+        (await VersionWorkflow.PostAsync(other, theirVersion, Routes.Editorial.VersionActions.Submit)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await VersionWorkflow.PostAsync(_author, theirVersion, Routes.Editorial.VersionActions.Recall)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var (myCourse, _, _) = await CreateCourseDraftAsync(_author);
+        await CreateCourseDraftAsync(other);
+
+        (await IdsAsync($"{Routes.Editorial.Contents}?mine=true")).Should().BeEquivalentTo([started, reviewed]);
+        (await IdsAsync(Routes.Editorial.Contents)).Should().HaveCount(3);
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Contents}/counts?mine=true")).GetProperty("all").GetInt32().Should().Be(2);
+        (await IdsAsync($"{Routes.Editorial.Courses}?mine=true")).Should().Equal(myCourse);
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Courses}/counts?mine=true")).GetProperty("all").GetInt32().Should().Be(1);
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Courses}/counts")).GetProperty("all").GetInt32().Should().Be(2);
+    }
+
+    [Fact]
     public async Task The_list_filters_and_counts_what_waits_for_someone()
     {
         var (stale, pl, _) = await CreateDraftAsync(_author, "nieaktualne");

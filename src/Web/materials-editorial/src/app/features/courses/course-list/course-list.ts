@@ -32,13 +32,14 @@ export class CourseList {
   protected readonly writable = computed(() => this.permissions.can('write'));
 
   protected readonly filters = inject(ListFilters).courses;
-  protected readonly fields = { query: form(this.filters.query), experience: form(this.filters.experience), language: form(this.filters.language) };
+  protected readonly fields = { query: form(this.filters.query), experience: form(this.filters.experience), language: form(this.filters.language), whose: form(this.filters.whose) };
   private readonly settled = debounced(this.filters.query, 300);
   /** What narrows the list whatever its view; the numbers of the views are counted with the same. */
   private readonly narrowing = computed(() => ({
     q: this.settled.value().trim() || undefined,
     experience: this.filters.experience() || undefined,
     language: this.filters.language() || undefined,
+    mine: this.filters.whose() === 'mine' || undefined,
   }));
   protected readonly filtered = computed(() => Object.values(this.narrowing()).some(Boolean) || !!this.filters.query());
   private readonly counted = coursesCountsResource(() => ({ query: this.narrowing() }));
@@ -50,8 +51,8 @@ export class CourseList {
   );
 
   protected clear(): void {
-    const { query, experience, language } = this.filters;
-    for (const filter of [query, experience, language]) filter.set('');
+    const { query, experience, language, whose } = this.filters;
+    for (const filter of [query, experience, language, whose]) filter.set('');
   }
 
   protected readonly creating = signal(false);

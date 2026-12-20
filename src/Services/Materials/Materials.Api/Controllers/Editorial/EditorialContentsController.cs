@@ -35,9 +35,9 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [ProducesResponseType<Page<ContentListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List(
         string? state, string? language, string? type, string? experience, string? tag, bool? stale, bool? reviewOverdue, bool? todo, string? q, string? cursor, int? limit,
-        string? sort, CancellationToken cancellationToken)
+        string? sort, bool? mine, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListContentsQuery(state, language, type, experience, tag, stale, reviewOverdue, todo, q, cursor, limit, sort), cancellationToken);
+        var result = await sender.Send(new ListContentsQuery(state, language, type, experience, tag, stale, reviewOverdue, todo, q, cursor, limit, sort, mine), cancellationToken);
         if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
         return TypedResults.Ok(page);
     }
@@ -45,9 +45,9 @@ public sealed class EditorialContentsController(ISender sender) : ApiControllerB
     [HttpGet("counts")]
     [ProducesResponseType<ContentCounts>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> Counts(
-        string? language, string? type, string? experience, string? tag, bool? stale, bool? reviewOverdue, string? q, CancellationToken cancellationToken)
+        string? language, string? type, string? experience, string? tag, bool? stale, bool? reviewOverdue, string? q, bool? mine, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new CountContentsQuery(language, type, experience, tag, stale, reviewOverdue, q), cancellationToken);
+        var result = await sender.Send(new CountContentsQuery(language, type, experience, tag, stale, reviewOverdue, q, mine), cancellationToken);
         if (!result.TryGetValue(out var counts, out var failure)) return Problem(failure);
         return TypedResults.Ok(counts);
     }

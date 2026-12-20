@@ -36,6 +36,10 @@
       <option value="stale">Tłumaczenie do poprawienia</option>
       <option value="overdue">Po terminie przeglądu</option>
     </select>
+    <select aria-label="Czyje" [formField]="fields.whose">
+      <option value="">Wszystkich</option>
+      <option value="mine">Moje</option>
+    </select>
     @if (filtered()) {
       <button type="button" (click)="clear()">Wyczyść filtry</button>
     }

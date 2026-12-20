@@ -34,18 +34,18 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [HttpGet]
     [ProducesResponseType<Page<CourseListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List(
-        string? state, string? language, string? experience, bool? todo, string? q, string? cursor, int? limit, string? sort, CancellationToken cancellationToken)
+        string? state, string? language, string? experience, bool? todo, string? q, string? cursor, int? limit, string? sort, bool? mine, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListCoursesQuery(state, language, experience, todo, q, cursor, limit, sort), cancellationToken);
+        var result = await sender.Send(new ListCoursesQuery(state, language, experience, todo, q, cursor, limit, sort, mine), cancellationToken);
         if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
         return TypedResults.Ok(page);
     }
 
     [HttpGet("counts")]
     [ProducesResponseType<CourseCounts>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Counts(string? language, string? experience, string? q, CancellationToken cancellationToken)
+    public async Task<IResult> Counts(string? language, string? experience, string? q, bool? mine, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new CountCoursesQuery(language, experience, q), cancellationToken);
+        var result = await sender.Send(new CountCoursesQuery(language, experience, q, mine), cancellationToken);
         if (!result.TryGetValue(out var counts, out var failure)) return Problem(failure);
         return TypedResults.Ok(counts);
     }

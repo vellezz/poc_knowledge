@@ -22,17 +22,17 @@ public sealed class CoursesController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<PageOfCourseListItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfCourseListItem> List(
         [FromQuery] string? state, [FromQuery] string? language, [FromQuery] string? experience, [FromQuery] bool? todo, [FromQuery] string? q, [FromQuery] string? cursor,
-        [FromQuery] int? limit, [FromQuery] string? sort, CancellationToken cancellationToken)
+        [FromQuery] int? limit, [FromQuery] string? sort, [FromQuery] bool? mine, CancellationToken cancellationToken)
     {
-        return materials.EditorialCoursesListAsync(state, language, experience, todo, q, cursor, limit, sort, cancellationToken);
+        return materials.EditorialCoursesListAsync(state, language, experience, todo, q, cursor, limit, sort, mine, cancellationToken);
     }
 
     /// <summary>Ile kursów ma każdy widok listy przy tych samych filtrach.</summary>
     [HttpGet("counts")]
     [ProducesResponseType<CourseCounts>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public Task<CourseCounts> Counts([FromQuery] string? language, [FromQuery] string? experience, [FromQuery] string? q, CancellationToken cancellationToken)
+    public Task<CourseCounts> Counts([FromQuery] string? language, [FromQuery] string? experience, [FromQuery] string? q, [FromQuery] bool? mine, CancellationToken cancellationToken)
     {
-        return materials.EditorialCoursesCountsAsync(language, experience, q, cancellationToken);
+        return materials.EditorialCoursesCountsAsync(language, experience, q, mine, cancellationToken);
     }
 
     [HttpGet("{id:guid}")]

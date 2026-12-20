@@ -12,6 +12,9 @@ namespace Materials.Infrastructure.Features.Courses;
 /// <summary>What narrows the courses, the same for the list and for the numbers above it.</summary>
 internal sealed record CourseCriteria(LanguageCode? Language, ExperienceCode? Experience, string? Q)
 {
+    /// <summary>Only the courses this editor has worked on: started a version or moved it through the workflow.</summary>
+    public string? Editor { get; init; }
+
     public static Result<CourseCriteria> Create(string? language, string? experience, string? q)
     {
         if (!QueryParameter.Optional(language, "language", LanguageCode.Create).TryGetValue(out var parsedLanguage, out var invalidLanguage)) return invalidLanguage;
@@ -30,6 +33,8 @@ internal sealed record CourseCriteria(LanguageCode? Language, ExperienceCode? Ex
                 && (state == null || v.State == state) && (language == null || v.Language == language)
                 && (experience == null || v.Experiences.Any(e => e.Code == experience))));
         }
+
+        if (Editor is { } editor) courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id && v.WorkflowLog.Any(entry => entry.UserId == editor)));
 
         if (todo is { } waits)
         {

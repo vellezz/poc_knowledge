@@ -39,12 +39,13 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cursor">cursor parameter</param>
         /// <param name="limit">limit parameter</param>
         /// <param name="sort">sort parameter</param>
+        /// <param name="mine">mine parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/contents")]
-        Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] string? tag = default, [Query] bool? stale = default, [Query] bool? reviewOverdue = default, [Query] bool? todo = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, [Query] string? sort = default, CancellationToken cancellationToken = default);
+        Task<PageOfContentListItem> EditorialContentsListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] string? tag = default, [Query] bool? stale = default, [Query] bool? reviewOverdue = default, [Query] bool? todo = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, [Query] string? sort = default, [Query] bool? mine = default, CancellationToken cancellationToken = default);
 
         /// <param name="language">language parameter</param>
         /// <param name="type">type parameter</param>
@@ -53,12 +54,13 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="stale">stale parameter</param>
         /// <param name="reviewOverdue">reviewOverdue parameter</param>
         /// <param name="q">q parameter</param>
+        /// <param name="mine">mine parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/contents/counts")]
-        Task<ContentCounts> EditorialContentsCountsAsync([Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] string? tag = default, [Query] bool? stale = default, [Query] bool? reviewOverdue = default, [Query] string? q = default, CancellationToken cancellationToken = default);
+        Task<ContentCounts> EditorialContentsCountsAsync([Query] string? language = default, [Query] string? type = default, [Query] string? experience = default, [Query] string? tag = default, [Query] bool? stale = default, [Query] bool? reviewOverdue = default, [Query] string? q = default, [Query] bool? mine = default, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -98,22 +100,24 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="cursor">cursor parameter</param>
         /// <param name="limit">limit parameter</param>
         /// <param name="sort">sort parameter</param>
+        /// <param name="mine">mine parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/courses")]
-        Task<PageOfCourseListItem> EditorialCoursesListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? experience = default, [Query] bool? todo = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, [Query] string? sort = default, CancellationToken cancellationToken = default);
+        Task<PageOfCourseListItem> EditorialCoursesListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? experience = default, [Query] bool? todo = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, [Query] string? sort = default, [Query] bool? mine = default, CancellationToken cancellationToken = default);
 
         /// <param name="language">language parameter</param>
         /// <param name="experience">experience parameter</param>
         /// <param name="q">q parameter</param>
+        /// <param name="mine">mine parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/courses/counts")]
-        Task<CourseCounts> EditorialCoursesCountsAsync([Query] string? language = default, [Query] string? experience = default, [Query] string? q = default, CancellationToken cancellationToken = default);
+        Task<CourseCounts> EditorialCoursesCountsAsync([Query] string? language = default, [Query] string? experience = default, [Query] string? q = default, [Query] bool? mine = default, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>

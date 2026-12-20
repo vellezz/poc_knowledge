@@ -19,6 +19,10 @@
         <option [value]="option.code">{{ option.name }}</option>
       }
     </select>
+    <select aria-label="Czyje" [formField]="fields.whose">
+      <option value="">Wszystkich</option>
+      <option value="mine">Moje</option>
+    </select>
     @if (filtered()) {
       <button type="button" (click)="clear()">Wyczyść filtry</button>
     }

@@ -25,9 +25,9 @@ public sealed class ContentsController(IMaterialsApi materials) : ControllerBase
     public Task<PageOfContentListItem> List(
         [FromQuery] string? state, [FromQuery] string? language, [FromQuery] string? type, [FromQuery] string? experience, [FromQuery] string? tag,
         [FromQuery] bool? stale, [FromQuery] bool? reviewOverdue, [FromQuery] bool? todo, [FromQuery] string? q, [FromQuery] string? cursor,
-        [FromQuery] int? limit, [FromQuery] string? sort, CancellationToken cancellationToken)
+        [FromQuery] int? limit, [FromQuery] string? sort, [FromQuery] bool? mine, CancellationToken cancellationToken)
     {
-        return materials.EditorialContentsListAsync(state, language, type, experience, tag, stale, reviewOverdue, todo, q, cursor, limit, sort, cancellationToken);
+        return materials.EditorialContentsListAsync(state, language, type, experience, tag, stale, reviewOverdue, todo, q, cursor, limit, sort, mine, cancellationToken);
     }
 
     /// <summary>Ile materiałów ma każdy widok listy przy tych samych filtrach.</summary>
@@ -35,9 +35,9 @@ public sealed class ContentsController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<ContentCounts>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<ContentCounts> Counts(
         [FromQuery] string? language, [FromQuery] string? type, [FromQuery] string? experience, [FromQuery] string? tag,
-        [FromQuery] bool? stale, [FromQuery] bool? reviewOverdue, [FromQuery] string? q, CancellationToken cancellationToken)
+        [FromQuery] bool? stale, [FromQuery] bool? reviewOverdue, [FromQuery] string? q, [FromQuery] bool? mine, CancellationToken cancellationToken)
     {
-        return materials.EditorialContentsCountsAsync(language, type, experience, tag, stale, reviewOverdue, q, cancellationToken);
+        return materials.EditorialContentsCountsAsync(language, type, experience, tag, stale, reviewOverdue, q, mine, cancellationToken);
     }
 
     [HttpGet("{id:guid}")]
