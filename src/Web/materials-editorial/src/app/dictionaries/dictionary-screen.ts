@@ -1,11 +1,13 @@
-import { Component, computed, inject, input, linkedSignal, resource, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, resource, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Api, ok } from '../core/api';
 import { Dictionaries } from '../core/dictionaries';
+import { IN_LANGUAGE, languageName } from '../core/labels';
 import { Permissions } from '../core/permissions';
+import { codeFrom, contains } from '../core/search';
 import { Ask, Problem } from '../core/ui';
 import { Usages, usagesOf } from '../core/usages';
-import { MediaPicker } from '../media/media-picker';
+import { MediaLibrary, type PickedMedia } from '../media/media-library';
 import { MediaThumb } from '../media/media-thumb';
 
 type Kind = 'tags' | 'terms' | 'persons';
@@ -20,10 +22,10 @@ interface Texts {
 
 type Entry = { code: string; language: string } & Partial<Texts>;
 
-const KINDS: Record<Kind, { label: string; one: string }> = {
-  tags: { label: 'Tagi', one: 'tag' },
-  terms: { label: 'Pojęcia', one: 'pojęcie' },
-  persons: { label: 'Osoby', one: 'osobę' },
+const KINDS: Record<Kind, { label: string; one: string; about: string }> = {
+  tags: { label: 'Tematy', one: 'temat', about: 'Tematy, po których czytelnik znajduje materiały.' },
+  terms: { label: 'Pojęcia', one: 'pojęcie', about: 'Trudne słowa. Po dotknięciu słowa w tekście czytelnik widzi wyjaśnienie.' },
+  persons: { label: 'Osoby', one: 'osobę', about: 'Autorzy i osoby, które sprawdzają treść. Ich nazwiska widać pod tytułem.' },
 };
 
 const textsOf = (entry: Entry | undefined): Texts => ({
@@ -35,108 +37,137 @@ const textsOf = (entry: Entry | undefined): Texts => ({
 });
 
 const sameTexts = (one: Texts, other: Texts) => JSON.stringify(one) === JSON.stringify(other);
+const keyOf = (code: string, language: string) => `${code}/${language}`;
 
-/** Tags, terms and persons: one code with texts in every language. */
+/** Topics, terms and persons: the names are changed in the table, the rest beside it. What is typed is saved when the field is left. */
 @Component({
   selector: 'app-dictionary-screen',
-  imports: [RouterLink, RouterLinkActive, Problem, Usages, MediaPicker, MediaThumb],
+  imports: [RouterLink, RouterLinkActive, Problem, Usages, MediaLibrary, MediaThumb],
   host: { '(window:beforeunload)': 'warn($event)' },
   template: `
     <main class="screen">
-      <div class="row between">
-        <div>
-          <h1>Słowniki</h1>
-          <p class="muted">Pozycje, które redakcja wybiera w materiałach i kursach. Kod jest wspólny, teksty są osobne dla każdego języka.</p>
-        </div>
+      <div class="head">
+        <h1>Słowniki</h1>
+        <span class="small soft" role="status">{{ busy() ? 'Zapisywanie…' : saved() ? 'Zapisano' : '' }}</span>
+        <input #search type="search" aria-label="Szukaj" placeholder="Szukaj po nazwie" [value]="query()" (input)="query.set(search.value)" />
         @if (writable()) {
-          <button type="button" class="primary" (click)="select('')">Dodaj {{ kinds[kind()].one }}</button>
+          <button type="button" class="primary" (click)="add()">Dodaj {{ kinds[kind()].one }}</button>
         }
       </div>
-      <nav class="row" aria-label="Słownik">
+      <nav class="segments" aria-label="Słownik">
         @for (option of kindList; track option[0]) {
-          <a class="button" [routerLink]="['/dictionaries', option[0]]" routerLinkActive="chosen" ariaCurrentWhenActive="page">{{ option[1].label }}</a>
+          <a [routerLink]="['/dictionaries', option[0]]" routerLinkActive ariaCurrentWhenActive="page">{{ option[1].label }}</a>
         }
       </nav>
-      <label>Szukaj<input #search type="search" [value]="query()" (input)="query.set(search.value)" /></label>
-      <app-problem [error]="entries.error()" />
-      <div class="media">
-        <div class="media-main card table">
-          <table>
-            <thead>
-              <tr>
-                <th>Kod</th>
+      <p class="soft about">{{ kinds[kind()].about }}{{ writable() ? ' Kliknij nazwę, aby ją zmienić.' : '' }}</p>
+      <app-problem [error]="entries.error() ?? error()" />
+      <div class="dictionary" [class.open]="selected()">
+        <table>
+          <thead>
+            <tr>
+              @for (option of languages(); track option.code) {
+                <th>{{ option.name }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (code of rows(); track code) {
+              <tr [class.on]="selected() === code">
                 @for (option of languages(); track option.code) {
-                  <th>{{ option.name }}</th>
+                  @let texts = textsIn(code, option.code);
+                  <td>
+                    <input
+                      #name
+                      type="text"
+                      placeholder="Brakuje"
+                      [class.lacking]="!texts.name"
+                      [readonly]="!writable()"
+                      [attr.aria-label]="option.name + ': ' + (texts.name || nameOf(code))"
+                      [value]="texts.name"
+                      (focus)="select(code, option.code)"
+                      (input)="edit(code, option.code, { name: name.value })"
+                      (change)="save(code, option.code)"
+                    />
+                  </td>
                 }
               </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.code) {
-                <tr>
-                  <td><button type="button" class="link" [attr.aria-pressed]="selected() === row.code" (click)="select(row.code)">{{ row.code }}</button></td>
-                  @for (name of row.names; track $index) {
-                    <td>{{ name || '—' }}</td>
+            } @empty {
+              <tr><td [attr.colspan]="languages().length" class="soft">{{ entries.isLoading() ? 'Wczytywanie…' : query() ? 'Nic nie pasuje.' : 'Nie ma jeszcze żadnych pozycji.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+        @if (selected(); as code) {
+          <aside [attr.aria-label]="nameOf(code)">
+            @if (picking()) {
+              <app-media-library kind="image" [language]="language()" (picked)="choosePhoto($event)" />
+            } @else {
+              <h2>{{ nameOf(code) }}</h2>
+              @if (kind() !== 'tags') {
+                <div class="segments" role="group" aria-label="Język">
+                  @for (option of languages(); track option.code) {
+                    <button type="button" [attr.aria-pressed]="language() === option.code" (click)="language.set(option.code)">{{ option.name }}</button>
                   }
-                </tr>
-              } @empty {
-                <tr><td [attr.colspan]="1 + languages().length" class="muted">{{ entries.isLoading() ? 'Wczytywanie…' : 'Brak pozycji.' }}</td></tr>
+                </div>
               }
-            </tbody>
-          </table>
-        </div>
-        @if (selected() !== null) {
-          <aside class="card">
-            <h2>{{ selected() || 'Nowa pozycja' }}</h2>
-            <div class="row" role="group" aria-label="Język tekstów">
-              @for (option of languages(); track option.code) {
-                <button type="button" class="chip" [attr.aria-pressed]="language() === option.code" (click)="show(option.code)">{{ option.name }}</button>
+              @let texts = textsIn(code, language());
+              @if (lacks(); as what) {
+                <p class="warn" role="alert">{{ what }}</p>
               }
-            </div>
-            <form (submit)="$event.preventDefault(); save()">
-              <fieldset class="plain" [disabled]="!writable()">
-                @if (!selected()) {
-                  <label>Kod<input #codeBox required pattern="[a-z0-9\\-]+" maxlength="64" [value]="code()" (input)="code.set(codeBox.value)" />
-                    <small>Małe litery bez polskich znaków, cyfry i myślniki. Kodu nie da się później zmienić.</small>
-                  </label>
-                }
-                <label>{{ kind() === 'persons' ? 'Imię i nazwisko' : 'Nazwa' }}<input #name required [value]="texts().name" (input)="edit({ name: name.value })" /></label>
-                @if (kind() === 'terms') {
-                  <label>Definicja<textarea #definition required rows="5" [value]="texts().definition" (input)="edit({ definition: definition.value })"></textarea></label>
-                }
-                @if (kind() === 'persons') {
-                  <label>Tytuł lub funkcja<input #title [value]="texts().title" (input)="edit({ title: title.value })" /></label>
-                  <label>Biogram<textarea #bio rows="4" [value]="texts().bio" (input)="edit({ bio: bio.value })"></textarea></label>
-                  <div class="field">
-                    <span class="label">Zdjęcie</span>
-                    @if (texts().photoMediaCode; as photo) {
-                      <app-media-thumb [code]="photo" kind="image" />
+              @if (kind() === 'terms') {
+                <label>Wyjaśnienie<textarea #definition rows="5" [readonly]="!writable()" [value]="texts.definition" (input)="change({ definition: definition.value })" (change)="save(code, language())"></textarea></label>
+              }
+              @if (kind() === 'persons') {
+                <label>Czym się zajmuje<input #title type="text" [readonly]="!writable()" [value]="texts.title" (input)="change({ title: title.value })" (change)="save(code, language())" /></label>
+                <label>Kilka zdań o tej osobie<textarea #bio rows="4" [readonly]="!writable()" [value]="texts.bio" (input)="change({ bio: bio.value })" (change)="save(code, language())"></textarea></label>
+                @if (writable()) {
+                  <div class="row">
+                    <button type="button" (click)="picking.set(true)">{{ texts.photoMediaCode ? 'Zmień zdjęcie' : 'Dodaj zdjęcie' }}</button>
+                    @if (texts.photoMediaCode) {
+                      <button type="button" class="quiet" (click)="change({ photoMediaCode: '' }); save(code, language())">Usuń zdjęcie</button>
                     }
-                    <div class="row">
-                      <button type="button" (click)="pickPhoto()">{{ texts().photoMediaCode ? 'Zmień zdjęcie' : 'Wybierz zdjęcie' }}</button>
-                      @if (texts().photoMediaCode) {
-                        <button type="button" (click)="edit({ photoMediaCode: '' })">Usuń zdjęcie</button>
-                      }
-                    </div>
                   </div>
                 }
-                <div class="row end">
-                  <button type="submit" class="primary" [disabled]="busy() || !unsaved()">Zapisz</button>
+              }
+              <div class="field">
+                <h3>Tak widzi to czytelnik</h3>
+                @switch (kind()) {
+                  @case ('tags') {
+                    <p class="seen topic">{{ texts.name || nameOf(code) }}</p>
+                    <p class="small soft">Temat jest nad tytułem materiału i w wyszukiwarce.</p>
+                  }
+                  @case ('terms') { <p class="seen"><b>{{ texts.name || nameOf(code) }}</b><br />{{ texts.definition }}</p> }
+                  @case ('persons') {
+                    <div class="seen person">
+                      @if (texts.photoMediaCode; as photo) {
+                        <app-media-thumb [code]="photo" kind="image" />
+                      }
+                      <p><b>{{ texts.name || nameOf(code) }}</b><br />{{ texts.title }}</p>
+                      @if (texts.bio) {
+                        <p>{{ texts.bio }}</p>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+              @if (kind() === 'terms') {
+                <div class="field">
+                  <h3>Gdzie użyto</h3>
+                  <app-usages [uses]="uses()" [loading]="usage.isLoading()" empty="Nigdzie." />
+                  <app-problem [error]="usage.error()" />
                 </div>
-              </fieldset>
-            </form>
-            @if (kind() === 'terms' && selected()) {
-              <app-usages [uses]="uses()" [loading]="usage.isLoading()" empty="Pojęcia nie używa żadna wersja." />
-              <app-problem [error]="usage.error()" />
-            }
-            <app-problem [error]="error()" />
-            @if (own() && writable()) {
-              <button type="button" class="danger" [disabled]="busy()" (click)="remove()">Usuń w tym języku</button>
+              }
+              @if (writable()) {
+                <div class="row">
+                  @for (option of inLanguages(); track option.code) {
+                    <button type="button" class="danger" [disabled]="busy()" (click)="remove(code, option.code)">{{ inLanguages().length > 1 ? 'Usuń ' + (inLanguage[option.code] ?? option.code) : 'Usuń' }}</button>
+                  }
+                </div>
+              }
             }
           </aside>
         }
       </div>
     </main>
-    <app-media-picker [language]="language()" />
   `,
 })
 export class DictionaryScreen {
@@ -146,40 +177,54 @@ export class DictionaryScreen {
   private readonly ask = inject(Ask);
   private readonly permissions = inject(Permissions);
   private readonly dictionaries = inject(Dictionaries);
-  private readonly picker = viewChild.required(MediaPicker);
 
   protected readonly kinds = KINDS;
   protected readonly kindList = Object.entries(KINDS);
+  protected readonly inLanguage = IN_LANGUAGE;
   protected readonly writable = computed(() => this.permissions.can('dictionaries'));
-  protected readonly languages = computed(() => (this.dictionaries.languages.hasValue() ? this.dictionaries.languages.value() : []));
+  protected readonly languages = computed(() =>
+    (this.dictionaries.languages.hasValue() ? this.dictionaries.languages.value() : []).map(({ code, name }) => ({ code, name: languageName(code, name) })),
+  );
 
   protected readonly entries = resource({
     params: () => ({ kind: this.kind(), languages: this.languages().map(({ code }) => code) }),
     loader: async ({ params: { kind, languages } }): Promise<Entry[]> =>
       (await Promise.all(languages.map((language): Promise<Entry[]> => this.dictionaries[kind](language)))).flat(),
   });
-  private readonly all = computed(() => (this.entries.hasValue() ? this.entries.value() : []));
+  private readonly stored = computed(() => new Map((this.entries.hasValue() ? this.entries.value() : []).map(entry => [keyOf(entry.code, entry.language), entry])));
+  /** What was typed and is not saved yet. */
+  private readonly edits = linkedSignal<Kind, ReadonlyMap<string, Texts>>({ source: this.kind, computation: () => new Map() });
 
   protected readonly query = linkedSignal<Kind, string>({ source: this.kind, computation: () => '' });
   protected readonly rows = computed(() => {
-    const query = this.query().trim().toLowerCase();
-    const codes = [...new Set(this.all().map(({ code }) => code))].sort();
+    const codes = [...new Set([...this.stored().keys(), ...this.edits().keys()].map(key => key.split('/')[0]))];
+    const names = new Map(codes.map(code => [code, this.languages().map(({ code: language }) => this.stored().get(keyOf(code, language))?.name ?? '')]));
+    const first = (code: string) => names.get(code)!.find(Boolean) ?? '';
     return codes
-      .map(code => ({ code, names: this.languages().map(language => this.find(code, language.code)?.name ?? '') }))
-      .filter(({ code, names }) => [code, ...names].some(text => text.toLowerCase().includes(query)));
+      .filter(code => !this.query() || names.get(code)!.some(name => contains(name, this.query())))
+      .sort((one, other) => first(one).localeCompare(first(other), 'pl'));
   });
 
-  /** The code being edited, empty for a new one, null for none. */
+  protected textsIn = (code: string, language: string): Texts => this.edits().get(keyOf(code, language)) ?? textsOf(this.stored().get(keyOf(code, language)));
+  protected nameOf = (code: string) =>
+    this.languages()
+      .map(({ code: language }) => this.textsIn(code, language).name)
+      .find(Boolean) ?? code;
+
   protected readonly selected = linkedSignal<Kind, string | null>({ source: this.kind, computation: () => null });
-  protected readonly code = linkedSignal<string | null, string>({ source: this.selected, computation: () => '' });
   protected readonly language = signal('pl');
-  protected readonly own = computed(() => this.find(this.selected() ?? '', this.language()));
-  private readonly stored = computed(() => textsOf(this.own()), { equal: sameTexts });
-  protected readonly texts = linkedSignal({
-    source: () => ({ selected: this.selected(), language: this.language(), stored: this.stored() }),
-    computation: ({ stored }) => stored,
+  protected readonly picking = linkedSignal({ source: () => ({ selected: this.selected(), language: this.language() }), computation: () => false });
+  protected readonly inLanguages = computed(() => this.languages().filter(({ code }) => this.stored().has(keyOf(this.selected() ?? '', code))));
+
+  /** Why what was typed in the language beside the table is not saved. */
+  protected readonly lacks = computed(() => {
+    const code = this.selected() ?? '';
+    return this.edits().has(keyOf(code, this.language())) ? this.lacking(this.textsIn(code, this.language())) : null;
   });
-  protected readonly unsaved = computed(() => this.selected() !== null && (!sameTexts(this.texts(), this.stored()) || !!this.code()));
+  private lacking({ name, definition }: Texts): string | null {
+    if (!name.trim()) return 'Wpisz nazwę w tabeli, inaczej nie zapiszemy zmian.';
+    return this.kind() === 'terms' && !definition.trim() ? 'Napisz wyjaśnienie, inaczej nie zapiszemy pojęcia.' : null;
+  }
 
   protected readonly usage = resource({
     params: () => (this.kind() === 'terms' && this.selected() ? this.selected()! : undefined),
@@ -189,69 +234,105 @@ export class DictionaryScreen {
   protected readonly uses = computed(() => (this.usage.hasValue() ? usagesOf(this.usage.value()) : []));
 
   protected readonly busy = signal(false);
-  protected readonly error = linkedSignal<unknown, unknown>({
-    source: () => ({ selected: this.selected(), language: this.language() }),
-    computation: () => null,
-  });
+  protected readonly saved = linkedSignal<Kind, boolean>({ source: this.kind, computation: () => false });
+  protected readonly error = linkedSignal<unknown, unknown>({ source: () => ({ kind: this.kind(), selected: this.selected() }), computation: () => null });
+  private work: Promise<unknown> = Promise.resolve();
 
-  private find(code: string, language: string): Entry | undefined {
-    return this.all().find(entry => entry.code === code && entry.language === language);
-  }
-
+  /** Saves what was typed; asks only about what cannot be saved. */
   async canLeave(): Promise<boolean> {
-    return !this.unsaved() || this.ask.abandon();
+    await this.work;
+    for (const key of this.edits().keys()) {
+      const [code, language] = key.split('/');
+      await this.save(code, language);
+    }
+    if (!this.edits().size) return true;
+    if (!(await this.ask.abandon())) return false;
+    this.edits.set(new Map());
+    return true;
   }
 
   protected warn(event: Event): void {
-    if (this.unsaved()) event.preventDefault();
+    if (this.edits().size) event.preventDefault();
   }
 
-  protected async select(code: string): Promise<void> {
-    if (code !== this.selected() && (await this.canLeave())) this.selected.set(code);
+  protected select(code: string, language: string): void {
+    this.selected.set(code);
+    this.language.set(language);
   }
 
-  protected async show(language: string): Promise<void> {
-    if (language !== this.language() && (await this.canLeave())) this.language.set(language);
+  protected change(change: Partial<Texts>): void {
+    this.edit(this.selected()!, this.language(), change);
   }
 
-  protected edit(change: Partial<Texts>): void {
-    this.texts.update(texts => ({ ...texts, ...change }));
-  }
-
-  protected async pickPhoto(): Promise<void> {
-    const photo = await this.picker().pick('image');
-    if (photo) this.edit({ photoMediaCode: photo.code });
-  }
-
-  protected async save(): Promise<void> {
-    const code = this.selected() || this.code();
-    // Saving under a code that exists would replace another position.
-    if (!this.selected() && this.all().some(entry => entry.code === code)) {
-      this.error.set(`Kod „${code}” już istnieje. Wybierz go z listy albo podaj inny.`);
-      return;
-    }
-    await this.run(async () => {
-      const language = this.language();
-      await this.put(code, language);
-      const others = this.all().filter(entry => entry.code !== code || entry.language !== language);
-      this.entries.set([...others, { code, language, ...this.texts() }]);
-      this.selected.set(code);
+  protected edit(code: string, language: string, change: Partial<Texts>): void {
+    const texts = { ...this.textsIn(code, language), ...change };
+    const key = keyOf(code, language);
+    this.saved.set(false);
+    this.edits.update(edits => {
+      const others = [...edits].filter(([other]) => other !== key);
+      return new Map(sameTexts(texts, textsOf(this.stored().get(key))) ? others : [...others, [key, texts]]);
     });
   }
 
-  private put(code: string, language: string): Promise<unknown> {
+  protected async add(): Promise<void> {
+    const { one } = KINDS[this.kind()];
+    const name = await this.ask.ask({ title: `Dodaj ${one}`, field: { label: this.kind() === 'persons' ? 'Imię i nazwisko' : 'Nazwa po polsku', value: '' }, action: 'Dodaj' });
+    if (!name) return;
+    const same = [...this.stored().values()].find(entry => entry.language === 'pl' && entry.name?.toLowerCase() === name.toLowerCase());
+    const code = same?.code ?? this.freeCode(name);
+    this.query.set('');
+    this.select(code, 'pl');
+    if (same) {
+      this.error.set(`„${same.name}” już jest na liście.`);
+      return;
+    }
+    this.edit(code, 'pl', { name });
+    await this.save(code, 'pl');
+  }
+
+  /** The code stays inside the panel: nobody has to think of one. */
+  private freeCode(name: string): string {
+    const taken = new Set([...this.stored().keys(), ...this.edits().keys()].map(key => key.split('/')[0]));
+    const code = codeFrom(name) || this.kind();
+    let free = code;
+    for (let number = 2; taken.has(free); number++) free = `${code}-${number}`;
+    return free;
+  }
+
+  protected choosePhoto([photo]: PickedMedia[]): void {
+    this.picking.set(false);
+    if (!photo) return;
+    this.change({ photoMediaCode: photo.code });
+    void this.save(this.selected()!, this.language());
+  }
+
+  protected async save(code: string, language: string): Promise<void> {
+    const key = keyOf(code, language);
+    const texts = this.edits().get(key);
+    if (!texts || this.lacking(texts)) return;
+    const kind = this.kind();
+    await this.run(async () => {
+      await this.put(kind, code, language, texts);
+      if (this.kind() !== kind) return;
+      this.entries.update(entries => [...(entries ?? []).filter(entry => keyOf(entry.code, entry.language) !== key), { code, language, ...texts }]);
+      if (this.edits().get(key) === texts) this.edits.update(edits => new Map([...edits].filter(([other]) => other !== key)));
+      this.saved.set(true);
+    });
+  }
+
+  private put(kind: Kind, code: string, language: string, texts: Texts): Promise<unknown> {
     const params = { path: { code, language } };
-    const { name, definition, title, bio, photoMediaCode } = this.texts();
-    switch (this.kind()) {
+    const name = texts.name.trim();
+    switch (kind) {
       case 'tags':
         return ok(this.api.put('/v1/materials/editorial/tags/{code}/{language}', { params, body: { name } }));
       case 'terms':
-        return ok(this.api.put('/v1/materials/editorial/terms/{code}/{language}', { params, body: { name, definition } }));
+        return ok(this.api.put('/v1/materials/editorial/terms/{code}/{language}', { params, body: { name, definition: texts.definition.trim() } }));
       case 'persons':
         return ok(
           this.api.put('/v1/materials/editorial/persons/{code}/{language}', {
             params,
-            body: { name, title: title.trim() || undefined, bio: bio.trim() || undefined, photoMediaCode: photoMediaCode || undefined },
+            body: { name, title: texts.title.trim() || undefined, bio: texts.bio.trim() || undefined, photoMediaCode: texts.photoMediaCode || undefined },
           }),
         );
     }
@@ -269,33 +350,37 @@ export class DictionaryScreen {
     }
   }
 
-  protected async remove(): Promise<void> {
-    const code = this.selected()!;
-    const language = this.language();
+  protected async remove(code: string, language: string): Promise<void> {
+    const key = keyOf(code, language);
+    const others = this.inLanguages().length > 1;
     const answer = await this.ask.ask({
-      title: `Usunąć „${this.own()?.name}” (${language.toUpperCase()})?`,
-      text: 'Zniknie tylko tekst w tym języku. Używanej pozycji nie da się usunąć.',
+      title: `Usunąć „${this.stored().get(key)?.name}”?`,
+      text: others ? 'Zniknie tylko nazwa i opis w tym języku.' : 'Nie da się tego cofnąć.',
       action: 'Usuń',
       danger: true,
     });
     if (answer === null) return;
     await this.run(async () => {
       await this.drop(code, language);
-      const left = this.all().filter(entry => entry.code !== code || entry.language !== language);
-      this.entries.set(left);
-      if (!left.some(entry => entry.code === code)) this.selected.set(null);
+      this.entries.update(entries => (entries ?? []).filter(entry => keyOf(entry.code, entry.language) !== key));
+      this.edits.update(edits => new Map([...edits].filter(([other]) => other !== key)));
+      if (!this.rows().includes(code)) this.selected.set(null);
     });
   }
 
-  private async run(work: () => Promise<void>): Promise<void> {
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      await work();
-    } catch (error) {
-      this.error.set(error);
-    } finally {
-      this.busy.set(false);
-    }
+  private run(work: () => Promise<void>): Promise<void> {
+    const done = this.work.then(async () => {
+      this.busy.set(true);
+      this.error.set(null);
+      try {
+        await work();
+      } catch (error) {
+        this.error.set(error);
+      } finally {
+        this.busy.set(false);
+      }
+    });
+    this.work = done;
+    return done;
   }
 }

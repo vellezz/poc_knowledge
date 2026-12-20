@@ -4,7 +4,8 @@ import { MEDIA_KINDS, nameOf } from '../core/labels';
 import { paged } from '../core/paged';
 import { Problem } from '../core/ui';
 import { MediaThumb } from './media-thumb';
-import { ACCEPTED, MediaUpload, type Owner } from './media-upload';
+import { extensionsOf } from './file-types';
+import { MediaUpload, type Owner } from './media-upload';
 
 export interface PickedMedia {
   code: string;
@@ -77,7 +78,7 @@ export class MediaLibrary {
   protected readonly error = signal<unknown>(null);
 
   protected readonly heading = computed(() => (this.many() ? 'Wybierz obrazy' : (HEADINGS[this.kind()] ?? nameOf(MEDIA_KINDS, this.kind()))));
-  protected readonly accepted = computed(() => ACCEPTED[this.kind()] ?? '');
+  protected readonly accepted = computed(() => extensionsOf(this.kind()));
   protected readonly list = paged(
     () => ({ kind: this.kind(), q: this.settled.value().trim() || undefined }),
     (filter, cursor, signal) => ok(this.api.get('/v1/media', { params: { query: { ...filter, cursor, limit: 24 } }, signal })),

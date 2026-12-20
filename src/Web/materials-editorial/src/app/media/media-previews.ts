@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { Api, ok, type Schemas } from '../core/api';
 
 export type ResolvedMedia = Schemas['ResolvedMedia'];
@@ -15,6 +15,24 @@ export class MediaPreviews {
   private readonly api = inject(Api);
   private readonly known = new Map<string, Promise<ResolvedMedia | null>>();
   private readonly waiting = new Map<Purpose, Batch>();
+  private readonly replaced = signal<Readonly<Record<string, number>>>({});
+
+  /** Changes when another file was put under the code; read it where a preview depends on it. */
+  versionOf = (code: string) => this.replaced()[code] ?? 0;
+
+  /** Another file is under the code now. */
+  forget(code: string): void {
+    this.known.delete(`view:${code}`);
+    this.known.delete(`download:${code}`);
+    this.replaced.update(counts => ({ ...counts, [code]: (counts[code] ?? 0) + 1 }));
+  }
+
+  /** An address that gives the file to keep. */
+  async download(code: string): Promise<string> {
+    const media = await this.known.get(`download:${code}`) ?? (await this.enqueue('download', code));
+    if (!media) throw new Error('Tego pliku nie można teraz pobrać.');
+    return media.url;
+  }
 
   /** Null when the file does not exist or is not ready yet. */
   get(code: string, kind: string): Promise<ResolvedMedia | null> {

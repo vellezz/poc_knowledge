@@ -2,6 +2,7 @@ import { Component, computed, inject, input, resource, signal } from '@angular/c
 import { Router, RouterLink } from '@angular/router';
 import { Api, ok, type Schemas } from '../core/api';
 import { Dictionaries } from '../core/dictionaries';
+import { Icon } from '../core/icon';
 import { nameOf, STATES, titleOf, type VersionLike } from '../core/labels';
 import { Problem } from '../core/ui';
 import type { Body } from '../editor/body';
@@ -12,14 +13,12 @@ type Version = Schemas['VersionDetail'] | Schemas['CourseVersionDetail'];
 /** Two versions of one material or course side by side: the settings, then the text block by block. */
 @Component({
   selector: 'app-version-compare',
-  imports: [RouterLink, Problem],
+  imports: [RouterLink, Problem, Icon],
   template: `
     <main class="screen">
-      <div class="row between wrap">
-        <div>
-          <a [routerLink]="[home(), owner(), from() || right()]">‹ Wróć do wersji</a>
-          <h1>{{ title() }}</h1>
-        </div>
+      <div class="head">
+        <a class="button" [routerLink]="[home(), owner(), from() || right()]"><app-icon name="back" />Wróć</a>
+        <h1>{{ title() }}</h1>
         <label class="check"><input #only type="checkbox" [checked]="onlyChanges()" (change)="onlyChanges.set(only.checked)" /> Tylko zmiany</label>
       </div>
       <app-problem [error]="subject.error() ?? pair.error()" />
@@ -40,36 +39,36 @@ type Version = Schemas['VersionDetail'] | Schemas['CourseVersionDetail'];
         </label>
       </div>
       @if (settings(); as rows) {
-        <h2>Ustawienia</h2>
+        <h2 class="group">Ustawienia</h2>
         @for (row of rows; track row.label) {
           <section class="compared" [attr.aria-label]="row.label">
             @for (side of [row.left, row.right]; track $index) {
               <div class="card">
-                <span class="label">{{ row.label }}</span>
-                <p class="said">@for (piece of side; track $index) {<span [class.differs]="piece.changed">{{ piece.text }}</span>} @empty {<span class="muted">Brak</span>}</p>
+                <span class="small soft">{{ row.label }}</span>
+                <p class="said">@for (piece of side; track $index) {<span [class.differs]="piece.changed">{{ piece.text }}</span>} @empty {<span class="soft">Brak</span>}</p>
               </div>
             }
           </section>
         } @empty {
-          <p class="muted">Ustawienia są takie same.</p>
+          <p class="soft">Ustawienia są takie same.</p>
         }
-        <h2>Treść</h2>
+        <h2 class="group">Treść</h2>
         @for (row of blocks(); track $index) {
           <section [class]="'compared ' + row.kind" [attr.aria-label]="row.label + ': ' + kinds[row.kind]">
             @for (side of [row.left, row.right]; track $index) {
               <div class="card" [class.missing]="!side.length">
                 @if (side.length) {
-                  <span class="label">{{ row.label }}{{ row.kind === 'same' ? '' : ' · ' + kinds[row.kind] }}{{ row.formatting ? ' (tylko formatowanie)' : '' }}</span>
+                  <span class="small soft">{{ row.label }}{{ row.kind === 'same' ? '' : ', ' + kinds[row.kind] }}{{ row.formatting ? ' (tylko formatowanie)' : '' }}</span>
                   <p class="said">@for (piece of side; track $index) {<span [class.differs]="piece.changed">{{ piece.text }}</span>}</p>
                 }
               </div>
             }
           </section>
         } @empty {
-          <p class="muted">{{ onlyChanges() ? 'Treść jest taka sama.' : 'Obie wersje są puste.' }}</p>
+          <p class="soft">{{ onlyChanges() ? 'Treść jest taka sama.' : 'Obie wersje są puste.' }}</p>
         }
       } @else if (pair.isLoading()) {
-        <p class="muted">Wczytywanie…</p>
+        <p class="soft">Wczytywanie…</p>
       }
     </main>
   `,
@@ -107,8 +106,7 @@ export class VersionCompare {
       .filter(version => version.language === language)
       .sort((a, b) => (b.versionNo ?? 0) - (a.versionNo ?? 0));
   });
-  protected nameOfVersion = ({ language, versionNo, state }: VersionLike) =>
-    `${language.toUpperCase()} · wersja ${versionNo} · ${STATES[state]?.label.toLowerCase() ?? state}`;
+  protected nameOfVersion = ({ versionNo, state }: VersionLike) => `Wersja ${versionNo}, ${STATES[state]?.label.toLowerCase() ?? state}`;
 
   protected readonly pair = resource({
     params: () => ({ course: !!this.courseId(), left: this.left(), right: this.right() }),
@@ -160,9 +158,9 @@ interface Names {
 function settingsOf(version: Version, names: Names): Record<string, string> {
   const common = {
     Tytuł: version.title,
-    Streszczenie: version.summary ?? '',
-    Experience: [...version.experiences].sort().join(', '),
-    Tagi: [...version.tags].sort().map(code => nameOf(names.tags, code)).join(', '),
+    'Krótki opis': version.summary ?? '',
+    'Kto to zobaczy': [...version.experiences].sort().join(', '),
+    Tematy: [...version.tags].sort().map(code => nameOf(names.tags, code)).join(', '),
     Poziom: version.level ?? '',
     'Grupa wiekowa': version.ageBand ?? '',
     'Czas trwania (s)': String(version.durationSec ?? ''),
@@ -181,13 +179,13 @@ function settingsOf(version: Version, names: Names): Record<string, string> {
   return {
     ...common,
     Autorzy: persons('author'),
-    'Recenzenci merytoryczni': persons('reviewer'),
-    'Próg czytania (%)': String(version.completionPercent ?? ''),
-    'Min. czas (s)': String(version.completionMinSec ?? ''),
+    'Kto sprawdził treść': persons('reviewer'),
+    'Przeczytane, gdy czytelnik dojdzie do (%)': String(version.completionPercent ?? ''),
+    'Najkrótszy czas czytania (s)': String(version.completionMinSec ?? ''),
     'Wymagane quizy': [...version.requiredQuizCodes].sort().join(', '),
     'Co dalej': followUps.join('\n'),
-    Źródła: version.sources.map(({ text, url, doi }) => `• ${[text, url, doi].filter(Boolean).join(' · ')}`).join('\n'),
-    'Dostępny offline': yesNo(version.allowOffline),
+    Źródła: version.sources.map(({ text, url, doi }) => `• ${[text, url, doi].filter(Boolean).join(', ')}`).join('\n'),
+    'Dostępny bez internetu': yesNo(version.allowOffline),
     'Najstarsza wersja aplikacji': version.minAppVersion ?? '',
   };
 }

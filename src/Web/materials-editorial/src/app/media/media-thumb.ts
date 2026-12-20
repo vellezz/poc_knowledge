@@ -19,8 +19,8 @@ export class MediaThumb {
   private readonly previews = inject(MediaPreviews);
 
   protected readonly preview = resource({
-    params: () => (this.kind() === 'image' && this.status() === 'ready' ? this.code() : undefined),
-    loader: ({ params }) => this.previews.get(params, 'image'),
+    params: () => (this.kind() === 'image' && this.status() === 'ready' ? `${this.code()} ${this.previews.versionOf(this.code())}` : undefined),
+    loader: ({ params }) => this.previews.get(params.split(' ')[0], 'image'),
   });
   protected readonly text = computed(() => (this.status() === 'ready' ? nameOf(MEDIA_KINDS, this.kind()) : nameOf(MEDIA_STATES, this.status())));
 }

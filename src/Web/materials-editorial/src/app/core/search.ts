@@ -24,3 +24,10 @@ export function matched(text: string, query: string): Piece[] {
 }
 
 export const contains = (text: string, query: string) => folded(text).includes(folded(query.trim()));
+
+/** A name as a code: small letters, digits and hyphens. */
+export const codeFrom = (name: string) =>
+  folded(name)
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 60)
+    .replace(/^-+|-+$/g, '');

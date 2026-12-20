@@ -8,14 +8,14 @@ export const STATES: Record<string, { label: string; tone: string }> = {
 
 export const CONTENT_TYPES: Record<string, string> = { article: 'Artykuł', audio: 'Audio', video: 'Wideo' };
 
-export const MEDIA_KINDS: Record<string, string> = { image: 'Obraz', audio: 'Audio', video: 'Wideo', attachment: 'Załącznik' };
+export const MEDIA_KINDS: Record<string, string> = { image: 'Obraz', audio: 'Nagranie', video: 'Wideo', attachment: 'Plik do pobrania' };
 
 export const MEDIA_STATES: Record<string, string> = {
-  pending: 'Czeka na przetworzenie',
+  pending: 'W przygotowaniu',
   uploading: 'Trwa wgrywanie',
-  processing: 'Przetwarzanie',
+  processing: 'W przygotowaniu',
   ready: 'Gotowy',
-  failed: 'Przetwarzanie nie powiodło się',
+  failed: 'Nie udało się przygotować',
 };
 
 export const EMBED_KINDS: Record<string, string> = { quiz: 'Quiz', exercise: 'Ćwiczenie', test: 'Test', tool: 'Narzędzie' };
@@ -26,6 +26,8 @@ export const IN_LANGUAGE: Record<string, string> = { pl: 'po polsku', en: 'po an
 
 /** The dictionary keeps each language under its own name. */
 export const languageName = (code: string, name = code) => LANGUAGES[code] ?? name;
+
+export const dayOf = (at: string) => new Date(at).toLocaleDateString('pl', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export const nameOf = (names: Record<string, string>, code: string) => names[code] ?? code;
 
