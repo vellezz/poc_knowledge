@@ -4,43 +4,74 @@
   }
 </div>
 <app-problem [error]="list().error()" />
+@if (chosen().length) {
+  <div class="marked" role="group" aria-label="Zaznaczone">
+    <b role="status">Zaznaczono: {{ chosen().length }}</b>
+    @if (writable()) {
+      <button type="button" [disabled]="working() || !drafts().length" [title]="drafts().length ? '' : 'Żadna z zaznaczonych pozycji nie ma szkicu.'" (click)="submitMany.emit(drafts())">Poproś o sprawdzenie ({{ drafts().length }})</button>
+    }
+    @if (restorable()) {
+      <button type="button" class="danger" [disabled]="working()" (click)="removeMany.emit(chosen())">Usuń</button>
+    }
+    <button type="button" class="quiet" (click)="marked.set(none)">Odznacz</button>
+  </div>
+}
+@if (outcome()) {
+  <p class="small soft" role="status">{{ outcome() }}</p>
+}
 @if (rows().length) {
-  <ul class="items" [class.busy]="list().loading()">
-    <li class="cols small soft">
-      <button type="button" class="by" [attr.aria-sort]="arrow('title', 'title_desc')" aria-label="Sortuj po tytule" (click)="sortBy('title', 'title_desc')">Tytuł<app-icon name="forward" /></button>
-      <span>Stan</span>
-      <span class="about">{{ aboutLabel() }}</span>
-      <button type="button" class="by due" [attr.aria-sort]="arrow('review', 'review')" aria-label="Sortuj po terminie przeglądu, od najbliższego" (click)="sort.set('review')">Przegląd<app-icon name="forward" /></button>
-      <button type="button" class="by who" [attr.aria-sort]="arrow('updated_asc', 'updated')" aria-label="Sortuj po ostatniej zmianie" (click)="sortBy('updated', 'updated_asc')">Ostatnia zmiana<app-icon name="forward" /></button>
-      <span></span>
+  <ul class="items" role="table" [attr.aria-label]="label()" [class.busy]="list().loading()">
+    <li class="cols small soft" role="row">
+      <span class="first" role="columnheader" [attr.aria-sort]="arrow('title', 'title_desc')">
+        @if (picking()) {
+          <input type="checkbox" aria-label="Zaznacz wszystkie na stronie" [checked]="allMarked()" (change)="markAll(!allMarked())" />
+        }
+        <button type="button" class="by" title="Sortuj po tytule" (click)="sortBy('title', 'title_desc')">Tytuł<app-icon name="forward" /></button>
+      </span>
+      <span role="columnheader">Stan</span>
+      <span class="about" role="columnheader">{{ aboutLabel() }}</span>
+      <span class="due" role="columnheader" [attr.aria-sort]="arrow('review', 'review')">
+        <button type="button" class="by" title="Sortuj po terminie przeglądu, od najbliższego" (click)="sort.set('review')">Przegląd<app-icon name="forward" /></button>
+      </span>
+      <span class="who" role="columnheader" [attr.aria-sort]="arrow('updated_asc', 'updated')">
+        <button type="button" class="by" title="Sortuj po ostatniej zmianie" (click)="sortBy('updated', 'updated_asc')">Ostatnia zmiana<app-icon name="forward" /></button>
+      </span>
+      <span role="columnheader"><span class="unseen">Co można zrobić</span></span>
     </li>
     @for (row of rows(); track row.id) {
-      <li class="item">
-        <div>
-          @if (view() === 'bin') {
-            <span class="name">{{ row.title }}</span>
-          } @else if (row.open; as version) {
-            <a class="name" [routerLink]="[home(), row.id, version]">{{ row.title }}</a>
-          } @else {
-            <span class="name">{{ row.title }}</span>
+      <li class="item" role="row" [class.chosen]="marked().has(row.id)">
+        <div class="first" role="cell">
+          @if (picking()) {
+            <input type="checkbox" [attr.aria-label]="'Zaznacz: ' + row.title" [checked]="marked().has(row.id)" (change)="mark(row.id)" />
           }
-          <div class="small soft">{{ row.note }}</div>
+          <div>
+            @if (view() === 'bin') {
+              <span class="name">{{ row.title }}</span>
+            } @else if (row.open; as version) {
+              <a class="name" [routerLink]="[home(), row.id, version]">{{ row.title }}</a>
+            } @else {
+              <span class="name">{{ row.title }}</span>
+            }
+            <div class="small soft">{{ row.note }}</div>
+          </div>
         </div>
-        <span [class]="'state ' + row.tone">{{ row.label }}</span>
-        <span class="small soft about">{{ row.about }}</span>
-        <span class="small due" [class.warn]="row.reviewLate" [class.soft]="!row.reviewLate">{{ row.review }}</span>
-        <span class="small soft who" [title]="row.who ? 'Ostatni krok zrobił(a) ' + row.who + '. Ostatnia zmiana: ' + row.day : 'Ostatnia zmiana: ' + row.day">
+        <span role="cell" [class]="'state ' + row.tone">{{ row.label }}</span>
+        <span role="cell" class="small soft about">{{ row.about }}</span>
+        <span role="cell" class="small due" [class.warn]="row.reviewLate" [class.soft]="!row.reviewLate">{{ row.review }}</span>
+        <span role="cell" class="small soft who" [title]="row.who ? 'Ostatni krok zrobił(a) ' + row.who + '. Ostatnia zmiana: ' + row.day : 'Ostatnia zmiana: ' + row.day">
           <time [attr.datetime]="row.changed">{{ row.when }}</time>{{ row.who ? ', ' + row.who : '' }}
         </span>
-        @if (view() === 'bin') {
-          @if (restorable()) {
-            <button type="button" (click)="restore.emit(row.id)">Przywróć</button>
+        <span class="act" role="cell">
+          @if (view() === 'bin') {
+            @if (restorable()) {
+              <button type="button" (click)="restore.emit(row.id)">Przywróć</button>
+            }
+          } @else if (row.open; as version) {
+            <a class="button go" tabindex="-1" aria-hidden="true" [routerLink]="[home(), row.id, version]">{{ row.action }}<app-icon name="forward" /></a>
+          } @else if (writable()) {
+            <button type="button" (click)="begin.emit(row.id)">Zacznij pisać</button>
           }
-        } @else if (row.open; as version) {
-          <a class="button go" tabindex="-1" aria-hidden="true" [routerLink]="[home(), row.id, version]">{{ row.action }}<app-icon name="forward" /></a>
-        } @else if (writable()) {
-          <button type="button" (click)="begin.emit(row.id)">Zacznij pisać</button>
-        }
+        </span>
       </li>
     }
   </ul>

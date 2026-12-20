@@ -160,14 +160,23 @@ test('the list is one table: views in tabs, filters beside the search, an order 
   await expect(tab(/^Opublikowane 0$/)).toBeVisible();
   await expect(list.getByRole('status')).toHaveText('1–2 z 2');
 
-  await panel.button('Sortuj po tytule').click();
+  await panel.button('Tytuł').click();
   await expect(names).toHaveText([first, second]);
-  await panel.button('Sortuj po tytule').click();
+  await panel.button('Tytuł').click();
   await expect(names).toHaveText([second, first]);
 
   await tab(/^Opublikowane/).click();
   await expect(list.getByText('Nic nie pasuje do wyszukiwania i filtrów w tym widoku.')).toBeVisible();
   await tab(/^Szkice/).click();
+  await expect(names).toHaveCount(2);
+
+  // Both are marked and sent for a review at once.
+  await panel.frame.getByRole('checkbox', { name: 'Zaznacz wszystkie na stronie' }).check();
+  await panel.button('Poproś o sprawdzenie (2)').click();
+  await panel.answer('Poproś');
+  await expect(panel.frame.getByText('Zrobione: 2.')).toBeVisible();
+  await expect(tab(/^Do sprawdzenia 2$/)).toBeVisible();
+  await tab(/^Do sprawdzenia/).click();
   await expect(names).toHaveCount(2);
 
   await panel.frame.getByRole('combobox', { name: 'Rodzaj' }).selectOption({ label: 'Wideo' });

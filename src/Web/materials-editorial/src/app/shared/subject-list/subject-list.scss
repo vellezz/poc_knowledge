@@ -97,7 +97,8 @@
   &:hover .go app-icon {
     transform: translateX(3px);
   }
-  > button {
+  .act {
+    display: flex;
     justify-self: end;
     z-index: 1;
   }
@@ -153,8 +154,7 @@
     .state {
       grid-area: 2 / 1;
     }
-    > .go,
-    > button {
+    .act {
       grid-area: 1 / 2 / span 2;
     }
   }
@@ -214,14 +214,14 @@
     visibility: hidden;
     transform: rotate(-90deg);
   }
-  .by[aria-sort] {
+  [aria-sort] > .by {
     color: var(--ink);
     font-weight: 600;
   }
-  .by[aria-sort] app-icon {
+  [aria-sort] > .by app-icon {
     visibility: visible;
   }
-  .by[aria-sort='descending'] app-icon {
+  [aria-sort='descending'] > .by app-icon {
     transform: rotate(90deg);
   }
 }
@@ -258,4 +258,54 @@
 :host > .tabs {
   margin-bottom: 14px;
   border-bottom: 1px solid var(--line);
+}
+
+// The box that marks a row sits before its title, above the link that covers the row.
+.first {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  input {
+    position: relative;
+    z-index: 1;
+    flex: none;
+  }
+}
+.item.chosen {
+  background: var(--mark-bg);
+}
+.marked {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--mark-bg);
+  b {
+    margin-right: auto;
+  }
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .cols .by,
+  .item .go {
+    min-height: 44px;
+  }
+  .first input {
+    width: 24px;
+    height: 24px;
+  }
 }

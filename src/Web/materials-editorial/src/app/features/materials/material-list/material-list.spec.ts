@@ -1,4 +1,6 @@
+import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Ask } from '../../../core/ask';
 import { type Call, fakeApi } from '../../../testing/fake-api.fixture';
 import { MaterialList } from './material-list';
 
@@ -16,12 +18,13 @@ const ROWS = [
 ];
 const COUNTS = { all: 40, todo: 5, draft: 1, inReview: 1, approved: 0, published: 4, withdrawn: 0 };
 
-async function open(scopes?: string) {
+async function open(scopes?: string, more: Record<string, object> = {}) {
   const calls = fakeApi(
     {
       // The first page ends with a cursor, the one after it is the last.
       [LIST]: ({ url }: Call) => (url.searchParams.get('cursor') ? { items: [material('c7', version('dalej', 'draft'))] } : { items: ROWS, nextCursor: 'po-c6' }),
       [`${LIST}/counts`]: COUNTS,
+      ...more,
     },
     scopes,
   );
@@ -110,16 +113,40 @@ describe('list of materials', () => {
     const { show, settle, lists } = await open();
     const page = await show();
     expect(lists().at(-1)!.get('sort')).toBe('updated');
-    press(page, 'Sortuj po tytule');
+    press(page, 'Tytuł');
     await settle();
     expect(lists().at(-1)!.get('sort')).toBe('title');
-    expect(page.querySelector('.by[aria-sort]')!.getAttribute('aria-sort')).toBe('ascending');
-    press(page, 'Sortuj po tytule');
+    expect(page.querySelector('[role=columnheader][aria-sort]')!.getAttribute('aria-sort')).toBe('ascending');
+    press(page, 'Tytuł');
     await settle();
     expect(lists().at(-1)!.get('sort')).toBe('title_desc');
-    press(page, 'Sortuj po terminie przeglądu');
+    press(page, 'Przegląd');
     await settle();
     expect(lists().at(-1)!.get('sort')).toBe('review');
+  });
+
+  it('asks for a review of every marked draft at once and says what could not be done', async () => {
+    const { calls, show, settle } = await open(undefined, { 'POST /v1/materials/editorial/versions/szkic/transitions': { state: 'in_review', rowVersion: 'R2' } });
+    const page = await show();
+    expect(page.querySelector('.marked')).toBeNull();
+    page.querySelector<HTMLInputElement>('[role=columnheader] input')!.click();
+    await settle();
+    expect(page.querySelector('.marked [role=status]')!.textContent).toBe('Zaznaczono: 6');
+
+    press(page, 'Poproś o sprawdzenie (1)'); // only one of the marked has a draft
+    TestBed.inject(Ask).close('');
+    await settle();
+    expect(calls.filter(call => call.key.endsWith('/transitions')).map(call => [call.key, call.body])).toEqual([['POST /v1/materials/editorial/versions/szkic/transitions', { action: 'submit' }]]);
+    expect(page.textContent).toContain('Zrobione: 1.');
+    expect(page.querySelector('.marked')).toBeNull();
+
+    page.querySelectorAll<HTMLInputElement>('.item input')[1].click();
+    await settle();
+    press(page, 'Usuń');
+    TestBed.inject(Ask).close('');
+    await settle();
+    expect(calls.some(call => call.key === 'DELETE /v1/materials/editorial/contents/c2')).toBe(true);
+    expect(page.textContent).toContain('Zrobione: 0. Nie udało się: 1 (do sprawdzenia: ');
   });
 
   it('goes to the next page and back, and starts from the first one when the list changes', async () => {
@@ -143,7 +170,7 @@ describe('list of materials', () => {
 
     button('Następna').click();
     await settle();
-    press(page, 'Sortuj po tytule');
+    press(page, 'Tytuł');
     await settle();
     expect(lists().at(-1)!.has('cursor')).toBe(false);
     expect(button('Poprzednia').disabled).toBe(true);

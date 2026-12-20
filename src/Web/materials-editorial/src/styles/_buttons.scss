@@ -101,3 +101,13 @@ button {
     content: attr(data-left) / '';
   }
 }
+
+// A finger needs more room than the pointer of a mouse.
+@media (pointer: coarse) {
+  button:not(.link),
+  a.button,
+  select,
+  input:not([type='checkbox'], [type='radio']) {
+    min-height: 44px;
+  }
+}

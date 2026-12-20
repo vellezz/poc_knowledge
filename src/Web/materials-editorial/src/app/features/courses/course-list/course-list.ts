@@ -1,3 +1,5 @@
+import { Ask } from '../../../core/ask';
+import { forEachMarked } from '../../../shared/many';
 import { ChangeDetectionStrategy, Component, computed, debounced, inject, signal, viewChild } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { Router } from '@angular/router';
@@ -7,11 +9,11 @@ import { languageName } from '../../../shared/labels';
 import { ListFilters, viewQuery } from '../../../core/list-filters';
 import { pages } from '../../../shared/pages';
 import { Permissions } from '../../../core/permissions';
-import { SubjectList } from '../../../shared/subject-list/subject-list';
+import { type Marked, SubjectList } from '../../../shared/subject-list/subject-list';
 import { Dialog } from '../../../shared/dialog/dialog';
 import { Problem } from '../../../shared/problem/problem';
 import { coursesCountsResource } from '../../../api/generated/@angular/common.gen';
-import { coursesAddVersion, coursesCreate, coursesDelete, coursesList } from '../../../api/generated';
+import { coursesAddVersion, coursesCreate, coursesDelete, coursesList, courseVersionsTransition } from '../../../api/generated';
 
 @Component({
   selector: 'app-course-list',
@@ -21,6 +23,7 @@ import { coursesAddVersion, coursesCreate, coursesDelete, coursesList } from '..
 })
 export class CourseList {
   private readonly router = inject(Router);
+  private readonly ask = inject(Ask);
   private readonly permissions = inject(Permissions);
   private readonly dictionaries = inject(Dictionaries);
   protected readonly creator = viewChild.required<Dialog>('creator');
@@ -53,6 +56,42 @@ export class CourseList {
   protected clear(): void {
     const { query, experience, language, whose } = this.filters;
     for (const filter of [query, experience, language, whose]) filter.set('');
+  }
+
+  protected readonly marked = signal<ReadonlySet<string>>(new Set());
+  protected readonly working = signal(false);
+  protected readonly outcome = signal('');
+
+  protected async submitMany(marked: Marked[]): Promise<void> {
+    const answer = await this.ask.ask({
+      title: `Poprosić o sprawdzenie zaznaczonych ({marked.length})?`,
+      text: 'Szkice trafią na listę „Do zrobienia” osób, które mogą je sprawdzić.',
+      action: 'Poproś',
+    });
+    if (answer !== null) await this.many(marked, ({ draft }) => ok(courseVersionsTransition({ path: { id: draft! }, body: { action: 'submit' } })));
+  }
+
+  protected async removeMany(marked: Marked[]): Promise<void> {
+    const answer = await this.ask.ask({
+      title: `Usunąć zaznaczone kursy ({marked.length})?`,
+      text: 'Znikną z listy, a czytelnicy przestaną je widzieć.',
+      action: 'Usuń',
+      danger: true,
+    });
+    if (answer !== null) await this.many(marked, ({ id }) => ok(coursesDelete({ path: { id } })));
+  }
+
+  private async many(marked: Marked[], work: (one: Marked) => Promise<unknown>): Promise<void> {
+    this.working.set(true);
+    this.outcome.set('');
+    try {
+      this.outcome.set(await forEachMarked(marked, work));
+    } finally {
+      this.working.set(false);
+      this.marked.set(new Set());
+      this.list.reload();
+      this.counted.reload();
+    }
   }
 
   protected readonly creating = signal(false);

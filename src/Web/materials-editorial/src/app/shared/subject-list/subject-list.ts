@@ -23,6 +23,14 @@ export interface Subject {
 export type SubjectCounts = Partial<Record<(typeof SUBJECT_VIEWS)[number]['count'], number>>;
 
 const SIZES = ['25', '50'];
+const NONE: ReadonlySet<string> = new Set();
+
+/** A subject marked on the list, with its draft when it has one. */
+export interface Marked {
+  id: string;
+  title: string;
+  draft?: string;
+}
 
 /** Materials or courses as one table: the views are tabs, the headings sort, the pages go forwards and back. */
 @Component({
@@ -53,6 +61,17 @@ export class SubjectList {
   readonly bin = input(false);
   /** A deleted subject to take out of the bin. */
   readonly restore = output<string>();
+  /** What the table is called for someone who cannot see it. */
+  readonly label = input('Lista');
+  /** Whether several subjects can be marked and worked on at once. */
+  readonly selectable = input(false);
+  readonly marked = model<ReadonlySet<string>>(NONE);
+  /** Whether the work on the marked subjects is going on. */
+  readonly working = input(false);
+  /** How the work on the marked subjects ended. */
+  readonly outcome = input('');
+  readonly submitMany = output<Marked[]>();
+  readonly removeMany = output<Marked[]>();
 
   private readonly dictionaries = inject(Dictionaries);
   private readonly permissions = inject(Permissions);
@@ -75,6 +94,24 @@ export class SubjectList {
     return `${from}–${from + shown - 1}${total === undefined ? '' : ` z ${total}`}`;
   });
   protected readonly rows = computed(() => this.list().items().map(subject => this.row(subject)));
+  protected readonly none = NONE;
+  protected readonly picking = computed(() => this.selectable() && this.view() !== 'bin' && (this.writable() || this.restorable()));
+  /** The marked subjects that are on the page; what was marked on another page does not count. */
+  protected readonly chosen = computed((): Marked[] =>
+    this.picking() ? this.rows().filter(({ id }) => this.marked().has(id)).map(({ id, title, draft }) => ({ id, title, draft })) : [],
+  );
+  protected readonly drafts = computed(() => this.chosen().filter(({ draft }) => draft));
+  protected readonly allMarked = computed(() => this.rows().length > 0 && this.chosen().length === this.rows().length);
+
+  protected mark(id: string): void {
+    const marked = new Set(this.marked());
+    if (!marked.delete(id)) marked.add(id);
+    this.marked.set(marked);
+  }
+
+  protected markAll(all: boolean): void {
+    this.marked.set(all ? new Set(this.rows().map(({ id }) => id)) : NONE);
+  }
 
   /** The heading of a column sorts by it; pressed again it turns the order round. */
   protected sortBy(first: SubjectSort, other: SubjectSort): void {
@@ -98,6 +135,7 @@ export class SubjectList {
       id,
       title: titleOf(versions),
       open,
+      draft: versions.find(({ state }) => state === 'draft')?.id,
       action: work?.action ?? 'Otwórz',
       label: work?.label ?? rest.label,
       tone: work?.tone ?? rest.tone,

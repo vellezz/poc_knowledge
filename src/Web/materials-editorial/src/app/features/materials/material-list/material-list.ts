@@ -7,11 +7,13 @@ import { CONTENT_TYPES, languageName, nameOf } from '../../../shared/labels';
 import { ListFilters, viewQuery } from '../../../core/list-filters';
 import { pages } from '../../../shared/pages';
 import { Permissions } from '../../../core/permissions';
-import { type Subject, SubjectList } from '../../../shared/subject-list/subject-list';
+import { Ask } from '../../../core/ask';
+import { forEachMarked } from '../../../shared/many';
+import { type Marked, type Subject, SubjectList } from '../../../shared/subject-list/subject-list';
 import { Dialog } from '../../../shared/dialog/dialog';
 import { Problem } from '../../../shared/problem/problem';
 import { contentsCountsResource } from '../../../api/generated/@angular/common.gen';
-import { contentsAddVersion, contentsCreate, contentsDelete, contentsList, contentsRestore, type ContentListItem } from '../../../api/generated';
+import { contentsAddVersion, contentsCreate, contentsDelete, contentsList, contentsRestore, versionsTransition, type ContentListItem } from '../../../api/generated';
 
 @Component({
   selector: 'app-material-list',
@@ -21,6 +23,7 @@ import { contentsAddVersion, contentsCreate, contentsDelete, contentsList, conte
 })
 export class MaterialList {
   private readonly router = inject(Router);
+  private readonly ask = inject(Ask);
   private readonly permissions = inject(Permissions);
   private readonly dictionaries = inject(Dictionaries);
   protected readonly creator = viewChild.required<Dialog>('creator');
@@ -69,6 +72,42 @@ export class MaterialList {
   protected clear(): void {
     const { query, type, experience, tag, language, attention, whose } = this.filters;
     for (const filter of [query, type, experience, tag, language, attention, whose]) filter.set('');
+  }
+
+  protected readonly marked = signal<ReadonlySet<string>>(new Set());
+  protected readonly working = signal(false);
+  protected readonly outcome = signal('');
+
+  protected async submitMany(marked: Marked[]): Promise<void> {
+    const answer = await this.ask.ask({
+      title: `Poprosić o sprawdzenie zaznaczonych ({marked.length})?`,
+      text: 'Szkice trafią na listę „Do zrobienia” osób, które mogą je sprawdzić.',
+      action: 'Poproś',
+    });
+    if (answer !== null) await this.many(marked, ({ draft }) => ok(versionsTransition({ path: { id: draft! }, body: { action: 'submit' } })));
+  }
+
+  protected async removeMany(marked: Marked[]): Promise<void> {
+    const answer = await this.ask.ask({
+      title: `Usunąć zaznaczone materiały ({marked.length})?`,
+      text: 'Trafią do kosza, z którego można je przywrócić. Czytelnicy przestaną je widzieć.',
+      action: 'Usuń',
+      danger: true,
+    });
+    if (answer !== null) await this.many(marked, ({ id }) => ok(contentsDelete({ path: { id } })));
+  }
+
+  private async many(marked: Marked[], work: (one: Marked) => Promise<unknown>): Promise<void> {
+    this.working.set(true);
+    this.outcome.set('');
+    try {
+      this.outcome.set(await forEachMarked(marked, work));
+    } finally {
+      this.working.set(false);
+      this.marked.set(new Set());
+      this.list.reload();
+      this.counted.reload();
+    }
   }
 
   protected readonly creating = signal(false);
