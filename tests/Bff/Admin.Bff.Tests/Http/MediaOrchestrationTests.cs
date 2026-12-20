@@ -203,6 +203,23 @@ public class MediaOrchestrationTests
     }
 
     [Fact]
+    public async Task An_upload_the_registry_puts_off_says_when_to_come_back()
+    {
+        var stub = Services(_ =>
+        {
+            var later = StubDownstream.Response(HttpStatusCode.ServiceUnavailable, """{"code":"storage_unavailable"}""");
+            later.Headers.TryAddWithoutValidation("Retry-After", "7");
+            return later;
+        }, _ => null);
+        await using var bff = new BffHost(stub);
+
+        var response = await bff.Client().PostAsync("/v1/media", new MultipartFormDataContent { { new ByteArrayContent("PNG"u8.ToArray()), "file", "sen.png" } }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        response.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromSeconds(7));
+    }
+
+    [Fact]
     public async Task The_list_of_one_content_and_the_unused_files_take_what_the_materials_service_knows()
     {
         var stub = Services(

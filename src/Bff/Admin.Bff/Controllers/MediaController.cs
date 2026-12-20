@@ -254,7 +254,7 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
     }
 
     // The multipart body goes on to the registry untouched, as it arrives: the BFF keeps no copy of the file in memory or on
-    // disk. The registry's answer (status, Location, body) comes back as it is.
+    // disk. The registry's answer (status, Location, Retry-After, body) comes back as it is.
     private async Task<IActionResult> RelayBodyAsync(IHttpClientFactory clients, HttpMethod method, string path, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(method, path) { Content = new StreamContent(Request.Body) };
@@ -263,6 +263,9 @@ public sealed class MediaController(IMediaApi media) : ControllerBase
         using var response = await clients.CreateClient(UploadClient).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if (response.Headers.Location is { } location)
             Response.Headers.Location = location.ToString();
+        // A registry that asks to come back later says when; the panel waits that long.
+        if (response.Headers.TryGetValues("Retry-After", out var retryAfter))
+            Response.Headers.RetryAfter = retryAfter.ToArray();
         return new ContentResult
         {
             StatusCode = (int)response.StatusCode,

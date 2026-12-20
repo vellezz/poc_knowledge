@@ -80,6 +80,7 @@ public sealed class MaterialsAppFixture : IAsyncLifetime
         {
             UseServiceSettings(builder);
             builder.UseSetting("Auth:Authority", TestIdentity.Issuer);
+            builder.UseSetting("OpenApi:Enabled", "true"); // off unless a deployment turns it on
             builder.UseSetting("Auth:Audiences:0", TestIdentity.Audience);
             builder.UseSetting("Auth:SigningKey", TestIdentity.SigningKey);
         });

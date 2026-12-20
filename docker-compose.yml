@@ -6,6 +6,8 @@
 
 x-dotnet: &dotnet
   ASPNETCORE_ENVIRONMENT: Development
+  # Dokument OpenAPI i Scalar są domyślnie wyłączone; lokalnie się przydają.
+  OpenApi__Enabled: "true"
   # Token deweloperski (HS256) zamiast CIAM: `dotnet run tools/dev-token.cs`; wystawca i klucz muszą się zgadzać.
   Auth__Authority: http://dev-auth.local
   Auth__SigningKey: materials-dev-signing-key-at-least-32-bytes-long

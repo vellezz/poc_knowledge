@@ -213,7 +213,8 @@ trasy redakcji, Mental i Fizjo tylko `resolve`). `GeneratedClientTests` sprawdza
 Test serwisu potrzebuje Dockera (host testów integracyjnych).
 
 Dokument OpenAPI (`/openapi/v1.json` w serwisie, `/openapi/public.json` w BFF-ach) i Scalar (`/scalar`) są wystawiane
-tylko przy `OpenApi:Enabled=true` w appsettings (domyślnie `true`), bez tokenu.
+tylko przy `OpenApi:Enabled=true`, bez tokenu. Domyślnie (`appsettings.json`) są wyłączone; włącza je
+`appsettings.Testing.json` i lokalny `docker-compose.yml` (`OpenApi__Enabled`).
 
 Zatwierdzić zmienione pliki; różnica jest częścią przeglądu zmiany kontraktu.
 
