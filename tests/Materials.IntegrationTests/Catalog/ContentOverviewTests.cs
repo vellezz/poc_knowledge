@@ -79,6 +79,35 @@ public class ContentOverviewTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_lists_divide_what_waits_for_someone_from_what_is_done()
+    {
+        var (draft, _, _) = await CreateDraftAsync(_author, "szkic");
+        var (done, pl, _) = await CreateDraftAsync(_author, "gotowe");
+        await SetStateAsync(fixture, pl, VersionState.Published);
+        var (overdue, due, row) = await CreateDraftAsync(_author, "po terminie");
+        await SaveOkAsync(_author, due, row, Command("Akapit.") with { ReviewDueAt = new DateOnly(2020, 1, 1) });
+        await SetStateAsync(fixture, due, VersionState.Published);
+        var (stale, source, _) = await CreateDraftAsync(_author, "nieaktualne");
+        var (en, _) = await CreateVersionAsync(_author, stale, "en", source);
+        await SetStateAsync(fixture, source, VersionState.Published);
+        var (newer, _) = await CreateVersionAsync(_author, stale, "pl", source);
+        await SetStateAsync(fixture, source, VersionState.Withdrawn);
+        await SetStateAsync(fixture, newer, VersionState.Published, isMajorChange: true);
+        await SetStateAsync(fixture, en, VersionState.Published);
+
+        (await ListAsync("todo=true")).Should().BeEquivalentTo([draft, overdue, stale]);
+        (await ListAsync("todo=false")).Should().Equal(done);
+
+        var (course, version, courseRow) = await CreateCourseDraftAsync(_author);
+        await SaveCourseOkAsync(_author, version, courseRow, CourseCommand("Żółty kurs") with { Experiences = ["mental"] });
+        (await ListCoursesAsync("todo=true&q=zolty&experience=mental")).Should().Equal(course);
+        (await ListCoursesAsync("experience=fizjo")).Should().BeEmpty();
+        await SetCourseStateAsync(fixture, version, VersionState.Published);
+        (await ListCoursesAsync("todo=true")).Should().BeEmpty();
+        (await ListCoursesAsync("todo=false")).Should().Equal(course);
+    }
+
+    [Fact]
     public async Task A_translation_confirmed_by_the_editor_is_no_longer_stale()
     {
         var (contentId, pl, _) = await CreateDraftAsync(_author);
@@ -144,8 +173,12 @@ public class ContentOverviewTests(MaterialsAppFixture fixture) : IAsyncLifetime
         versions.Single(v => v.GetProperty("language").GetString() == "en").GetProperty("isStale").GetBoolean().Should().BeTrue();
     }
 
-    private async Task<List<Guid>> ListAsync(string filter)
-        => [.. (await GetJsonAsync(_author, $"{Routes.Editorial.Contents}?{filter}")).GetProperty("items").EnumerateArray().Select(c => c.GetProperty("id").GetGuid())];
+    private Task<List<Guid>> ListAsync(string filter) => IdsAsync($"{Routes.Editorial.Contents}?{filter}");
+
+    private Task<List<Guid>> ListCoursesAsync(string filter) => IdsAsync($"{Routes.Editorial.Courses}?{filter}");
+
+    private async Task<List<Guid>> IdsAsync(string url)
+        => [.. (await GetJsonAsync(_author, url)).GetProperty("items").EnumerateArray().Select(c => c.GetProperty("id").GetGuid())];
 
     private static IEnumerable<string?> Codes(JsonElement list) => list.GetProperty("items").EnumerateArray().Select(c => c.GetString());
 }

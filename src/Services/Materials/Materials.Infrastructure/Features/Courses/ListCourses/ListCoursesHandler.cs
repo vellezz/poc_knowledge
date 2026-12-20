@@ -12,25 +12,34 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Materials.Infrastructure.Features.Courses.ListCourses;
 
-internal sealed class ListCoursesHandler(MaterialsDbContext db) : IRequestHandler<ListCoursesQuery, Result<Page<CourseListItem>>>
+internal sealed class ListCoursesHandler(MaterialsDbContext db, TimeProvider clock) : IRequestHandler<ListCoursesQuery, Result<Page<CourseListItem>>>
 {
     public async Task<Result<Page<CourseListItem>>> Handle(ListCoursesQuery query, CancellationToken cancellationToken)
     {
         if (!QueryParameter.OptionalEnum<VersionState>(query.State, "state").TryGetValue(out var state, out var invalidState)) return invalidState;
         if (!QueryParameter.Optional(query.Language, "language", LanguageCode.Create).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
+        if (!QueryParameter.Optional(query.Experience, "experience", ExperienceCode.Create).TryGetValue(out var experience, out var invalidExperience)) return invalidExperience;
         if (!QueryParameter.OptionalText(query.Q, "q").TryGetValue(out var q, out var invalidQ)) return invalidQ;
         if (!PageRequest<UpdatedKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
 
         var courses = db.Courses.AsNoTracking();
-        if (state is not null || language is not null)
+        if (state is not null || language is not null || experience is not null)
         {
             courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id
-                && (state == null || v.State == state) && (language == null || v.Language == language)));
+                && (state == null || v.State == state) && (language == null || v.Language == language)
+                && (experience == null || v.Experiences.Any(e => e.Code == experience))));
+        }
+
+        if (query.Todo is { } todo)
+        {
+            var waiting = db.CourseVersions.WhereWaiting(db, clock);
+            // A course without any version still waits for its first text.
+            courses = courses.Where(c => (waiting.Any(v => v.CourseId == c.Id) || !db.CourseVersions.Any(v => v.CourseId == c.Id)) == todo);
         }
 
         if (!string.IsNullOrWhiteSpace(q))
         {
-            courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id && v.Title.Contains(q)));
+            courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id && EF.Functions.Collate(v.Title, SearchCollation.Name).Contains(q)));
         }
 
         if (page.After is { } after)

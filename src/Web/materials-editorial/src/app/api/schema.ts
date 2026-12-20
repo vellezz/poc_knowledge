@@ -1218,6 +1218,7 @@ export interface operations {
                 tag?: string;
                 stale?: boolean;
                 reviewOverdue?: boolean;
+                todo?: boolean;
                 q?: string;
                 cursor?: string;
                 limit?: number;
@@ -1693,6 +1694,8 @@ export interface operations {
             query?: {
                 state?: string;
                 language?: string;
+                experience?: string;
+                todo?: boolean;
                 q?: string;
                 cursor?: string;
                 limit?: number;

@@ -14,9 +14,6 @@ namespace Materials.Infrastructure.Features.Contents.ListContents;
 
 internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider clock) : IRequestHandler<ListContentsQuery, Result<Page<ContentListItem>>>
 {
-    /// <summary>Unlike the Polish collation of the database, it also finds "nałóg" by "nalog".</summary>
-    private const string SearchCollation = "Latin1_General_100_CI_AI";
-
     public async Task<Result<Page<ContentListItem>>> Handle(ListContentsQuery query, CancellationToken cancellationToken)
     {
         if (!QueryParameter.OptionalEnum<VersionState>(query.State, "state").TryGetValue(out var state, out var invalidState)) return invalidState;
@@ -40,13 +37,20 @@ internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider cl
             contents = contents.Where(c => matching.Any(v => v.ContentId == c.Id));
         }
 
+        if (query.Todo is { } todo)
+        {
+            var waiting = db.ContentVersions.WhereWaiting(db, clock);
+            // A material without any version still waits for its first text.
+            contents = contents.Where(c => (waiting.Any(v => v.ContentId == c.Id) || !db.ContentVersions.Any(v => v.ContentId == c.Id)) == todo);
+        }
+
         if (!string.IsNullOrWhiteSpace(q))
         {
             contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id
-                && (EF.Functions.Collate(v.Title, SearchCollation).Contains(q)
-                    || EF.Functions.Collate(v.Summary!, SearchCollation).Contains(q)
-                    || EF.Functions.Collate(v.Body.Markdown, SearchCollation).Contains(q)
-                    || db.Tags.Any(t => t.Language == v.Language && v.Tags.Any(own => own.Code == t.Code) && EF.Functions.Collate(t.Name, SearchCollation).Contains(q)))));
+                && (EF.Functions.Collate(v.Title, SearchCollation.Name).Contains(q)
+                    || EF.Functions.Collate(v.Summary!, SearchCollation.Name).Contains(q)
+                    || EF.Functions.Collate(v.Body.Markdown, SearchCollation.Name).Contains(q)
+                    || db.Tags.Any(t => t.Language == v.Language && v.Tags.Any(own => own.Code == t.Code) && EF.Functions.Collate(t.Name, SearchCollation.Name).Contains(q)))));
         }
 
         if (page.After is { } after)

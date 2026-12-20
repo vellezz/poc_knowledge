@@ -32,9 +32,10 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
 
     [HttpGet]
     [ProducesResponseType<Page<CourseListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> List(string? state, string? language, string? q, string? cursor, int? limit, CancellationToken cancellationToken)
+    public async Task<IResult> List(
+        string? state, string? language, string? experience, bool? todo, string? q, string? cursor, int? limit, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListCoursesQuery(state, language, q, cursor, limit), cancellationToken);
+        var result = await sender.Send(new ListCoursesQuery(state, language, experience, todo, q, cursor, limit), cancellationToken);
         if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
         return TypedResults.Ok(page);
     }

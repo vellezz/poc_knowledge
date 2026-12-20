@@ -166,6 +166,13 @@
             }
           },
           {
+            "name": "todo",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "schema": {
@@ -761,6 +768,20 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "experience",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "todo",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           },
           {

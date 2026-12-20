@@ -21,10 +21,10 @@ public sealed class CoursesController(IMaterialsApi materials) : ControllerBase
     [HttpGet]
     [ProducesResponseType<PageOfCourseListItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfCourseListItem> List(
-        [FromQuery] string? state, [FromQuery] string? language, [FromQuery] string? q, [FromQuery] string? cursor,
+        [FromQuery] string? state, [FromQuery] string? language, [FromQuery] string? experience, [FromQuery] bool? todo, [FromQuery] string? q, [FromQuery] string? cursor,
         [FromQuery] int? limit, CancellationToken cancellationToken)
     {
-        return materials.EditorialCoursesListAsync(state, language, q, cursor, limit, cancellationToken);
+        return materials.EditorialCoursesListAsync(state, language, experience, todo, q, cursor, limit, cancellationToken);
     }
 
     [HttpGet("{id:guid}")]

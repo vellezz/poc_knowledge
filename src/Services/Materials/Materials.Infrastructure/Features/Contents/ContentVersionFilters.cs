@@ -13,6 +13,15 @@ internal static class ContentVersionFilters
                 && newer.VersionNo.CompareTo(source.VersionNo) > 0 && newer.IsMajorChange
                 && (newer.State == VersionState.Published || newer.State == VersionState.Withdrawn))));
 
+    /// <summary>Versions somebody has to do something about: not published yet, past the review date or translated from an older text.</summary>
+    public static IQueryable<ContentVersion> WhereWaiting(this IQueryable<ContentVersion> versions, MaterialsDbContext db, TimeProvider clock)
+    {
+        var stale = db.ContentVersions.WhereStale(db);
+        var overdue = db.ContentVersions.WhereReviewOverdue(clock);
+        return versions.Where(v => v.State == VersionState.Draft || v.State == VersionState.InReview || v.State == VersionState.Approved
+            || stale.Any(one => one.Id == v.Id) || overdue.Any(one => one.Id == v.Id));
+    }
+
     /// <summary>The rule of the review-due list.</summary>
     public static IQueryable<ContentVersion> WhereReviewOverdue(this IQueryable<ContentVersion> versions, TimeProvider clock)
     {
