@@ -34,14 +34,14 @@ describe('list of materials', () => {
   it('says why a material waits and leads to the version to work on', async () => {
     const { show } = await open();
     const page = await show();
-    const rows = [...page.querySelectorAll('.item')].map(row => [row.querySelector('.small')!.textContent, row.querySelector('.button, button')!.textContent, row.querySelector('a')?.getAttribute('href'), row.querySelector('.badge')!.textContent + ' | ' + row.querySelector('.about')!.textContent + ' | ' + (row.querySelector('.who span')?.textContent ?? '')]);
+    const rows = [...page.querySelectorAll('.item')].map(row => [row.querySelector('.small')!.textContent, row.querySelector('.button, button')!.textContent, row.querySelector('a')?.getAttribute('href'), row.querySelector('.badge')!.textContent + ' | ' + row.querySelector('.about')!.textContent + ' | ' + row.querySelector('.who')!.textContent!.trim()]);
     expect(rows).toEqual([
-      ['Masz nieopublikowane zmiany. Czytelnicy widzą poprzednią wersję.', 'Dokończ', '/materials/c1/szkic', 'Zmiany w szkicu | Artykuł, Mental | anna'],
-      ['Czeka na sprawdzenie.', 'Sprawdź', '/materials/c2/do%20sprawdzenia', 'Do sprawdzenia | Artykuł, Mental | anna'],
-      ['Termin przeglądu minął 02.01.2020. Sprawdź, czy treść jest aktualna.', 'Przejrzyj', '/materials/c3/po%20terminie', 'Po terminie przeglądu | Artykuł, Mental | anna'],
-      ['Wersja po angielsku powstała ze starszego tekstu.', 'Popraw angielską', '/materials/c4/stare', 'Tłumaczenie nieaktualne | Artykuł, Mental | anna'],
-      ['Nie ma jeszcze tekstu.', 'Zacznij pisać', undefined, 'Pusty | Artykuł | anna'],
-      ['Czytelnicy widzą wersję po polsku.', 'Otwórz', '/materials/c6/gotowe', 'Opublikowane | Artykuł, Mental | anna'],
+      ['Masz nieopublikowane zmiany. Czytelnicy widzą poprzednią wersję.', 'Dokończ', '/materials/c1/szkic', 'Zmiany w szkicu | Artykuł, Mental | 19 gru, anna'],
+      ['Czeka na sprawdzenie.', 'Sprawdź', '/materials/c2/do%20sprawdzenia', 'Do sprawdzenia | Artykuł, Mental | 19 gru, anna'],
+      ['Termin przeglądu minął 02.01.2020. Sprawdź, czy treść jest aktualna.', 'Przejrzyj', '/materials/c3/po%20terminie', 'Po terminie przeglądu | Artykuł, Mental | 19 gru, anna'],
+      ['Wersja po angielsku powstała ze starszego tekstu.', 'Popraw angielską', '/materials/c4/stare', 'Tłumaczenie nieaktualne | Artykuł, Mental | 19 gru, anna'],
+      ['Nie ma jeszcze tekstu.', 'Zacznij pisać', undefined, 'Pusty | Artykuł | 19 gru, anna'],
+      ['Czytelnicy widzą wersję po polsku.', 'Otwórz', '/materials/c6/gotowe', 'Opublikowane | Artykuł, Mental | 19 gru, anna'],
     ]);
     expect([...page.querySelectorAll('h2.group')].map(one => one.textContent)).toEqual(['Do zrobienia', 'Opublikowane']);
   });

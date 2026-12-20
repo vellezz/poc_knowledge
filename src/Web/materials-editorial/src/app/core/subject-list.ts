@@ -26,6 +26,7 @@ export interface Subject {
       @if (group.rows.length) {
         <h2 class="group">{{ group.heading }}</h2>
         <ul class="items">
+          <li class="cols small soft" aria-hidden="true"><span>Tytuł i stan</span><span class="about">{{ aboutLabel() }}</span><span class="who">Ostatnia zmiana</span><span></span></li>
           @for (row of group.rows; track row.id) {
             <li class="item">
               <div>
@@ -39,10 +40,7 @@ export interface Subject {
               </div>
               <span class="small soft about">{{ row.about }}</span>
               <span class="small soft who" [title]="row.who ? 'Ostatni krok zrobił(a) ' + row.who + '. Ostatnia zmiana: ' + row.day : 'Ostatnia zmiana: ' + row.day">
-                <time [attr.datetime]="row.changed">{{ row.when }}</time>
-                @if (row.who) {
-                  <span>{{ row.who }}</span>
-                }
+                <time [attr.datetime]="row.changed">{{ row.when }}</time>{{ row.who ? ', ' + row.who : '' }}
               </span>
               @if (row.open; as version) {
                 <a class="button go" tabindex="-1" aria-hidden="true" [routerLink]="[home(), row.id, version]">{{ row.action }}<app-icon name="forward" /></a>
@@ -80,6 +78,8 @@ export class SubjectList {
   /** Whether a search or a filter narrows the list. */
   readonly filtered = input(false);
   readonly empty = input.required<string>();
+  /** The name of the column that says what a subject is and for whom. */
+  readonly aboutLabel = input('Rodzaj i aplikacja');
   /** The kind of a subject, put before the other things said about it. */
   readonly kindOf = input<(subject: Subject) => string>(() => '');
   readonly clear = output<void>();

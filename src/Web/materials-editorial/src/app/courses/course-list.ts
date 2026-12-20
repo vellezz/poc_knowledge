@@ -28,7 +28,7 @@ import { Dialog, Problem } from '../core/ui';
         }
       </div>
       <app-problem [error]="beginError()" />
-      <app-subject-list home="/courses" [todo]="todo" [done]="done" [filtered]="!!(query() || experience())" empty="Nie ma jeszcze żadnego kursu." (clear)="query.set(''); experience.set('')" (begin)="begin($event)" />
+      <app-subject-list home="/courses" aboutLabel="Aplikacja" [todo]="todo" [done]="done" [filtered]="!!(query() || experience())" empty="Nie ma jeszcze żadnego kursu." (clear)="query.set(''); experience.set('')" (begin)="begin($event)" />
     </main>
     <app-dialog #creator title="Nowy kurs">
       <form (submit)="$event.preventDefault(); create(newLanguage.value)">
