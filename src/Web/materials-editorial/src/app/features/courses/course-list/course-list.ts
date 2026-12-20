@@ -13,7 +13,7 @@ import { type Marked, SubjectList } from '../../../shared/subject-list/subject-l
 import { Dialog } from '../../../shared/dialog/dialog';
 import { Problem } from '../../../shared/problem/problem';
 import { coursesCountsResource } from '../../../api/generated/@angular/common.gen';
-import { coursesAddVersion, coursesCreate, coursesDelete, coursesList, courseVersionsTransition } from '../../../api/generated';
+import { coursesAddVersion, coursesCreate, coursesDelete, coursesList, coursesRestore, courseVersionsTransition } from '../../../api/generated';
 
 @Component({
   selector: 'app-course-list',
@@ -74,7 +74,7 @@ export class CourseList {
   protected async removeMany(marked: Marked[]): Promise<void> {
     const answer = await this.ask.ask({
       title: `Usunąć zaznaczone kursy ({marked.length})?`,
-      text: 'Znikną z listy, a czytelnicy przestaną je widzieć.',
+      text: 'Trafią do kosza, z którego można je przywrócić. Czytelnicy przestaną je widzieć.',
       action: 'Usuń',
       danger: true,
     });
@@ -120,6 +120,18 @@ export class CourseList {
     this.beginError.set(null);
     try {
       await this.router.navigate(['/courses', id, await this.firstVersion(id, 'pl')]);
+    } catch (error) {
+      this.beginError.set(error);
+    }
+  }
+
+  /** Takes a deleted course out of the bin; what readers saw stays withdrawn until it is published again. */
+  protected async restore(id: string): Promise<void> {
+    this.beginError.set(null);
+    try {
+      await ok(coursesRestore({ path: { id } }));
+      this.list.reload();
+      this.counted.reload();
     } catch (error) {
       this.beginError.set(error);
     }

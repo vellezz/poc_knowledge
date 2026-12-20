@@ -184,6 +184,35 @@ public class EditorialRelayTests
     }
 
     [Fact]
+    public async Task A_course_restored_from_the_bin_is_204()
+    {
+        var downstream = StubDownstream.Json(HttpStatusCode.NoContent, "");
+        await using var bff = new BffHost(downstream);
+        var id = Guid.NewGuid();
+
+        var response = await bff.Client().PostAsync($"/v1/materials/editorial/courses/{id}/restore", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        downstream.Last.Method.Should().Be(HttpMethod.Post);
+        downstream.Last.Uri.AbsolutePath.Should().Be($"/v1/editorial/courses/{id}/restore");
+    }
+
+    [Fact]
+    public async Task A_duplicate_of_a_course_is_201_with_the_address_of_its_draft()
+    {
+        var (courseId, draftId) = (Guid.NewGuid(), Guid.NewGuid());
+        var downstream = StubDownstream.Json(HttpStatusCode.Created, $$"""{"courseId":"{{courseId}}","versionId":"{{draftId}}"}""");
+        await using var bff = new BffHost(downstream);
+
+        var response = await bff.Client().PostAsync($"/v1/materials/editorial/course-versions/{VersionId}/duplicate", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Headers.Location!.ToString().Should().EndWith($"/v1/materials/editorial/course-versions/{draftId}");
+        (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("courseId").GetGuid().Should().Be(courseId);
+        downstream.Last.Uri.AbsolutePath.Should().Be($"/v1/editorial/course-versions/{VersionId}/duplicate");
+    }
+
+    [Fact]
     public async Task A_duplicate_of_a_material_is_201_with_the_address_of_its_draft()
     {
         var (contentId, draftId) = (Guid.NewGuid(), Guid.NewGuid());

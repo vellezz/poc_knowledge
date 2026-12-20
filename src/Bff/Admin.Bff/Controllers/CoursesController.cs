@@ -22,9 +22,9 @@ public sealed class CoursesController(IMaterialsApi materials) : ControllerBase
     [ProducesResponseType<PageOfCourseListItem>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public Task<PageOfCourseListItem> List(
         [FromQuery] string? state, [FromQuery] string? language, [FromQuery] string? experience, [FromQuery] bool? todo, [FromQuery] string? q, [FromQuery] string? cursor,
-        [FromQuery] int? limit, [FromQuery] string? sort, [FromQuery] bool? mine, CancellationToken cancellationToken)
+        [FromQuery] int? limit, [FromQuery] string? sort, [FromQuery] bool? mine, [FromQuery] bool? deleted, CancellationToken cancellationToken)
     {
-        return materials.EditorialCoursesListAsync(state, language, experience, todo, q, cursor, limit, sort, mine, cancellationToken);
+        return materials.EditorialCoursesListAsync(state, language, experience, todo, q, cursor, limit, sort, mine, deleted, cancellationToken);
     }
 
     /// <summary>Ile kursów ma każdy widok listy przy tych samych filtrach.</summary>
@@ -50,6 +50,16 @@ public sealed class CoursesController(IMaterialsApi materials) : ControllerBase
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         await materials.EditorialCoursesDeleteAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Wyjmuje usunięty kurs z kosza. To, co widzieli czytelnicy, zostaje wycofane do ponownej publikacji.</summary>
+    [HttpPost("{id:guid}/restore")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+    public async Task<IActionResult> Restore(Guid id, CancellationToken cancellationToken)
+    {
+        await materials.EditorialCoursesRestoreAsync(id, cancellationToken);
         return NoContent();
     }
 

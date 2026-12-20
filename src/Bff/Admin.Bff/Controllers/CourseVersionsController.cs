@@ -47,6 +47,16 @@ public sealed class CourseVersionsController(IMaterialsApi materials) : Controll
         return NoContent();
     }
 
+    /// <summary>Nowy kurs, którego pierwszy szkic jest kopią tej wersji razem z lekcjami.</summary>
+    [HttpPost("{id:guid}/duplicate")]
+    [ProducesResponseType<DuplicatedCourse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+    public async Task<IActionResult> Duplicate(Guid id, CancellationToken cancellationToken)
+    {
+        var duplicate = await materials.EditorialCourseVersionsDuplicateAsync(id, cancellationToken);
+        return Created(Url.Action(nameof(Get), new { id = duplicate.VersionId }), duplicate);
+    }
+
     [HttpPost("{id:guid}/confirm-translation")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]

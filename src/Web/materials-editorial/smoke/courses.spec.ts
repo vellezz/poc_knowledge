@@ -83,3 +83,30 @@ test('what was typed is saved before leaving; what cannot be saved is asked abou
   await panel.answer('Wyjdź');
   await expect(panel.frame.getByRole('heading', { name: 'Kursy' })).toBeVisible();
 });
+
+test('a course is duplicated with its modules, deleted into the bin and restored from it', async ({ panel, page, name }) => {
+  const copy = `${name('oryginał')} (kopia)`;
+  await panel.open('#/courses');
+  await panel.create('Nowy kurs', name('oryginał'));
+  await panel.button('Dodaj moduł').click();
+  await panel.frame.getByRole('textbox', { name: 'Tytuł modułu' }).fill('Moduł kopiowany');
+  await panel.save();
+
+  await panel.inBar('Więcej').click();
+  await panel.frame.getByRole('button', { name: /^Duplikuj kurs/ }).click();
+  await expect(panel.title).toHaveValue(copy);
+  await expect(panel.frame.getByRole('textbox', { name: 'Tytuł modułu' })).toHaveValue('Moduł kopiowany');
+  await panel.expectState('Szkic');
+
+  await panel.inBar('Więcej').click();
+  await panel.button('Usuń kurs').click();
+  await panel.answer('Usuń');
+  const bin = panel.frame.getByRole('button', { name: /^Kosz/ });
+  await expect(bin).toHaveText(/[1-9]/); // the tab says how many wait there
+  await bin.click();
+  const restored = page.waitForResponse(response => response.url().endsWith('/restore') && response.status() === 204);
+  await panel.frame.locator('.item', { hasText: copy }).first().getByRole('button', { name: 'Przywróć' }).click(); // earlier runs left theirs there too
+  await restored;
+  await panel.frame.getByRole('button', { name: /^Wszystkie/ }).click();
+  await expect(panel.frame.getByRole('link', { name: copy }).first()).toBeVisible();
+});

@@ -40,6 +40,22 @@ public sealed class Course : AggregateRoot<CourseId>
         return CourseVersion.StartDraft(Id, language, VersionNo.After(line.HighestVersionNo), source, actor.UserId, now);
     }
 
+    public Result<CourseDuplicate> Duplicate(CourseVersion original, EditorialActor actor, DateTimeOffset now)
+    {
+        if (!actor.Can(EditorialPermission.Write)) return EditorialVersionErrors.WriteRequired;
+        if (original.CourseId != Id) return CourseVersionErrors.UnknownSourceVersion(original.Id.Value);
+        var copy = Create(now);
+        return new CourseDuplicate(copy, CourseVersion.StartCopy(copy.Id, original, actor.UserId, now));
+    }
+
+    public Result Restore(EditorialActor actor, DateTimeOffset now)
+    {
+        if (!actor.Can(EditorialPermission.Delete)) return EditorialVersionErrors.DeleteRequired;
+        IsDeleted = false;
+        UpdatedAt = now;
+        return Result.Success();
+    }
+
     internal Result Delete(EditorialActor actor, DateTimeOffset now)
     {
         if (!actor.Can(EditorialPermission.Delete)) return EditorialVersionErrors.DeleteRequired;

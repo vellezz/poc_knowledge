@@ -109,12 +109,13 @@ namespace Admin.Bff.Clients.Materials
         /// <param name="limit">limit parameter</param>
         /// <param name="sort">sort parameter</param>
         /// <param name="mine">mine parameter</param>
+        /// <param name="deleted">deleted parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Headers("Accept: application/json")]
         [Get("/v1/editorial/courses")]
-        Task<PageOfCourseListItem> EditorialCoursesListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? experience = default, [Query] bool? todo = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, [Query] string? sort = default, [Query] bool? mine = default, CancellationToken cancellationToken = default);
+        Task<PageOfCourseListItem> EditorialCoursesListAsync([Query] string? state = default, [Query] string? language = default, [Query] string? experience = default, [Query] bool? todo = default, [Query] string? q = default, [Query] string? cursor = default, [Query] int? limit = default, [Query] string? sort = default, [Query] bool? mine = default, [Query] bool? deleted = default, CancellationToken cancellationToken = default);
 
         /// <param name="language">language parameter</param>
         /// <param name="experience">experience parameter</param>
@@ -141,6 +142,13 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Delete("/v1/editorial/courses/{id}")]
         Task EditorialCoursesDeleteAsync(System.Guid id, CancellationToken cancellationToken = default);
+
+        /// <param name="id">id parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Post("/v1/editorial/courses/{id}/restore")]
+        Task EditorialCoursesRestoreAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="body">body parameter</param>
@@ -172,6 +180,14 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Delete("/v1/editorial/course-versions/{id}")]
         Task EditorialCourseVersionsDiscardAsync(System.Guid id, CancellationToken cancellationToken = default);
+
+        /// <param name="id">id parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json")]
+        [Post("/v1/editorial/course-versions/{id}/duplicate")]
+        Task<DuplicatedCourse> EditorialCourseVersionsDuplicateAsync(System.Guid id, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -514,6 +530,9 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("withdrawn")]
         public int Withdrawn { get; set; }
 
+        [JsonPropertyName("deleted")]
+        public int Deleted { get; set; }
+
         private IDictionary<string, object> _additionalProperties;
 
         [JsonExtensionData]
@@ -724,6 +743,9 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("withdrawn")]
         public int Withdrawn { get; set; }
+
+        [JsonPropertyName("deleted")]
+        public int Deleted { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -1175,6 +1197,29 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("contentId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.Guid ContentId { get; set; }
+
+        [JsonPropertyName("versionId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid VersionId { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class DuplicatedCourse
+    {
+
+        [JsonPropertyName("courseId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid CourseId { get; set; }
 
         [JsonPropertyName("versionId")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]

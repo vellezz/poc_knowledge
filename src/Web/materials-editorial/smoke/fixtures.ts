@@ -140,6 +140,7 @@ export const test = base.extend<{ panel: Panel; name: (text: string) => string; 
         if (response.request().method() === 'PUT' && response.status() === 201 && /\/(tags|terms|persons)\//.test(path)) created.push(Promise.resolve(path));
         if (response.request().method() !== 'POST' || !response.ok()) return;
         if ([`${EDITORIAL}/contents`, `${EDITORIAL}/courses`].includes(path)) created.push(response.json().then(body => `${path}/${body.id}`));
+        if (path.endsWith('/duplicate')) created.push(response.json().then(body => (body.courseId ? `${EDITORIAL}/courses/${body.courseId}` : `${EDITORIAL}/contents/${body.contentId}`)));
         if (path === '/v1/media') created.push(response.json().then(body => `${path}/${body.code}`));
       });
       await use();

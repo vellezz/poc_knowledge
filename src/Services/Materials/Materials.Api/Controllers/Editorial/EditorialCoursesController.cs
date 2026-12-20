@@ -6,6 +6,7 @@ using Materials.Application;
 using Materials.Application.Features.Courses;
 using Materials.Application.Features.Courses.CreateCourse;
 using Materials.Application.Features.Courses.DeleteCourse;
+using Materials.Application.Features.Courses.RestoreCourse;
 using Materials.Application.Features.Courses.GetCourse;
 using Materials.Application.Features.Courses.CountCourses;
 using Materials.Application.Features.Courses.ListCourses;
@@ -34,9 +35,10 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [HttpGet]
     [ProducesResponseType<Page<CourseListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List(
-        string? state, string? language, string? experience, bool? todo, string? q, string? cursor, int? limit, string? sort, bool? mine, CancellationToken cancellationToken)
+        string? state, string? language, string? experience, bool? todo, string? q, string? cursor, int? limit, string? sort, bool? mine, bool? deleted,
+        CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListCoursesQuery(state, language, experience, todo, q, cursor, limit, sort, mine), cancellationToken);
+        var result = await sender.Send(new ListCoursesQuery(state, language, experience, todo, q, cursor, limit, sort, mine, deleted), cancellationToken);
         if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
         return TypedResults.Ok(page);
     }
@@ -65,6 +67,16 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     public async Task<IResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new DeleteCourseCommand(id), cancellationToken);
+        if (result.TryGetFailure(out var failure)) return Problem(failure);
+        return TypedResults.NoContent();
+    }
+
+    [HttpPost("{id:guid}/restore")]
+    [Authorize(Policy = MaterialsScopes.ContentDelete)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IResult> Restore(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new RestoreCourseCommand(id), cancellationToken);
         if (result.TryGetFailure(out var failure)) return Problem(failure);
         return TypedResults.NoContent();
     }

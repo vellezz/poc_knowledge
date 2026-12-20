@@ -125,6 +125,52 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_duplicate_is_another_course_whose_first_draft_has_the_same_lessons_under_a_title_that_tells_them_apart()
+    {
+        var (a, b) = (await ContentAsync("a"), await ContentAsync("b"));
+        var (courseId, v1, rowVersion) = await CreateCourseDraftAsync(_author);
+        await SaveCourseOkAsync(_author, v1, rowVersion, Publishable(Module("Pierwszy", a, b), Module("Drugi")) with { Summary = "Opis", Experiences = ["mental"] });
+        await SetCourseStateAsync(fixture, v1, VersionState.Published);
+
+        var response = await _author.PostAsync($"{Routes.Editorial.CourseVersions}/{v1}/duplicate", null, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        created.GetProperty("courseId").GetGuid().Should().NotBe(courseId);
+        var (source, copy) = (await LoadCourseVersionAsync(fixture, v1), await LoadCourseVersionAsync(fixture, created.GetProperty("versionId").GetGuid()));
+        (copy.VersionNo, copy.State, copy.SourceVersionId).Should().Be((1, VersionState.Draft, null));
+        (copy.Title, copy.Summary).Should().Be((source.Title + " (kopia)", "Opis"));
+        copy.Experiences.Select(e => e.Code.Value).Should().Equal("mental");
+        copy.Modules.OrderBy(m => m.Order).Select(m => m.Title).Should().Equal("Pierwszy", "Drugi");
+        copy.Modules.OrderBy(m => m.Order).First().Lessons.OrderBy(l => l.Order).Select(l => l.ContentId).Should().Equal(a, b);
+        (await _author.PostAsync($"{Routes.Editorial.CourseVersions}/{Guid.NewGuid()}/duplicate", null, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task A_deleted_course_waits_in_the_bin_until_somebody_restores_it()
+    {
+        var (courseId, _, _) = await CreateCourseDraftAsync(_author);
+        async Task<List<Guid>> ListedAsync(string query)
+            => [.. (await GetJsonAsync(_author, Routes.Editorial.Courses + query)).GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid())];
+        async Task<int> InBinAsync() => (await GetJsonAsync(_author, $"{Routes.Editorial.Courses}/counts")).GetProperty("deleted").GetInt32();
+        (await _operator.DeleteAsync($"{Routes.Editorial.Courses}/{courseId}", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await ListedAsync("")).Should().BeEmpty();
+        (await ListedAsync("?deleted=true")).Should().Equal(courseId);
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Courses}?deleted=true")).GetProperty("items")[0].GetProperty("versions").GetArrayLength()
+            .Should().Be(1, "the bin says what was deleted");
+        (await InBinAsync()).Should().Be(1);
+        (await _author.PostAsync($"{Routes.Editorial.Courses}/{courseId}/restore", null, Ct)).StatusCode.Should().Be(HttpStatusCode.Forbidden, "restoring takes the right to delete");
+
+        (await _operator.PostAsync($"{Routes.Editorial.Courses}/{courseId}/restore", null, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await ListedAsync("")).Should().Equal(courseId);
+        (await ListedAsync("?deleted=true")).Should().BeEmpty();
+        (await InBinAsync()).Should().Be(0);
+        (await _operator.PostAsync($"{Routes.Editorial.Courses}/{courseId}/restore", null, Ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task A_copy_in_the_same_language_duplicates_everything_but_gets_new_lesson_ids_and_a_minor_change_flag()
     {
         var (a, b) = (await ContentAsync("a"), await ContentAsync("b"));

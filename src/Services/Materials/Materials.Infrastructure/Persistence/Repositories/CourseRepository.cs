@@ -8,5 +8,8 @@ internal sealed class CourseRepository(MaterialsDbContext db) : ICourseRepositor
 {
     public Task<Course?> GetAsync(CourseId id, CancellationToken ct) => db.Courses.SingleOrDefaultAsync(c => c.Id == id, ct);
 
+    public Task<Course?> GetDeletedAsync(CourseId id, CancellationToken ct)
+        => db.Courses.IgnoreQueryFilters().SingleOrDefaultAsync(c => c.Id == id && c.IsDeleted, ct);
+
     public void Add(Course course) => db.Courses.Add(course);
 }

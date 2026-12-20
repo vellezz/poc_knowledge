@@ -6,6 +6,7 @@ using Materials.Api.Responses;
 using Materials.Application;
 using Materials.Application.Editorial;
 using Materials.Application.Features;
+using Materials.Application.Features.Courses.DuplicateCourse;
 using Materials.Application.Features.CourseVersions.ConfirmCourseTranslation;
 using Materials.Application.Features.CourseVersions.DiscardCourseVersion;
 using Materials.Application.Features.CourseVersions.GetCourseVersion;
@@ -56,6 +57,16 @@ public sealed class EditorialCourseVersionsController(ISender sender) : ApiContr
         var result = await sender.Send(new DiscardCourseVersionCommand(id), cancellationToken);
         if (result.TryGetFailure(out var failure)) return Problem(failure);
         return TypedResults.NoContent();
+    }
+
+    [HttpPost("{id:guid}/duplicate")]
+    [Authorize(Policy = MaterialsScopes.ContentWrite)]
+    [ProducesResponseType<DuplicatedCourse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
+    public async Task<IResult> Duplicate(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new DuplicateCourseCommand(id), cancellationToken);
+        if (!result.TryGetValue(out var duplicate, out var failure)) return Problem(failure);
+        return TypedResults.Created(Url.Action(nameof(Get), new { id = duplicate.VersionId }), duplicate);
     }
 
     [HttpPost("{id:guid}/confirm-translation")]

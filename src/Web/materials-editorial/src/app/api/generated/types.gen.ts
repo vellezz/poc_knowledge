@@ -20,6 +20,7 @@ export type ContentCounts = {
     approved?: number;
     published?: number;
     withdrawn?: number;
+    deleted?: number;
 };
 
 export type ContentDetail = {
@@ -73,6 +74,7 @@ export type CourseCounts = {
     approved?: number;
     published?: number;
     withdrawn?: number;
+    deleted?: number;
 };
 
 export type CourseDetail = {
@@ -181,6 +183,11 @@ export type DevToken = {
 
 export type DuplicatedContent = {
     contentId: string;
+    versionId: string;
+};
+
+export type DuplicatedCourse = {
+    courseId: string;
     versionId: string;
 };
 
@@ -1008,6 +1015,7 @@ export type CoursesListData = {
         limit?: number;
         sort?: string;
         mine?: boolean;
+        deleted?: boolean;
     };
     url: '/v1/materials/editorial/courses';
 };
@@ -1231,6 +1239,53 @@ export type CoursesGetResponses = {
 
 export type CoursesGetResponse = CoursesGetResponses[keyof CoursesGetResponses];
 
+export type CoursesRestoreData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/materials/editorial/courses/{id}/restore';
+};
+
+export type CoursesRestoreErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type CoursesRestoreError = CoursesRestoreErrors[keyof CoursesRestoreErrors];
+
+export type CoursesRestoreResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type CoursesRestoreResponse = CoursesRestoreResponses[keyof CoursesRestoreResponses];
+
 export type CoursesAddVersionData = {
     body: CreateCourseVersionRequest;
     path: {
@@ -1445,6 +1500,53 @@ export type CourseVersionsSaveResponses = {
 };
 
 export type CourseVersionsSaveResponse = CourseVersionsSaveResponses[keyof CourseVersionsSaveResponses];
+
+export type CourseVersionsDuplicateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/materials/editorial/course-versions/{id}/duplicate';
+};
+
+export type CourseVersionsDuplicateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type CourseVersionsDuplicateError = CourseVersionsDuplicateErrors[keyof CourseVersionsDuplicateErrors];
+
+export type CourseVersionsDuplicateResponses = {
+    /**
+     * Created
+     */
+    201: DuplicatedCourse;
+};
+
+export type CourseVersionsDuplicateResponse = CourseVersionsDuplicateResponses[keyof CourseVersionsDuplicateResponses];
 
 export type CourseVersionsConfirmTranslationData = {
     body?: never;

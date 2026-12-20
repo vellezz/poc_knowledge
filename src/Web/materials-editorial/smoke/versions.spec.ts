@@ -39,7 +39,7 @@ test('a published version can be opened and withdrawn while a newer draft waits;
   await expect(panel.frame.getByText('Nic nie pasuje')).toBeVisible();
 
   // The deleted material waits in the bin and comes back from it.
-  await panel.button('Kosz').click();
+  await panel.frame.getByRole('button', { name: /^Kosz/ }).click();
   const restored = page.waitForResponse(response => response.url().endsWith('/restore') && response.status() === 204);
   await panel.searchUntil(panel.frame.getByRole('searchbox', { name: 'Szukaj' }), name('wersje'), () => expect(panel.frame.locator('.item', { hasText: name('wersje') }).first()).toBeVisible({ timeout: 2000 }));
   await panel.frame.locator('.item', { hasText: name('wersje') }).first().getByRole('button', { name: 'Przywróć' }).click(); // earlier runs left theirs there too

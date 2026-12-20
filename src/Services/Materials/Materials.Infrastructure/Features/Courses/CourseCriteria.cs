@@ -22,6 +22,9 @@ internal sealed record CourseCriteria(LanguageCode? Language, ExperienceCode? Ex
     /// <summary>How the configured engine looks for <see cref="Q"/>; without it the database reads every title.</summary>
     public TextMatch? Text { get; init; }
 
+    /// <summary>The bin: only the deleted courses, with the versions they had.</summary>
+    public bool Deleted { get; init; }
+
     public static Result<CourseCriteria> Create(string? language, string? experience, string? q)
     {
         if (!QueryParameter.Optional(language, "language", LanguageCode.Create).TryGetValue(out var parsedLanguage, out var invalidLanguage)) return invalidLanguage;
@@ -33,7 +36,7 @@ internal sealed record CourseCriteria(LanguageCode? Language, ExperienceCode? Ex
     public IQueryable<Course> Matching(MaterialsDbContext db, TimeProvider clock, VersionState? state, bool? todo)
     {
         var (language, experience, q) = (Language, Experience, Q);
-        var courses = db.Courses.AsNoTracking();
+        var courses = Deleted ? db.Courses.IgnoreQueryFilters().Where(c => c.IsDeleted).AsNoTracking() : db.Courses.AsNoTracking();
         if (state is not null || language is not null || experience is not null)
         {
             courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id

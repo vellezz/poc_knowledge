@@ -1454,6 +1454,13 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "deleted",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -1555,6 +1562,30 @@
           "EditorialCourses"
         ],
         "operationId": "EditorialCourses_Delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/editorial/courses/{id}/restore": {
+      "post": {
+        "tags": [
+          "EditorialCourses"
+        ],
+        "operationId": "EditorialCourses_Restore",
         "parameters": [
           {
             "name": "id",
@@ -1730,6 +1761,37 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/editorial/course-versions/{id}/duplicate": {
+      "post": {
+        "tags": [
+          "EditorialCourseVersions"
+        ],
+        "operationId": "EditorialCourseVersions_Duplicate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicatedCourse"
+                }
+              }
+            }
           }
         }
       }
@@ -3318,6 +3380,18 @@
               }
             ],
             "format": "int32"
+          },
+          "deleted": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
           }
         }
       },
@@ -3777,6 +3851,18 @@
             "format": "int32"
           },
           "withdrawn": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "deleted": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "anyOf": [
               {
@@ -4400,6 +4486,23 @@
         "type": "object",
         "properties": {
           "contentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "DuplicatedCourse": {
+        "required": [
+          "courseId",
+          "versionId"
+        ],
+        "type": "object",
+        "properties": {
+          "courseId": {
             "type": "string",
             "format": "uuid"
           },

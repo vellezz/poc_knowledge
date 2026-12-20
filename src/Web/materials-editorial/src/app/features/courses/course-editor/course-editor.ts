@@ -15,7 +15,7 @@ import { ContentEditor } from '../../../shared/editor/content-editor/content-edi
 import { type Material, MaterialLibrary } from '../../materials/material-library/material-library';
 import { CourseProgram } from '../course-program/course-program';
 import { type Lesson, lessonState, type Module, withLesson, withoutLesson } from '../course-plan';
-import { courseVersionsConfirmTranslation, courseVersionsDiscard, courseVersionsSave, courseVersionsTransition, coursesAddVersion, coursesDelete, type CourseVersionDetail, type SaveCourseVersionInput } from '../../../api/generated';
+import { courseVersionsConfirmTranslation, courseVersionsDiscard, courseVersionsDuplicate, courseVersionsSave, courseVersionsTransition, coursesAddVersion, coursesDelete, type CourseVersionDetail, type SaveCourseVersionInput } from '../../../api/generated';
 import { courseVersionsGetResource, courseVersionsWorkflowLogResource, coursesGetResource } from '../../../api/generated/@angular/common.gen';
 
 interface CourseForm extends CommonForm {
@@ -113,6 +113,10 @@ export class CourseEditor extends VersionScreen<CourseVersionDetail, CourseForm>
     confirmTranslation: () => ok(courseVersionsConfirmTranslation(this.place())),
     discard: () => ok(courseVersionsDiscard(this.place())),
     remove: () => ok(coursesDelete({ path: { id: this.courseId() } })),
+    duplicate: async () => {
+      const { courseId, versionId } = await ok(courseVersionsDuplicate(this.place()));
+      return { owner: courseId, versionId };
+    },
   };
 
   private place = () => ({ path: { id: this.versionId() } });

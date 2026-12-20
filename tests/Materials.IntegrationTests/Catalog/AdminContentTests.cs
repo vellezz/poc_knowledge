@@ -412,6 +412,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await ListedAsync($"{Routes.Editorial.Contents}?deleted=true")).Should().Equal(contentId);
         var inBin = (await GetJsonAsync(_author, $"{Routes.Editorial.Contents}?deleted=true")).GetProperty("items")[0];
         inBin.GetProperty("versions").GetArrayLength().Should().Be(1, "the bin says what was deleted");
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Contents}/counts")).GetProperty("deleted").GetInt32().Should().Be(1);
 
         (await admin.PostAsync($"{Routes.Editorial.Contents}/{contentId}/restore", null, Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 

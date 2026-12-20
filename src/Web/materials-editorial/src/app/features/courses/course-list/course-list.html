@@ -28,7 +28,7 @@
     }
   </div>
   <app-problem [error]="beginError()" />
-  <app-subject-list home="/courses" aboutLabel="Aplikacja" [list]="list" [counts]="counts()" [(view)]="filters.view" [(sort)]="filters.sort" [(size)]="filters.size" [filtered]="filtered()" empty="Nie ma jeszcze żadnego kursu." (begin)="begin($event)" label="Kursy" [selectable]="true" [(marked)]="marked" [working]="working()" [outcome]="outcome()" (submitMany)="submitMany($event)" (removeMany)="removeMany($event)" />
+  <app-subject-list home="/courses" aboutLabel="Aplikacja" [list]="list" [counts]="counts()" [(view)]="filters.view" [(sort)]="filters.sort" [(size)]="filters.size" [filtered]="filtered()" empty="Nie ma jeszcze żadnego kursu." (begin)="begin($event)" [bin]="true" (restore)="restore($event)" label="Kursy" [selectable]="true" [(marked)]="marked" [working]="working()" [outcome]="outcome()" (submitMany)="submitMany($event)" (removeMany)="removeMany($event)" />
 </main>
 <app-dialog #creator title="Nowy kurs">
   <form (submit)="$event.preventDefault(); create(newLanguage.value)">

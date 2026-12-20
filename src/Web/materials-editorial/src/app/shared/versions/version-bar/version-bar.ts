@@ -203,8 +203,8 @@ export class VersionBar {
   protected async confirmRemove(): Promise<void> {
     const answer = await this.ask.ask({
       ...(this.course()
-        ? { title: 'Usunąć kurs?', text: 'Kurs zniknie razem ze wszystkimi wersjami językowymi. Materiały z lekcji zostaną.' }
-        : { title: 'Usunąć materiał?', text: 'Materiał zniknie razem ze wszystkimi wersjami językowymi, także opublikowanymi.' }),
+        ? { title: 'Usunąć kurs?', text: 'Kurs trafi do kosza razem ze wszystkimi wersjami językowymi; można go stamtąd przywrócić. Materiały z lekcji zostaną.' }
+        : { title: 'Usunąć materiał?', text: 'Materiał trafi do kosza razem ze wszystkimi wersjami językowymi, także opublikowanymi; można go stamtąd przywrócić.' }),
       action: 'Usuń',
       danger: true,
     });

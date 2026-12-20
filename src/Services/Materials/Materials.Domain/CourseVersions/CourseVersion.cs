@@ -49,19 +49,29 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         CourseId courseId, LanguageCode language, VersionNo versionNo, CourseVersion? source, string userId, DateTimeOffset now)
     {
         var version = new CourseVersion(CourseVersionId.New(), courseId, language, versionNo);
-        if (source is not null)
-        {
-            version.WriteBody(source.Body);
-            version.Describe(source.Title, source.Summary, source.DurationSec, source.Level, source.AgeBand, source.ReviewDueAt);
-            version._experiences.AddRange(source._experiences.Select(e => new CourseExperience(e.Code)));
-            version._tags.AddRange(source._tags.Select(t => new CourseTag(t.Code)));
-            version._modules.AddRange(source._modules.OrderBy(m => m.Order).Select(m => m.Copy()));
-            version._references.AddRange(source._references.Select(r => r.Copy()));
-            version._media.AddRange(source._media.Select(m => new CourseMedia(m.MediaId)));
-        }
-
+        if (source is not null) version.CopyFrom(source, source.Title);
         version.StartedAsDraft(source?.SourceForCopyIn(language), userId, now);
         return version;
+    }
+
+    /// <summary>The first draft of another course, with everything the original has.</summary>
+    internal static CourseVersion StartCopy(CourseId courseId, CourseVersion original, string userId, DateTimeOffset now)
+    {
+        var version = new CourseVersion(CourseVersionId.New(), courseId, original.Language, VersionNo.First);
+        version.CopyFrom(original, CopyTitle(original.Title));
+        version.StartedAsDraft(null, userId, now);
+        return version;
+    }
+
+    private void CopyFrom(CourseVersion source, string title)
+    {
+        WriteBody(source.Body);
+        Describe(title, source.Summary, source.DurationSec, source.Level, source.AgeBand, source.ReviewDueAt);
+        _experiences.AddRange(source._experiences.Select(e => new CourseExperience(e.Code)));
+        _tags.AddRange(source._tags.Select(t => new CourseTag(t.Code)));
+        _modules.AddRange(source._modules.OrderBy(m => m.Order).Select(m => m.Copy()));
+        _references.AddRange(source._references.Select(r => r.Copy()));
+        _media.AddRange(source._media.Select(m => new CourseMedia(m.MediaId)));
     }
 
     internal Result Revise(EditorialActor actor, CourseRevision revision, MarkupResult body, IReadOnlyList<ValidationError> unknownCodes)

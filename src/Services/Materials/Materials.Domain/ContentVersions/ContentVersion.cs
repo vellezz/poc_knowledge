@@ -98,12 +98,6 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
         return version;
     }
 
-    private static string CopyTitle(string title)
-    {
-        const string mark = " (kopia)";
-        return title.Length + mark.Length > TitleMaxLength ? title[..(TitleMaxLength - mark.Length)] + mark : title + mark;
-    }
-
     internal Result Revise(EditorialActor actor, ContentRevision revision, MarkupResult markup, IReadOnlyList<ValidationError> unknownCodes)
     {
         if (CheckEditable(actor).TryGetFailure(out var failure)) return failure;

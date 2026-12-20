@@ -26,6 +26,7 @@ internal sealed class ListCoursesHandler(MaterialsDbContext db, TimeProvider clo
         if (!CourseCriteria.Create(query.Language, query.Experience, query.Q).TryGetValue(out var criteria, out var invalid)) return invalid;
         if (query.Mine is true) criteria = criteria with { Editor = user.Subject };
         criteria = criteria with { Text = await search.MatchAsync(SubjectKind.Course, criteria.Q, cancellationToken) };
+        if (query.Deleted is true) criteria = criteria with { Deleted = true };
         if (!PageRequest<SortKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
         var sort = chosen ?? ListSort.Updated;
         if (page.After is not null && page.After.Sort != sort) return PagingErrors.InvalidCursor;
@@ -69,7 +70,9 @@ internal sealed class ListCoursesHandler(MaterialsDbContext db, TimeProvider clo
         var rows = await ordered.ThenBy(c => c.Id).Take(page.Limit + 1).ToListAsync(cancellationToken);
         var shown = rows.Take(page.Limit).ToList();
         var ids = shown.Select(c => c.Id).ToList();
-        var versions = (await db.CourseVersions.AsNoTracking()
+        // The versions of a deleted course are hidden with it, except in the bin.
+        var known = criteria.Deleted ? db.CourseVersions.IgnoreQueryFilters() : db.CourseVersions;
+        var versions = (await known.AsNoTracking()
                 .Where(v => ids.Contains(v.CourseId))
                 .Select(v => new { v.CourseId, v.Id, v.Language, v.VersionNo, v.State, v.Title, v.ReviewDueAt, v.PublishAt, v.SourceVersionId, Last = v.WorkflowLog.OrderByDescending(l => l.At).Select(l => new { l.UserId, l.At }).FirstOrDefault(), Experiences = v.Experiences.Select(e => e.Code).ToList() })
                 .ToListAsync(cancellationToken))

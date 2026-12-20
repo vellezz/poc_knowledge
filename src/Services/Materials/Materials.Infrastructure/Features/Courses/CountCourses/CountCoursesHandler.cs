@@ -30,6 +30,8 @@ internal sealed class CountCoursesHandler(MaterialsDbContext db, TimeProvider cl
         var counts = await db.Courses.AsNoTracking().OrderBy(c => c.Id).Take(1)
             .Select(_ => new CourseCounts(all.Count(), todo.Count(), draft.Count(), inReview.Count(), approved.Count(), published.Count(), withdrawn.Count()))
             .FirstOrDefaultAsync(cancellationToken);
-        return counts ?? new CourseCounts(0, 0, 0, 0, 0, 0, 0);
+        // The bin ignores the filter that hides what is deleted, and that holds for a whole question, so it is asked apart.
+        var deleted = await (criteria with { Deleted = true }).Matching(db, clock, null, null).CountAsync(cancellationToken);
+        return (counts ?? new CourseCounts(0, 0, 0, 0, 0, 0, 0)) with { Deleted = deleted };
     }
 }

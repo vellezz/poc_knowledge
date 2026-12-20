@@ -17,7 +17,7 @@ const ROWS = [
   material('c6', version('gotowe', 'published')),
 ];
 const PLANNED = material('c8', version('plan', 'approved', { publishAt: '2099-01-03T08:00:00' }));
-const COUNTS = { all: 40, todo: 5, draft: 1, inReview: 1, approved: 0, published: 4, withdrawn: 0 };
+const COUNTS = { all: 40, todo: 5, draft: 1, inReview: 1, approved: 0, published: 4, withdrawn: 0, deleted: 2 };
 
 async function open(scopes?: string, more: Record<string, object> = {}) {
   const calls = fakeApi(
@@ -71,7 +71,7 @@ describe('list of materials', () => {
   it('shows the views as tabs with their numbers and asks for the chosen one', async () => {
     const { show, settle, lists } = await open();
     const page = await show();
-    expect([...page.querySelectorAll('.tabs button')].map(tab => tab.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Wszystkie 40', 'Do zrobienia 5', 'Szkice 1', 'Do sprawdzenia 1', 'Sprawdzone 0', 'Opublikowane 4', 'Wycofane 0', 'Kosz']);
+    expect([...page.querySelectorAll('.tabs button')].map(tab => tab.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Wszystkie 40', 'Do zrobienia 5', 'Szkice 1', 'Do sprawdzenia 1', 'Sprawdzone 0', 'Opublikowane 4', 'Wycofane 0', 'Kosz 2']);
     expect(page.querySelector('.paging [role=status]')!.textContent).toBe('1–6 z 40');
 
     press(page, 'Do zrobienia');

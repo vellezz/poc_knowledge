@@ -20,7 +20,7 @@ export interface Subject {
 }
 
 /** How many subjects each view has; the names are those of the service. */
-export type SubjectCounts = Partial<Record<(typeof SUBJECT_VIEWS)[number]['count'], number>>;
+export type SubjectCounts = Partial<Record<(typeof SUBJECT_VIEWS)[number]['count'] | 'deleted', number>>;
 
 const SIZES = ['25', '50'];
 const NONE: ReadonlySet<string> = new Set();
@@ -82,7 +82,7 @@ export class SubjectList {
 
   protected readonly tabs = computed((): { view: SubjectView; name: string; count?: number }[] => [
     ...SUBJECT_VIEWS.map(({ view, name, count }) => ({ view, name, count: this.counts()?.[count] })),
-    ...(this.bin() ? [{ view: 'bin' as const, name: 'Kosz' }] : []),
+    ...(this.bin() ? [{ view: 'bin' as const, name: 'Kosz', count: this.counts()?.deleted }] : []),
   ]);
   private readonly total = computed(() => this.tabs().find(({ view }) => view === this.view())?.count);
   /** Which rows are on the screen, as "26–50 z 340". */

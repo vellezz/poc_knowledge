@@ -9,6 +9,13 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 {
     public const int TitleMaxLength = 300;
 
+    /// <summary>The title a copy starts with, so that the two can be told apart on a list.</summary>
+    protected static string CopyTitle(string title)
+    {
+        const string mark = " (kopia)";
+        return title.Length + mark.Length > TitleMaxLength ? title[..(TitleMaxLength - mark.Length)] + mark : title + mark;
+    }
+
     public const int ShortCodeMaxLength = 32;
 
     public const int MaxCommentLength = 2000;
