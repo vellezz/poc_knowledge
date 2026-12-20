@@ -17,52 +17,50 @@ internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider cl
     public async Task<Result<Page<ContentListItem>>> Handle(ListContentsQuery query, CancellationToken cancellationToken)
     {
         if (!QueryParameter.OptionalEnum<VersionState>(query.State, "state").TryGetValue(out var state, out var invalidState)) return invalidState;
-        if (!QueryParameter.Optional(query.Language, "language", LanguageCode.Create).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
-        if (!QueryParameter.OptionalEnum<ContentType>(query.Type, "type").TryGetValue(out var type, out var invalidType)) return invalidType;
-        if (!QueryParameter.Optional(query.Experience, "experience", ExperienceCode.Create).TryGetValue(out var experience, out var invalidExperience)) return invalidExperience;
-        if (!QueryParameter.Optional(query.Tag, "tag", DictionaryCode.Create).TryGetValue(out var tag, out var invalidTag)) return invalidTag;
-        if (!QueryParameter.OptionalText(query.Q, "q").TryGetValue(out var q, out var invalidQ)) return invalidQ;
-        if (!PageRequest<UpdatedKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
+        if (!QueryParameter.OptionalEnum<ListSort>(query.Sort, "sort").TryGetValue(out var chosen, out var invalidSort)) return invalidSort;
+        if (!ContentCriteria.Create(query.Language, query.Type, query.Experience, query.Tag, query.Stale, query.ReviewOverdue, query.Q).TryGetValue(out var criteria, out var invalid)) return invalid;
+        if (!PageRequest<SortKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
+        var sort = chosen ?? ListSort.Updated;
+        if (page.After is not null && page.After.Sort != sort) return PagingErrors.InvalidCursor;
 
-        var contents = db.Contents.AsNoTracking();
-        if (type is not null) contents = contents.Where(c => c.Type == type);
-        // One version has to meet all the conditions, so a published material of another experience is not found.
-        if (state is not null || language is not null || experience is not null || tag is not null || query.Stale is true || query.ReviewOverdue is true)
+        var polish = LanguageCode.FromStored("pl");
+        // The title is the one the list shows: of the newest Polish version, or of the first other language.
+        var keyed = criteria.Matching(db, clock, state, query.Todo).Select(c => new Row
         {
-            var matching = db.ContentVersions.Where(v => (state == null || v.State == state) && (language == null || v.Language == language)
-                && (experience == null || v.Experiences.Any(e => e.Code == experience))
-                && (tag == null || v.Tags.Any(t => t.Code == tag)));
-            if (query.Stale is true) matching = matching.WhereStale(db);
-            if (query.ReviewOverdue is true) matching = matching.WhereReviewOverdue(clock);
-            contents = contents.Where(c => matching.Any(v => v.ContentId == c.Id));
-        }
-
-        if (query.Todo is { } todo)
-        {
-            var waiting = db.ContentVersions.WhereWaiting(db, clock);
-            // A material without any version still waits for its first text.
-            contents = contents.Where(c => (waiting.Any(v => v.ContentId == c.Id) || !db.ContentVersions.Any(v => v.ContentId == c.Id)) == todo);
-        }
-
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            contents = contents.Where(c => db.ContentVersions.Any(v => v.ContentId == c.Id
-                && (EF.Functions.Collate(v.Title, SearchCollation.Name).Contains(q)
-                    || EF.Functions.Collate(v.Summary!, SearchCollation.Name).Contains(q)
-                    || EF.Functions.Collate(v.Body.Markdown, SearchCollation.Name).Contains(q)
-                    || db.Tags.Any(t => t.Language == v.Language && v.Tags.Any(own => own.Code == t.Code) && EF.Functions.Collate(t.Name, SearchCollation.Name).Contains(q)))));
-        }
+            Id = c.Id,
+            Type = c.Type,
+            CreatedAt = c.CreatedAt,
+            UpdatedAt = c.UpdatedAt,
+            Title = EF.Functions.Collate(
+                db.ContentVersions.Where(v => v.ContentId == c.Id)
+                    .OrderBy(v => v.Language == polish ? 0 : 1).ThenBy(v => v.Language).ThenByDescending(v => v.VersionNo)
+                    .Select(v => v.Title).FirstOrDefault() ?? "",
+                SortCollation.Name),
+            Review = db.ContentVersions.Where(v => v.ContentId == c.Id && v.State == VersionState.Published).Min(v => v.ReviewDueAt) ?? DateOnly.MaxValue,
+        });
 
         if (page.After is { } after)
         {
-            var lastUpdatedAt = after.UpdatedAt;
-            var lastId = ContentId.From(after.Id);
-            contents = contents.Where(c => c.UpdatedAt < lastUpdatedAt || (c.UpdatedAt == lastUpdatedAt && c.Id.CompareTo(lastId) > 0));
+            var last = ContentId.From(after.Id);
+            keyed = sort switch
+            {
+                ListSort.UpdatedAsc => keyed.Where(c => c.UpdatedAt > after.UpdatedAt || (c.UpdatedAt == after.UpdatedAt && c.Id.CompareTo(last) > 0)),
+                ListSort.Title => keyed.Where(c => string.Compare(c.Title, after.Title) > 0 || (c.Title == after.Title && c.Id.CompareTo(last) > 0)),
+                ListSort.TitleDesc => keyed.Where(c => string.Compare(c.Title, after.Title) < 0 || (c.Title == after.Title && c.Id.CompareTo(last) > 0)),
+                ListSort.Review => keyed.Where(c => c.Review > after.Review || (c.Review == after.Review && c.Id.CompareTo(last) > 0)),
+                _ => keyed.Where(c => c.UpdatedAt < after.UpdatedAt || (c.UpdatedAt == after.UpdatedAt && c.Id.CompareTo(last) > 0)),
+            };
         }
 
-        var rows = await contents.OrderByDescending(c => c.UpdatedAt).ThenBy(c => c.Id).Take(page.Limit + 1)
-            .Select(c => new { c.Id, c.Type, c.CreatedAt, c.UpdatedAt })
-            .ToListAsync(cancellationToken);
+        var ordered = sort switch
+        {
+            ListSort.UpdatedAsc => keyed.OrderBy(c => c.UpdatedAt),
+            ListSort.Title => keyed.OrderBy(c => c.Title),
+            ListSort.TitleDesc => keyed.OrderByDescending(c => c.Title),
+            ListSort.Review => keyed.OrderBy(c => c.Review),
+            _ => keyed.OrderByDescending(c => c.UpdatedAt),
+        };
+        var rows = await ordered.ThenBy(c => c.Id).Take(page.Limit + 1).ToListAsync(cancellationToken);
         var shown = rows.Take(page.Limit).ToList();
         var ids = shown.Select(c => c.Id).ToList();
         var versions = (await db.ContentVersions.AsNoTracking()
@@ -81,6 +79,16 @@ internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider cl
                         StaleCheck.IsStale(v.SourceVersionId?.Value, facts[v.ContentId])))],
                 // The one who took the newest step of any version: started a draft, asked for a review, published.
                 versions[c.Id].Where(v => v.Last is not null).OrderByDescending(v => v.Last!.At).Select(v => v.Last!.UserId).FirstOrDefault()))],
-            page.NextCursor(rows, c => new UpdatedKey(c.UpdatedAt, c.Id.Value)));
+            page.NextCursor(rows, c => new SortKey(sort, c.UpdatedAt, c.Title, c.Review, c.Id.Value)));
+    }
+
+    private sealed class Row
+    {
+        public required ContentId Id { get; init; }
+        public required ContentType Type { get; init; }
+        public required DateTimeOffset CreatedAt { get; init; }
+        public required DateTimeOffset UpdatedAt { get; init; }
+        public required string Title { get; init; }
+        public required DateOnly Review { get; init; }
     }
 }

@@ -1,4 +1,5 @@
 namespace Materials.Application.Features.Contents.CountContents;
 
-/// <summary>Contents that wait for someone; each number is what the list gives with the filter of the same meaning.</summary>
-public sealed record ContentCounts(int InReview, int StaleTranslations, int ReviewOverdue);
+/// <summary>How many contents each view of the list has; each number is what the list gives with the filter of the same meaning.</summary>
+public sealed record ContentCounts(
+    int InReview, int StaleTranslations, int ReviewOverdue, int All, int Todo, int Draft, int Approved, int Published, int Withdrawn);

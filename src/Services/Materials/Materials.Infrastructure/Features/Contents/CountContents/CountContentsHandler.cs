@@ -1,7 +1,6 @@
 using Materials.Application.Features.Contents.CountContents;
 using Materials.Domain.BuildingBlocks;
 using Materials.Domain.Common;
-using Materials.Domain.ContentVersions;
 using Materials.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -12,13 +11,18 @@ internal sealed class CountContentsHandler(MaterialsDbContext db, TimeProvider c
 {
     public async Task<Result<ContentCounts>> Handle(CountContentsQuery query, CancellationToken cancellationToken)
     {
-        var versions = db.ContentVersions.AsNoTracking();
-        return new ContentCounts(
-            await CountAsync(versions.Where(v => v.State == VersionState.InReview), cancellationToken),
-            await CountAsync(versions.WhereStale(db), cancellationToken),
-            await CountAsync(versions.WhereReviewOverdue(clock), cancellationToken));
-    }
+        if (!ContentCriteria.Create(query.Language, query.Type, query.Experience, query.Tag, query.Stale, query.ReviewOverdue, query.Q).TryGetValue(out var criteria, out var invalid)) return invalid;
 
-    private Task<int> CountAsync(IQueryable<ContentVersion> versions, CancellationToken ct)
-        => db.Contents.CountAsync(c => versions.Any(v => v.ContentId == c.Id), ct);
+        Task<int> In(VersionState state) => criteria.Matching(db, clock, state, null).CountAsync(cancellationToken);
+        return new ContentCounts(
+            await In(VersionState.InReview),
+            await (criteria with { Stale = true }).Matching(db, clock, null, null).CountAsync(cancellationToken),
+            await (criteria with { ReviewOverdue = true }).Matching(db, clock, null, null).CountAsync(cancellationToken),
+            await criteria.Matching(db, clock, null, null).CountAsync(cancellationToken),
+            await criteria.Matching(db, clock, null, true).CountAsync(cancellationToken),
+            await In(VersionState.Draft),
+            await In(VersionState.Approved),
+            await In(VersionState.Published),
+            await In(VersionState.Withdrawn));
+    }
 }

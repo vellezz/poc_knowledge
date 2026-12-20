@@ -195,6 +195,87 @@ public class ContentOverviewTests(MaterialsAppFixture fixture) : IAsyncLifetime
         versions.Single(v => v.GetProperty("language").GetString() == "en").GetProperty("isStale").GetBoolean().Should().BeTrue();
     }
 
+    [Fact]
+    public async Task The_list_goes_through_its_pages_in_every_order_and_counts_every_view()
+    {
+        var (zebra, zebraVersion, zebraRow) = await CreateDraftAsync(_author, "zebra");
+        await SaveOkAsync(_author, zebraVersion, zebraRow, Command("Akapit.", "Żebra") with { ReviewDueAt = new DateOnly(2031, 5, 1) });
+        await SetStateAsync(fixture, zebraVersion, VersionState.Published);
+        var (lamp, lampVersion, lampRow) = await CreateDraftAsync(_author, "lampa");
+        await SaveOkAsync(_author, lampVersion, lampRow, Command("Akapit.", "lampa") with { ReviewDueAt = new DateOnly(2030, 1, 1) });
+        await SetStateAsync(fixture, lampVersion, VersionState.Published);
+        var (apple, appleVersion, appleRow) = await CreateDraftAsync(_author, "jablko");
+        await SaveOkAsync(_author, appleVersion, appleRow, Command("Akapit.", "Ćma"));
+        var empty = await CreateContentAsync(_author, "pusty");
+
+        (await PagedAsync("sort=title")).Should().Equal(empty, apple, lamp, zebra);
+        (await PagedAsync("sort=title_desc")).Should().Equal(zebra, lamp, apple, empty);
+        (await PagedAsync("sort=review")).Should().StartWith([lamp, zebra]).And.HaveCount(4);
+        (await PagedAsync("sort=updated_asc")).Should().Equal(zebra, lamp, apple, empty);
+        (await PagedAsync("sort=updated")).Should().Equal(empty, apple, lamp, zebra);
+        (await PagedAsync("sort=title&state=published")).Should().Equal(lamp, zebra);
+
+        var first = await GetJsonAsync(_author, $"{Routes.Editorial.Contents}?limit=1&sort=title");
+        var cursor = Uri.EscapeDataString(first.GetProperty("nextCursor").GetString()!);
+        await (await _author.GetAsync($"{Routes.Editorial.Contents}?limit=1&sort=updated&cursor={cursor}", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_cursor");
+        await (await _author.GetAsync($"{Routes.Editorial.Contents}?sort=nope", Ct)).ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
+
+        var counts = await GetJsonAsync(_author, $"{Routes.Editorial.Contents}/counts");
+        counts.GetProperty("all").GetInt32().Should().Be(4);
+        counts.GetProperty("todo").GetInt32().Should().Be(2);
+        counts.GetProperty("draft").GetInt32().Should().Be(1);
+        counts.GetProperty("published").GetInt32().Should().Be(2);
+        counts.GetProperty("withdrawn").GetInt32().Should().Be(0);
+        var narrowed = await GetJsonAsync(_author, $"{Routes.Editorial.Contents}/counts?q=lampa");
+        narrowed.GetProperty("all").GetInt32().Should().Be(1);
+        narrowed.GetProperty("published").GetInt32().Should().Be(1);
+        narrowed.GetProperty("draft").GetInt32().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task The_courses_go_through_their_pages_in_every_order_and_count_every_view()
+    {
+        async Task<Guid> CourseAsync(string title, VersionState state)
+        {
+            var (course, version, row) = await CreateCourseDraftAsync(_author, title);
+            await SaveCourseOkAsync(_author, version, row, CourseCommand(title));
+            await SetCourseStateAsync(fixture, version, state);
+            return course;
+        }
+
+        var sleep = await CourseAsync("Sen", VersionState.Published);
+        var breath = await CourseAsync("oddech", VersionState.Draft);
+        var back = await CourseAsync("Łopatki", VersionState.InReview);
+
+        (await PagedAsync("sort=title", Routes.Editorial.Courses)).Should().Equal(back, breath, sleep);
+        (await PagedAsync("sort=title_desc", Routes.Editorial.Courses)).Should().Equal(sleep, breath, back);
+        (await PagedAsync("sort=updated_asc", Routes.Editorial.Courses)).Should().Equal(sleep, breath, back);
+        (await PagedAsync("sort=review", Routes.Editorial.Courses)).Should().HaveCount(3);
+
+        var counts = await GetJsonAsync(_author, $"{Routes.Editorial.Courses}/counts");
+        counts.GetProperty("all").GetInt32().Should().Be(3);
+        counts.GetProperty("todo").GetInt32().Should().Be(2);
+        counts.GetProperty("draft").GetInt32().Should().Be(1);
+        counts.GetProperty("inReview").GetInt32().Should().Be(1);
+        counts.GetProperty("published").GetInt32().Should().Be(1);
+        (await GetJsonAsync(_author, $"{Routes.Editorial.Courses}/counts?q=oddech")).GetProperty("all").GetInt32().Should().Be(1);
+    }
+
+    /// <summary>Everything the list gives, read one row at a time.</summary>
+    private async Task<List<Guid>> PagedAsync(string filter, string list = Routes.Editorial.Contents)
+    {
+        var ids = new List<Guid>();
+        string? cursor = null;
+        do
+        {
+            var page = await GetJsonAsync(_author, $"{list}?limit=1&{filter}{(cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}")}");
+            ids.AddRange(page.GetProperty("items").EnumerateArray().Select(c => c.GetProperty("id").GetGuid()));
+            cursor = page.GetProperty("nextCursor").GetString();
+        }
+        while (cursor is not null);
+        return ids;
+    }
+
     private Task<List<Guid>> ListAsync(string filter) => IdsAsync($"{Routes.Editorial.Contents}?{filter}");
 
     private Task<List<Guid>> ListCoursesAsync(string filter) => IdsAsync($"{Routes.Editorial.Courses}?{filter}");

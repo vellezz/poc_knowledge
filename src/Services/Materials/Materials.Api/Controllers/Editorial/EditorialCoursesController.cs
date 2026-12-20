@@ -7,6 +7,7 @@ using Materials.Application.Features.Courses;
 using Materials.Application.Features.Courses.CreateCourse;
 using Materials.Application.Features.Courses.DeleteCourse;
 using Materials.Application.Features.Courses.GetCourse;
+using Materials.Application.Features.Courses.CountCourses;
 using Materials.Application.Features.Courses.ListCourses;
 using Materials.Application.Features.CourseVersions.CreateCourseVersion;
 using Materials.Application.Paging;
@@ -33,11 +34,20 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
     [HttpGet]
     [ProducesResponseType<Page<CourseListItem>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     public async Task<IResult> List(
-        string? state, string? language, string? experience, bool? todo, string? q, string? cursor, int? limit, CancellationToken cancellationToken)
+        string? state, string? language, string? experience, bool? todo, string? q, string? cursor, int? limit, string? sort, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new ListCoursesQuery(state, language, experience, todo, q, cursor, limit), cancellationToken);
+        var result = await sender.Send(new ListCoursesQuery(state, language, experience, todo, q, cursor, limit, sort), cancellationToken);
         if (!result.TryGetValue(out var page, out var failure)) return Problem(failure);
         return TypedResults.Ok(page);
+    }
+
+    [HttpGet("counts")]
+    [ProducesResponseType<CourseCounts>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IResult> Counts(string? language, string? experience, string? q, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new CountCoursesQuery(language, experience, q), cancellationToken);
+        if (!result.TryGetValue(out var counts, out var failure)) return Problem(failure);
+        return TypedResults.Ok(counts);
     }
 
     [HttpGet("{id:guid}")]

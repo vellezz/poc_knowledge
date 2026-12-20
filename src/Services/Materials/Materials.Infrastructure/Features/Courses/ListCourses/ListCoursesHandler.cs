@@ -17,41 +17,49 @@ internal sealed class ListCoursesHandler(MaterialsDbContext db, TimeProvider clo
     public async Task<Result<Page<CourseListItem>>> Handle(ListCoursesQuery query, CancellationToken cancellationToken)
     {
         if (!QueryParameter.OptionalEnum<VersionState>(query.State, "state").TryGetValue(out var state, out var invalidState)) return invalidState;
-        if (!QueryParameter.Optional(query.Language, "language", LanguageCode.Create).TryGetValue(out var language, out var invalidLanguage)) return invalidLanguage;
-        if (!QueryParameter.Optional(query.Experience, "experience", ExperienceCode.Create).TryGetValue(out var experience, out var invalidExperience)) return invalidExperience;
-        if (!QueryParameter.OptionalText(query.Q, "q").TryGetValue(out var q, out var invalidQ)) return invalidQ;
-        if (!PageRequest<UpdatedKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
+        if (!QueryParameter.OptionalEnum<ListSort>(query.Sort, "sort").TryGetValue(out var chosen, out var invalidSort)) return invalidSort;
+        if (!CourseCriteria.Create(query.Language, query.Experience, query.Q).TryGetValue(out var criteria, out var invalid)) return invalid;
+        if (!PageRequest<SortKey>.Create(query.Limit, query.Cursor).TryGetValue(out var page, out var invalidPage)) return invalidPage;
+        var sort = chosen ?? ListSort.Updated;
+        if (page.After is not null && page.After.Sort != sort) return PagingErrors.InvalidCursor;
 
-        var courses = db.Courses.AsNoTracking();
-        if (state is not null || language is not null || experience is not null)
+        var polish = LanguageCode.FromStored("pl");
+        // The title is the one the list shows: of the newest Polish version, or of the first other language.
+        var keyed = criteria.Matching(db, clock, state, query.Todo).Select(c => new Row
         {
-            courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id
-                && (state == null || v.State == state) && (language == null || v.Language == language)
-                && (experience == null || v.Experiences.Any(e => e.Code == experience))));
-        }
-
-        if (query.Todo is { } todo)
-        {
-            var waiting = db.CourseVersions.WhereWaiting(db, clock);
-            // A course without any version still waits for its first text.
-            courses = courses.Where(c => (waiting.Any(v => v.CourseId == c.Id) || !db.CourseVersions.Any(v => v.CourseId == c.Id)) == todo);
-        }
-
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            courses = courses.Where(c => db.CourseVersions.Any(v => v.CourseId == c.Id && EF.Functions.Collate(v.Title, SearchCollation.Name).Contains(q)));
-        }
+            Id = c.Id,
+            CreatedAt = c.CreatedAt,
+            UpdatedAt = c.UpdatedAt,
+            Title = EF.Functions.Collate(
+                db.CourseVersions.Where(v => v.CourseId == c.Id)
+                    .OrderBy(v => v.Language == polish ? 0 : 1).ThenBy(v => v.Language).ThenByDescending(v => v.VersionNo)
+                    .Select(v => v.Title).FirstOrDefault() ?? "",
+                SortCollation.Name),
+            Review = db.CourseVersions.Where(v => v.CourseId == c.Id && v.State == VersionState.Published).Min(v => v.ReviewDueAt) ?? DateOnly.MaxValue,
+        });
 
         if (page.After is { } after)
         {
-            var lastUpdatedAt = after.UpdatedAt;
-            var lastId = CourseId.From(after.Id);
-            courses = courses.Where(c => c.UpdatedAt < lastUpdatedAt || (c.UpdatedAt == lastUpdatedAt && c.Id.CompareTo(lastId) > 0));
+            var last = CourseId.From(after.Id);
+            keyed = sort switch
+            {
+                ListSort.UpdatedAsc => keyed.Where(c => c.UpdatedAt > after.UpdatedAt || (c.UpdatedAt == after.UpdatedAt && c.Id.CompareTo(last) > 0)),
+                ListSort.Title => keyed.Where(c => string.Compare(c.Title, after.Title) > 0 || (c.Title == after.Title && c.Id.CompareTo(last) > 0)),
+                ListSort.TitleDesc => keyed.Where(c => string.Compare(c.Title, after.Title) < 0 || (c.Title == after.Title && c.Id.CompareTo(last) > 0)),
+                ListSort.Review => keyed.Where(c => c.Review > after.Review || (c.Review == after.Review && c.Id.CompareTo(last) > 0)),
+                _ => keyed.Where(c => c.UpdatedAt < after.UpdatedAt || (c.UpdatedAt == after.UpdatedAt && c.Id.CompareTo(last) > 0)),
+            };
         }
 
-        var rows = await courses.OrderByDescending(c => c.UpdatedAt).ThenBy(c => c.Id).Take(page.Limit + 1)
-            .Select(c => new { c.Id, c.CreatedAt, c.UpdatedAt })
-            .ToListAsync(cancellationToken);
+        var ordered = sort switch
+        {
+            ListSort.UpdatedAsc => keyed.OrderBy(c => c.UpdatedAt),
+            ListSort.Title => keyed.OrderBy(c => c.Title),
+            ListSort.TitleDesc => keyed.OrderByDescending(c => c.Title),
+            ListSort.Review => keyed.OrderBy(c => c.Review),
+            _ => keyed.OrderByDescending(c => c.UpdatedAt),
+        };
+        var rows = await ordered.ThenBy(c => c.Id).Take(page.Limit + 1).ToListAsync(cancellationToken);
         var shown = rows.Take(page.Limit).ToList();
         var ids = shown.Select(c => c.Id).ToList();
         var versions = (await db.CourseVersions.AsNoTracking()
@@ -69,6 +77,15 @@ internal sealed class ListCoursesHandler(MaterialsDbContext db, TimeProvider clo
                         [.. v.Experiences.Select(e => e.Value).Order(StringComparer.Ordinal)], v.ReviewDueAt,
                         StaleCheck.IsStale(v.SourceVersionId?.Value, facts[v.CourseId])))],
                 versions[c.Id].Where(v => v.Last is not null).OrderByDescending(v => v.Last!.At).Select(v => v.Last!.UserId).FirstOrDefault()))],
-            page.NextCursor(rows, c => new UpdatedKey(c.UpdatedAt, c.Id.Value)));
+            page.NextCursor(rows, c => new SortKey(sort, c.UpdatedAt, c.Title, c.Review, c.Id.Value)));
+    }
+
+    private sealed class Row
+    {
+        public required CourseId Id { get; init; }
+        public required DateTimeOffset CreatedAt { get; init; }
+        public required DateTimeOffset UpdatedAt { get; init; }
+        public required string Title { get; init; }
+        public required DateOnly Review { get; init; }
     }
 }

@@ -3,4 +3,7 @@ using MediatR;
 
 namespace Materials.Application.Features.Contents.CountContents;
 
-public sealed record CountContentsQuery : IRequest<Result<ContentCounts>>;
+/// <summary>The filters are those of the list; without them everything is counted.</summary>
+public sealed record CountContentsQuery(
+    string? Language = null, string? Type = null, string? Experience = null, string? Tag = null, bool? Stale = null, bool? ReviewOverdue = null, string? Q = null)
+    : IRequest<Result<ContentCounts>>;
