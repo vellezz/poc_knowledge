@@ -16,7 +16,10 @@ test('everyone is offered the steps they may take only', async ({ panel, page, n
   await panel.act('Poproś o sprawdzenie', 'Poproś');
   await panel.expectState('Czeka na sprawdzenie');
   await expect(panel.inBar('Zatwierdź')).toHaveCount(0);
-  await expect(panel.inBar('Więcej')).toHaveCount(0);
+  await panel.act('Wycofaj prośbę', 'Wycofaj');
+  await panel.expectState('Szkic');
+  await panel.act('Poproś o sprawdzenie', 'Poproś');
+  await panel.expectState('Czeka na sprawdzenie');
 
   await signIn('reviewer');
   await panel.act('Zatwierdź');
