@@ -28,7 +28,7 @@ test('a published version can be opened and withdrawn while a newer draft waits;
   await panel.frame.getByRole('link', { name: 'Otwórz nowszy szkic' }).click();
   await panel.expectState('Szkic');
   await panel.inBar('Więcej').click();
-  await panel.button('Usuń materiał').click();
+  await panel.button('Porzuć szkic').click();
   await panel.answer('Porzuć');
   await panel.expectState('Wycofane');
 
