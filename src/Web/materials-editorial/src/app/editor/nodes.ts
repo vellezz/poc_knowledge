@@ -1,4 +1,4 @@
-import { type Editor, type Extensions, Mark, mergeAttributes, Node } from '@tiptap/core';
+import { type Editor, Extension, type Extensions, Mark, mergeAttributes, Node } from '@tiptap/core';
 import { Blockquote } from '@tiptap/extension-blockquote';
 import { Bold } from '@tiptap/extension-bold';
 import { Document } from '@tiptap/extension-document';
@@ -13,9 +13,12 @@ import { Text } from '@tiptap/extension-text';
 import { UniqueID } from '@tiptap/extension-unique-id';
 import { Dropcursor, Gapcursor, Placeholder, TrailingNode, UndoRedo } from '@tiptap/extensions';
 import type { Node as DocumentNode } from '@tiptap/pm/model';
-import { NodeSelection } from '@tiptap/pm/state';
+import { NodeSelection, Plugin } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { search } from 'prosemirror-search';
 import { EMBED_KINDS, nameOf } from '../core/labels';
 import type { ResolvedMedia } from '../media/media-previews';
+import { newPlaceId, placeName } from './blocks';
 
 export interface EditorNeeds {
   preview(code: string, kind: string): Promise<ResolvedMedia | null>;
@@ -100,12 +103,12 @@ const PLAYER_NAMES: Record<string, string> = { image: 'Obraz', video: 'Wideo', a
 
 function player(needs: EditorNeeds, kind: string, code: string, alt = ''): HTMLElement {
   const name = PLAYER_NAMES[kind];
-  const box = part('div', `preview ${kind}`, code ? `${name} · wczytywanie…` : `${name} · wybierz plik`);
+  const box = part('div', `preview ${kind}`, code ? `${name}: wczytywanie…` : `${name}: wybierz plik`);
   if (!code) return box;
   needs.preview(code, kind).then(
     media => {
       if (!media) {
-        box.textContent = `${name} · pliku nie ma albo nie jest jeszcze gotowy`;
+        box.textContent = `${name}: pliku nie ma albo nie jest jeszcze gotowy`;
         return;
       }
       if (kind === 'image') {
@@ -122,7 +125,7 @@ function player(needs: EditorNeeds, kind: string, code: string, alt = ''): HTMLE
       box.replaceChildren(view);
     },
     () => {
-      box.textContent = `${name} · nie udało się wczytać podglądu`;
+      box.textContent = `${name}: nie udało się wczytać podglądu`;
     },
   );
   return box;
@@ -137,6 +140,26 @@ const Link = Mark.create({
     { tag: 'a[href^="https:"]', getAttrs: (node: HTMLElement) => ({ kind: 'url', target: node.getAttribute('href') }) },
   ],
   renderHTML: ({ HTMLAttributes }) => ['a', HTMLAttributes, 0],
+});
+
+/** Shows the name of a place next to it, and marks what a search found. */
+const Places = Extension.create({
+  name: 'places',
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      props: {
+        decorations({ doc }) {
+          const names: Decoration[] = [];
+          doc.forEach((node, pos) => {
+            const name = placeName(node.attrs['id']);
+            if (name) names.push(Decoration.node(pos, pos + node.nodeSize, { 'data-place': name }));
+          });
+          return DecorationSet.create(doc, names);
+        },
+      },
+    }),
+    search(),
+  ],
 });
 
 const CheckItem = frame('checkItem', 'inline*', [], '').extend({
@@ -166,11 +189,6 @@ const WITH_ID = [
   'gallery', 'video', 'audio', 'stat', 'attachment', 'content', 'linkCard', 'embed',
 ];
 
-const LETTERS = 'abcdefghijklmnopqrstuvwxyz0123456789';
-
-/** An identifier of an element; the service accepts letters, digits and hyphens. */
-export const newId = () => 'n' + Array.from(crypto.getRandomValues(new Uint8Array(9)), byte => LETTERS[byte % LETTERS.length]).join('');
-
 const LIST = '(bulletList | orderedList)';
 
 export function extensions(needs: EditorNeeds): Extensions {
@@ -182,7 +200,8 @@ export function extensions(needs: EditorNeeds): Extensions {
     Bold,
     Italic,
     Link,
-    Heading.configure({ levels: [2, 3, 4, 5] }).extend({ content: 'text*', marks: '' }),
+    // The keys are those of the styles on the toolbar; the editor handles them itself.
+    Heading.configure({ levels: [2, 3, 4, 5] }).extend({ content: 'text*', marks: '', addKeyboardShortcuts: () => ({}) }),
     BulletList,
     OrderedList,
     ListItem.extend({ content: `paragraph+ image? ${LIST}?` }),
@@ -210,7 +229,7 @@ export function extensions(needs: EditorNeeds): Extensions {
       ['media', 'alt', 'caption'],
       (node, body) => {
         body.append(player(needs, 'image', node.attrs['media'], node.attrs['alt']), part('div', 'caption', node.attrs['caption']));
-        if (!node.attrs['alt']) body.append(part('div', 'lacks', 'Brak tekstu alternatywnego'));
+        if (!node.attrs['alt']) body.append(part('div', 'lacks', 'Napisz, co widać na obrazie'));
       },
       'block',
     ),
@@ -218,9 +237,9 @@ export function extensions(needs: EditorNeeds): Extensions {
       const images = node.attrs['images'] as GalleryImage[];
       const grid = part('div', 'gallery');
       grid.append(...images.map(image => player(needs, 'image', image.media, image.alt)));
-      body.append(part('div', 'kind', `Galeria · ${images.length}`), grid);
+      body.append(part('div', 'kind', `Galeria, obrazów: ${images.length}`), grid);
       if (images.length < 2) body.append(part('div', 'lacks', 'Galeria musi mieć od 2 do 10 obrazów'));
-      if (images.some(image => !image.alt)) body.append(part('div', 'lacks', 'Brak tekstu alternatywnego'));
+      if (images.some(image => !image.alt)) body.append(part('div', 'lacks', 'Napisz, co widać na obrazie'));
     }).extend({
       addAttributes: () => ({
         images: {
@@ -239,29 +258,30 @@ export function extensions(needs: EditorNeeds): Extensions {
       body.append(part('div', 'value', node.attrs['value'] || '—'), part('div', 'caption', node.attrs['label'] || 'Wpisz opis liczby'));
     }),
     card('attachment', ['media', 'label'], (node, body) => {
-      body.append(part('span', 'kind', 'PLIK'), part('strong', '', node.attrs['label'] || 'Załącznik bez etykiety'));
+      body.append(part('span', 'kind', 'Plik'), part('strong', '', node.attrs['label'] || 'Załącznik bez etykiety'));
     }),
     card('content', ['code'], (node, body) => {
       const code = node.attrs['code'] as string;
       const title = part('strong', '', code ? 'wczytywanie…' : 'Wybierz materiał');
-      body.append(part('span', 'kind', 'MATERIAŁ'), title);
+      body.append(part('span', 'kind', 'Czytaj'), title);
       if (code) needs.contentTitle(code).then(text => (title.textContent = text), () => (title.textContent = code));
     }),
     card('linkCard', ['url', 'title', 'source'], (node, body) => {
       const { url, title, source } = node.attrs;
-      body.append(part('span', 'kind', 'LINK'), part('strong', '', title || 'Link bez tytułu'), part('span', 'caption', source || url));
+      body.append(part('span', 'kind', 'Link'), part('strong', '', title || 'Link bez tytułu'), part('span', 'caption', source || url));
     }),
     card('embed', ['kind', 'code'], (node, body) => {
       const { kind, code } = node.attrs;
-      body.append(part('span', 'kind', nameOf(EMBED_KINDS, kind).toUpperCase()), part('strong', '', code || 'Wpisz kod'));
+      body.append(part('span', 'kind', nameOf(EMBED_KINDS, kind)), part('strong', '', code || 'Wpisz kod'));
     }),
 
-    UniqueID.configure({ types: WITH_ID, generateID: newId }),
+    Places,
+    UniqueID.configure({ types: WITH_ID, generateID: newPlaceId }),
     UndoRedo,
-    Dropcursor,
+    Dropcursor.configure({ color: '#2f5bea', width: 4 }),
     Gapcursor,
     TrailingNode,
-    Placeholder.configure({ placeholder: 'Zacznij pisać…' }),
+    Placeholder.configure({ placeholder: 'Pisz tutaj. Wpisz / , aby dodać obraz, ramkę albo listę.' }),
   ];
 }
 
@@ -278,7 +298,7 @@ export const ELEMENT_NAMES: Record<string, string> = {
   audio: 'Audio',
   attachment: 'Załącznik',
   callout: 'Ramka',
-  quote: 'Cytat z autorem',
+  quote: 'Cytat',
   stat: 'Liczba',
   steps: 'Kroki',
   takeaways: 'Wnioski',
@@ -287,8 +307,9 @@ export const ELEMENT_NAMES: Record<string, string> = {
   faq: 'Pytania i odpowiedzi',
   content: 'Inny materiał',
   linkCard: 'Karta linku',
-  embed: 'Element interaktywny',
+  embed: 'Quiz, ćwiczenie, test',
   table: 'Tabela',
+  horizontalRule: 'Linia',
 };
 
 /** The element that is selected or holds the cursor; the innermost one. */

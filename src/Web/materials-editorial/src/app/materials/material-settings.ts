@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, model, resource } from '@angular/core';
 import type { Schemas } from '../core/api';
 import { ChipPicker } from '../core/chip-picker';
-import { type CommonForm, commonForm, commonInput, CommonSettings, numberIn } from '../core/common-settings';
+import { type CommonForm, commonForm, commonInput, CommonSettings, MoreSettings, numberIn } from '../core/common-settings';
 import { Dictionaries } from '../core/dictionaries';
 import { EMBED_KINDS } from '../core/labels';
 
@@ -66,98 +66,102 @@ export function materialInput(form: MaterialForm, bodyMarkdown: string, quizCode
   };
 }
 
-const MAX_PERCENT = 100;
+/** What "read" means until an editor says otherwise. */
+const READ_PERCENT = 90;
 
 @Component({
   selector: 'app-material-settings',
-  imports: [CommonSettings, ChipPicker],
+  imports: [CommonSettings, MoreSettings, ChipPicker],
   template: `
-    @switch (tab()) {
-      @case ('material') {
-        <app-common-settings [form]="form()" [language]="language()" [disabled]="disabled()" (formChange)="patch($event)" />
-        <app-chip-picker label="Autorzy (podpis)" [options]="persons()" [selected]="withRole('author')" [disabled]="disabled()" (selectedChange)="setPersons('author', $event)" />
-        <app-chip-picker label="Recenzenci merytoryczni" [options]="persons()" [selected]="withRole('reviewer')" [disabled]="disabled()" (selectedChange)="setPersons('reviewer', $event)" />
-        <fieldset class="plain" [disabled]="disabled()">
-          <label class="check"><input #offline type="checkbox" [checked]="form().allowOffline" (change)="patch({ allowOffline: offline.checked })" /> Dostępny offline</label>
+    <app-common-settings [form]="form()" [disabled]="disabled()" (formChange)="patch($event)" />
+    <fieldset [disabled]="disabled()" role="group" aria-labelledby="completion-title">
+      <h3 id="completion-title">Kiedy materiał jest przeczytany?</h3>
+      <label class="check"><input #reading id="completion" type="checkbox" [checked]="form().completionPercent !== null" (change)="setReading(reading.checked)" /> Po przewinięciu tekstu</label>
+      @if (form().completionPercent !== null) {
+        <div class="pair">
+          <label>Ile procent<input #percent type="number" min="1" max="100" [value]="form().completionPercent ?? ''" (input)="patch({ completionPercent: whole(percent) ?? 0 })" /></label>
+          <label>Najkrócej sekund<input #seconds type="number" min="0" [value]="form().completionMinSec ?? ''" (input)="patch({ completionMinSec: whole(seconds) })" /></label>
+        </div>
+      }
+      @for (code of quizCodes(); track code) {
+        <label class="check"><input type="checkbox" [checked]="form().requiredQuizCodes.includes(code)" (change)="toggleQuiz(code)" /> Po rozwiązaniu quizu {{ code }}</label>
+      }
+      <p class="soft small">Od tego zależy postęp w kursie.</p>
+    </fieldset>
+    <fieldset [disabled]="disabled()" role="group" aria-labelledby="follow-ups-title">
+      <h3 id="follow-ups-title">Przyciski pod tekstem</h3>
+      @for (item of form().followUps; track $index; let index = $index, first = $first) {
+        <div class="box">
+          <label>Napis na przycisku<input #label maxlength="300" [value]="item.label" (input)="setFollowUp(index, { label: label.value })" /></label>
+          <label>Dokąd prowadzi
+            <select #kind (change)="setFollowUp(index, { kind: kind.value, requiredForCompletion: false })">
+              @for (option of kinds; track option[0]) {
+                <option [value]="option[0]" [selected]="option[0] === item.kind">{{ option[1] }}</option>
+              }
+            </select>
+          </label>
+          <label>Kod<input #code maxlength="22" [value]="item.code" (input)="setFollowUp(index, { code: code.value.trim() })" /></label>
+          <label>Po co tam iść
+            <select #role (change)="setFollowUp(index, { role: role.value })">
+              <option value="checks" [selected]="item.role === 'checks'">Sprawdzić wiedzę</option>
+              <option value="suggests" [selected]="item.role === 'suggests'">To propozycja na później</option>
+            </select>
+          </label>
+          <div class="row">
+            <button type="button" [disabled]="first" (click)="moveUp(index)">Wyżej</button>
+            <button type="button" class="danger" (click)="dropFollowUp(index)">Usuń</button>
+          </div>
+        </div>
+      }
+      <button type="button" (click)="addFollowUp()">Dodaj przycisk</button>
+    </fieldset>
+    <section>
+      <h3>Podpisy</h3>
+      <app-chip-picker label="Autor" [options]="persons()" [selected]="withRole('author')" [disabled]="disabled()" (selectedChange)="setPersons('author', $event)" />
+      <app-chip-picker label="Kto sprawdził merytorycznie" [options]="persons()" [selected]="withRole('reviewer')" [disabled]="disabled()" (selectedChange)="setPersons('reviewer', $event)" />
+    </section>
+    <details>
+      <summary>Więcej ustawień</summary>
+      <div>
+        <app-more-settings [form]="form()" [language]="language()" [disabled]="disabled()" (formChange)="patch($event)" />
+        <fieldset [disabled]="disabled()">
+          <label class="check"><input #offline type="checkbox" [checked]="form().allowOffline" (change)="patch({ allowOffline: offline.checked })" /> Dostępny bez internetu</label>
           <label>Najstarsza wersja aplikacji<input #app maxlength="20" placeholder="np. 3.2.0" [value]="form().minAppVersion" (input)="patch({ minAppVersion: app.value })" /></label>
-          <div class="field">
-            <span class="label">Źródła</span>
-            @for (source of form().sources; track source.code; let index = $index) {
-              <div class="box">
-                <strong>{{ index + 1 }}.</strong>
-                <label>Opis<textarea #text rows="2" [value]="source.text" (input)="setSource(index, { text: text.value })"></textarea></label>
-                <label>Adres<input #url type="url" [value]="source.url" (input)="setSource(index, { url: url.value })" /></label>
-                <label>DOI<input #doi [value]="source.doi" (input)="setSource(index, { doi: doi.value })" /></label>
-                <button type="button" class="danger" (click)="dropSource(index)">Usuń źródło</button>
-              </div>
-            }
-            <button type="button" (click)="addSource()">Dodaj źródło</button>
-          </div>
         </fieldset>
-      }
-      @case ('completion') {
-        <p class="muted">Materiał jest ukończony, gdy spełnione są wszystkie zaznaczone warunki. Co najmniej jeden jest wymagany do publikacji.</p>
-        <fieldset class="plain" [disabled]="disabled()">
-          <label class="check"><input #reading type="checkbox" [checked]="form().completionPercent !== null" (change)="setReading(reading.checked)" /> Próg czytania</label>
-          <div class="pair">
-            <label>Procent treści<input #percent type="number" min="1" max="100" [disabled]="form().completionPercent === null" [value]="form().completionPercent ?? ''" (input)="patch({ completionPercent: number(percent) ?? 0 })" /></label>
-            <label>Min. czas (s)<input #seconds type="number" min="0" [disabled]="form().completionPercent === null" [value]="form().completionMinSec ?? ''" (input)="patch({ completionMinSec: number(seconds) })" /></label>
+      </div>
+    </details>
+    <details>
+      <summary>Źródła ({{ form().sources.length }})</summary>
+      <fieldset [disabled]="disabled()">
+        @for (source of form().sources; track source.code; let index = $index) {
+          <div class="box">
+            <label>{{ index + 1 }}. Autor, tytuł, rok<textarea #text rows="2" [value]="source.text" (input)="setSource(index, { text: text.value })"></textarea></label>
+            <label>Adres<input #url type="url" [value]="source.url" (input)="setSource(index, { url: url.value })" /></label>
+            <label>DOI<input #doi [value]="source.doi" (input)="setSource(index, { doi: doi.value })" /></label>
+            <button type="button" class="danger" (click)="dropSource(index)">Usuń źródło</button>
           </div>
-          <div class="field">
-            <span class="label">Wymagane quizy</span>
-            @for (code of quizCodes(); track code) {
-              <label class="check"><input type="checkbox" [checked]="form().requiredQuizCodes.includes(code)" (change)="toggleQuiz(code)" /> {{ code }}</label>
-            } @empty {
-              <span class="muted">Wstaw quiz do treści albo do zakładki „Co dalej”.</span>
-            }
-          </div>
-        </fieldset>
-      }
-      @case ('next') {
-        <p class="muted">Przyciski pokazywane po przeczytaniu, w tej kolejności.</p>
-        <fieldset class="plain" [disabled]="disabled()">
-          @for (item of form().followUps; track $index; let index = $index, first = $first) {
-            <div class="box">
-              <label>Rodzaj
-                <select #kind (change)="setFollowUp(index, { kind: kind.value, requiredForCompletion: false })">
-                  @for (option of kinds; track option[0]) {
-                    <option [value]="option[0]" [selected]="option[0] === item.kind">{{ option[1] }}</option>
-                  }
-                </select>
-              </label>
-              <label>Kod<input #code maxlength="22" [value]="item.code" (input)="setFollowUp(index, { code: code.value.trim() })" /></label>
-              <label>Etykieta<input #label maxlength="300" [value]="item.label" (input)="setFollowUp(index, { label: label.value })" /></label>
-              <label>Rola
-                <select #role (change)="setFollowUp(index, { role: role.value })">
-                  <option value="checks" [selected]="item.role === 'checks'">Sprawdza wiedzę</option>
-                  <option value="suggests" [selected]="item.role === 'suggests'">Propozycja</option>
-                </select>
-              </label>
-              <div class="row">
-                <button type="button" [disabled]="first" (click)="moveUp(index)">W górę</button>
-                <button type="button" class="danger" (click)="dropFollowUp(index)">Usuń</button>
-              </div>
-            </div>
-          }
-          <button type="button" (click)="addFollowUp()">Dodaj pozycję</button>
-        </fieldset>
-      }
-    }
+        }
+        <button type="button" (click)="addSource()">Dodaj źródło</button>
+      </fieldset>
+    </details>
   `,
 })
 export class MaterialSettings {
   readonly form = model.required<MaterialForm>();
-  readonly tab = input.required<string>();
   readonly language = input.required<string>();
   readonly disabled = input(false);
-  /** Quizzes in the text and among the follow-ups. */
+  /** Quizzes in the text and among the buttons under it. */
   readonly quizCodes = input<readonly string[]>([]);
 
   private readonly dictionaries = inject(Dictionaries);
   private readonly personList = resource({ params: () => this.language(), loader: ({ params }) => this.dictionaries.persons(params) });
   protected readonly persons = computed(() => (this.personList.hasValue() ? this.personList.value() : []));
   protected readonly kinds = Object.entries(EMBED_KINDS);
-  protected number = numberIn;
+
+  protected whole(field: HTMLInputElement): number | null {
+    const number = numberIn(field);
+    return number === null ? null : Math.round(number);
+  }
 
   protected patch(change: Partial<MaterialForm>): void {
     this.form.update(form => ({ ...form, ...change }));
@@ -170,7 +174,7 @@ export class MaterialSettings {
   }
 
   protected setReading(on: boolean): void {
-    this.patch({ completionPercent: on ? MAX_PERCENT : null, completionMinSec: null });
+    this.patch({ completionPercent: on ? READ_PERCENT : null, completionMinSec: null });
   }
 
   protected toggleQuiz(code: string): void {
@@ -178,7 +182,7 @@ export class MaterialSettings {
     const required = !requiredQuizCodes.includes(code);
     this.patch({
       requiredQuizCodes: required ? [...requiredQuizCodes, code] : requiredQuizCodes.filter(other => other !== code),
-      // The service keeps the mark on the follow-up too; they always say the same.
+      // The service keeps the mark on the button too; they always say the same.
       followUps: this.form().followUps.map(item => (item.kind === 'quiz' && item.code === code ? { ...item, requiredForCompletion: required } : item)),
     });
   }

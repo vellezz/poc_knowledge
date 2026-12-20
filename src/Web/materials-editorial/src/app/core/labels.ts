@@ -1,9 +1,9 @@
 export const STATES: Record<string, { label: string; tone: string }> = {
   draft: { label: 'Szkic', tone: 'draft' },
-  in_review: { label: 'W recenzji', tone: 'review' },
-  approved: { label: 'Zatwierdzona', tone: 'review' },
-  published: { label: 'Opublikowana', tone: 'published' },
-  withdrawn: { label: 'Wycofana', tone: 'withdrawn' },
+  in_review: { label: 'Czeka na sprawdzenie', tone: 'review' },
+  approved: { label: 'Sprawdzone', tone: 'review' },
+  published: { label: 'Opublikowane', tone: 'published' },
+  withdrawn: { label: 'Wycofane', tone: 'withdrawn' },
 };
 
 export const CONTENT_TYPES: Record<string, string> = { article: 'Artykuł', audio: 'Audio', video: 'Wideo' };
@@ -19,6 +19,13 @@ export const MEDIA_STATES: Record<string, string> = {
 };
 
 export const EMBED_KINDS: Record<string, string> = { quiz: 'Quiz', exercise: 'Ćwiczenie', test: 'Test', tool: 'Narzędzie' };
+
+const LANGUAGES: Record<string, string> = { pl: 'Polski', en: 'Angielski' };
+
+export const IN_LANGUAGE: Record<string, string> = { pl: 'po polsku', en: 'po angielsku' };
+
+/** The dictionary keeps each language under its own name. */
+export const languageName = (code: string, name = code) => LANGUAGES[code] ?? name;
 
 export const nameOf = (names: Record<string, string>, code: string) => names[code] ?? code;
 
@@ -57,13 +64,4 @@ export function titleOf(versions: readonly VersionName[]): string {
 export function experiencesOf(versions: readonly { experiences: string[]; state: string }[], names: readonly { code: string; name: string }[]): string {
   const codes = new Set(versions.filter(({ state }) => state !== 'withdrawn').flatMap(({ experiences }) => experiences));
   return [...codes].map(code => names.find(one => one.code === code)?.name ?? code).join(', ');
-}
-
-/** The day of a review date, and whether a published version has passed one. */
-export function reviewOf(versions: readonly { reviewDueAt?: unknown; state: string }[]): { review: string; overdue: boolean } {
-  const day = (version: { reviewDueAt?: unknown }) => String(version.reviewDueAt ?? '').slice(0, 10);
-  const today = new Date().toISOString().slice(0, 10);
-  const published = versions.filter(version => version.state === 'published' && day(version)).map(day).sort();
-  const planned = versions.filter(version => version.state !== 'withdrawn' && day(version)).map(day).sort();
-  return { review: published[0] ?? planned[0] ?? '', overdue: !!published[0] && published[0] <= today };
 }

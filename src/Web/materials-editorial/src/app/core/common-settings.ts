@@ -51,53 +51,29 @@ export const commonInput = (form: CommonForm) => ({
 });
 
 /** The number in a field, or null when it is empty. */
-export const numberIn = (field: HTMLInputElement) => (field.value === '' || Number.isNaN(field.valueAsNumber) ? null : Math.round(field.valueAsNumber));
+export const numberIn = (field: HTMLInputElement) => (field.value === '' || Number.isNaN(field.valueAsNumber) ? null : field.valueAsNumber);
 
+/** Who sees the text and what it is about. */
 @Component({
   selector: 'app-common-settings',
-  imports: [ChipPicker],
   template: `
-    <fieldset class="plain" [disabled]="disabled()">
-      <label>Streszczenie<textarea #summary rows="3" [value]="form().summary" (input)="patch({ summary: summary.value })"></textarea></label>
-      <fieldset class="plain field">
-        <legend>Experience</legend>
-        @for (option of experiences(); track option.code) {
-          <label class="check"><input type="checkbox" [checked]="form().experiences.includes(option.code)" (change)="toggle(option.code)" /> {{ option.name }}</label>
-        }
-      </fieldset>
+    <fieldset [disabled]="disabled()" role="group" aria-labelledby="experiences-title">
+      <h3 id="experiences-title">Kto to zobaczy?</h3>
+      @for (option of experiences(); track option.code; let first = $first) {
+        <label class="check"><input type="checkbox" [id]="first ? 'experiences' : 'experience-' + option.code" [checked]="form().experiences.includes(option.code)" (change)="toggle(option.code)" /> Użytkownicy {{ option.name }}</label>
+      }
     </fieldset>
-    <app-chip-picker label="Tagi" [options]="tags()" [selected]="form().tags" [disabled]="disabled()" (selectedChange)="patch({ tags: $event })" />
-    <fieldset class="plain" [disabled]="disabled()">
-      <div class="pair">
-        <label>Poziom
-          <select #level (change)="patch({ level: level.value })">
-            <option value="">Nie podano</option>
-            @for (option of levels(); track option) {
-              <option [value]="option" [selected]="option === form().level">{{ option }}</option>
-            }
-          </select>
-        </label>
-        <label>Grupa wiekowa<input #age maxlength="32" [value]="form().ageBand" (input)="patch({ ageBand: age.value })" /></label>
-        <label>Czas trwania (s)<input #duration type="number" min="0" [value]="form().durationSec ?? ''" (input)="patch({ durationSec: number(duration) })" /></label>
-        <label>Termin przeglądu<input #review type="date" [value]="form().reviewDueAt" (input)="patch({ reviewDueAt: review.value })" /></label>
-      </div>
-      <label class="check"><input #major type="checkbox" [checked]="form().isMajorChange" (change)="patch({ isMajorChange: major.checked })" /> Duża zmiana: tłumaczenia staną się nieaktualne</label>
+    <fieldset [disabled]="disabled()">
+      <label>Krótki opis<textarea #summary rows="3" [value]="form().summary" (input)="patch({ summary: summary.value })"></textarea><small>Widać go na liście, zanim ktoś otworzy tekst.</small></label>
     </fieldset>
   `,
 })
 export class CommonSettings {
   readonly form = model.required<CommonForm>();
-  readonly language = input.required<string>();
   readonly disabled = input(false);
 
   private readonly dictionaries = inject(Dictionaries);
-  private readonly tagList = resource({ params: () => this.language(), loader: ({ params }) => this.dictionaries.tags(params) });
-
   protected readonly experiences = computed(() => (this.dictionaries.experiences.hasValue() ? this.dictionaries.experiences.value() : []));
-  protected readonly tags = computed(() => (this.tagList.hasValue() ? this.tagList.value() : []));
-  /** A level written before the list existed stays on it. */
-  protected readonly levels = computed(() => [...new Set([...LEVELS, this.form().level])].filter(Boolean));
-  protected number = numberIn;
 
   protected patch(change: Partial<CommonForm>): void {
     this.form.update(form => ({ ...form, ...change }));
@@ -106,5 +82,52 @@ export class CommonSettings {
   protected toggle(code: string): void {
     const { experiences } = this.form();
     this.patch({ experiences: experiences.includes(code) ? experiences.filter(other => other !== code) : [...experiences, code] });
+  }
+}
+
+/** The settings changed less often. */
+@Component({
+  selector: 'app-more-settings',
+  imports: [ChipPicker],
+  template: `
+    <app-chip-picker label="Tematy" [options]="tags()" [selected]="form().tags" [disabled]="disabled()" (selectedChange)="patch({ tags: $event })" />
+    <fieldset [disabled]="disabled()">
+      <label>Czas w minutach<input #minutes type="number" min="0" step="any" [value]="inMinutes()" (change)="setMinutes(minutes)" /></label>
+      <label>Poziom
+        <select #level (change)="patch({ level: level.value })">
+          <option value="">Nie podano</option>
+          @for (option of levels(); track option) {
+            <option [value]="option" [selected]="option === form().level">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <label>Wiek czytelników<input #age maxlength="32" placeholder="np. 18–40" [value]="form().ageBand" (input)="patch({ ageBand: age.value })" /></label>
+      <label>Kiedy przejrzeć ponownie<input #review type="date" [value]="form().reviewDueAt" (input)="patch({ reviewDueAt: review.value })" /></label>
+      <label class="check"><input #major type="checkbox" [checked]="form().isMajorChange" (change)="patch({ isMajorChange: major.checked })" /> To duża zmiana: tłumaczenia trzeba będzie poprawić</label>
+    </fieldset>
+  `,
+})
+export class MoreSettings {
+  readonly form = model.required<CommonForm>();
+  readonly language = input.required<string>();
+  readonly disabled = input(false);
+
+  private readonly dictionaries = inject(Dictionaries);
+  private readonly tagList = resource({ params: () => this.language(), loader: ({ params }) => this.dictionaries.tags(params) });
+  protected readonly tags = computed(() => (this.tagList.hasValue() ? this.tagList.value() : []));
+  /** A level written before the list existed stays on it. */
+  protected readonly levels = computed(() => [...new Set([...LEVELS, this.form().level])].filter(Boolean));
+  protected readonly inMinutes = computed(() => {
+    const { durationSec } = this.form();
+    return durationSec === null ? '' : Math.round(durationSec / 6) / 10;
+  });
+
+  protected patch(change: Partial<CommonForm>): void {
+    this.form.update(form => ({ ...form, ...change }));
+  }
+
+  protected setMinutes(field: HTMLInputElement): void {
+    const minutes = numberIn(field);
+    this.patch({ durationSec: minutes === null ? null : Math.round(minutes * 60) });
   }
 }

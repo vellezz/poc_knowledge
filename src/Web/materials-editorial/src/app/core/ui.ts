@@ -1,22 +1,6 @@
 import { Component, computed, ElementRef, inject, Injectable, input, output, signal, viewChild } from '@angular/core';
 import { ApiError, messageFrom } from './api-error';
-import { STATES } from './labels';
-
-@Component({
-  selector: 'app-state',
-  template: `
-    <span [class]="'badge ' + view().tone">{{ prefix() }}{{ view().label }}</span>
-    @if (stale()) {
-      <span class="badge stale">Nieaktualne</span>
-    }
-  `,
-})
-export class StateBadge {
-  readonly state = input<string>();
-  readonly stale = input(false);
-  readonly prefix = input('');
-  protected readonly view = computed(() => STATES[this.state() ?? ''] ?? { label: 'Brak', tone: 'none' });
-}
+import { Icon } from './icon';
 
 /** An error with the details the service gave. */
 @Component({
@@ -60,6 +44,8 @@ interface Question {
   action: string;
   danger?: boolean;
   comment?: 'optional' | 'required';
+  /** One line to fill in instead of a comment. */
+  field?: { label: string; value: string };
 }
 
 /** Questions to the user. `window.confirm` does not work in a frame of another origin. */
@@ -91,11 +77,12 @@ export class Ask {
 
 @Component({
   selector: 'app-dialog',
+  imports: [Icon],
   template: `
     <dialog #dialog [attr.aria-label]="title()" (close)="closed()">
       <header>
         <h2>{{ title() }}</h2>
-        <button type="button" class="icon" aria-label="Zamknij" (click)="close()">✕</button>
+        <button type="button" class="icon" aria-label="Zamknij" (click)="close()"><app-icon name="close" /></button>
       </header>
       <ng-content />
     </dialog>
@@ -126,14 +113,16 @@ export class Dialog {
   template: `
     @if (ask.question(); as question) {
       <div class="backdrop" (keydown.escape)="ask.close(null)">
-        <form class="question" role="alertdialog" aria-modal="true" [attr.aria-label]="question.title" (submit)="$event.preventDefault(); ask.close(comment?.value?.trim() ?? '')">
+        <form class="question" role="alertdialog" aria-modal="true" [attr.aria-label]="question.title" (submit)="$event.preventDefault(); ask.close((line() ?? comment())?.nativeElement.value.trim() ?? '')">
           <h2>{{ question.title }}</h2>
           @if (question.text) {
             <p>{{ question.text }}</p>
           }
-          <label [hidden]="!question.comment">Komentarz{{ question.comment === 'required' ? ' (wymagany)' : '' }}
-            <textarea #comment rows="3" maxlength="2000" [required]="question.comment === 'required'"></textarea>
-          </label>
+          @if (question.field; as field) {
+            <label>{{ field.label }}<input #line required autofocus maxlength="100" [value]="field.value" /></label>
+          } @else if (question.comment) {
+            <label>{{ question.comment === 'required' ? 'Uwagi' : 'Wiadomość (nieobowiązkowa)' }}<textarea #comment rows="3" maxlength="2000" [required]="question.comment === 'required'"></textarea></label>
+          }
           <div class="row end">
             <button type="button" (click)="ask.close(null)">Anuluj</button>
             <button type="submit" class="primary" [class.danger]="question.danger">{{ question.action }}</button>
@@ -145,4 +134,6 @@ export class Dialog {
 })
 export class QuestionDialog {
   protected readonly ask = inject(Ask);
+  protected readonly line = viewChild<ElementRef<HTMLInputElement>>('line');
+  protected readonly comment = viewChild<ElementRef<HTMLTextAreaElement>>('comment');
 }

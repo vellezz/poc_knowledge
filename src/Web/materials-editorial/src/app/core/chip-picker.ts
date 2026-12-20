@@ -1,4 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
+import { Icon } from './icon';
 
 export interface Option {
   code: string;
@@ -8,6 +9,7 @@ export interface Option {
 /** Several positions of a dictionary: those chosen as chips, the rest in a list. */
 @Component({
   selector: 'app-chip-picker',
+  imports: [Icon],
   template: `
     <div class="field">
       <span class="label">{{ label() }}</span>
@@ -15,11 +17,11 @@ export interface Option {
         @for (option of chosen(); track option.code) {
           <span class="tag">{{ option.name }}
             @if (!disabled()) {
-              <button type="button" [attr.aria-label]="'Usuń: ' + option.name" (click)="remove(option.code)">✕</button>
+              <button type="button" [attr.aria-label]="'Usuń: ' + option.name" (click)="remove(option.code)"><app-icon name="close" /></button>
             }
           </span>
         } @empty {
-          <span class="muted">Brak</span>
+          <span class="soft">Nie wybrano</span>
         }
       </div>
       @if (!disabled() && others().length) {

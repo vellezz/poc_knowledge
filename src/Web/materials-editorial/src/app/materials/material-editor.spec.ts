@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Ask } from '../core/ui';
-import { type Call, fakeApi, refusal } from '../fake-api.fixture';
+import { type Call, fakeApi, refusal, wordsOn } from '../fake-api.fixture';
 import { MaterialEditor } from './material-editor';
 
 const VERSION = {
@@ -28,7 +28,7 @@ async function open(answers: Record<string, unknown>, version: Partial<typeof VE
     for (let round = 0; round < 5; round++) await new Promise(resolve => setTimeout(resolve)).then(() => harness.fixture.whenStable());
   };
   await settle();
-  const button = (label: string) => [...page.querySelectorAll('button')].find(one => one.textContent?.trim() === label || one.getAttribute('aria-label') === label);
+  const button = (label: string) => [...page.querySelectorAll('button')].find(one => wordsOn(one) === label);
   return {
     calls,
     screen,
@@ -40,7 +40,7 @@ async function open(answers: Record<string, unknown>, version: Partial<typeof VE
       await settle();
     },
     rename: async (title: string) => {
-      const field = page.querySelector<HTMLInputElement>('input.title')!;
+      const field = page.querySelector<HTMLTextAreaElement>('.title textarea')!;
       field.value = title;
       field.dispatchEvent(new Event('input'));
       await settle();
@@ -55,19 +55,19 @@ describe('editor of a material', () => {
     const answers = ['R2', 'R3'];
     const { calls, page, press, rename, button } = await open({ [PUT]: () => ({ rowVersion: answers.shift() }) });
     expect(page.textContent).toContain('Popraw źródła');
-    expect(button('Zapisz')!.disabled).toBe(true);
+    expect(button('Zapisz teraz')!.disabled).toBe(true);
 
     await rename('Sen i zdrowie');
-    await press('Zapisz');
+    await press('Zapisz teraz');
     await rename('Sen');
-    await press('Zapisz');
+    await press('Zapisz teraz');
 
     const saves = calls.filter(call => call.key === PUT);
     expect(saves.map(call => call.headers.get('If-Match'))).toEqual(['"R1"', '"R2"']);
     expect(saves[0].body).toMatchObject({
       title: 'Sen i zdrowie', bodyMarkdown: 'Treść.\n', experiences: ['mental'], tags: ['sen'], completionPercent: 90, reviewDueAt: '2027-01-15',
     });
-    expect(button('Zapisz')!.disabled).toBe(true);
+    expect(button('Zapisz teraz')!.disabled).toBe(true);
     expect(page.textContent).toContain('Zapisano');
   });
 
@@ -76,9 +76,9 @@ describe('editor of a material', () => {
       [PUT]: () => refusal(409, { code: 'concurrency_conflict', detail: 'Ktoś inny zapisał tę wersję.' }),
     });
     await rename('Moja zmiana');
-    await press('Zapisz');
+    await press('Zapisz teraz');
     expect(page.textContent).toContain('Ktoś inny zapisał tę wersję.');
-    expect(page.querySelector<HTMLInputElement>('input.title')!.value).toBe('Moja zmiana');
+    expect(page.querySelector<HTMLTextAreaElement>('.title textarea')!.value).toBe('Moja zmiana');
     expect(button('Wczytaj aktualną wersję')).toBeDefined();
   });
 
@@ -88,7 +88,7 @@ describe('editor of a material', () => {
       'POST /v1/materials/editorial/versions/v1/transitions': { state: 'in_review', rowVersion: 'R3' },
     });
     await rename('Sen 2');
-    await press('Wyślij do recenzji');
+    await press('Poproś o sprawdzenie');
     TestBed.inject(Ask).close('Gotowe');
     await settle();
     const written = calls.filter((call: Call) => !call.key.startsWith('GET') && !call.key.includes('media'));
@@ -97,25 +97,41 @@ describe('editor of a material', () => {
   });
 
   it('says what is missing before the review and leads there', async () => {
-    const { calls, page, press, button, rename } = await open({}, { title: '', bodyJson: '{"schemaVersion":1,"blocks":[]}', experiences: [], completionPercent: null });
-    const gaps = () => [...page.querySelectorAll('#version-gaps button')].map(one => one.textContent);
-    expect(gaps()).toEqual(['Wpisz tytuł', 'Napisz treść', 'Wybierz experience', 'Ustaw warunek ukończenia']);
-    await press('Wyślij do recenzji');
-    expect(TestBed.inject(Ask).question()).toBeNull();
+    const { calls, page, press, rename, settle } = await open({}, { title: '', bodyJson: '{"schemaVersion":1,"blocks":[]}', experiences: [], completionPercent: null });
+    const gaps = () => [...page.querySelectorAll('#gaps button')].map(one => one.textContent);
+    expect(gaps()).toEqual(['Wpisz tytuł', 'Zaznacz, kto to zobaczy', 'Napisz tekst', 'Zaznacz, kiedy materiał jest przeczytany']);
+    for (const step of ['Poproś o sprawdzenie', 'Opublikuj']) {
+      await press(step);
+      expect(TestBed.inject(Ask).question()).toBeNull();
+    }
     expect(calls.some(call => call.key.endsWith('/transitions'))).toBe(false);
 
+    document.body.append(page);
     await press('Wpisz tytuł');
-    expect(document.activeElement === page.querySelector('input.title') || !page.isConnected).toBe(true);
-    await press('Ustaw warunek ukończenia');
-    expect(page.querySelector('[role=tab][aria-selected=true]')!.textContent).toBe('Ukończenie');
+    expect(document.activeElement).toBe(page.querySelector('.title textarea'));
+    await press('Zaznacz, kiedy materiał jest przeczytany');
+    await settle();
+    expect(document.activeElement?.id).toBe('completion');
     await rename('Sen');
-    expect(button('Do uzupełnienia: 3')).toBeDefined();
+    expect(gaps()).toHaveLength(3);
+  });
+
+  it('publishes a draft at once for someone who may do every step, and says nobody else checked it', async () => {
+    const { calls, press, settle } = await open({ 'POST /v1/materials/editorial/versions/v1/transitions': { state: 'x', rowVersion: 'R' } });
+    await press('Opublikuj');
+    const question = TestBed.inject(Ask).question()!;
+    expect(question.title).toBe('Opublikować „Sen”?');
+    expect(question.text).toContain('użytkownicy Mental');
+    expect(question.text).toContain('Nikt inny tego nie sprawdzał');
+    TestBed.inject(Ask).close('');
+    await settle();
+    expect(calls.filter(call => call.key.endsWith('/transitions')).map(call => call.body.action)).toEqual(['submit', 'approve', 'publish']);
   });
 
   it('does not send for review what could not be saved', async () => {
     const { calls, press, rename, settle } = await open({ [PUT]: () => refusal(400, { code: 'validation_failed', detail: 'Błąd', errors: [] }) });
     await rename('Sen 2');
-    await press('Wyślij do recenzji');
+    await press('Poproś o sprawdzenie');
     TestBed.inject(Ask).close('');
     await settle();
     expect(calls.some(call => call.key.endsWith('/transitions'))).toBe(false);
@@ -123,16 +139,20 @@ describe('editor of a material', () => {
 
   it('shows a published version without a way to change it', async () => {
     const { page, button } = await open({ 'GET /v1/materials/editorial/contents/c1': { id: 'c1', type: 'article', versions: [{ ...SUMMARY, state: 'published' }] } }, { state: 'published' });
-    expect(button('Zapisz')).toBeUndefined();
-    expect(button('Nowa wersja')).toBeDefined();
-    expect(page.querySelector<HTMLInputElement>('input.title')!.readOnly).toBe(true);
+    expect(button('Zapisz teraz')).toBeUndefined();
+    expect(button('Zmień')).toBeDefined();
+    expect(page.querySelector('.title textarea')).toBeNull();
     expect(page.querySelector('.tiptap')!.getAttribute('contenteditable')).toBe('false');
   });
 
-  it('asks before leaving unsaved changes', async () => {
-    const { screen, rename, settle } = await open({});
-    expect(await screen.canLeave()).toBe(true);
+  it('saves on leaving and asks only about what could not be saved', async () => {
+    let refused = false;
+    const { calls, screen, rename, settle } = await open({ [PUT]: () => (refused ? refusal(409, { code: 'concurrency_conflict', detail: 'Konflikt' }) : { rowVersion: 'R2' }) });
     await rename('Inny');
+    expect(await screen.canLeave()).toBe(true);
+    expect(calls.filter(call => call.key === PUT)).toHaveLength(1);
+    refused = true;
+    await rename('Jeszcze inny');
     const leaving = screen.canLeave();
     await settle();
     expect(TestBed.inject(Ask).question()?.title).toBe('Wyjść bez zapisania?');
@@ -146,18 +166,25 @@ describe('editor of a material', () => {
 
   it('shows only the steps the token allows', async () => {
     const author = await open({}, { state: 'in_review' }, 'materials.content.read materials.content.write');
-    expect(author.button('Zatwierdź')).toBeUndefined();
+    expect(author.button('Odeślij z uwagami')).toBeUndefined();
+    expect(author.button('Opublikuj')).toBeUndefined();
     expect(author.button('Usuń materiał')).toBeUndefined();
     TestBed.resetTestingModule();
     const reviewer = await open({}, {}, 'materials.content.read materials.content.review');
-    expect(reviewer.button('Wyślij do recenzji')).toBeUndefined();
-    expect(reviewer.page.querySelector<HTMLInputElement>('input.title')!.readOnly).toBe(true);
+    expect(reviewer.button('Poproś o sprawdzenie')).toBeUndefined();
+    expect(reviewer.page.querySelector('.title textarea')).toBeNull();
   });
 
-  it('lists every version of the language and compares the draft with the published one', async () => {
-    const { page } = await open({ [CONTENT]: TWO });
-    expect([...page.querySelectorAll('select.versions option')].map(option => option.textContent)).toEqual(['wersja 3 · szkic', 'wersja 2 · opublikowana']);
-    expect(page.querySelector('.version-bar a.button')!.getAttribute('href')).toContain('/materials/c1/compare?left=v0&right=v1');
+  it('shows what happened to the text, its older versions and what changed since them', async () => {
+    const { page, press } = await open({
+      [CONTENT]: TWO,
+      'GET /v1/materials/editorial/versions/v1/workflow-log': { items: [{ id: 'l1', fromState: 'draft', toState: 'in_review', userId: 'anna', at: '2026-12-01T10:00:00+00:00', comment: 'Sprawdź dawki' }] },
+    });
+    await press('Historia zmian');
+    const history = page.querySelector('app-version-history')!;
+    expect(history.textContent).toContain('Sprawdź dawki');
+    expect(history.textContent).toContain('Wersja 2, opublikowane');
+    expect(history.querySelector('a[aria-label="Porównaj z wersją 2"]')!.getAttribute('href')).toContain('/materials/c1/compare?left=v0&right=v1');
   });
 
   it('discards a draft without asking about its unsaved changes and opens the version before it', async () => {
@@ -209,12 +236,12 @@ describe('editor of a material', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true, advanceTimeDelta: 20 });
     try {
       await rename('Sen 2');
-      await vi.advanceTimersByTimeAsync(21_000);
+      await vi.advanceTimersByTimeAsync(5_000);
       expect(calls.filter(call => call.key === PUT).map(call => call.body.title)).toEqual(['Sen 2']);
       await rename('Sen 23');
       answer({ rowVersion: 'R2' });
       await settle();
-      expect(page.querySelector<HTMLInputElement>('input.title')!.value).toBe('Sen 23');
+      expect(page.querySelector<HTMLTextAreaElement>('.title textarea')!.value).toBe('Sen 23');
       expect(page.textContent).toContain('Niezapisane zmiany');
     } finally {
       vi.useRealTimers();
@@ -224,9 +251,9 @@ describe('editor of a material', () => {
   it('shows the text as a reader gets it, with nothing to edit', async () => {
     const { page, press } = await open({});
     await press('Podgląd');
-    expect(page.querySelector('.preview-head h1')!.textContent).toBe('Sen');
+    expect(page.querySelector('.opening h1')!.textContent).toBe('Sen');
     expect(page.querySelector('.tiptap')!.getAttribute('contenteditable')).toBe('false');
-    await press('Zamknij podgląd');
+    await press('Wróć do edycji');
     expect(page.querySelector('.tiptap')!.getAttribute('contenteditable')).toBe('true');
   });
 });

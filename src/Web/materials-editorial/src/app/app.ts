@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Layout } from './core/layout';
 import { TokenBridge } from './core/token-bridge';
 import { QuestionDialog } from './core/ui';
 
@@ -7,9 +8,9 @@ import { QuestionDialog } from './core/ui';
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, QuestionDialog],
   template: `
-    <header class="top">
-      <strong>Panel redakcyjny</strong>
-      <nav aria-label="Panel redakcyjny">
+    <header class="top" [hidden]="layout.previewing()">
+      <strong>Redakcja</strong>
+      <nav aria-label="Redakcja">
         <a routerLink="/materials" routerLinkActive="current" ariaCurrentWhenActive="page">Materiały</a>
         <a routerLink="/courses" routerLinkActive="current" ariaCurrentWhenActive="page">Kursy</a>
         <a routerLink="/media" routerLinkActive="current" ariaCurrentWhenActive="page">Media</a>
@@ -32,4 +33,5 @@ import { QuestionDialog } from './core/ui';
 })
 export class App {
   protected readonly bridge = inject(TokenBridge);
+  protected readonly layout = inject(Layout);
 }

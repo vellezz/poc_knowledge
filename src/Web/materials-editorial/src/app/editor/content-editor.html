@@ -1,79 +1,122 @@
-<div class="toolbar" role="toolbar" aria-label="Narzędzia edytora">
-  <fieldset class="plain row" [disabled]="!editable() || !!refusal()" (mousedown)="keepSelection($event)">
-    <button type="button" class="tool" title="Cofnij" aria-label="Cofnij" (click)="run('undo')">↶</button>
-    <button type="button" class="tool" title="Ponów" aria-label="Ponów" (click)="run('redo')">↷</button>
-    <span class="separator"></span>
-    <select #styleBox aria-label="Styl akapitu" (change)="setStyle(styleBox.value)">
-      @for (option of styles; track option.value) {
-        <option [value]="option.value" [selected]="option.value === style()">{{ option.label }}</option>
-      }
-    </select>
-    <button type="button" class="tool" title="Pogrubienie" aria-label="Pogrubienie" [attr.aria-pressed]="active('bold')" (click)="run('toggleBold')"><b>B</b></button>
-    <button type="button" class="tool" title="Kursywa" aria-label="Kursywa" [attr.aria-pressed]="active('italic')" (click)="run('toggleItalic')"><i>I</i></button>
-    <button type="button" class="tool" title="Lista punktowana" aria-label="Lista punktowana" [attr.aria-pressed]="active('bulletList')" (click)="run('toggleBulletList')">•≡</button>
-    <button type="button" class="tool" title="Lista numerowana" aria-label="Lista numerowana" [attr.aria-pressed]="active('orderedList')" (click)="run('toggleOrderedList')">1≡</button>
-    <span class="separator"></span>
-    <button type="button" class="tool" title="Przesuń blok w górę" aria-label="Przesuń blok w górę" (click)="move(-1)">↑</button>
-    <button type="button" class="tool" title="Przesuń blok w dół" aria-label="Przesuń blok w dół" (click)="move(1)">↓</button>
-    <span class="separator"></span>
-    <button type="button" class="tool wide" (click)="link('url')">Link</button>
-    @if (!course()) {
-      <button type="button" class="tool wide" (click)="link('cite')">Źródło</button>
+@if (!layout.previewing()) {
+  <div class="tools" role="toolbar" aria-label="Narzędzia">
+    @if (editable() && !refusal()) {
+      <span class="row" (mousedown)="keepSelection($event)">
+        <button type="button" class="icon" title="Cofnij (Ctrl+Z)" aria-label="Cofnij" [disabled]="!can('undo')" (click)="run('undo')"><app-icon name="undo" /></button>
+        <button type="button" class="icon" title="Ponów (Ctrl+Y)" aria-label="Ponów" [disabled]="!can('redo')" (click)="run('redo')"><app-icon name="redo" /></button>
+        <hr />
+        <select #styleBox aria-label="Styl tekstu" (change)="setStyle(styleBox.value)">
+          @for (option of styles; track option.value) {
+            <option [value]="option.value" [selected]="option.value === style()">{{ option.label }}</option>
+          }
+        </select>
+        <button type="button" class="icon" title="Pogrubienie (Ctrl+B)" aria-label="Pogrubienie" [attr.aria-pressed]="active('bold')" (click)="run('toggleBold')"><b>B</b></button>
+        <button type="button" class="icon" title="Kursywa (Ctrl+I)" aria-label="Kursywa" [attr.aria-pressed]="active('italic')" (click)="run('toggleItalic')"><i>I</i></button>
+        <button type="button" class="icon" title="Lista punktowana" aria-label="Lista punktowana" [attr.aria-pressed]="active('bulletList')" (click)="run('toggleBulletList')"><app-icon name="list" /></button>
+        <button type="button" class="icon" title="Lista numerowana" aria-label="Lista numerowana" [attr.aria-pressed]="active('orderedList')" (click)="run('toggleOrderedList')"><app-icon name="numbers" /></button>
+        <hr />
+        <button type="button" title="Link (Ctrl+K)" (click)="link('link')"><app-icon name="link" />Link</button>
+        <button type="button" (click)="link('term')">Pojęcie</button>
+        @if (!course()) {
+          <button type="button" (click)="link('cite')">Źródło</button>
+        }
+        <button #plus type="button" [attr.aria-expanded]="insertMenu.shown()" (pointerdown)="wasOpen = insertMenu.shown()" (click)="openInsert(plus)">+ Wstaw</button>
+      </span>
     }
-    <button type="button" class="tool wide" (click)="link('term')">Pojęcie</button>
-    @if (active('link')) {
-      <button type="button" class="tool wide" (click)="unlink()">Usuń odnośnik</button>
+    <span class="grow"></span>
+    <span class="soft small words">Słowa: {{ words() }}</span>
+    @if (!refusal()) {
+      <button type="button" class="icon" title="Znajdź i zamień (Ctrl+F)" aria-label="Znajdź i zamień" [attr.aria-pressed]="finding()" (click)="finding.set(!finding())"><app-icon name="find" /></button>
     }
-    <span class="separator"></span>
-    <button type="button" class="insert" [attr.aria-expanded]="menu()" (click)="menu.set(!menu())">+ Wstaw</button>
-  </fieldset>
-  @if (menu()) {
-    <div class="palette" (mousedown)="keepSelection($event)">
-      @for (group of palette(); track group.group) {
-        <div class="palette-group">
-          <span>{{ group.group }}</span>
-          <div class="row wrap">
-            @for (item of group.items; track item.name) {
-              <button type="button" (click)="insert(item.name)">{{ item.label }}</button>
-            }
-          </div>
-        </div>
-      }
-      <p class="muted">Element pojawi się pod kursorem. Zaznaczony tekst trafi do środka ramki, kroków lub wniosków.</p>
-    </div>
+    <button type="button" class="icon" title="Skróty klawiszowe" aria-label="Skróty klawiszowe" (click)="keys.open()"><app-icon name="keys" /></button>
+    <button type="button" class="icon" [title]="layout.settings() ? 'Ukryj ustawienia' : 'Pokaż ustawienia'" aria-label="Ustawienia po prawej" [attr.aria-pressed]="layout.settings()" (click)="toggleSide()"><app-icon name="side" /></button>
+  </div>
+  @if (finding() && editor(); as current) {
+    <app-find-bar [editor]="current" [editable]="editable()" [changes]="changes()" (closed)="finding.set(false)" />
   }
-</div>
-<div class="workspace">
-  <div class="canvas">
+}
+<div class="work" [class.alone]="!sideShown() || layout.previewing()" [class.library]="library() && !layout.previewing()">
+  <section class="desk" (pointermove)="hover($event)" (pointerleave)="hovered.set(null)" (scroll)="hovered.set(null)">
     @if (refusal(); as reason) {
       <div class="problem" role="alert"><strong>{{ reason }}</strong> Panel nie otworzył treści do edycji, żeby zapis niczego nie skasował.</div>
     }
     @if (losses()) {
       <p class="comment losses" role="status">{{ losses() }} <button type="button" class="link" (click)="losses.set('')">Zamknij</button></p>
     }
-    @if (preview()) {
-      <header class="page preview-head">
-        <h1>{{ title() || 'Bez tytułu' }}</h1>
-        <p class="muted">{{ summary() }}</p>
-      </header>
+    @if (layout.previewing() && layout.device() === 'pc') {
+      <div class="chrome" aria-hidden="true"><i></i><i></i><i></i></div>
     }
-    <div #page class="page" [hidden]="!!refusal()"></div>
-    <div class="status">Słowa: {{ words() }}</div>
-  </div>
-  <aside>
-    <div class="tabs" role="tablist">
-      @for (option of allTabs(); track option.id) {
-        <button type="button" role="tab" [attr.aria-selected]="tab() === option.id" (click)="tab.set(option.id)">{{ option.label }}</button>
+    <div #paper [class]="'paper ' + (layout.previewing() ? layout.device() : 'doc') + ' ' + look()">
+      <header class="opening">
+        <p class="topic">{{ topic() }}</p>
+        @if (editable() && !layout.previewing()) {
+          <!-- The copy of the title makes the field as high as its text. -->
+          <div class="title" [attr.data-copy]="title() + ' '">
+            <textarea #titleBox rows="1" aria-label="Tytuł" placeholder="Tytuł" maxlength="300" [value]="title()" (input)="rename(titleBox)" (keydown.enter)="$event.preventDefault(); focus('start')"></textarea>
+          </div>
+        } @else {
+          <h1>{{ title() || 'Bez tytułu' }}</h1>
+        }
+        <p class="meta">{{ meta() }}</p>
+      </header>
+      <div #page class="text" [hidden]="!!refusal()" (pointerdown)="bubble.set(null)" (pointerup)="showBubble()" (keyup)="showBubble()">
+        @if (grip(); as place) {
+          <div class="grip" [style.top.px]="place.top">
+            <button type="button" title="Wstaw pod spodem" aria-label="Wstaw pod spodem" (mousedown)="$event.preventDefault()" (click)="insertUnder($event)"><app-icon name="plus" /></button>
+            <button type="button" class="handle" draggable="true" title="Przeciągnij, aby przesunąć. Kliknij, aby otworzyć menu." aria-label="Menu bloku" (dragstart)="drag($event)" (dragend)="dropped()" (click)="openBlock($event)"><app-icon name="grip" /></button>
+          </div>
+        }
+      </div>
+      <ng-content select="[under]" />
+      @if (bubbleAt(); as place) {
+        <div class="bubble" role="toolbar" aria-label="Zaznaczony tekst" [style.left.px]="place.left" [style.top.px]="place.top" (mousedown)="$event.preventDefault()">
+          <button type="button" aria-label="Pogrubienie" [attr.aria-pressed]="active('bold')" (click)="run('toggleBold')"><b>B</b></button>
+          <button type="button" aria-label="Kursywa" [attr.aria-pressed]="active('italic')" (click)="run('toggleItalic')"><i>I</i></button>
+          <button type="button" (click)="link('link')">Link</button>
+          <button type="button" (click)="link('term')">Pojęcie</button>
+          @if (!course()) {
+            <button type="button" (click)="link('cite')">Źródło</button>
+          }
+        </div>
       }
     </div>
-    <div class="tab-body">
-      @if (tab() === 'element' && editor(); as current) {
-        <app-element-panel [editor]="current" [element]="element()" [editable]="editable()" (pickMedia)="pickMedia($event)" (pickContent)="pickContent()" />
-      }
-      <ng-content />
-    </div>
+  </section>
+  <aside #side class="side" [attr.aria-label]="library() ? 'Biblioteka' : 'Ustawienia'" [hidden]="!sideShown() || layout.previewing()">
+    @if (mediaChoice(); as choice) {
+      <app-media-library [kind]="choice.kind" [many]="choice.many" [owner]="owner()" [language]="language()" (picked)="choice.done($event)" />
+    } @else if (materialChoice(); as done) {
+      <app-material-library heading="Wybierz materiał" [language]="language()" (picked)="done($event)" (closed)="done(null)" />
+    }
+    <ng-content select="[library]" />
+    @if (shownElement(); as element) {
+      <app-element-panel [editor]="editor()!" [element]="element" [editable]="editable()" [back]="course() ? 'Ustawienia kursu' : 'Ustawienia materiału'" (closed)="dismissed.set(true)" (pickMedia)="pickMedia($event)" (pickContent)="pickContent()" />
+    }
+    <div class="settings" [hidden]="library() || !!shownElement()"><ng-content /></div>
   </aside>
 </div>
-<app-media-picker [owner]="owner()" [language]="language()" />
-<app-content-picker />
-<app-link-dialog [language]="language()" [sources]="sources()" [citable]="!course()" />
+<app-insert-menu #insertMenu [course]="course()" (pick)="insert($event)" (closed)="insertMenuClosed()" />
+@if (editor(); as current) {
+  <app-block-menu [editor]="current" (done)="hovered.set(null)" />
+}
+<app-popup #linkMenu label="Link" look="menu">
+  @if (clickedLink(); as clicked) {
+    <p>{{ clicked.label() }}</p>
+    @if (clicked.kind !== 'term' && clicked.kind !== 'cite') {
+      <button type="button" (click)="followLink()">Przejdź</button>
+    }
+    @if (editable()) {
+      <button type="button" (click)="editLink()">Zmień {{ clicked.kind === 'term' ? 'pojęcie' : clicked.kind === 'cite' ? 'źródło' : 'link' }}</button>
+      <button type="button" (click)="unlink()">Usuń {{ clicked.kind === 'term' ? 'wyjaśnienie' : clicked.kind === 'cite' ? 'źródło' : 'link' }}</button>
+    }
+  }
+</app-popup>
+<app-link-dialog [language]="language()" [sources]="sources()" />
+<app-dialog #keys title="Skróty klawiszowe">
+  <table class="keys">
+    <tbody>
+      @for (key of shortcuts; track key[0]) {
+        <tr><td>{{ key[1] }}</td><td><kbd>{{ key[0] }}</kbd></td></tr>
+      }
+    </tbody>
+  </table>
+</app-dialog>

@@ -50,6 +50,7 @@ describe('body of a material', () => {
     [[text(' ', 'bold'), text('a')], 'a'],
     [[text('a-', 'bold', 'italic'), text(' b', 'italic')], '***a-*** *b*'],
     [[text('x!'), { type: 'text', text: 'a', marks: [{ type: 'link', attrs: { kind: 'cite', target: 'z1' } }] }], 'x\\![a](cite:z1)'],
+    [[{ type: 'text', text: 'niżej', marks: [{ type: 'link', attrs: { kind: 'place', target: 'wieczorem' } }] }], '[niżej](#wieczorem)'],
   ])('writes formatting that markdown can read', (content, markdown) => {
     expect(write(p(...content))).toBe(markdown);
   });

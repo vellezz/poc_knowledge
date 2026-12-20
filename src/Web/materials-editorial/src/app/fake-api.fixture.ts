@@ -15,6 +15,10 @@ type Answer = unknown | ((call: Call) => unknown);
 
 export const refusal = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
+/** The words on a button, without the hint in small letters next to them. */
+export const wordsOn = (button: Element) =>
+  button.getAttribute('aria-label') ?? ([...button.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('').trim() || button.textContent!.trim());
+
 const tokenWith = (scope: string) => `h.${btoa(JSON.stringify({ scope }))}.s`;
 
 /** The panel with a token already given and the answers of the API keyed by method and path; without scopes the token cannot be read. */
@@ -48,6 +52,14 @@ export function fakeApi(answers: Record<string, Answer>, scopes?: string): Call[
     this.open = false;
     this.dispatchEvent(new Event('close'));
   };
+  // Neither boxes next to a place, nor the places themselves.
+  for (const [method, newState] of [['showPopover', 'open'], ['hidePopover', 'closed']] as const) {
+    HTMLElement.prototype[method] ??= function (this: HTMLElement) {
+      this.dispatchEvent(Object.assign(new Event('beforetoggle'), { newState }));
+    };
+  }
+  Range.prototype.getClientRects ??= () => [new DOMRect()] as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect ??= () => new DOMRect();
   TestBed.configureTestingModule({ providers: [provideRouter(routes, withComponentInputBinding()), { provide: HOST_WINDOW, useValue: () => host }] });
   TestBed.inject(Config).use({ apiUrl: 'https://bff.test', hostOrigins: 'https://app.test' });
   TestBed.inject(TokenBridge).start();

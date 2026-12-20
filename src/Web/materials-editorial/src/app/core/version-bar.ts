@@ -1,208 +1,243 @@
-import { Component, computed, type ElementRef, inject, input, output, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, computed, inject, input, output, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Dictionaries } from './dictionaries';
-import { newestOf, STATES, type VersionLike } from './labels';
+import { Icon } from './icon';
+import { languageName, newestOf, type VersionLike } from './labels';
+import { type Device, Layout } from './layout';
 import { Permissions } from './permissions';
-import { Ask, StateBadge } from './ui';
+import { Popup } from './popup';
+import { Ask } from './ui';
 
-interface Action {
-  code: string;
+type Permission = 'write' | 'review' | 'publish';
+
+interface Step {
   label: string;
+  /** The transitions of the service it takes, one after another. */
+  actions: string[];
+  needs: Permission[];
   title: string;
   text?: string;
-  comment: 'optional' | 'required';
+  confirm?: string;
+  comment?: 'optional' | 'required';
   main?: boolean;
   danger?: boolean;
-  needs: 'write' | 'review' | 'publish';
 }
 
-const ACTIONS: Record<string, Action[]> = {
-  draft: [{ code: 'submit', label: 'Wyślij do recenzji', title: 'Wysłać do recenzji?', comment: 'optional', main: true, needs: 'write' }],
-  in_review: [
-    { code: 'reject', label: 'Odrzuć', title: 'Odrzucić wersję?', text: 'Wersja wróci do szkicu z Twoim komentarzem.', comment: 'required', danger: true, needs: 'review' },
-    { code: 'approve', label: 'Zatwierdź', title: 'Zatwierdzić wersję?', comment: 'optional', main: true, needs: 'review' },
-  ],
-  approved: [
-    { code: 'send_back', label: 'Cofnij do szkicu', title: 'Cofnąć do szkicu?', comment: 'optional', needs: 'publish' },
-    { code: 'publish', label: 'Opublikuj', title: 'Opublikować wersję?', text: 'Zastąpi wersję opublikowaną teraz w tym języku.', comment: 'optional', main: true, needs: 'publish' },
-  ],
-  published: [
-    { code: 'withdraw', label: 'Wycofaj', title: 'Wycofać wersję?', text: 'Czytelnicy stracą do niej dostęp.', comment: 'optional', danger: true, needs: 'publish' },
-  ],
-};
-
 export interface Transition {
-  action: string;
+  actions: string[];
   comment: string;
 }
 
-/** Something a version needs before the next step, and the place on the screen where it is given. */
-export interface Gap {
-  text: string;
-  place: string;
-  /** Needed only for publication, so it does not hold the review. */
-  later?: boolean;
-}
+const OPEN = ['draft', 'in_review', 'approved'];
 
-/** The bar over an edited version of a material or a course: title, state, languages, saving and the workflow. */
+const DEVICES: { code: Device; label: string }[] = [
+  { code: 'pc', label: 'Komputer' },
+  { code: 'tablet', label: 'Tablet' },
+  { code: 'phone', label: 'Telefon' },
+];
+
+/** The bar over an edited version of a material or a course: languages, the state in words and the next step. */
 @Component({
   selector: 'app-version-bar',
-  imports: [RouterLink, StateBadge],
+  imports: [RouterLink, Icon, Popup],
+  host: { '(document:keydown.escape)': 'layout.previewing.set(false)' },
   template: `
-    <div class="version-bar">
-      <a class="back" [routerLink]="back()" aria-label="Wróć do listy">‹</a>
-      <input #box #titleBox class="title" aria-label="Tytuł" placeholder="Tytuł" maxlength="300" [readonly]="!editable()" [value]="title()" (input)="titleChange.emit(box.value)" />
-      @if (line().length > 1) {
-        <span class="info">{{ kind() }}</span>
-        <select #picked class="versions" aria-label="Wersja" (change)="open(picked)">
-          @for (one of line(); track one.id) {
-            <option [value]="one.id" [selected]="one.id === version()?.id">wersja {{ one.versionNo }} · {{ stateName(one.state) }}</option>
-          }
-        </select>
-      } @else {
-        <span class="info">{{ kind() }} · wersja {{ version()?.versionNo }}</span>
-      }
-      <app-state [state]="version()?.state" [stale]="stale()" />
-      <span class="info" role="status">{{ status() }}</span>
-      @if (gaps().length) {
-        <button #gapsButton type="button" class="gaps" popovertarget="version-gaps">Do uzupełnienia: {{ gaps().length }}</button>
-        <div id="version-gaps" class="more" popover>
-          <strong>Przed publikacją potrzeba jeszcze</strong>
-          @for (gap of gaps(); track gap.text) {
-            <button type="button" popovertarget="version-gaps" (click)="show(gap)">{{ gap.text }}</button>
+    @if (layout.previewing()) {
+      <header class="bar looking">
+        <button type="button" class="back-button" (click)="layout.previewing.set(false)"><app-icon name="back" />Wróć do edycji</button>
+        <div class="segments" role="group" aria-label="Urządzenie">
+          @for (device of devices; track device.code) {
+            <button type="button" [attr.aria-pressed]="layout.device() === device.code" (click)="layout.device.set(device.code)">{{ device.label }}</button>
           }
         </div>
-      }
-      <span class="grow"></span>
-      <div class="languages" role="group" aria-label="Język">
-        @for (option of languages(); track option.code) {
-          @if (option.version; as other) {
-            <a [routerLink]="[back(), owner(), other.id]" [attr.aria-current]="option.code === version()?.language ? 'true' : null">{{ option.code.toUpperCase() }}</a>
-          } @else if (can('write')) {
-            <button type="button" [disabled]="busy()" [attr.aria-label]="'Utwórz wersję: ' + option.name" (click)="create.emit(option.code)">+ {{ option.code.toUpperCase() }}</button>
+        <span class="soft">Tak zobaczy to czytelnik</span>
+      </header>
+    } @else {
+      <header class="bar">
+        <a class="button quiet" [routerLink]="back()"><app-icon name="back" />{{ list() }}</a>
+        <div class="segments" role="group" aria-label="Język">
+          @for (option of languages(); track option.code) {
+            @if (option.version; as other) {
+              <a [routerLink]="[back(), owner(), other.id]" [attr.aria-current]="option.code === version().language ? 'true' : null">{{ option.name }}</a>
+            } @else if (can('write')) {
+              <button type="button" [disabled]="busy()" (click)="create.emit(option.code)">Dodaj {{ option.name.toLowerCase() }}</button>
+            }
           }
+        </div>
+        <div class="state" role="status">
+          <b>{{ state()[0] }}</b>
+          <span class="soft small">{{ status() || state()[1] }}</span>
+        </div>
+        @if (saveFailed()) {
+          <button type="button" [disabled]="busy()" (click)="save.emit()">Zapisz</button>
         }
-      </div>
-      <button type="button" [attr.aria-pressed]="preview()" (click)="previewChange.emit(!preview())">{{ preview() ? 'Zamknij podgląd' : 'Podgląd' }}</button>
-      @if (comparison(); as pair) {
-        <a class="button" [routerLink]="[back(), owner(), 'compare']" [queryParams]="pair">Porównaj</a>
-      }
-      @if (editable()) {
-        <button type="button" [disabled]="!dirty() || busy()" (click)="save.emit()">Zapisz</button>
-      }
-      @if (renewable()) {
-        <button type="button" [disabled]="busy()" (click)="create.emit(version()!.language)">Nowa wersja</button>
-      }
-      @for (action of actions(); track action.code) {
-        <button type="button" [class.primary]="action.main" [class.danger]="action.danger" [disabled]="busy()" (click)="start(action)">{{ action.label }}</button>
-      }
-      @if (discardable() || can('delete')) {
-        <button type="button" popovertarget="version-more">Więcej</button>
-        <div id="version-more" class="more" popover>
-          @if (discardable()) {
-            <button type="button" class="danger" popovertarget="version-more" [disabled]="busy()" (click)="confirmDiscard()">Porzuć szkic</button>
-          }
-          @if (can('delete')) {
-            <button type="button" class="danger" popovertarget="version-more" [disabled]="busy()" (click)="confirmRemove()">{{ removal().label }}</button>
-          }
-        </div>
-      }
-    </div>
+        <button type="button" class="quiet" (click)="history.emit()">Historia zmian</button>
+        <button type="button" (click)="layout.previewing.set(true)"><app-icon name="eye" />Podgląd</button>
+        @if (hasMore()) {
+          <button #moreButton type="button" class="quiet" (click)="more.open(moreButton.getBoundingClientRect(), true)">Więcej</button>
+        }
+        @for (step of steps(); track step.label) {
+          <button type="button" [class.primary]="step.main" [class.danger]="step.danger" [disabled]="busy()" (click)="start(step)">{{ step.label }}</button>
+        }
+        @if (renewable()) {
+          <button type="button" class="primary" [disabled]="busy()" (click)="create.emit(version().language)">Zmień</button>
+        } @else if (newer(); as draft) {
+          <a class="button primary" [routerLink]="[back(), owner(), draft.id]">Otwórz nowszy szkic</a>
+        }
+      </header>
+      <app-popup #more label="Więcej" look="menu">
+        @if (editable()) {
+          <button type="button" [disabled]="!dirty() || busy()" (click)="more.close(); save.emit()">Zapisz teraz<small>Ctrl S</small></button>
+        }
+        @if (discardable()) {
+          <button type="button" class="danger" [disabled]="busy()" (click)="more.close(); confirmDiscard()">Porzuć szkic</button>
+        }
+        @if (can('delete')) {
+          <button type="button" class="danger" [disabled]="busy()" (click)="more.close(); confirmRemove()">{{ course() ? 'Usuń kurs' : 'Usuń materiał' }}</button>
+        }
+      </app-popup>
+    }
   `,
 })
 export class VersionBar {
   readonly back = input.required<string>();
   readonly owner = input.required<string>();
-  readonly kind = input.required<string>();
   readonly title = input.required<string>();
-  readonly version = input<VersionLike>();
+  readonly version = input.required<VersionLike>();
   readonly versions = input<readonly VersionLike[]>([]);
-  readonly stale = input(false);
+  /** Those who will see it once it is published. */
+  readonly readers = input('');
   readonly editable = input(false);
   readonly dirty = input(false);
   readonly busy = input(false);
+  /** What is happening to the changes; empty when there is nothing to say. */
   readonly status = input('');
-  readonly missing = input<readonly Gap[]>([]);
-  /** The place of a gap to show. */
-  readonly fill = output<string>();
-  readonly titleChange = output<string>();
+  readonly saveFailed = input(false);
+  /** How many things are missing before the review, and before the publication. */
+  readonly missing = input({ review: 0, publish: 0 });
+  readonly incomplete = output<void>();
   readonly save = output<void>();
   readonly act = output<Transition>();
   /** The language of a version to create from this one. */
   readonly create = output<string>();
   readonly discard = output<void>();
   readonly remove = output<void>();
-  readonly preview = input(false);
-  readonly previewChange = output<boolean>();
+  readonly history = output<void>();
 
-  private readonly titleBox = viewChild.required<ElementRef<HTMLInputElement>>('titleBox');
-  private readonly gapsButton = viewChild<ElementRef<HTMLButtonElement>>('gapsButton');
-
+  protected readonly layout = inject(Layout);
   private readonly ask = inject(Ask);
   private readonly dictionaries = inject(Dictionaries);
-
   private readonly permissions = inject(Permissions);
-  private readonly router = inject(Router);
+  protected readonly more = viewChild<Popup>('more');
 
+  protected readonly devices = DEVICES;
   protected can = (permission: 'write' | 'delete') => this.permissions.can(permission);
-  protected stateName = (state: string) => STATES[state]?.label.toLowerCase() ?? state;
 
-  protected readonly actions = computed(() => (ACTIONS[this.version()?.state ?? ''] ?? []).filter(action => this.permissions.can(action.needs)));
-  protected readonly gaps = computed<readonly Gap[]>(() =>
-    ['draft', 'in_review', 'approved'].includes(this.version()?.state ?? '')
-      ? [...(this.title().trim() ? [] : [{ text: 'Wpisz tytuł', place: 'title' }]), ...this.missing()]
-      : [],
-  );
+  protected readonly course = computed(() => this.back() === '/courses');
+  protected readonly list = computed(() => (this.course() ? 'Kursy' : 'Materiały'));
+
   /** Versions of the language on the screen, the newest first. */
-  protected readonly line = computed(() =>
+  private readonly line = computed(() =>
     this.versions()
-      .filter(({ language }) => language === this.version()?.language)
+      .filter(({ language }) => language === this.version().language)
       .sort((a, b) => (b.versionNo ?? 0) - (a.versionNo ?? 0)),
   );
-  /** This version against the published one, or else against the one before it. */
-  protected readonly comparison = computed(() => {
-    const version = this.version();
-    const others = this.line().filter(({ id }) => id !== version?.id);
-    const other = others.find(({ state }) => state === 'published') ?? others.find(({ versionNo }) => (versionNo ?? 0) < (version?.versionNo ?? 0)) ?? others[0];
-    if (!version || !other) return null;
-    const older = (other.versionNo ?? 0) < (version.versionNo ?? 0);
-    return older ? { left: other.id, right: version.id } : { left: version.id, right: other.id };
-  });
-  protected readonly discardable = computed(() => this.version()?.state === 'draft' && this.versions().length > 1 && this.can('write'));
-  protected readonly removal = computed(() =>
-    this.back() === '/courses'
-      ? { label: 'Usuń kurs', text: 'Kurs zniknie razem ze wszystkimi wersjami językowymi. Materiały z lekcji zostaną.' }
-      : { label: 'Usuń materiał', text: 'Materiał zniknie razem ze wszystkimi wersjami językowymi, także opublikowanymi.' },
-  );
+  private readonly replaces = computed(() => this.line().some(({ id, state }) => id !== this.version().id && state === 'published'));
+  protected readonly newer = computed(() => (OPEN.includes(this.version().state) ? undefined : this.line().find(({ state }) => OPEN.includes(state))));
+  protected readonly renewable = computed(() => !OPEN.includes(this.version().state) && !this.newer() && this.can('write'));
+  protected readonly discardable = computed(() => this.version().state === 'draft' && this.versions().length > 1 && this.can('write'));
+  protected readonly hasMore = computed(() => this.editable() || this.discardable() || this.can('delete'));
+
   protected readonly languages = computed(() =>
     (this.dictionaries.languages.hasValue() ? this.dictionaries.languages.value() : []).map(({ code, name }) => ({
       code,
-      name,
+      name: languageName(code, name),
       version: newestOf(this.versions(), code),
     })),
   );
-  /** A language has one open version at a time; an older version can be taken up again. */
-  protected readonly renewable = computed(
-    () =>
-      ['published', 'withdrawn'].includes(this.version()?.state ?? '') &&
-      this.can('write') &&
-      !this.line().some(({ state }) => ['draft', 'in_review', 'approved'].includes(state)),
-  );
 
-  protected show({ place }: Gap): void {
-    if (place === 'title') this.titleBox().nativeElement.focus();
-    else this.fill.emit(place);
+  protected readonly state = computed(() => {
+    const before = this.replaces() ? 'Czytelnicy widzą na razie poprzednią wersję.' : 'Czytelnicy jeszcze tego nie widzą.';
+    switch (this.version().state) {
+      case 'draft':
+        return ['Szkic', before];
+      case 'in_review':
+        return ['Czeka na sprawdzenie', this.permissions.can('review') ? 'Możesz sprawdzić i opublikować.' : before];
+      case 'approved':
+        return ['Sprawdzone', this.permissions.can('publish') ? 'Możesz opublikować.' : before];
+      case 'published':
+        return ['Opublikowane', 'Czytelnicy widzą dokładnie to.'];
+      default:
+        return ['Wycofane', this.replaces() ? 'Czytelnicy widzą inną wersję.' : 'Czytelnicy tego nie widzą.'];
+    }
+  });
+
+  protected readonly steps = computed(() => this.allSteps().filter(({ needs }) => needs.every(permission => this.permissions.can(permission))));
+
+  private allSteps(): Step[] {
+    const seen = `Od razu zobaczą to ${this.readers() || 'czytelnicy'}.${this.replaces() ? ' Zastąpi obecną wersję.' : ''}`;
+    const publish = (actions: string[], needs: Permission[], text = seen): Step => ({
+      label: 'Opublikuj',
+      actions,
+      needs,
+      title: `Opublikować „${this.title() || 'Bez tytułu'}”?`,
+      text,
+      main: true,
+    });
+    switch (this.version().state) {
+      case 'draft':
+        return [
+          {
+            label: 'Poproś o sprawdzenie',
+            confirm: 'Poproś',
+            actions: ['submit'],
+            needs: ['write'],
+            title: 'Poprosić o sprawdzenie?',
+            text: 'Trafi na listę „Do zrobienia” osób, które mogą to sprawdzić. Ty też możesz to potem zrobić.',
+            comment: 'optional',
+            main: !this.permissions.can('publish'),
+          },
+          publish(['submit', 'approve', 'publish'], ['write', 'review', 'publish'], `${seen} Nikt inny tego nie sprawdzał. W historii zapiszemy, że sprawdzasz i publikujesz Ty.`),
+        ];
+      case 'in_review':
+        return [
+          {
+            label: 'Odeślij z uwagami',
+            confirm: 'Odeślij',
+            actions: ['reject'],
+            needs: ['review'],
+            title: 'Odesłać z uwagami?',
+            text: 'Tekst wróci do szkicu razem z Twoimi uwagami.',
+            comment: 'required',
+          },
+          ...(this.permissions.can('publish')
+            ? [publish(['approve', 'publish'], ['review'])]
+            : [{ label: 'Zatwierdź', actions: ['approve'], needs: ['review'], title: 'Zatwierdzić?', text: 'Opublikuje to osoba, która ma do tego prawo.', comment: 'optional', main: true } satisfies Step]),
+        ];
+      case 'approved':
+        return [
+          { label: 'Wróć do szkicu', actions: ['send_back'], needs: ['publish'], title: 'Wrócić do szkicu?', text: 'Po zmianach tekst trzeba będzie sprawdzić jeszcze raz.', comment: 'optional' },
+          publish(['publish'], ['publish']),
+        ];
+      case 'published':
+        return [{ label: 'Wycofaj', actions: ['withdraw'], needs: ['publish'], title: 'Wycofać?', text: 'Czytelnicy przestaną to widzieć.', comment: 'optional', danger: true }];
+      default:
+        return [];
+    }
   }
 
-  protected async open(box: HTMLSelectElement): Promise<void> {
-    const opened = await this.router.navigate([this.back(), this.owner(), box.value]);
-    if (opened === false) box.value = this.version()?.id ?? '';
+  protected async start(step: Step): Promise<void> {
+    const missing = step.actions.includes('publish') ? this.missing().publish : step.actions.includes('submit') ? this.missing().review : 0;
+    if (missing) return this.incomplete.emit();
+    const { title, text, label, confirm, danger, comment } = step;
+    const answer = await this.ask.ask({ title, text, action: confirm ?? label, danger, comment });
+    if (answer !== null) this.act.emit({ actions: step.actions, comment: answer });
   }
 
   protected async confirmDiscard(): Promise<void> {
     const answer = await this.ask.ask({
       title: 'Porzucić szkic?',
-      text: 'Szkic zniknie bezpowrotnie. Pozostałe wersje zostaną bez zmian.',
+      text: 'Szkic zniknie na zawsze. Pozostałe wersje zostaną bez zmian.',
       action: 'Porzuć',
       danger: true,
     });
@@ -210,14 +245,13 @@ export class VersionBar {
   }
 
   protected async confirmRemove(): Promise<void> {
-    const { label, text } = this.removal();
-    const answer = await this.ask.ask({ title: `${label}?`, text, action: 'Usuń', danger: true });
+    const answer = await this.ask.ask({
+      ...(this.course()
+        ? { title: 'Usunąć kurs?', text: 'Kurs zniknie razem ze wszystkimi wersjami językowymi. Materiały z lekcji zostaną.' }
+        : { title: 'Usunąć materiał?', text: 'Materiał zniknie razem ze wszystkimi wersjami językowymi, także opublikowanymi.' }),
+      action: 'Usuń',
+      danger: true,
+    });
     if (answer !== null) this.remove.emit();
-  }
-
-  protected async start(action: Action): Promise<void> {
-    if (action.code === 'submit' && this.gaps().some(gap => !gap.later)) return this.gapsButton()?.nativeElement.click();
-    const comment = await this.ask.ask({ title: action.title, text: action.text, action: action.label, danger: action.danger, comment: action.comment });
-    if (comment !== null) this.act.emit({ action: action.code, comment });
   }
 }

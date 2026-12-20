@@ -11,7 +11,7 @@ export interface Span {
   link?: { kind: LinkKind; target: string };
 }
 
-export type LinkKind = 'url' | 'content' | 'cite' | 'term';
+export type LinkKind = 'url' | 'content' | 'cite' | 'term' | 'place';
 
 export interface Picture {
   media: string;

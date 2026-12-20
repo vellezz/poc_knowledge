@@ -209,6 +209,7 @@ function inline(nodes: DocNode[]): string {
 }
 
 function linkTarget(kind: string, target: string): string {
+  if (kind === 'place') return `#${target}`;
   return kind === 'url' ? target.trim().replace(/\s/g, '%20').replace(/[\\()&<>*_]/g, '\\$&') : `${kind}:${target}`;
 }
 

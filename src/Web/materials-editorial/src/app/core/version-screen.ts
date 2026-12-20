@@ -1,14 +1,20 @@
-import { computed, Directive, effect, inject, input, linkedSignal, type ResourceRef, signal } from '@angular/core';
+import { computed, DestroyRef, Directive, effect, inject, input, linkedSignal, resource, type ResourceRef, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { ContentEditor } from '../editor/content-editor';
 import { ApiError } from './api-error';
+import type { CommonForm } from './common-settings';
+import { Dictionaries } from './dictionaries';
+import type { Gap } from './gaps';
 import type { VersionLike } from './labels';
+import { Layout } from './layout';
+import { Permissions } from './permissions';
 import { Ask } from './ui';
 import type { Transition } from './version-bar';
 
-const AUTOSAVE_MS = 20_000;
+const AUTOSAVE_MS = 4_000;
 
 interface StoredVersion {
+  language: string;
   state: string;
   rowVersion: string;
   isStale?: boolean;
@@ -29,11 +35,14 @@ export interface VersionCalls<F> {
 @Directive({
   host: { class: 'editor-screen', '(window:beforeunload)': 'warn($event)', '(keydown.control.s)': '$event.preventDefault(); saveDraft()' },
 })
-export abstract class VersionScreen<V extends StoredVersion, F extends { title: string }> {
+export abstract class VersionScreen<V extends StoredVersion, F extends CommonForm> {
   readonly versionId = input.required<string>();
 
   protected readonly router = inject(Router);
   protected readonly ask = inject(Ask);
+  protected readonly layout = inject(Layout);
+  private readonly permissions = inject(Permissions);
+  private readonly dictionaries = inject(Dictionaries);
 
   protected abstract readonly home: string;
   protected abstract readonly calls: VersionCalls<F>;
@@ -42,6 +51,8 @@ export abstract class VersionScreen<V extends StoredVersion, F extends { title: 
   protected abstract owner(): string;
   protected abstract editor(): ContentEditor | undefined;
   protected abstract formOf(version: V): F;
+  /** What the version still lacks, whatever its state is. */
+  protected abstract readonly missing: () => Gap[];
 
   protected readonly stored = computed(() => (this.version.hasValue() ? this.version.value() : undefined));
   protected readonly versions = computed(() => (this.subject.hasValue() ? this.subject.value()!.versions : []));
@@ -51,21 +62,38 @@ export abstract class VersionScreen<V extends StoredVersion, F extends { title: 
   private readonly rowVersion = linkedSignal(() => this.stored()?.rowVersion ?? '');
 
   protected readonly busy = signal(false);
-  protected readonly preview = signal(false);
+  /** Whether the history is open. */
+  protected readonly looking = signal(false);
   protected readonly error = linkedSignal<unknown, unknown>({ source: this.versionId, computation: () => null });
   protected readonly conflict = computed(() => this.error() instanceof ApiError && (this.error() as ApiError).code === 'concurrency_conflict');
   private readonly savedAt = linkedSignal<string, string>({ source: this.versionId, computation: () => '' });
-  private readonly autosaveFailed = linkedSignal<string, boolean>({ source: this.versionId, computation: () => false });
+  protected readonly saveFailed = linkedSignal<string, boolean>({ source: this.versionId, computation: () => false });
   private autosaving: Promise<void> | null = null;
 
-  protected readonly draft = computed(() => this.stored()?.state === 'draft' && this.canWrite() && !this.editor()?.refusal());
+  protected readonly draft = computed(() => this.stored()?.state === 'draft' && this.permissions.can('write') && !this.editor()?.refusal());
   protected readonly dirty = computed(
     () => this.draft() && (!!this.editor()?.changed() || JSON.stringify(this.form()) !== JSON.stringify(this.storedForm())),
   );
   protected readonly status = computed(() => {
     if (this.busy()) return 'Zapisywanie…';
-    if (this.dirty()) return this.autosaveFailed() ? 'Autozapis się nie udał. Kliknij „Zapisz”, aby zobaczyć powód.' : 'Niezapisane zmiany';
+    if (this.dirty()) return this.saveFailed() ? 'Nie udało się zapisać. Kliknij „Zapisz”, aby zobaczyć powód.' : 'Niezapisane zmiany';
     return this.savedAt() && `Zapisano ${this.savedAt()}`;
+  });
+
+  protected readonly gaps = computed(() => (['draft', 'in_review', 'approved'].includes(this.stored()?.state ?? '') ? this.missing() : []));
+  protected readonly missingCount = computed(() => ({ review: this.gaps().filter(({ later }) => !later).length, publish: this.gaps().length }));
+
+  private readonly experiences = computed(() => {
+    const all = this.dictionaries.experiences.hasValue() ? this.dictionaries.experiences.value() : [];
+    return all.filter(({ code }) => this.form()?.experiences.includes(code));
+  });
+  protected readonly readers = computed(() => this.experiences().length ? `użytkownicy ${this.experiences().map(({ name }) => name).join(' i ')}` : '');
+  /** The colours of the application, when there is just one. */
+  protected readonly look = computed(() => (this.experiences().length === 1 ? this.experiences()[0].code : ''));
+  private readonly tags = resource({ params: () => this.stored()?.language, loader: ({ params }) => this.dictionaries.tags(params) });
+  protected readonly topic = computed(() => {
+    const tags = this.tags.hasValue() ? this.tags.value() : [];
+    return (this.form()?.tags ?? []).map(code => tags.find(tag => tag.code === code)?.name ?? code).join(', ');
   });
 
   /** For a translation: the version it came from and the one that is in force now. */
@@ -88,9 +116,27 @@ export abstract class VersionScreen<V extends StoredVersion, F extends { title: 
       const timer = setTimeout(() => this.autosave(), AUTOSAVE_MS);
       onCleanup(() => clearTimeout(timer));
     });
+    inject(DestroyRef).onDestroy(() => this.layout.previewing.set(false));
   }
 
-  protected abstract canWrite(): boolean;
+  /** What every text needs, a material and the description of a course alike. */
+  protected textGaps(): Gap[] {
+    const form = this.form();
+    const editor = this.editor();
+    if (!form || !editor) return [];
+    const gaps: Gap[] = [];
+    if (!form.title.trim()) gaps.push({ text: 'Wpisz tytuł', go: () => editor.focusTitle() });
+    const [picture] = editor.undescribed();
+    if (picture !== undefined) gaps.push({ text: 'Napisz, co widać na obrazach', go: () => editor.showPlace(picture) });
+    const [link] = editor.broken();
+    if (link !== undefined) gaps.push({ text: 'Popraw link do miejsca, którego nie ma już w tekście', go: () => editor.showPlace(link) });
+    if (!form.experiences.length) gaps.push({ text: 'Zaznacz, kto to zobaczy', go: () => editor.showSetting('experiences') });
+    return gaps;
+  }
+
+  protected showGaps(): void {
+    this.editor()?.showSetting('gaps');
+  }
 
   protected patch(change: Partial<F>): void {
     this.form.update(form => form && { ...form, ...change });
@@ -109,7 +155,7 @@ export abstract class VersionScreen<V extends StoredVersion, F extends { title: 
   private autosave(): void {
     if (this.autosaving || this.busy()) return;
     this.autosaving = this.write()
-      .then(() => this.autosaveFailed.set(false), () => this.autosaveFailed.set(true))
+      .then(() => this.saveFailed.set(false), () => this.saveFailed.set(true))
       .finally(() => (this.autosaving = null));
   }
 
@@ -124,15 +170,19 @@ export abstract class VersionScreen<V extends StoredVersion, F extends { title: 
     this.rowVersion.set(saved.rowVersion);
     this.storedForm.set(form);
     editor.markStored(markdown);
-    this.autosaveFailed.set(false);
+    this.saveFailed.set(false);
     this.savedAt.set(new Date().toLocaleTimeString('pl', { hour: '2-digit', minute: '2-digit' }));
     this.subject.reload(); // the title in the list of versions
   }
 
-  protected act({ action, comment }: Transition): Promise<void> {
+  /** Takes the steps one after another; when one is refused, the screen shows how far it got. */
+  protected act({ actions, comment }: Transition): Promise<void> {
     return this.afterSaving(async () => {
-      await this.calls.transition({ action, comment: comment || undefined });
-      this.readAgain();
+      try {
+        for (const action of actions) await this.calls.transition({ action, comment: comment || undefined });
+      } finally {
+        this.readAgain();
+      }
     });
   }
 
@@ -183,10 +233,10 @@ export abstract class VersionScreen<V extends StoredVersion, F extends { title: 
     this.version.reload();
   }
 
+  /** Saves what is left to save; only what cannot be saved needs a question. */
   async canLeave(): Promise<boolean> {
-    await this.autosaving;
-    if (!this.dirty()) return true;
-    const answer = await this.ask.ask({ title: 'Wyjść bez zapisania?', text: 'Niezapisane zmiany przepadną.', action: 'Wyjdź', danger: true });
+    if (await this.save()) return true;
+    const answer = await this.ask.ask({ title: 'Wyjść bez zapisania?', text: 'Ostatnich zmian nie udało się zapisać i przepadną.', action: 'Wyjdź', danger: true });
     return answer !== null;
   }
 

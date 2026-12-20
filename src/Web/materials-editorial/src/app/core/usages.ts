@@ -30,7 +30,6 @@ function usageOf(item: Schemas['WhereUsedItem']): Usage {
   imports: [RouterLink],
   host: { class: 'field' },
   template: `
-    <span class="label">Gdzie użyto</span>
     @for (use of uses(); track $index) {
       @if (use.link) {
         <a [routerLink]="use.link">{{ use.title }}</a>
@@ -38,7 +37,7 @@ function usageOf(item: Schemas['WhereUsedItem']): Usage {
         <span>{{ use.title }}</span>
       }
     } @empty {
-      <span class="muted">{{ loading() ? 'Sprawdzanie…' : empty() }}</span>
+      <span class="soft">{{ loading() ? 'Sprawdzanie…' : empty() }}</span>
     }
   `,
 })

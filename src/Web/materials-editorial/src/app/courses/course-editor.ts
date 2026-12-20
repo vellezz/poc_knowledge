@@ -1,15 +1,15 @@
 import { Component, computed, inject, input, resource, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, ok, type Schemas } from '../core/api';
-import { type CommonForm, commonForm, commonInput, CommonSettings } from '../core/common-settings';
-import { Dictionaries } from '../core/dictionaries';
-import { Permissions } from '../core/permissions';
+import { type CommonForm, commonForm, commonInput, CommonSettings, MoreSettings } from '../core/common-settings';
+import { type Gap, Gaps } from '../core/gaps';
 import { Problem } from '../core/ui';
-import { type Gap, VersionBar } from '../core/version-bar';
+import { VersionBar } from '../core/version-bar';
+import { VersionHistory } from '../core/version-history';
 import { type VersionCalls, VersionScreen } from '../core/version-screen';
-import { WorkflowLog } from '../core/workflow-log';
 import { ContentEditor } from '../editor/content-editor';
-import { CourseProgram, lessonState, type Module } from './course-program';
+import { type Material, MaterialLibrary } from '../materials/material-library';
+import { CourseProgram, type Lesson, lessonState, type Module, withLesson, withoutLesson } from './course-program';
 
 interface CourseForm extends CommonForm {
   modules: Module[];
@@ -30,87 +30,73 @@ const inputOf = (form: CourseForm, bodyMarkdown: string): Schemas['SaveCourseVer
   modules: form.modules.map(({ title, lessons }) => ({ title, lessons: lessons.map(lesson => lesson.contentId) })),
 });
 
+const lessonOf = ({ id, type, versions }: Material): Lesson => ({ contentId: id, type, versions });
+
 @Component({
   selector: 'app-course-editor',
-  imports: [VersionBar, ContentEditor, CourseProgram, CommonSettings, Problem, WorkflowLog, RouterLink],
+  imports: [VersionBar, VersionHistory, ContentEditor, CourseProgram, CommonSettings, MoreSettings, MaterialLibrary, Gaps, Problem, RouterLink],
   template: `
     <app-problem [error]="version.error()" />
     @if (stored(); as current) {
       <app-version-bar
         back="/courses"
-        kind="Kurs"
         [owner]="owner()"
         [title]="form()!.title"
         [version]="current"
         [versions]="versions()"
-        [stale]="!!current.isStale"
+        [readers]="readers()"
         [editable]="draft()"
         [dirty]="dirty()"
         [busy]="busy()"
         [status]="status()"
-        [missing]="missing()"
-        (fill)="view.set('program')"
-        [preview]="preview()"
-        (previewChange)="preview.set($event)"
+        [saveFailed]="saveFailed()"
+        [missing]="missingCount()"
+        (incomplete)="showGaps()"
+        (history)="history.open()"
         (discard)="discard()"
         (remove)="remove()"
-        (titleChange)="patch({ title: $event })"
         (save)="save()"
         (act)="act($event)"
         (create)="create($event)"
       />
-      <app-problem [error]="error()" [locatable]="true" (locate)="showLine($event)">
+      <app-version-history #history [home]="home" [owner]="owner()" [version]="current" [versions]="versions()" [entries]="log.hasValue() ? log.value().items : []" [error]="log.error()" (looking)="looking.set($event)" />
+      <app-problem [error]="error()" [locatable]="true" (locate)="editor()?.showLine($event)">
         @if (conflict()) {
           <button type="button" (click)="reload()">Wczytaj aktualną wersję</button>
         }
       </app-problem>
       @if (sourceChange(); as change) {
-        <p class="comment stale">
-          Wersja {{ change.language }}, z której powstało to tłumaczenie, zmieniła się.
+        <p class="comment stale" [hidden]="layout.previewing()">
+          Tekst, z którego powstało to tłumaczenie, zmienił się ({{ change.language }}).
           <a [routerLink]="[home, owner(), 'compare']" [queryParams]="{ left: change.left, right: change.right, from: versionId() }">Zobacz, co się zmieniło</a>
           @if (draft()) {
             <button type="button" [disabled]="busy()" (click)="confirmTranslation()">Tłumaczenie jest aktualne</button>
-          } @else {
-            Popraw tekst w nowej wersji, a potem potwierdź w niej, że tłumaczenie jest aktualne.
           }
         </p>
       }
       @if (current.state === 'draft' && current.reviewComment) {
-        <p class="comment"><strong>Komentarz recenzenta:</strong> {{ current.reviewComment }}</p>
+        <p class="comment" [hidden]="layout.previewing()"><strong>Uwagi ze sprawdzenia:</strong> {{ current.reviewComment }}</p>
       }
-      <div class="views" [hidden]="preview()" role="tablist" aria-label="Część kursu">
-        <button type="button" role="tab" [attr.aria-selected]="view() === 'program'" (click)="view.set('program')">Program</button>
-        <button type="button" role="tab" [attr.aria-selected]="view() === 'body'" (click)="view.set('body')">Opis kursu</button>
-        <button type="button" role="tab" [attr.aria-selected]="view() === 'log'" (click)="view.set('log')">Historia</button>
-      </div>
-      <div class="course" [hidden]="view() !== 'program' || preview()">
-        <div class="course-main">
-          <app-course-program [language]="current.language" [modules]="form()!.modules" [disabled]="!draft() || busy()" (modulesChange)="patch({ modules: $event })" />
-        </div>
-        <div class="course-side">
-          <section class="card">
-            <h2>Gotowość języków</h2>
-            @for (language of readiness(); track language.name) {
-              <div class="box">
-                <strong>{{ language.name }}</strong>
-                <span>{{ language.note }}</span>
-              </div>
-            }
-            <p class="muted">Kurs można opublikować w języku dopiero wtedy, gdy każda lekcja ma w nim opublikowaną wersję.</p>
-          </section>
-          <section class="card">
-            <h2>Ustawienia kursu</h2>
-            <app-common-settings [form]="form()!" [language]="current.language" [disabled]="!draft() || busy()" (formChange)="patch($event)" />
-          </section>
-        </div>
-      </div>
-      <app-content-editor [hidden]="view() !== 'body' && !preview()" [preview]="preview()" [title]="form()!.title" [summary]="form()!.summary" [body]="current" [course]="true" [editable]="draft() && !busy()" [language]="current.language" [owner]="{ courseId: courseId() }" />
-      @if (view() === 'log' && !preview()) {
-        <div class="screen">
-          <app-problem [error]="log.error()" />
-          <app-workflow-log [entries]="log.hasValue() ? log.value().items : []" />
-        </div>
-      }
+      <app-content-editor [course]="true" [body]="current" [editable]="draft() && !busy()" [title]="form()!.title" [topic]="topic()" [meta]="meta()" [look]="look()" [language]="current.language" [owner]="{ courseId: courseId() }" [beside]="filling() !== null" (titleChange)="patch({ title: $event })">
+        <app-course-program under [language]="current.language" [modules]="form()!.modules" [disabled]="!draft() || busy()" [reader]="layout.previewing()" [filling]="filling()" [incoming]="incoming()" (adding)="filling.set($event)" (modulesChange)="patch({ modules: $event })" />
+        @if (filling() !== null) {
+          <app-material-library library heading="Dodaj lekcje" [language]="current.language" [added]="added()" (picked)="add($event)" (dropped)="take($event)" (dragged)="incoming.set($event && lessonOf($event))" (closed)="filling.set(null)">
+            <label>Dodaj do modułu
+              <select #target (change)="filling.set(+target.value)">
+                @for (module of form()!.modules; track $index) {
+                  <option [value]="$index" [selected]="$index === filling()">{{ module.title || 'Moduł ' + ($index + 1) }}</option>
+                }
+              </select>
+            </label>
+          </app-material-library>
+        }
+        <app-gaps [gaps]="gaps()" />
+        <app-common-settings [form]="form()!" [disabled]="!draft() || busy()" (formChange)="patch($event)" />
+        <details>
+          <summary>Więcej ustawień</summary>
+          <div><app-more-settings [form]="form()!" [language]="current.language" [disabled]="!draft() || busy()" (formChange)="patch($event)" /></div>
+        </details>
+      </app-content-editor>
     } @else if (version.isLoading()) {
       <p class="notice">Wczytywanie…</p>
     }
@@ -120,15 +106,21 @@ export class CourseEditor extends VersionScreen<Schemas['CourseVersionDetail'], 
   readonly courseId = input.required<string>();
 
   private readonly api = inject(Api);
-  private readonly permissions = inject(Permissions);
-  private readonly dictionaries = inject(Dictionaries);
   protected readonly editor = viewChild(ContentEditor);
-  protected readonly view = signal<'program' | 'body' | 'log'>('program');
 
   protected readonly home = '/courses';
   protected owner = () => this.courseId();
   protected formOf = formOf;
-  protected canWrite = () => this.permissions.can('write');
+  protected lessonOf = lessonOf;
+
+  /** The module that gets lessons from the library beside; null when the library is closed. */
+  protected readonly filling = signal<number | null>(null);
+  protected readonly incoming = signal<Lesson | null>(null);
+  protected readonly added = computed(() => (this.form()?.modules ?? []).flatMap(({ lessons }) => lessons.map(({ contentId }) => contentId)));
+  protected readonly meta = computed(() => {
+    const modules = this.form()?.modules ?? [];
+    return `Moduły: ${modules.length}, lekcje: ${this.added().length}`;
+  });
 
   protected readonly version = resource({
     params: () => this.versionId(),
@@ -141,23 +133,9 @@ export class CourseEditor extends VersionScreen<Schemas['CourseVersionDetail'], 
       ok(this.api.get('/v1/materials/editorial/courses/{id}', { params: { path: { id } }, signal: abortSignal })),
   });
   protected readonly log = resource({
-    params: () => (this.view() === 'log' ? { id: this.versionId(), state: this.stored()?.state } : undefined),
+    params: () => (this.looking() ? { id: this.versionId(), state: this.stored()?.state } : undefined),
     loader: ({ params: { id }, abortSignal }) =>
       ok(this.api.get('/v1/materials/editorial/course-versions/{id}/workflow-log', { params: { path: { id } }, signal: abortSignal })),
-  });
-
-  protected readonly readiness = computed(() => {
-    const lessons = (this.form()?.modules ?? []).flatMap(module => module.lessons);
-    const languages = this.dictionaries.languages.hasValue() ? this.dictionaries.languages.value() : [];
-    return languages.map(({ code, name }) => {
-      const missing = lessons.filter(lesson => lessonState(lesson, code) !== 'published').length;
-      const note = !lessons.length
-        ? 'Kurs nie ma lekcji.'
-        : missing
-          ? `Lekcje bez opublikowanej wersji: ${missing} z ${lessons.length}.`
-          : 'Każda lekcja jest opublikowana.';
-      return { name, note };
-    });
   });
 
   /** The conditions of publication, as the service checks them. */
@@ -165,18 +143,24 @@ export class CourseEditor extends VersionScreen<Schemas['CourseVersionDetail'], 
     const form = this.form();
     const language = this.stored()?.language;
     if (!form || !language) return [];
-    const gaps: Gap[] = [];
-    if (!form.experiences.length) gaps.push({ text: 'Wybierz experience', place: 'program' });
-    if (!form.modules.length) gaps.push({ text: 'Dodaj moduł z lekcją', place: 'program' });
-    else if (form.modules.some(({ lessons }) => !lessons.length)) gaps.push({ text: 'Dodaj lekcję do każdego modułu', place: 'program' });
+    const gaps = this.textGaps();
+    if (!form.modules.length) gaps.push({ text: 'Dodaj moduł z lekcjami' });
+    const empty = form.modules.findIndex(({ lessons }) => !lessons.length);
+    if (empty >= 0) gaps.push({ text: `Dodaj lekcje do modułu „${form.modules[empty].title || empty + 1}”`, go: () => this.filling.set(empty) });
     const waiting = form.modules.flatMap(({ lessons }) => lessons).filter(lesson => lessonState(lesson, language) !== 'published').length;
-    if (waiting) gaps.push({ text: `Opublikuj materiały z lekcji (${waiting})`, place: 'program', later: true });
+    if (waiting) gaps.push({ text: `Opublikuj materiały z lekcji. Czeka ich ${waiting}.`, later: true });
     return gaps;
   });
 
-  protected showLine(line: number): void {
-    this.view.set('body');
-    setTimeout(() => this.editor()?.showLine(line)); // the text has to be visible first
+  protected add(material: Material): void {
+    const module = this.filling();
+    const modules = this.form()?.modules;
+    if (module === null || !modules?.[module]) return;
+    this.patch({ modules: withLesson(modules, lessonOf(material), { module, lesson: modules[module].lessons.length }) });
+  }
+
+  protected take(contentId: string): void {
+    this.patch({ modules: withoutLesson(this.form()!.modules, contentId) });
   }
 
   protected readonly calls: VersionCalls<CourseForm> = {

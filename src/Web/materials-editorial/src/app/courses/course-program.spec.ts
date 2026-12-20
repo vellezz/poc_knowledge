@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Ask } from '../core/ui';
 import { fakeApi } from '../fake-api.fixture';
-import { CourseProgram, lessonState, type Module } from './course-program';
+import { CourseProgram, lessonState, type Module, withLesson } from './course-program';
 
 const lesson = (contentId: string, state = 'published') => ({ contentId, type: 'article', versions: [{ language: 'pl', versionNo: 1, state, title: contentId }] });
 
@@ -17,18 +17,31 @@ describe('program of a course', () => {
       [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(`button[aria-label="${label}"]`)][index].click();
       await fixture.whenStable();
     };
+    const step = async (lesson: string, key: string) => {
+      (fixture.nativeElement as HTMLElement).querySelector(`button[aria-label="Przesuń lekcję: ${lesson}"]`)!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await fixture.whenStable();
+    };
     const order = () => fixture.componentInstance.modules().map(module => module.lessons.map(one => one.contentId).join(''));
-    return { press, order };
+    return { press, step, order };
   }
 
   it('moves a lesson inside a module and over its edge', async () => {
-    const { press, order } = await open([{ title: 'M1', lessons: [lesson('a'), lesson('b')] }, { title: 'M2', lessons: [lesson('c')] }]);
-    await press('Przesuń lekcję w dół', 0);
+    const { step, order } = await open([{ title: 'M1', lessons: [lesson('a'), lesson('b')] }, { title: 'M2', lessons: [lesson('c')] }]);
+    await step('a', 'ArrowDown');
     expect(order()).toEqual(['ba', 'c']);
-    await press('Przesuń lekcję w dół', 1);
+    await step('a', 'ArrowDown');
     expect(order()).toEqual(['b', 'ac']);
-    await press('Przesuń lekcję w górę', 1);
+    await step('a', 'ArrowUp');
     expect(order()).toEqual(['ba', 'c']);
+  });
+
+  it('puts a lesson at an exact place and never twice', () => {
+    const modules = [{ title: 'M1', lessons: [lesson('a'), lesson('b'), lesson('c')] }, { title: 'M2', lessons: [] }];
+    const order = (changed: Module[]) => changed.map(module => module.lessons.map(one => one.contentId).join(''));
+    expect(order(withLesson(modules, lesson('x'), { module: 0, lesson: 1 }))).toEqual(['axbc', '']);
+    expect(order(withLesson(modules, lesson('a'), { module: 0, lesson: 3 }))).toEqual(['bca', '']);
+    expect(order(withLesson(modules, lesson('c'), { module: 0, lesson: 0 }))).toEqual(['cab', '']);
+    expect(order(withLesson(modules, lesson('b'), { module: 1, lesson: 0 }))).toEqual(['ac', 'b']);
   });
 
   it('asks before a module with lessons disappears, not before an empty one', async () => {
