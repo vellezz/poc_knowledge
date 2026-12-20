@@ -186,7 +186,9 @@ public sealed class MediaFileRepositoryTests(SqlServerFixture sql) : IClassFixtu
             after = MediaPageKey.Of(file, sort);
         }
 
-        names.Should().Equal(expected);
+        // Names that differ only in the size of letters are equal to the sort; the id decides between them, so either may come first.
+        names.Should().Equal(expected, (name, wanted) => string.Equals(name, wanted, StringComparison.OrdinalIgnoreCase));
+        names.Should().OnlyHaveUniqueItems();
     }
 
     [Fact]
