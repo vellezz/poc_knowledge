@@ -1,0 +1,33 @@
+<header>
+  <div class="row between">
+    <h2>{{ heading() }}</h2>
+    <button type="button" (click)="picked.emit([])">Anuluj</button>
+  </div>
+  <input #search type="search" aria-label="Szukaj pliku" placeholder="Szukaj po nazwie i opisie" [value]="query()" (input)="query.set(search.value)" />
+  <div class="row">
+    <button type="button" [disabled]="uploading()" (click)="file.click()">Wgraj z dysku</button>
+    <input #file type="file" hidden [accept]="accepted()" [multiple]="many()" (change)="upload(file)" />
+    @if (many()) {
+      <button type="button" class="primary" [disabled]="!chosen().length || uploading()" (click)="choose(chosen())">Dodaj zaznaczone ({{ chosen().length }})</button>
+    }
+  </div>
+  @if (uploading()) {
+    <p role="status">Wgrywanie…{{ percent() === null ? '' : ' ' + percent() + '%' }}</p>
+  }
+</header>
+<div class="found">
+  <app-problem [error]="error() ?? list.error()" />
+  <div class="tiles">
+    @for (item of list.items(); track item.code) {
+      <button type="button" class="tile" [disabled]="uploading()" [attr.aria-pressed]="many() ? isChosen(item.code) : null" (click)="press(item)">
+        <app-media-thumb [code]="item.code" [kind]="item.kind" [status]="item.status" />
+        <b>{{ item.originalFileName }}</b>
+      </button>
+    } @empty {
+      <p class="soft">{{ list.loading() ? 'Wczytywanie…' : 'Nie ma takiego pliku. Możesz wgrać go z dysku.' }}</p>
+    }
+  </div>
+  @if (list.hasMore()) {
+    <button type="button" [disabled]="list.loadingMore()" (click)="list.more()">Pokaż więcej</button>
+  }
+</div>

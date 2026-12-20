@@ -1,0 +1,58 @@
+<main class="screen">
+  <div class="head">
+    <a class="button" [routerLink]="[home(), owner(), from() || right()]"><app-icon name="back" />Wróć</a>
+    <h1>{{ title() }}</h1>
+  </div>
+  <app-problem [error]="subject.error() ?? pair.error()" />
+  <div class="compared">
+    <label>Wcześniejsza wersja
+      <select #leftBox (change)="open(leftBox.value, right())">
+        @for (option of options(); track option.id) {
+          <option [value]="option.id" [selected]="option.id === left()">{{ nameOfVersion(option) }}</option>
+        }
+      </select>
+    </label>
+    <label>Późniejsza wersja
+      <select #rightBox (change)="open(left(), rightBox.value)">
+        @for (option of options(); track option.id) {
+          <option [value]="option.id" [selected]="option.id === right()">{{ nameOfVersion(option) }}</option>
+        }
+      </select>
+    </label>
+  </div>
+  <label class="check only"><input #only type="checkbox" [checked]="onlyChanges()" (change)="onlyChanges.set(only.checked)" /> Tylko zmiany</label>
+  @if (settings(); as rows) {
+    <h2 class="group">Ustawienia</h2>
+    @for (row of rows; track row.label) {
+      <section class="compared" [attr.aria-label]="row.label">
+        @for (side of [row.left, row.right]; track $index) {
+          <div class="card">
+            <span class="small soft">{{ row.label }}</span>
+            <p class="said">@for (piece of side; track $index) {<span [class.differs]="piece.changed">{{ piece.text }}</span>} @empty {<span class="soft">Brak</span>}</p>
+          </div>
+        }
+      </section>
+    } @empty {
+      <p class="soft">Ustawienia są takie same.</p>
+    }
+    <h2 class="group">Treść</h2>
+    @for (row of blocks(); track $index) {
+      <section [class]="'compared ' + row.kind" [attr.aria-label]="row.label + ': ' + kinds[row.kind]">
+        @for (side of [row.left, row.right]; track $index) {
+          <div class="card" [class.missing]="!side.length">
+            @if (!side.length) {
+              <span class="small soft">{{ $index ? 'Nie ma w późniejszej wersji' : 'Nie było we wcześniejszej wersji' }}</span>
+            } @else {
+              <span class="small soft">{{ row.label }}{{ row.kind === 'same' ? '' : ', ' + kinds[row.kind] }}{{ row.formatting ? ' (tylko formatowanie)' : '' }}</span>
+              <p class="said">@for (piece of side; track $index) {<span [class.differs]="piece.changed">{{ piece.text }}</span>}</p>
+            }
+          </div>
+        }
+      </section>
+    } @empty {
+      <p class="soft">{{ onlyChanges() ? 'Treść jest taka sama.' : 'Obie wersje są puste.' }}</p>
+    }
+  } @else if (pair.isLoading()) {
+    <p class="soft">Wczytywanie…</p>
+  }
+</main>

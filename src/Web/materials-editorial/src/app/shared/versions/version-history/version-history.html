@@ -1,0 +1,21 @@
+<app-dialog title="Historia zmian">
+  @if (opened()) {
+    <app-problem [error]="error()" />
+    <app-workflow-log [entries]="entries()" />
+    @if (line().length > 1) {
+      <h3>Wersje tego tekstu</h3>
+      <ul class="versions">
+        @for (one of line(); track one.id) {
+          <li>
+            @if (one.id === version().id) {
+              <b>{{ nameOf(one) }} (otwarta teraz)</b>
+            } @else {
+              <a [routerLink]="[home(), owner(), one.id]" (click)="close()">{{ nameOf(one) }}</a>
+              <a [routerLink]="[home(), owner(), 'compare']" [queryParams]="comparison(one)" [attr.aria-label]="'Porównaj z wersją ' + one.versionNo" (click)="close()">Zobacz, co się zmieniło</a>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+</app-dialog>

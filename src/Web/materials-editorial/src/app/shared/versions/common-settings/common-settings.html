@@ -1,0 +1,10 @@
+<fieldset [disabled]="disabled()" role="group" aria-labelledby="experiences-title">
+  <h3 id="experiences-title">Kto to zobaczy?</h3>
+  @for (option of experiences(); track option.code; let first = $first) {
+    <label class="check"><input type="checkbox" [id]="first ? 'experiences' : 'experience-' + option.code" [checked]="form().experiences.includes(option.code)" (change)="toggle(option.code)" /> Użytkownicy {{ option.name }}</label>
+  }
+</fieldset>
+<app-chip-picker label="Kategorie" [options]="tags()" [selected]="form().tags" [disabled]="disabled()" (selectedChange)="patch({ tags: $event })" />
+<fieldset [disabled]="disabled()">
+  <label>Krótki opis<textarea #summary rows="3" [value]="form().summary" (input)="patch({ summary: summary.value })"></textarea><small>Widać go na liście, zanim ktoś otworzy tekst.</small></label>
+</fieldset>

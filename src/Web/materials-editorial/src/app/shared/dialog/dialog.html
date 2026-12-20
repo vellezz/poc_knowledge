@@ -1,0 +1,7 @@
+<dialog #dialog [attr.aria-label]="title()" (close)="closed()">
+  <header>
+    <h2>{{ title() }}</h2>
+    <button type="button" class="icon" aria-label="Zamknij" (click)="close()"><app-icon name="close" /></button>
+  </header>
+  <ng-content />
+</dialog>

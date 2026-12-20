@@ -1,0 +1,74 @@
+<button type="button" class="quiet" (click)="closed.emit()"><app-icon name="back" />{{ back() }}</button>
+<h2>{{ name() }}</h2>
+<fieldset [disabled]="!editable()">
+  @if (element().name === 'callout') {
+    <div class="variants" role="group" aria-label="Rodzaj ramki">
+      @for (variant of variants; track variant.code) {
+        <button type="button" [class]="'variant ' + variant.code" [attr.aria-pressed]="attr('variant') === variant.code" (click)="set('variant', variant.code)">{{ variant.label }}</button>
+      }
+    </div>
+  }
+  @if (element().name === 'embed') {
+    <label>Rodzaj
+      <select #kind (change)="set('kind', kind.value)">
+        @for (option of embedKinds; track option[0]) {
+          <option [value]="option[0]" [selected]="option[0] === attr('kind')">{{ option[1] }}</option>
+        }
+      </select>
+    </label>
+  }
+  @if (mediaKind(); as kind) {
+    <button type="button" (click)="pickMedia.emit(kind)">{{ attr('media') ? 'Zmień plik' : 'Wybierz plik' }}</button>
+  }
+  @for (field of fields(); track field.name) {
+    <label>{{ field.label }}
+      <input #box maxlength="500" [value]="attr(field.name)" (input)="set(field.name, box.value)" (blur)="set(field.name, tidy(box.value))" />
+      @if (field.hint) {
+        <small>{{ field.hint }}</small>
+      }
+    </label>
+  }
+  @switch (element().name) {
+    @case ('quote') {
+      <label class="check"><input #pull type="checkbox" [checked]="attr('variant') === 'pull'" (change)="set('variant', pull.checked ? 'pull' : '')" /> Duży, wyróżniony w tekście</label>
+    }
+    @case ('gallery') {
+      @for (image of images(); track $index; let index = $index, first = $first) {
+        <div class="box">
+          <label>{{ index + 1 }}. Co widać na obrazie<input #alt [value]="image.alt" (input)="setImage(index, { alt: alt.value })" /></label>
+          <label>Podpis<input #caption [value]="image.caption" (input)="setImage(index, { caption: caption.value })" /></label>
+          <div class="row">
+            <button type="button" [disabled]="first" (click)="moveUp(index)">Wcześniej</button>
+            <button type="button" class="danger" (click)="dropImage(index)">Usuń obraz</button>
+          </div>
+        </div>
+      }
+      <button type="button" [disabled]="images().length >= 10" (click)="pickMedia.emit('image')">Dodaj obrazy</button>
+    }
+    @case ('content') {
+      <button type="button" (click)="pickContent.emit()">{{ attr('code') ? 'Zmień materiał' : 'Wybierz materiał' }}</button>
+    }
+    @case ('checklist') {
+      <button type="button" (click)="append('checkItem')">Dodaj punkt</button>
+    }
+    @case ('faq') {
+      <button type="button" (click)="append('faqItem')">Dodaj pytanie</button>
+    }
+    @case ('table') {
+      <div class="pair">
+        <button type="button" (click)="table('addRowAfter')">Dodaj wiersz</button>
+        <button type="button" [disabled]="element().node.childCount <= 2" (click)="table('deleteRow')">Usuń wiersz</button>
+        <button type="button" [disabled]="columns() >= 3" (click)="table('addColumnAfter')">Dodaj kolumnę</button>
+        <button type="button" [disabled]="columns() <= 1" (click)="table('deleteColumn')">Usuń kolumnę</button>
+      </div>
+      <p class="soft small">Tabela ma najwyżej 3 kolumny, żeby zmieściła się na telefonie.</p>
+    }
+  }
+  <div class="pair">
+    <button type="button" [disabled]="place().first" (click)="move(-1)">Wyżej</button>
+    <button type="button" [disabled]="place().last" (click)="move(1)">Niżej</button>
+    <button type="button" (click)="duplicate()">Powiel</button>
+    <button type="button" class="danger" (click)="remove()">Usuń</button>
+  </div>
+  <button type="button" (click)="writeUnder()">Pisz pod spodem</button>
+</fieldset>

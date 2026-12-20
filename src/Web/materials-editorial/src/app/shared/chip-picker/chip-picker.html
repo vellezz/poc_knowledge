@@ -1,0 +1,22 @@
+<div class="field">
+  <span class="label">{{ label() }}</span>
+  <div class="row wrap">
+    @for (option of chosen(); track option.code) {
+      <span class="tag">{{ option.name }}
+        @if (!disabled()) {
+          <button type="button" [attr.aria-label]="'Usuń: ' + option.name" (click)="remove(option.code)"><app-icon name="close" /></button>
+        }
+      </span>
+    } @empty {
+      <span class="soft">Nie wybrano</span>
+    }
+  </div>
+  @if (!disabled() && others().length) {
+    <input #box type="text" autocomplete="off" placeholder="Dodaj: wpisz albo wybierz z listy" [attr.list]="list" [attr.aria-label]="'Dodaj: ' + label()" (input)="pick(box)" (change)="pick(box)" />
+    <datalist [id]="list">
+      @for (option of others(); track option.code) {
+        <option [value]="option.name"></option>
+      }
+    </datalist>
+  }
+</div>

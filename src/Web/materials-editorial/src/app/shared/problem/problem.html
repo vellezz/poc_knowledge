@@ -1,0 +1,18 @@
+@if (error()) {
+  <div class="problem" role="alert">
+    <strong>{{ text() }}</strong>
+    @if (items().length) {
+      <ul>
+        @for (item of items(); track $index) {
+          <li>
+            {{ item.message ?? item.code }}
+            @if (locatable() && item.line; as line) {
+              <button type="button" class="link" (click)="locate.emit(line)">Pokaż miejsce</button>
+            }
+          </li>
+        }
+      </ul>
+    }
+    <ng-content />
+  </div>
+}

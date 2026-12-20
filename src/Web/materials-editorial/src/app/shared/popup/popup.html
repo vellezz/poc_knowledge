@@ -1,0 +1,3 @@
+<div #box popover [class]="'popup ' + look()" role="group" [attr.aria-label]="label()" (beforetoggle)="toggled($any($event).newState === 'open')" (keydown.arrowdown)="step($event, 1)" (keydown.arrowup)="step($event, -1)">
+  <ng-content />
+</div>

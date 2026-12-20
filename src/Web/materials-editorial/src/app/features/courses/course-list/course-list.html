@@ -1,0 +1,33 @@
+<main class="screen">
+  <div class="head">
+    <h1>Kursy</h1>
+    <input #search type="search" aria-label="Szukaj" placeholder="Szukaj w tytułach" [value]="query()" (input)="query.set(search.value)" />
+    <select #box aria-label="Pokaż" (change)="experience.set(box.value)">
+      <option value="">Wszystkie</option>
+      @for (option of experiences(); track option.code) {
+        <option [value]="option.code" [selected]="option.code === experience()">{{ option.name }}</option>
+      }
+    </select>
+    @if (writable()) {
+      <button type="button" class="primary" (click)="creator.open()">Nowy kurs</button>
+    }
+  </div>
+  <app-problem [error]="beginError()" />
+  <app-subject-list home="/courses" aboutLabel="Aplikacja" [todo]="todo" [done]="done" [filtered]="!!(query() || experience())" empty="Nie ma jeszcze żadnego kursu." (clear)="query.set(''); experience.set('')" (begin)="begin($event)" />
+</main>
+<app-dialog #creator title="Nowy kurs">
+  <form (submit)="$event.preventDefault(); create(newLanguage.value)">
+    <label>Język, od którego zaczynasz
+      <select #newLanguage>
+        @for (language of languages(); track language.code) {
+          <option [value]="language.code" [selected]="language.code === 'pl'">{{ language.name }}</option>
+        }
+      </select>
+    </label>
+    <app-problem [error]="createError()" />
+    <div class="row end">
+      <button type="button" (click)="creator.close()">Anuluj</button>
+      <button type="submit" class="primary" [disabled]="creating() || !languages().length">Utwórz</button>
+    </div>
+  </form>
+</app-dialog>

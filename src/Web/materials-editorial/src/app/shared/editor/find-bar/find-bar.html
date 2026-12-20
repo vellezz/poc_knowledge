@@ -1,0 +1,9 @@
+<input #find type="search" aria-label="Znajdź w tekście" placeholder="Znajdź" [value]="query()" (input)="query.set(find.value)" (keydown.enter)="go(1)" (keydown.shift.enter)="go(-1)" />
+<span role="status">{{ result() }}</span>
+<button type="button" [disabled]="!count()" (click)="go(-1)">Poprzednie</button>
+<button type="button" [disabled]="!count()" (click)="go(1)">Następne</button>
+<input #replace aria-label="Zamień na" placeholder="Zamień na" [value]="other()" (input)="other.set(replace.value)" />
+<button type="button" [disabled]="!count() || !editable()" (click)="replaceOne()">Zamień</button>
+<button type="button" [disabled]="!count() || !editable()" (click)="replaceEvery()">Zamień wszystkie</button>
+<span class="grow"></span>
+<button type="button" class="quiet" (click)="closed.emit()">Zamknij</button>

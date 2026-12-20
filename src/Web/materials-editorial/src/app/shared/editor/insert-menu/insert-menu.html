@@ -1,0 +1,14 @@
+<app-popup label="Wstaw" [look]="query() === null ? 'insert wide' : 'insert'" (closed)="closed.emit()">
+  @for (group of found(); track group.group) {
+    @if (query() === null) {
+      <h3>{{ group.group }}</h3>
+    }
+    <div class="grid">
+      @for (item of group.items; track item.name) {
+        <button type="button" [class.at]="item.name === current()?.name" [attr.aria-label]="item.label" (mousedown)="$event.preventDefault()" (click)="choose(item.name)">
+          <app-icon [name]="item.icon" /><span>{{ item.label }}<small>{{ item.text }}</small></span>
+        </button>
+      }
+    </div>
+  }
+</app-popup>

@@ -1,0 +1,34 @@
+<div class="row between">
+  <b role="status">{{ queue.left() ? 'Wgrywanie plików: ' + queue.left() : 'Wgrywanie zakończone' }}</b>
+  @if (!queue.left()) {
+    <button type="button" class="quiet" (click)="queue.clear()">Zamknij</button>
+  }
+</div>
+<ul>
+  @for (upload of queue.uploads(); track upload.id) {
+    <li>
+      <div class="row">
+        <span class="grow"><b>{{ upload.file.name }}</b><span class="small" [class.warn]="upload.state === 'refused'">{{ textOf(upload) }}</span></span>
+        @switch (upload.state) {
+          @case ('done') {
+            <button type="button" [attr.aria-label]="'Pokaż: ' + upload.file.name" (click)="show(upload.code)">Pokaż</button>
+          }
+          @case ('same') {
+            <button type="button" (click)="queue.drop(upload.id); show(upload.code)">Pokaż go</button>
+            <button type="button" (click)="queue.addAnyway(upload.id)">Dodaj mimo to</button>
+          }
+          @case ('refused') {}
+          @default {
+            <button type="button" [attr.aria-label]="'Przerwij: ' + upload.file.name" (click)="queue.drop(upload.id)">Przerwij</button>
+          }
+        }
+      </div>
+      @if (upload.state === 'going') {
+        <progress max="100" [attr.value]="upload.percent" [attr.aria-label]="upload.file.name"></progress>
+      }
+    </li>
+  }
+</ul>
+@if (!queue.left() && images().length) {
+  <button type="button" class="primary" (click)="describe()">Opisz dodane obrazy ({{ images().length }})</button>
+}

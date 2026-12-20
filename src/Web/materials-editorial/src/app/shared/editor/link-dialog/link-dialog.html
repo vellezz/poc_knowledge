@@ -1,0 +1,50 @@
+<app-dialog [title]="heading()">
+  @if (opened()) {
+    <form (submit)="$event.preventDefault(); submit()">
+      @switch (window()) {
+        @case ('link') {
+          <label>Tekst<input #words required [value]="text()" (input)="text.set(words.value)" /></label>
+          <label>Dokąd prowadzi
+            <input #box autofocus autocomplete="off" required placeholder="Wklej adres albo wpisz tytuł" [value]="query()" (input)="query.set(box.value)" />
+            <small>Strona w internecie, inny materiał albo miejsce w tym tekście.</small>
+          </label>
+          <app-problem [error]="contents.error()" />
+          <div class="choices" role="group" aria-label="Podpowiedzi">
+            @for (option of options(); track option.kind + option.target) {
+              <button type="button" [attr.aria-pressed]="option === chosen()" (click)="chosen.set(option)">{{ option.label }}<small>{{ option.note }}</small></button>
+            } @empty {
+              @if (query().trim()) {
+                <p class="soft">{{ contents.isLoading() ? 'Szukam…' : 'Nic takiego nie ma. Adres strony musi zaczynać się od https://.' }}</p>
+              }
+            }
+          </div>
+        }
+        @case ('term') {
+          <p>Po dotknięciu słowa czytelnik zobaczy wyjaśnienie ze słownika.</p>
+          <label>Tekst<input #words required [value]="text()" (input)="text.set(words.value)" /></label>
+          <label>Pojęcie<input #box type="search" autocomplete="off" placeholder="Szukaj w słowniku" [value]="query()" (input)="query.set(box.value)" /></label>
+          <div class="choices" role="group" aria-label="Pojęcia">
+            @for (option of options(); track option.target) {
+              <button type="button" [attr.aria-pressed]="option === chosen()" (click)="chosen.set(option)">{{ option.label }}<small>{{ option.note }}</small></button>
+            } @empty {
+              <p class="soft">{{ terms.isLoading() ? 'Wczytywanie…' : (termsError() ?? 'Nie ma takiego pojęcia. Dodasz je w Słownikach.') }}</p>
+            }
+          </div>
+        }
+        @case ('cite') {
+          <p>W tekście pojawi się numer źródła.</p>
+          <div class="choices" role="group" aria-label="Źródła">
+            @for (option of options(); track option.target) {
+              <button type="button" [attr.aria-pressed]="option === chosen()" (click)="chosen.set(option)">{{ option.label }}</button>
+            }
+          </div>
+          <label>Nowe źródło<textarea #fresh rows="2" placeholder="Autor, tytuł, rok" [value]="newSource()" (input)="newSource.set(fresh.value)"></textarea></label>
+        }
+      }
+      <div class="row end">
+        <button type="button" (click)="close()">Anuluj</button>
+        <button type="submit" class="primary" [disabled]="!ready()">{{ action() }}</button>
+      </div>
+    </form>
+  }
+</app-dialog>

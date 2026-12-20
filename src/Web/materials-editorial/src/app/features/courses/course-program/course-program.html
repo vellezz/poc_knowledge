@@ -1,0 +1,45 @@
+@if (!reader()) {
+  <h2>Program</h2>
+}
+@for (module of modules(); track $index; let at = $index) {
+  <section [class.into]="filling() === at" [attr.aria-label]="module.title || 'Moduł ' + (at + 1)" (dragover)="overModule($event, at)" (drop)="drop($event)">
+    <div class="module" [class.target]="moduleTarget() === at">
+      @if (changeable()) {
+        <button type="button" class="handle" draggable="true" title="Przeciągnij albo użyj strzałek" [attr.aria-label]="'Przesuń moduł ' + (at + 1)" (dragstart)="drag($event, { module: at })" (dragend)="stop()" (keydown.arrowup)="stepModule($event, at, -1)" (keydown.arrowdown)="stepModule($event, at, 1)"><app-icon name="grip" /></button>
+        <input #title aria-label="Tytuł modułu" placeholder="Tytuł modułu" maxlength="300" [value]="module.title" (input)="change(at, { title: title.value })" />
+        <button type="button" (click)="adding.emit(at)">Dodaj lekcje</button>
+        <button type="button" class="icon" title="Usuń moduł" aria-label="Usuń moduł" (click)="dropModule(at)"><app-icon name="close" /></button>
+      } @else {
+        <h3>{{ module.title || 'Moduł bez tytułu' }}</h3>
+      }
+    </div>
+    @for (lesson of module.lessons; track lesson.contentId; let no = $index, last = $last) {
+      <div class="lesson" [class.target]="isTarget(at, no)" [class.target-after]="last && isTarget(at, no + 1)" [attr.data-lesson]="lesson.contentId" (dragover)="overLesson($event, at, no)">
+        @if (changeable()) {
+          <button type="button" class="handle" draggable="true" title="Przeciągnij albo użyj strzałek" [attr.aria-label]="'Przesuń lekcję: ' + name(lesson)" (dragstart)="drag($event, { module: at, lesson: no })" (dragend)="stop()" (keydown.arrowup)="step($event, at, no, -1)" (keydown.arrowdown)="step($event, at, no, 1)"><app-icon name="grip" /></button>
+        }
+        <span class="name">
+          @if (reader()) {
+            {{ name(lesson) }}
+          } @else {
+            <a [routerLink]="['/materials', lesson.contentId]" [queryParams]="{ language: language() }">{{ name(lesson) }}</a>
+          }
+          <small>{{ type(lesson) }}</small>
+        </span>
+        @if (!reader()) {
+          <span [class]="'badge ' + stateOf(lesson).tone">{{ stateOf(lesson).text }}</span>
+        }
+        @if (changeable()) {
+          <button type="button" class="icon" title="Usuń z kursu" [attr.aria-label]="'Usuń z kursu: ' + name(lesson)" (click)="take(lesson.contentId)"><app-icon name="close" /></button>
+        }
+      </div>
+    } @empty {
+      <p class="soft empty" [class.target]="isTarget(at, 0)">Ten moduł nie ma jeszcze lekcji.</p>
+    }
+  </section>
+} @empty {
+  <p class="soft">Kurs nie ma jeszcze modułów.</p>
+}
+@if (changeable()) {
+  <button type="button" (click)="addModule()">Dodaj moduł</button>
+}

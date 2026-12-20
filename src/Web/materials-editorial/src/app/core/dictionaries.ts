@@ -1,6 +1,6 @@
 import { inject, Injectable, resource } from '@angular/core';
 import { Api, ok, type Schemas } from './api';
-import type { Page } from './paged';
+import type { Page } from '../shared/paged';
 
 /** Dictionaries the editors choose from; they are small, so they are read whole. */
 @Injectable({ providedIn: 'root' })

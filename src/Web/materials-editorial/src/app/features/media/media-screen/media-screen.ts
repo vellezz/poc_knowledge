@@ -1,0 +1,275 @@
+import { ChangeDetectionStrategy, Component, computed, debounced, type ElementRef, inject, input, linkedSignal, resource, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
+import { Api, ok, type Schemas } from '../../../core/api';
+import { Icon } from '../../../shared/icon/icon';
+import { dayOf, fileSize, MEDIA_STATES, nameOf, titleOf } from '../../../shared/labels';
+import { ListFilters, type MediaView } from '../../../core/list-filters';
+import { paged } from '../../../shared/paged';
+import { Permissions } from '../../../core/permissions';
+import { Problem } from '../../../shared/problem/problem';
+import { extensionsOf } from '../file-types';
+import { MediaDetails } from '../media-details/media-details';
+import { MediaPreviews } from '../media-previews';
+import { MediaRemoval } from '../media-removal';
+import { MediaThumb } from '../media-thumb/media-thumb';
+import { UploadQueue } from '../upload-queue';
+
+type Item = Schemas['MediaListItem'];
+
+const PAGE = 40;
+/** The most files one answer of the service has. */
+const MOST = 100;
+
+const VIEWS: [MediaView, string][] = [
+  ['all', 'Wszystkie'],
+  ['undescribed', 'Bez opisu'],
+  ['unused', 'Nieużywane'],
+  ['preparing', 'W przygotowaniu'],
+];
+
+const KINDS = [
+  ['image', 'Obrazy'],
+  ['video', 'Wideo'],
+  ['audio', 'Nagrania'],
+  ['attachment', 'Pliki do pobrania'],
+];
+
+const ORDERS = [
+  ['newest', 'Najnowsze'],
+  ['oldest', 'Najstarsze'],
+  ['name', 'Nazwa od A do Z'],
+  ['largest', 'Największe'],
+];
+
+@Component({
+  selector: 'app-media-screen',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Problem, MediaThumb, MediaDetails, Icon],
+  host: {
+    '(window:beforeunload)': 'warn($event)',
+    '(dragover)': 'over($event)',
+    '(dragleave)': 'dropping.set(false)',
+    '(drop)': 'dropped($event)',
+  },
+  templateUrl: './media-screen.html',
+})
+export class MediaScreen {
+  /** A file to show at once. */
+  readonly file = input<string>();
+  /** Images to describe one after another. */
+  readonly describe = input<string>();
+
+  private readonly api = inject(Api);
+  private readonly router = inject(Router);
+  private readonly permissions = inject(Permissions);
+  private readonly queue = inject(UploadQueue);
+  private readonly removal = inject(MediaRemoval);
+  private readonly previews = inject(MediaPreviews);
+
+  protected readonly views = VIEWS;
+  protected readonly kinds = KINDS;
+  protected readonly orders = ORDERS;
+  protected readonly accepted = extensionsOf();
+  protected readonly none: ReadonlySet<string> = new Set();
+  protected sizeOf = fileSize;
+  protected dayOf = dayOf;
+
+  protected readonly filters = inject(ListFilters).media;
+  private readonly settled = debounced(() => this.filters.query().trim(), 300);
+  protected readonly filtered = computed(() => !!(this.filters.query() || this.filters.kind() || this.filters.material()));
+  private readonly asked = computed(() => ({
+    kind: this.filters.kind() || undefined,
+    q: this.settled.value() || undefined,
+    contentId: this.filters.material()?.id,
+  }));
+
+  protected readonly list = paged(
+    () => ({ ...this.asked(), view: this.filters.view(), sort: this.filters.sort(), added: this.queue.added() }),
+    ({ added, ...query }, cursor, signal) => ok(this.api.get('/v1/media', { params: { query: { ...query, cursor, limit: PAGE } }, signal })),
+  );
+  private readonly counts = resource({
+    params: () => ({ ...this.asked(), added: this.queue.added() }),
+    loader: ({ params: { added, ...query }, abortSignal }) => ok(this.api.get('/v1/media/counts', { params: { query }, signal: abortSignal })),
+  });
+  protected countOf = (view: MediaView) => (this.counts.hasValue() ? (this.counts.value()[view] ?? '') : '');
+
+  /** The files on the screen that something uses. */
+  private readonly used = resource({
+    params: () => this.list.items().map(({ code }) => code),
+    loader: ({ params: codes, abortSignal }) => this.removal.used(codes, abortSignal),
+  });
+  protected useOf = (code: string) => (this.used.hasValue() ? (this.used.value().has(code) ? 'W użyciu' : 'Nieużywany') : '');
+  protected bare = ({ kind, alt }: Item) => kind === 'image' && !alt;
+  protected stateOf(item: Item): string {
+    if (item.status !== 'ready') return nameOf(MEDIA_STATES, item.status);
+    return this.bare(item) ? 'Bez opisu' : this.useOf(item.code);
+  }
+
+  // The material is found by typing a part of its title.
+  protected readonly materialText = linkedSignal(() => this.filters.material()?.title ?? '');
+  private readonly materialQuery = debounced(() => this.materialText().trim(), 300);
+  private readonly materialsFound = resource({
+    params: () => this.materialQuery.value() ?? '',
+    loader: async ({ params: q, abortSignal }) =>
+      (await ok(this.api.get('/v1/materials/editorial/contents', { params: { query: { q: q || undefined, limit: 20 } }, signal: abortSignal }))).items.map(
+        ({ id, versions }) => ({ id, title: titleOf(versions) }),
+      ),
+  });
+  protected readonly materials = computed(() => (this.materialsFound.hasValue() ? this.materialsFound.value() : []));
+
+  protected lookFor(text: string): void {
+    const found = this.materials().find(({ title }) => title === text);
+    if (found) this.filters.material.set(found);
+    else if (!text) this.filters.material.set(null);
+    this.materialText.set(text);
+  }
+
+  protected clear(): void {
+    this.filters.query.set('');
+    this.filters.kind.set('');
+    this.filters.material.set(null);
+    this.materialText.set('');
+  }
+
+  // Describing one after another: the images to go through, taken once, so that those left out do not come back.
+  private readonly queueToFill = linkedSignal<string[] | null>(() => this.describe()?.split(',').filter(Boolean) ?? null);
+  protected readonly selected = linkedSignal<string | null>(() => this.file() ?? this.describe()?.split(',')[0] ?? null);
+  protected readonly index = computed(() => this.list.items().findIndex(({ code }) => code === this.selected()));
+  protected readonly current = computed(() => this.list.items()[this.index()]);
+  protected readonly toFill = computed(() => {
+    const codes = this.queueToFill();
+    const at = codes?.indexOf(this.selected() ?? '') ?? -1;
+    return codes && at >= 0 ? codes.length - at - 1 : null;
+  });
+
+  protected readonly writable = computed(() => this.permissions.can('mediaWrite'));
+  protected readonly removable = computed(() => this.permissions.can('mediaDelete'));
+  protected readonly error = signal<unknown>(null);
+  private readonly details = viewChild(MediaDetails);
+  protected readonly zoomBox = viewChild.required<ElementRef<HTMLDialogElement>>('zoomed');
+
+  async canLeave(): Promise<boolean> {
+    return (await this.details()?.canLeave()) ?? true;
+  }
+
+  protected warn(event: Event): void {
+    if (this.details()?.unsaved()) event.preventDefault();
+  }
+
+  protected async select(code: string): Promise<void> {
+    if (code !== this.selected() && (await this.canLeave())) this.selected.set(code);
+  }
+
+  protected async step(by: -1 | 1): Promise<void> {
+    const next = this.list.items()[this.index() + by];
+    if (this.index() >= 0 && next) await this.select(next.code);
+  }
+
+  protected async close(): Promise<void> {
+    if (!(await this.canLeave())) return;
+    this.selected.set(null);
+    this.queueToFill.set(null);
+    // The same link can then be used again.
+    if (this.file() || this.describe()) await this.router.navigate(['/media']);
+  }
+
+  protected async fill(): Promise<void> {
+    this.error.set(null);
+    try {
+      const query = { ...this.asked(), view: 'undescribed', sort: this.filters.sort(), limit: MOST };
+      const codes = (await ok(this.api.get('/v1/media', { params: { query } }))).items.map(({ code }) => code);
+      if (!codes.length || !(await this.canLeave())) return;
+      this.queueToFill.set(codes);
+      this.selected.set(codes[0]);
+    } catch (error) {
+      this.error.set(error);
+    }
+  }
+
+  protected async fillNext(): Promise<void> {
+    const codes = this.queueToFill() ?? [];
+    const next = codes[codes.indexOf(this.selected() ?? '') + 1];
+    if (next) await this.select(next);
+  }
+
+  protected refresh(): void {
+    this.list.reload();
+    this.counts.reload();
+  }
+
+  // Marked files.
+  protected readonly marked = signal<ReadonlySet<string>>(this.none);
+  protected readonly removing = signal(false);
+  private lastMarked = 0;
+
+  /** With Shift everything from the last marked file to this one. */
+  protected mark(at: number, on: boolean, range: boolean): void {
+    const from = range ? Math.min(this.lastMarked, at) : at;
+    const to = range ? Math.max(this.lastMarked, at) : at;
+    const codes = this.list.items().slice(from, to + 1).map(({ code }) => code);
+    this.marked.update(marked => new Set(on ? [...marked, ...codes] : [...marked].filter(code => !codes.includes(code))));
+    this.lastMarked = at;
+  }
+
+  protected markAll(): void {
+    this.marked.update(marked => new Set([...marked, ...this.list.items().map(({ code }) => code)]));
+  }
+
+  protected downloadMarked(): Promise<void> {
+    return this.download([...this.marked()]);
+  }
+
+  protected async download(codes: readonly string[]): Promise<void> {
+    this.error.set(null);
+    try {
+      for (const url of await Promise.all(codes.map(code => this.previews.download(code)))) {
+        // Vimeo plays a file instead of giving it to keep, so it must not take the place of the panel.
+        const link = Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener' });
+        link.click();
+      }
+    } catch (error) {
+      this.error.set(error);
+    }
+  }
+
+  protected async removeMarked(): Promise<void> {
+    const names = new Map(this.list.items().map(({ code, originalFileName }) => [code, originalFileName]));
+    this.removing.set(true);
+    this.error.set(null);
+    try {
+      const removed = await this.removal.remove([...this.marked()].map(code => ({ code, name: names.get(code) ?? code })));
+      if (removed) this.forget(removed);
+    } catch (error) {
+      this.error.set(error);
+    } finally {
+      this.removing.set(false);
+    }
+  }
+
+  protected forget(codes: readonly string[]): void {
+    this.marked.update(marked => new Set([...marked].filter(code => !codes.includes(code))));
+    if (codes.includes(this.selected() ?? '')) this.selected.set(null);
+    this.refresh();
+  }
+
+  // New files, from the button or dropped anywhere.
+  protected readonly dropping = signal(false);
+
+  protected upload(field: HTMLInputElement): void {
+    this.queue.add([...(field.files ?? [])]);
+    field.value = '';
+  }
+
+  protected over(event: DragEvent): void {
+    if (!this.writable() || !event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    this.dropping.set(true);
+  }
+
+  protected dropped(event: DragEvent): void {
+    if (!this.dropping()) return;
+    event.preventDefault();
+    this.dropping.set(false);
+    this.queue.add([...(event.dataTransfer?.files ?? [])]);
+  }
+}

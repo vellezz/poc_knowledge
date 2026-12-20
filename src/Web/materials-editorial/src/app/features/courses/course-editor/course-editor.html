@@ -1,0 +1,64 @@
+<app-problem [error]="version.error()" />
+@if (stored(); as current) {
+  <app-version-bar
+    back="/courses"
+    [owner]="owner()"
+    [title]="form()!.title"
+    [version]="current"
+    [versions]="versions()"
+    [readers]="readers()"
+    [editable]="draft()"
+    [dirty]="dirty()"
+    [busy]="busy()"
+    [status]="status()"
+    [saveFailed]="saveFailed()"
+    [missing]="missingCount()"
+    (incomplete)="showGaps()"
+    (history)="history.open()"
+    (discard)="discard()"
+    (remove)="remove()"
+    (save)="save()"
+    (act)="act($event)"
+    (create)="create($event)"
+  />
+  <app-version-history #history [home]="home" [owner]="owner()" [version]="current" [versions]="versions()" [entries]="log.hasValue() ? log.value().items : []" [error]="log.error()" (looking)="looking.set($event)" />
+  <app-problem [error]="error()" [locatable]="true" (locate)="editor()?.showLine($event)">
+    @if (conflict()) {
+      <button type="button" (click)="reload()">Wczytaj aktualną wersję</button>
+    }
+  </app-problem>
+  @if (sourceChange(); as change) {
+    <p class="comment stale" [hidden]="layout.previewing()">
+      Tekst, z którego powstało to tłumaczenie, zmienił się ({{ change.language }}).
+      <a [routerLink]="[home, owner(), 'compare']" [queryParams]="{ left: change.left, right: change.right, from: versionId() }">Zobacz, co się zmieniło</a>
+      @if (draft()) {
+        <button type="button" [disabled]="busy()" (click)="confirmTranslation()">Tłumaczenie jest aktualne</button>
+      }
+    </p>
+  }
+  @if (current.state === 'draft' && current.reviewComment) {
+    <p class="comment" [hidden]="layout.previewing()"><strong>Uwagi ze sprawdzenia:</strong> {{ current.reviewComment }}</p>
+  }
+  <app-content-editor [course]="true" [body]="current" [editable]="draft() && !busy()" [title]="form()!.title" [topic]="topic()" [meta]="meta()" [look]="look()" [language]="current.language" [owner]="{ courseId: courseId() }" [beside]="filling() !== null" (titleChange)="patch({ title: $event })">
+    <app-course-program under [language]="current.language" [modules]="form()!.modules" [disabled]="!draft() || busy()" [reader]="layout.previewing()" [filling]="filling()" [incoming]="incoming()" (adding)="filling.set($event)" (modulesChange)="patch({ modules: $event })" />
+    @if (filling() !== null) {
+      <app-material-library library heading="Dodaj lekcje" [language]="current.language" [added]="added()" (picked)="add($event)" (dropped)="take($event)" (dragged)="incoming.set($event && lessonOf($event))" (closed)="filling.set(null)">
+        <label>Dodaj do modułu
+          <select #target (change)="filling.set(+target.value)">
+            @for (module of form()!.modules; track $index) {
+              <option [value]="$index" [selected]="$index === filling()">{{ module.title || 'Moduł ' + ($index + 1) }}</option>
+            }
+          </select>
+        </label>
+      </app-material-library>
+    }
+    <app-gaps [gaps]="gaps()" />
+    <app-common-settings [form]="form()!" [language]="current.language" [disabled]="!draft() || busy()" (formChange)="patch($event)" />
+    <details>
+      <summary>Więcej ustawień</summary>
+      <div><app-more-settings [form]="form()!" [disabled]="!draft() || busy()" (formChange)="patch($event)" /></div>
+    </details>
+  </app-content-editor>
+} @else if (version.isLoading()) {
+  <p class="notice">Wczytywanie…</p>
+}

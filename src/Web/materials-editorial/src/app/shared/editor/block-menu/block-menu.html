@@ -1,0 +1,22 @@
+<app-popup label="Blok" look="menu">
+  @if (block(); as current) {
+    <button type="button" [disabled]="current.index === 0" (click)="move(-1)">Przesuń wyżej<small>Alt ↑</small></button>
+    <button type="button" [disabled]="last()" (click)="move(1)">Przesuń niżej<small>Alt ↓</small></button>
+    <button type="button" (click)="duplicate()">Powiel<small>Ctrl D</small></button>
+    @if (kinds().length) {
+      <h3>Zamień na</h3>
+      @for (option of kinds(); track option.label) {
+        <button type="button" (click)="convert(option.kind, option.level)">{{ option.label }}</button>
+      }
+    }
+    @if (linkable()) {
+      <h3>Odnośniki</h3>
+      <button type="button" (click)="name()">{{ place() ? 'Zmień kotwicę' : 'Dodaj kotwicę' }}<small>{{ place() && '#' + place() }}</small></button>
+      @if (place()) {
+        <button type="button" (click)="unname()">Usuń kotwicę</button>
+      }
+    }
+    <hr />
+    <button type="button" class="danger" (click)="remove()">Usuń</button>
+  }
+</app-popup>

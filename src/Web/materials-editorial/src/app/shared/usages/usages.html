@@ -1,0 +1,9 @@
+@for (use of uses(); track $index) {
+  @if (use.link) {
+    <a [routerLink]="use.link">{{ use.title }}</a>
+  } @else {
+    <span>{{ use.title }}</span>
+  }
+} @empty {
+  <span class="soft">{{ loading() ? 'Sprawdzanie…' : empty() }}</span>
+}

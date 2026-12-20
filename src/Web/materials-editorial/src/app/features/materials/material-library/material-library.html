@@ -1,0 +1,60 @@
+<header>
+  <div class="row between">
+    <h2>{{ heading() }}</h2>
+    <button type="button" [class.primary]="added()" (click)="closed.emit()">{{ added() ? 'Gotowe' : 'Anuluj' }}</button>
+  </div>
+  <ng-content />
+  <input #search type="search" aria-label="Szukaj materiału" placeholder="Szukaj w tytułach, kategoriach i treści" [value]="query()" (input)="query.set(search.value)" />
+  <div class="filters">
+    <select #tagBox aria-label="Kategoria" (change)="tag.set(tagBox.value)">
+      <option value="">Każda kategoria</option>
+      @for (option of tags(); track option.code) {
+        <option [value]="option.code" [selected]="option.code === tag()">{{ option.name }}</option>
+      }
+    </select>
+    <select #typeBox aria-label="Rodzaj" (change)="type.set(typeBox.value)">
+      <option value="">Każdy rodzaj</option>
+      @for (option of types; track option[0]) {
+        <option [value]="option[0]" [selected]="option[0] === type()">{{ option[1] }}</option>
+      }
+    </select>
+    <select #appBox aria-label="Aplikacja" (change)="experience.set(appBox.value)">
+      <option value="">Każda aplikacja</option>
+      @for (option of experiences(); track option.code) {
+        <option [value]="option.code" [selected]="option.code === experience()">{{ option.name }}</option>
+      }
+    </select>
+  </div>
+  <div class="row between">
+    <label class="check"><input #only type="checkbox" [checked]="published()" (change)="published.set(only.checked)" /> Tylko opublikowane</label>
+    @if (filtered()) {
+      <button type="button" class="link" (click)="clear()">Wyczyść filtry</button>
+    }
+  </div>
+</header>
+<div class="found">
+  <app-problem [error]="list.error()" />
+  <p class="soft small" role="status">{{ summary() }}</p>
+  @for (row of rows(); track row.id) {
+    <article [class.draggable]="!!added()">
+      @if (added()) {
+        <span class="handle" [attr.draggable]="!row.taken" title="Przeciągnij w wybrane miejsce kursu" (dragstart)="drag($event, row.material)" (dragend)="dragged.emit(null)"><app-icon name="grip" /></span>
+      }
+      <button type="button" class="name" [attr.aria-expanded]="opened() === row.id" (click)="opened.set(opened() === row.id ? '' : row.id)">
+        @for (piece of row.title; track $index) {@if (piece.found) {<mark>{{ piece.text }}</mark>} @else {{{ piece.text }}}}
+        <small>{{ row.note }}</small>
+      </button>
+      @if (row.taken) {
+        <button type="button" [attr.aria-label]="'Usuń z kursu: ' + row.name" (click)="dropped.emit(row.id)">Usuń z kursu</button>
+      } @else {
+        <button type="button" [attr.aria-label]="(added() ? 'Dodaj: ' : 'Wybierz: ') + row.name" (click)="picked.emit(row.material)">{{ added() ? 'Dodaj' : 'Wybierz' }}</button>
+      }
+      @if (opened() === row.id) {
+        <p class="beginning">{{ beginning() }}</p>
+      }
+    </article>
+  }
+  @if (list.hasMore()) {
+    <button type="button" [disabled]="list.loadingMore()" (click)="list.more()">Pokaż więcej</button>
+  }
+</div>

@@ -1,0 +1,52 @@
+<main class="screen">
+  <div class="head">
+    <h1>Materiały</h1>
+    <input #search type="search" aria-label="Szukaj" placeholder="Szukaj w tytułach i treści" [value]="query()" (input)="query.set(search.value)" />
+    <select #box aria-label="Pokaż" (change)="filter.set(box.value)">
+      <option value="">Wszystkie</option>
+      <optgroup label="Rodzaj">
+        @for (option of types; track option[0]) {
+          <option [value]="'type=' + option[0]" [selected]="filter() === 'type=' + option[0]">{{ option[1] }}</option>
+        }
+      </optgroup>
+      <optgroup label="Aplikacja">
+        @for (option of experiences(); track option.code) {
+          <option [value]="'experience=' + option.code" [selected]="filter() === 'experience=' + option.code">{{ option.name }}</option>
+        }
+      </optgroup>
+      <optgroup label="Co się dzieje">
+        @for (option of happening; track option[0]) {
+          <option [value]="option[0]" [selected]="filter() === option[0]">{{ option[1] }}</option>
+        }
+      </optgroup>
+    </select>
+    @if (writable()) {
+      <button type="button" class="primary" (click)="creator.open()">Nowy materiał</button>
+    }
+  </div>
+  <app-problem [error]="beginError()" />
+  <app-subject-list home="/materials" [todo]="todo" [done]="done" [filtered]="!!(query() || filter())" [kindOf]="kindOf" empty="Nie ma jeszcze żadnego materiału." (clear)="query.set(''); filter.set('')" (begin)="begin($event)" />
+</main>
+<app-dialog #creator title="Nowy materiał">
+  <form (submit)="$event.preventDefault(); create(newType.value, newLanguage.value)">
+    <label>Rodzaj
+      <select #newType>
+        @for (option of types; track option[0]) {
+          <option [value]="option[0]">{{ option[1] }}</option>
+        }
+      </select>
+    </label>
+    <label>Język, od którego zaczynasz
+      <select #newLanguage>
+        @for (language of languages(); track language.code) {
+          <option [value]="language.code" [selected]="language.code === 'pl'">{{ language.name }}</option>
+        }
+      </select>
+    </label>
+    <app-problem [error]="createError()" />
+    <div class="row end">
+      <button type="button" (click)="creator.close()">Anuluj</button>
+      <button type="submit" class="primary" [disabled]="creating() || !languages().length">Utwórz</button>
+    </div>
+  </form>
+</app-dialog>

@@ -1,0 +1,123 @@
+<main class="screen">
+  <div class="head">
+    <h1>Słowniki</h1>
+    <span class="small soft" role="status">{{ busy() ? 'Zapisywanie…' : saved() ? 'Zapisano' : '' }}</span>
+    <input #search type="search" aria-label="Szukaj" placeholder="Szukaj po nazwie" [value]="query()" (input)="query.set(search.value)" />
+    @if (writable()) {
+      <button type="button" class="primary" (click)="add()">Dodaj {{ kinds[kind()].one }}</button>
+    }
+  </div>
+  <nav class="segments" aria-label="Słownik">
+    @for (option of kindList; track option[0]) {
+      <a [routerLink]="['/dictionaries', option[0]]" routerLinkActive ariaCurrentWhenActive="page">{{ option[1].label }}</a>
+    }
+  </nav>
+  <p class="soft about">{{ kinds[kind()].about }}{{ writable() ? ' Kliknij nazwę, aby ją zmienić.' : '' }}</p>
+  <app-problem [error]="entries.error() ?? error()" />
+  <div class="dictionary" [class.open]="selected()">
+    <table>
+      <thead>
+        <tr>
+          @for (option of languages(); track option.code) {
+            <th>{{ option.name }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (code of rows(); track code) {
+          <tr [class.on]="selected() === code">
+            @for (option of languages(); track option.code) {
+              @let texts = textsIn(code, option.code);
+              <td>
+                <input
+                  #name
+                  type="text"
+                  placeholder="Brakuje"
+                  [class.lacking]="!texts.name"
+                  [readonly]="!writable()"
+                  [attr.aria-label]="option.name + ': ' + storedName(code)"
+                  [value]="texts.name"
+                  (focus)="select(code, option.code)"
+                  (input)="edit(code, option.code, { name: name.value })"
+                  (change)="save(code, option.code)"
+                />
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr><td [attr.colspan]="languages().length" class="soft">{{ entries.isLoading() ? 'Wczytywanie…' : query() ? 'Nic nie pasuje.' : 'Nie ma jeszcze żadnych pozycji.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+    @if (selected(); as code) {
+      <aside [attr.aria-label]="nameOf(code)">
+        @if (picking()) {
+          <app-media-library kind="image" [language]="language()" (picked)="choosePhoto($event)" />
+        } @else {
+          <h2>{{ nameOf(code) }}</h2>
+          @if (kind() !== 'tags') {
+            <div class="segments" role="group" aria-label="Język">
+              @for (option of languages(); track option.code) {
+                <button type="button" [attr.aria-pressed]="language() === option.code" (click)="language.set(option.code)">{{ option.name }}</button>
+              }
+            </div>
+          }
+          @let texts = textsIn(code, language());
+          @if (lacks(); as what) {
+            <p class="warn" role="alert">{{ what }}</p>
+          }
+          @if (kind() === 'terms') {
+            <label>Wyjaśnienie<textarea #definition rows="5" [readonly]="!writable()" [value]="texts.definition" (input)="change({ definition: definition.value })" (change)="save(code, language())"></textarea></label>
+          }
+          @if (kind() === 'persons') {
+            <label>Czym się zajmuje<input #title type="text" [readonly]="!writable()" [value]="texts.title" (input)="change({ title: title.value })" (change)="save(code, language())" /></label>
+            <label>Kilka zdań o tej osobie<textarea #bio rows="4" [readonly]="!writable()" [value]="texts.bio" (input)="change({ bio: bio.value })" (change)="save(code, language())"></textarea></label>
+            @if (writable()) {
+              <div class="row">
+                <button type="button" (click)="picking.set(true)">{{ texts.photoMediaCode ? 'Zmień zdjęcie' : 'Dodaj zdjęcie' }}</button>
+                @if (texts.photoMediaCode) {
+                  <button type="button" class="quiet" (click)="change({ photoMediaCode: '' }); save(code, language())">Usuń zdjęcie</button>
+                }
+              </div>
+            }
+          }
+          <div class="field">
+            <h3>Tak widzi to czytelnik</h3>
+            @switch (kind()) {
+              @case ('tags') {
+                <p class="seen topic">{{ texts.name || nameOf(code) }}</p>
+                <p class="small soft">Kategoria jest nad tytułem materiału i w wyszukiwarce.</p>
+              }
+              @case ('terms') { <p class="seen"><b>{{ texts.name || nameOf(code) }}</b><br />{{ texts.definition }}</p> }
+              @case ('persons') {
+                <div class="seen person">
+                  @if (texts.photoMediaCode; as photo) {
+                    <app-media-thumb [code]="photo" kind="image" />
+                  }
+                  <p><b>{{ texts.name || nameOf(code) }}</b><br />{{ texts.title }}</p>
+                  @if (texts.bio) {
+                    <p>{{ texts.bio }}</p>
+                  }
+                </div>
+              }
+            }
+          </div>
+          @if (kind() === 'terms') {
+            <div class="field">
+              <h3>Gdzie użyto</h3>
+              <app-usages [uses]="uses()" [loading]="usage.isLoading()" empty="Nigdzie." />
+              <app-problem [error]="usage.error()" />
+            </div>
+          }
+          @if (writable()) {
+            <div class="row">
+              @for (option of inLanguages(); track option.code) {
+                <button type="button" class="danger" [disabled]="busy()" (click)="remove(code, option.code)">{{ inLanguages().length > 1 ? 'Usuń nazwę ' + (inLanguage[option.code] ?? option.code) : 'Usuń' }}</button>
+              }
+            </div>
+          }
+        }
+      </aside>
+    }
+  </div>
+</main>

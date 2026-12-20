@@ -1,0 +1,13 @@
+<dialog #dialog class="jump" aria-label="Szukaj w panelu" (close)="query.set('')">
+  <input #box type="search" aria-label="Szukaj w panelu" placeholder="Szukaj materiału, kursu albo pliku" autocomplete="off" [value]="query()" (input)="query.set(box.value); at.set(0)" (keydown.arrowdown)="move($event, 1)" (keydown.arrowup)="move($event, -1)" (keydown.enter)="go(places()[at()])" />
+  <div class="places" role="listbox" aria-label="Wyniki">
+    @for (place of places(); track $index) {
+      <button type="button" role="option" [attr.aria-selected]="$index === at()" (mousemove)="at.set($index)" (click)="go(place)">
+        <app-icon [name]="place.icon" />
+        <span>{{ place.name }}<small>{{ place.about }}</small></span>
+      </button>
+    } @empty {
+      <p class="soft" role="status">{{ searching() ? 'Szukam…' : 'Nic takiego nie ma.' }}</p>
+    }
+  </div>
+</dialog>
