@@ -51,7 +51,7 @@ describe('list of materials', () => {
     const page = await show();
     const box = page.querySelector<HTMLSelectElement>('.head select')!;
     box.value = 'stale=true';
-    box.dispatchEvent(new Event('change'));
+    box.dispatchEvent(new Event('input')); // a browser sends it before `change`
     await settle();
     expect(lists().slice(-2).every(search => search.includes('stale=true'))).toBe(true);
     await harness.navigateByUrl('/courses');

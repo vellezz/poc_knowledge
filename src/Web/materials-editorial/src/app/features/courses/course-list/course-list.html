@@ -1,11 +1,11 @@
 <main class="screen">
   <div class="head">
     <h1>Kursy</h1>
-    <input #search type="search" aria-label="Szukaj" placeholder="Szukaj w tytułach" [value]="query()" (input)="query.set(search.value)" />
-    <select #box aria-label="Pokaż" (change)="experience.set(box.value)">
+    <input type="search" aria-label="Szukaj" placeholder="Szukaj w tytułach" [formField]="fields.query" />
+    <select aria-label="Pokaż" [formField]="fields.experience">
       <option value="">Wszystkie</option>
       @for (option of experiences(); track option.code) {
-        <option [value]="option.code" [selected]="option.code === experience()">{{ option.name }}</option>
+        <option [value]="option.code">{{ option.name }}</option>
       }
     </select>
     @if (writable()) {

@@ -3,7 +3,7 @@
     <h2>{{ heading() }}</h2>
     <button type="button" (click)="picked.emit([])">Anuluj</button>
   </div>
-  <input #search type="search" aria-label="Szukaj pliku" placeholder="Szukaj po nazwie i opisie" [value]="query()" (input)="query.set(search.value)" />
+  <input type="search" aria-label="Szukaj pliku" placeholder="Szukaj po nazwie i opisie" [formField]="fields.query" />
   <div class="row">
     <button type="button" [disabled]="uploading()" (click)="file.click()">Wgraj z dysku</button>
     <input #file type="file" hidden [accept]="accepted()" [multiple]="many()" (change)="upload(file)" />

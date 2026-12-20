@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
@@ -16,7 +17,7 @@ type Version = VersionDetail | CourseVersionDetail;
 @Component({
   selector: 'app-version-compare',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Problem, Icon, VersionTitle],
+  imports: [RouterLink, Problem, Icon, VersionTitle, FormField],
   templateUrl: './version-compare.html',
   styleUrl: './version-compare.scss',
 })
@@ -32,6 +33,7 @@ export class VersionCompare {
 
   protected readonly kinds = { same: 'bez zmian', changed: 'zmieniono', added: 'dodano', removed: 'usunięto' };
   protected readonly onlyChanges = signal(true);
+  protected readonly fields = { onlyChanges: form(this.onlyChanges) };
   protected readonly home = computed(() => (this.courseId() ? '/courses' : '/materials'));
   protected readonly owner = computed(() => this.courseId() ?? this.contentId() ?? '');
 

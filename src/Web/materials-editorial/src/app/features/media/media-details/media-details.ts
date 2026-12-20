@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, effect, type ElementRef, inject, input, linkedSignal, output, resource, signal, untracked, viewChild } from '@angular/core';
+import { form, FormField, maxLength, readonly } from '@angular/forms/signals';
 import { ok, Uploads } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
 import { Icon } from '../../../shared/icon/icon';
@@ -28,7 +29,7 @@ const sameTexts = (one: Texts, other: Texts) => one.alt === other.alt && one.cap
 @Component({
   selector: 'app-media-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Problem, Usages, Icon, Dialog],
+  imports: [Problem, Usages, Icon, Dialog, FormField],
   templateUrl: './media-details.html',
   styleUrl: './media-details.scss',
 })
@@ -94,6 +95,12 @@ export class MediaDetails {
     source: () => ({ code: this.code(), language: this.language(), stored: this.stored() }),
     computation: ({ stored }) => stored,
   });
+  protected readonly fields = form(this.texts, path => {
+    readonly(path, { when: () => !this.writable() });
+    maxLength(path.alt, 300);
+    maxLength(path.caption, 500);
+    maxLength(path.transcript, 100_000);
+  });
   readonly unsaved = computed(() => !sameTexts(this.texts(), this.stored()));
   /** The service keeps no texts of an image that is not described. */
   protected readonly lacksAlt = computed(() => this.file()?.kind === 'image' && !this.texts().alt.trim() && (!!this.texts().caption.trim() || !!this.stored().alt));
@@ -135,11 +142,6 @@ export class MediaDetails {
 
   protected async show(language: string): Promise<void> {
     if (language !== this.language() && (await this.canLeave())) this.language.set(language);
-  }
-
-  protected edit(change: Partial<Texts>): void {
-    this.texts.update(texts => ({ ...texts, ...change }));
-    this.saved.set(false);
   }
 
   protected async save(): Promise<void> {

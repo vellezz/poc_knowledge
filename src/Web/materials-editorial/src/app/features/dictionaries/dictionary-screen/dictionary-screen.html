@@ -2,7 +2,7 @@
   <div class="head">
     <h1>Słowniki</h1>
     <span class="small soft" role="status">{{ busy() ? 'Zapisywanie…' : saved() ? 'Zapisano' : '' }}</span>
-    <input #search type="search" aria-label="Szukaj" placeholder="Szukaj po nazwie" [value]="query()" (input)="query.set(search.value)" />
+    <input type="search" aria-label="Szukaj" placeholder="Szukaj po nazwie" [formField]="fields.query" />
     @if (writable()) {
       <button type="button" class="primary" (click)="add()">Dodaj {{ kinds[kind()].one }}</button>
     }

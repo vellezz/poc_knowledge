@@ -1,22 +1,22 @@
 <main class="screen">
   <div class="head">
     <h1>Materiały</h1>
-    <input #search type="search" aria-label="Szukaj" placeholder="Szukaj w tytułach i treści" [value]="query()" (input)="query.set(search.value)" />
-    <select #box aria-label="Pokaż" (change)="filter.set(box.value)">
+    <input type="search" aria-label="Szukaj" placeholder="Szukaj w tytułach i treści" [formField]="fields.query" />
+    <select aria-label="Pokaż" [formField]="fields.filter">
       <option value="">Wszystkie</option>
       <optgroup label="Rodzaj">
         @for (option of types; track option[0]) {
-          <option [value]="'type=' + option[0]" [selected]="filter() === 'type=' + option[0]">{{ option[1] }}</option>
+          <option [value]="'type=' + option[0]">{{ option[1] }}</option>
         }
       </optgroup>
       <optgroup label="Aplikacja">
         @for (option of experiences(); track option.code) {
-          <option [value]="'experience=' + option.code" [selected]="filter() === 'experience=' + option.code">{{ option.name }}</option>
+          <option [value]="'experience=' + option.code">{{ option.name }}</option>
         }
       </optgroup>
       <optgroup label="Co się dzieje">
         @for (option of happening; track option[0]) {
-          <option [value]="option[0]" [selected]="filter() === option[0]">{{ option[1] }}</option>
+          <option [value]="option[0]">{{ option[1] }}</option>
         }
       </optgroup>
     </select>

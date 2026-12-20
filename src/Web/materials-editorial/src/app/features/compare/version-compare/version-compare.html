@@ -20,7 +20,7 @@
       </select>
     </label>
   </div>
-  <label class="check only"><input #only type="checkbox" [checked]="onlyChanges()" (change)="onlyChanges.set(only.checked)" /> Tylko zmiany</label>
+  <label class="check only"><input type="checkbox" [formField]="fields.onlyChanges" /> Tylko zmiany</label>
   @if (settings(); as rows) {
     <h2 class="group">Ustawienia</h2>
     @for (row of rows; track row.label) {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, debounced, inject, signal, viewChild } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
@@ -14,7 +15,7 @@ import { coursesAddVersion, coursesCreate, coursesList } from '../../../api/gene
 @Component({
   selector: 'app-course-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SubjectList, Problem, Dialog],
+  imports: [SubjectList, Problem, Dialog, FormField],
   templateUrl: './course-list.html',
 })
 export class CourseList {
@@ -32,6 +33,7 @@ export class CourseList {
   private readonly filters = inject(ListFilters).courses;
   protected readonly query = this.filters.query;
   protected readonly experience = this.filters.filter;
+  protected readonly fields = { query: form(this.query), experience: form(this.experience) };
   private readonly settled = debounced(this.query, 300);
   protected readonly todo = this.listOf(true);
   protected readonly done = this.listOf(false);

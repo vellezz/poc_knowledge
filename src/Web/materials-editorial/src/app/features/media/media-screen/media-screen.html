@@ -8,11 +8,11 @@
     }
   </div>
   <div class="filters">
-    <input #search type="search" aria-label="Szukaj pliku" placeholder="Szukaj po nazwie lub opisie" [value]="filters.query()" (input)="filters.query.set(search.value)" />
-    <select #kindBox aria-label="Rodzaj" (change)="filters.kind.set(kindBox.value)">
+    <input type="search" aria-label="Szukaj pliku" placeholder="Szukaj po nazwie lub opisie" [formField]="fields.query" />
+    <select aria-label="Rodzaj" [formField]="fields.kind">
       <option value="">Wszystkie rodzaje</option>
       @for (option of kinds; track option[0]) {
-        <option [value]="option[0]" [selected]="filters.kind() === option[0]">{{ option[1] }}</option>
+        <option [value]="option[0]">{{ option[1] }}</option>
       }
     </select>
     <input #place type="search" list="materials" aria-label="Materiał" placeholder="Każdy materiał" [value]="materialText()" (input)="lookFor(place.value)" />
@@ -21,9 +21,9 @@
         <option [value]="option.title"></option>
       }
     </datalist>
-    <select #orderBox aria-label="Kolejność" (change)="filters.sort.set(orderBox.value)">
+    <select aria-label="Kolejność" [formField]="fields.sort">
       @for (option of orders; track option[0]) {
-        <option [value]="option[0]" [selected]="filters.sort() === option[0]">{{ option[1] }}</option>
+        <option [value]="option[0]">{{ option[1] }}</option>
       }
     </select>
     <div class="segments" role="group" aria-label="Wygląd">

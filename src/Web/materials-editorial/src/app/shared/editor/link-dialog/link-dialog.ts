@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, debounced, inject, input, linkedSignal, resource, signal, viewChild } from '@angular/core';
+import { form, FormField, required } from '@angular/forms/signals';
 import { messageFrom } from '../../../core/api-error';
 import { Dictionaries } from '../../../core/dictionaries';
 import { CONTENT_TYPES, nameOf, titleOf } from '../../labels';
@@ -42,7 +43,7 @@ export function addressIn(text: string): string | null {
 @Component({
   selector: 'app-link-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Dialog, Problem],
+  imports: [Dialog, Problem, FormField],
   templateUrl: './link-dialog.html',
   styleUrl: './link-dialog.scss',
 })
@@ -60,6 +61,11 @@ export class LinkDialog {
   protected readonly text = signal('');
   protected readonly query = signal('');
   protected readonly newSource = signal('');
+  protected readonly fields = {
+    text: form(this.text, path => required(path)),
+    query: form(this.query, path => required(path, { when: () => this.window() === 'link' })),
+    newSource: form(this.newSource),
+  };
   private readonly settled = debounced(this.query, 300);
 
   protected readonly heading = computed(() => ({ link: this.editing() ? 'Zmień link' : 'Dodaj link', term: 'Wyjaśnij pojęcie', cite: 'Dodaj źródło' })[this.window()]);

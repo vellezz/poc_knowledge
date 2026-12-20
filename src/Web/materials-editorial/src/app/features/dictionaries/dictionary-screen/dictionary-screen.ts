@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, resource, signal } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
@@ -46,7 +47,7 @@ const keyOf = (code: string, language: string) => `${code}/${language}`;
 @Component({
   selector: 'app-dictionary-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, Problem, Usages, MediaLibrary, MediaThumb],
+  imports: [RouterLink, RouterLinkActive, Problem, Usages, MediaLibrary, MediaThumb, FormField],
   host: { '(window:beforeunload)': 'warn($event)' },
   templateUrl: './dictionary-screen.html',
   styleUrl: './dictionary-screen.scss',
@@ -75,6 +76,7 @@ export class DictionaryScreen {
   private readonly edits = linkedSignal<Kind, ReadonlyMap<string, Texts>>({ source: this.kind, computation: () => new Map() });
 
   protected readonly query = linkedSignal<Kind, string>({ source: this.kind, computation: () => '' });
+  protected readonly fields = { query: form(this.query) };
   protected readonly rows = computed(() => {
     const codes = [...new Set([...this.stored().keys(), ...this.edits().keys()].map(key => key.split('/')[0]))];
     const names = new Map(codes.map(code => [code, this.languages().map(({ code: language }) => this.stored().get(keyOf(code, language))?.name ?? '')]));

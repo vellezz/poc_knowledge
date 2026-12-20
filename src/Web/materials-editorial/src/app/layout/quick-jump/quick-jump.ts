@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, debounced, ElementRef, inject, resource, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, debounced, ElementRef, inject, linkedSignal, resource, signal, viewChild } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { ok } from '../../core/api';
 import { Icon, type IconName } from '../../shared/icon/icon';
@@ -27,7 +28,7 @@ const LIMIT = 6;
 @Component({
   selector: 'app-quick-jump',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [Icon, FormField],
   host: { '(document:keydown)': 'key($event)' },
   templateUrl: './quick-jump.html',
   styleUrl: './quick-jump.scss',
@@ -37,7 +38,9 @@ export class QuickJump {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly query = signal('');
-  protected readonly at = signal(0);
+  protected readonly fields = { query: form(this.query) };
+  /** The first place again after every letter. */
+  protected readonly at = linkedSignal({ source: this.query, computation: () => 0 });
   private readonly settled = debounced(() => this.query().trim(), 250);
 
   private readonly found = resource({

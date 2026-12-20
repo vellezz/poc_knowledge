@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, debounced, inject, input, output, resource, signal } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
 import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
 import { Icon } from '../../../shared/icon/icon';
@@ -17,7 +18,7 @@ const BEGINNING = 700;
 @Component({
   selector: 'app-material-library',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, Problem],
+  imports: [Icon, Problem, FormField],
   host: { class: 'shelf' },
   templateUrl: './material-library.html',
   styleUrl: './material-library.scss',
@@ -40,6 +41,7 @@ export class MaterialLibrary {
   protected readonly type = signal('');
   protected readonly experience = signal('');
   protected readonly published = signal(false);
+  protected readonly fields = { query: form(this.query), tag: form(this.tag), type: form(this.type), experience: form(this.experience), published: form(this.published) };
   protected readonly opened = signal('');
   private readonly settled = debounced(this.query, 300);
 

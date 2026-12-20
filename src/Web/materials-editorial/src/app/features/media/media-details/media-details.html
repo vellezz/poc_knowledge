@@ -28,7 +28,7 @@
     </div>
   }
   @if (current.kind === 'image') {
-    <label>Co widać na obrazie<textarea #alt rows="2" maxlength="300" [readonly]="!writable()" [value]="texts().alt" (input)="edit({ alt: alt.value })" (change)="save()"></textarea>
+    <label>Co widać na obrazie<textarea #alt rows="2" [formField]="fields.alt" (input)="saved.set(false)" (change)="save()"></textarea>
       @if (lacksAlt()) {
         <span class="small warn" role="alert">Najpierw napisz, co widać na obrazie. Bez tego nie zapiszemy podpisu.</span>
       } @else {
@@ -37,10 +37,10 @@
     </label>
   }
   @if (current.kind !== 'attachment') {
-    <label>Podpis pod {{ current.kind === 'image' ? 'obrazem' : 'nagraniem' }}<input #caption type="text" maxlength="500" [readonly]="!writable()" [value]="texts().caption" (input)="edit({ caption: caption.value })" (change)="save()" /></label>
+    <label>Podpis pod {{ current.kind === 'image' ? 'obrazem' : 'nagraniem' }}<input type="text" [formField]="fields.caption" (input)="saved.set(false)" (change)="save()" /></label>
   }
   @if (timed()) {
-    <label>Zapis nagrania<textarea #transcript rows="5" maxlength="100000" [readonly]="!writable()" [value]="texts().transcript" (input)="edit({ transcript: transcript.value })" (change)="save()"></textarea></label>
+    <label>Zapis nagrania<textarea rows="5" [formField]="fields.transcript" (input)="saved.set(false)" (change)="save()"></textarea></label>
     <div class="row">
       <span class="grow">Napisy: {{ own()?.hasSubtitles ? 'dodane' : 'brak' }}</span>
       @if (writable()) {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, debounced, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
 import { ok } from '../../../core/api';
 import { MEDIA_KINDS, nameOf } from '../../../shared/labels';
 import { paged } from '../../../shared/paged';
@@ -23,7 +24,7 @@ const HEADINGS: Record<string, string> = { image: 'Wybierz obraz', video: 'Wybie
 @Component({
   selector: 'app-media-library',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MediaThumb, Problem],
+  imports: [MediaThumb, Problem, FormField],
   host: { class: 'shelf' },
   templateUrl: './media-library.html',
 })
@@ -37,6 +38,7 @@ export class MediaLibrary {
   private readonly uploads = inject(MediaUpload);
 
   protected readonly query = signal('');
+  protected readonly fields = { query: form(this.query) };
   private readonly settled = debounced(this.query, 300);
   protected readonly chosen = linkedSignal<string, Listed[]>({ source: this.kind, computation: () => [] });
   protected readonly uploading = signal(false);

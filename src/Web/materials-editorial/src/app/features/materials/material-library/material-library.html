@@ -4,29 +4,29 @@
     <button type="button" [class.primary]="added()" (click)="closed.emit()">{{ added() ? 'Gotowe' : 'Anuluj' }}</button>
   </div>
   <ng-content />
-  <input #search type="search" aria-label="Szukaj materiału" placeholder="Szukaj w tytułach, kategoriach i treści" [value]="query()" (input)="query.set(search.value)" />
+  <input type="search" aria-label="Szukaj materiału" placeholder="Szukaj w tytułach, kategoriach i treści" [formField]="fields.query" />
   <div class="filters">
-    <select #tagBox aria-label="Kategoria" (change)="tag.set(tagBox.value)">
+    <select aria-label="Kategoria" [formField]="fields.tag">
       <option value="">Każda kategoria</option>
       @for (option of tags(); track option.code) {
-        <option [value]="option.code" [selected]="option.code === tag()">{{ option.name }}</option>
+        <option [value]="option.code">{{ option.name }}</option>
       }
     </select>
-    <select #typeBox aria-label="Rodzaj" (change)="type.set(typeBox.value)">
+    <select aria-label="Rodzaj" [formField]="fields.type">
       <option value="">Każdy rodzaj</option>
       @for (option of types; track option[0]) {
-        <option [value]="option[0]" [selected]="option[0] === type()">{{ option[1] }}</option>
+        <option [value]="option[0]">{{ option[1] }}</option>
       }
     </select>
-    <select #appBox aria-label="Aplikacja" (change)="experience.set(appBox.value)">
+    <select aria-label="Aplikacja" [formField]="fields.experience">
       <option value="">Każda aplikacja</option>
       @for (option of experiences(); track option.code) {
-        <option [value]="option.code" [selected]="option.code === experience()">{{ option.name }}</option>
+        <option [value]="option.code">{{ option.name }}</option>
       }
     </select>
   </div>
   <div class="row between">
-    <label class="check"><input #only type="checkbox" [checked]="published()" (change)="published.set(only.checked)" /> Tylko opublikowane</label>
+    <label class="check"><input type="checkbox" [formField]="fields.published" /> Tylko opublikowane</label>
     @if (filtered()) {
       <button type="button" class="link" (click)="clear()">Wyczyść filtry</button>
     }

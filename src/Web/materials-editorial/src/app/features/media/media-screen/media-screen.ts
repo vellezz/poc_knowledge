@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, debounced, type ElementRef, inject, input, linkedSignal, resource, signal, viewChild } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { ok } from '../../../core/api';
 import { Icon } from '../../../shared/icon/icon';
@@ -48,7 +49,7 @@ const ORDERS = [
 @Component({
   selector: 'app-media-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Problem, MediaThumb, MediaDetails, Icon, FileSize, LongDay],
+  imports: [Problem, MediaThumb, MediaDetails, Icon, FileSize, LongDay, FormField],
   host: {
     '(window:beforeunload)': 'warn($event)',
     '(dragover)': 'over($event)',
@@ -76,6 +77,7 @@ export class MediaScreen {
   protected readonly none: ReadonlySet<string> = new Set();
 
   protected readonly filters = inject(ListFilters).media;
+  protected readonly fields = { query: form(this.filters.query), kind: form(this.filters.kind), sort: form(this.filters.sort) };
   private readonly settled = debounced(() => this.filters.query().trim(), 300);
   protected readonly filtered = computed(() => !!(this.filters.query() || this.filters.kind() || this.filters.material()));
   private readonly asked = computed(() => ({

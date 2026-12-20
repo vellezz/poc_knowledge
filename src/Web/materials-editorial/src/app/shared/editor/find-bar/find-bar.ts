@@ -1,4 +1,5 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, type ElementRef, input, output, signal, viewChild } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
 import type { Editor } from '@tiptap/core';
 import { findNext, findPrev, getMatchHighlights, replaceAll, replaceNext, SearchQuery, setSearchState } from 'prosemirror-search';
 
@@ -7,6 +8,7 @@ import { findNext, findPrev, getMatchHighlights, replaceAll, replaceNext, Search
   selector: 'app-find-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'find', role: 'search', '(keydown.escape)': '$event.stopPropagation(); closed.emit()' },
+  imports: [FormField],
   templateUrl: './find-bar.html',
   styleUrl: './find-bar.scss',
 })
@@ -20,6 +22,7 @@ export class FindBar {
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('find');
   protected readonly query = signal('');
   protected readonly other = signal('');
+  protected readonly fields = { query: form(this.query), other: form(this.other) };
   private readonly replaced = signal(0);
 
   private readonly matches = computed(() => {
