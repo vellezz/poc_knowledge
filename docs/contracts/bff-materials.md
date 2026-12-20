@@ -306,6 +306,17 @@ Serwis materiałów nie ma już magazynu plików (sekcji `Storage`, SDK S3 ani s
 | `GET /v1/editorial/courses` (`…/materials/editorial/courses`) | nowe filtry `experience` i `todo` |
 | `GET /v1/editorial/where-used/media` (`…/materials/editorial/where-used/media`) | bez `codes` zwraca wszystkie używane pliki; `contentId` zawęża do jednego materiału |
 
+## Listy panelu: zakładki, sortowanie, strony (2026-12-20)
+
+| Endpoint serwisu (BFF) | Zmiana |
+|---|---|
+| `GET /v1/editorial/contents`, `GET /v1/editorial/courses` (`…/materials/editorial/contents`, `…/courses`) | nowy parametr `sort`: `updated` (ostatnio zmieniane, domyślnie), `updated_asc`, `title`, `title_desc`, `review` (najbliższy termin przeglądu opublikowanej wersji, pozycje bez terminu na końcu); inna wartość → 400 `invalid_parameter`. Tytuł do sortowania to tytuł najnowszej wersji polskiej, a gdy jej nie ma, pierwszego innego języka; porządek polski (`Polish_100_CI_AS`). Kursor pamięta sortowanie: użyty z innym → 400 `invalid_cursor` |
+| `GET /v1/editorial/contents/counts` (`…/materials/editorial/contents/counts`) | przyjmuje te same filtry co lista (`language`, `type`, `experience`, `tag`, `stale`, `reviewOverdue`, `q`) i zwraca też liczby widoków: `all`, `todo`, `draft`, `approved`, `published`, `withdrawn` (obok `inReview`, `staleTranslations`, `reviewOverdue`) |
+| `GET /v1/editorial/courses/counts` (`…/materials/editorial/courses/counts`) | nowe: `{ all, todo, draft, inReview, approved, published, withdrawn }` przy filtrach `language`, `experience`, `q` |
+
+Stronicowanie zostaje na kursorze: lista nie zna numeru strony ani łącznej liczby, liczbę daje `counts`. Limit strony
+jak dotąd najwyżej 50.
+
 ## Dokument OpenAPI
 
 - Plik: `src/Services/Materials/Materials.Api/openapi/Materials.Api.json` (OpenAPI 3.0, jeden dokument serwisu). Tworzy go

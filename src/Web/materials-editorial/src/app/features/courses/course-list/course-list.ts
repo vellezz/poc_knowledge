@@ -4,12 +4,13 @@ import { Router } from '@angular/router';
 import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
 import { languageName } from '../../../shared/labels';
-import { ListFilters } from '../../../core/list-filters';
-import { paged } from '../../../shared/paged';
+import { ListFilters, viewQuery } from '../../../core/list-filters';
+import { pages } from '../../../shared/pages';
 import { Permissions } from '../../../core/permissions';
 import { SubjectList } from '../../../shared/subject-list/subject-list';
 import { Dialog } from '../../../shared/dialog/dialog';
 import { Problem } from '../../../shared/problem/problem';
+import { coursesCountsResource } from '../../../api/generated/@angular/common.gen';
 import { coursesAddVersion, coursesCreate, coursesList } from '../../../api/generated';
 
 @Component({
@@ -30,19 +31,26 @@ export class CourseList {
   protected readonly experiences = computed(() => this.dictionaries.experiences());
   protected readonly writable = computed(() => this.permissions.can('write'));
 
-  private readonly filters = inject(ListFilters).courses;
-  protected readonly query = this.filters.query;
-  protected readonly experience = this.filters.filter;
-  protected readonly fields = { query: form(this.query), experience: form(this.experience) };
-  private readonly settled = debounced(this.query, 300);
-  protected readonly todo = this.listOf(true);
-  protected readonly done = this.listOf(false);
+  protected readonly filters = inject(ListFilters).courses;
+  protected readonly fields = { query: form(this.filters.query), experience: form(this.filters.experience), language: form(this.filters.language) };
+  private readonly settled = debounced(this.filters.query, 300);
+  /** What narrows the list whatever its view; the numbers of the views are counted with the same. */
+  private readonly narrowing = computed(() => ({
+    q: this.settled.value().trim() || undefined,
+    experience: this.filters.experience() || undefined,
+    language: this.filters.language() || undefined,
+  }));
+  protected readonly filtered = computed(() => Object.values(this.narrowing()).some(Boolean) || !!this.filters.query());
+  private readonly counted = coursesCountsResource(() => ({ query: this.narrowing() }));
+  protected readonly counts = computed(() => (this.counted.hasValue() ? this.counted.value() : undefined));
+  protected readonly list = pages(
+    () => ({ ...this.narrowing(), ...viewQuery(this.filters.view()), sort: this.filters.sort(), limit: Number(this.filters.size()) }),
+    (query, cursor, signal) => ok(coursesList({ query: { ...query, cursor }, signal })),
+  );
 
-  private listOf(todo: boolean) {
-    return paged(
-      () => ({ todo, q: this.settled.value().trim() || undefined, experience: this.experience() || undefined }),
-      (filter, cursor, signal) => ok(coursesList({ query: { ...filter, cursor, limit: 25 }, signal })),
-    );
+  protected clear(): void {
+    const { query, experience, language } = this.filters;
+    for (const filter of [query, experience, language]) filter.set('');
   }
 
   protected readonly creating = signal(false);

@@ -21,39 +21,6 @@
   gap: 10px;
   margin-bottom: 6px;
 }
-// The views read as tabs of one list; the bin stands apart from them.
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 4px;
-  button {
-    min-height: 40px;
-    padding: 0 12px;
-    border: 0;
-    border-bottom: 3px solid transparent;
-    border-radius: 6px 6px 0 0;
-    background: none;
-    box-shadow: none;
-    color: var(--soft);
-  }
-  button:hover {
-    background: var(--pale);
-    color: var(--ink);
-  }
-  button[aria-pressed='true'] {
-    border-bottom-color: var(--mark);
-    color: var(--ink);
-    font-weight: 600;
-  }
-  span {
-    font-variant-numeric: tabular-nums;
-    font-weight: 400;
-    color: var(--soft);
-  }
-  .apart {
-    margin-left: 14px;
-  }
-}
 // How the files are laid out, not which of them are shown.
 .look {
   display: flex;

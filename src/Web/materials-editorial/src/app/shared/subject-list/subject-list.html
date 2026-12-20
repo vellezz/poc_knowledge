@@ -1,48 +1,65 @@
-<app-problem [error]="todo().error() ?? done().error()" />
-@for (group of groups(); track group.heading) {
-  @if (group.rows.length) {
-    <h2 class="group">{{ group.heading }}</h2>
-    <ul class="items">
-      <li class="cols small soft" aria-hidden="true"><span>Tytuł</span><span>Stan</span><span class="about">{{ aboutLabel() }}</span><span class="who">Ostatnia zmiana</span><span></span></li>
-      @for (row of group.rows; track row.id) {
-        <li class="item">
-          <div>
-            @if (row.open; as version) {
-              <a class="name" [routerLink]="[home(), row.id, version]">{{ row.title }}</a>
-            } @else {
-              <span class="name">{{ row.title }}</span>
-            }
-            <div class="small soft">{{ row.note }}</div>
-          </div>
-          <span [class]="'state ' + row.tone">{{ row.label }}</span>
-          <span class="small soft about">{{ row.about }}</span>
-          <span class="small soft who" [title]="row.who ? 'Ostatni krok zrobił(a) ' + row.who + '. Ostatnia zmiana: ' + row.day : 'Ostatnia zmiana: ' + row.day">
-            <time [attr.datetime]="row.changed">{{ row.when }}</time>{{ row.who ? ', ' + row.who : '' }}
-          </span>
+<div class="tabs" role="group" aria-label="Pokaż">
+  @for (tab of tabs(); track tab.view) {
+    <button type="button" [attr.aria-pressed]="view() === tab.view" (click)="view.set(tab.view)">{{ tab.name }} <span>{{ tab.count }}</span></button>
+  }
+</div>
+<app-problem [error]="list().error()" />
+@if (rows().length) {
+  <ul class="items" [class.busy]="list().loading()">
+    <li class="cols small soft">
+      <button type="button" class="by" [attr.aria-sort]="arrow('title', 'title_desc')" aria-label="Sortuj po tytule" (click)="sortBy('title', 'title_desc')">Tytuł<app-icon name="forward" /></button>
+      <span>Stan</span>
+      <span class="about">{{ aboutLabel() }}</span>
+      <button type="button" class="by due" [attr.aria-sort]="arrow('review', 'review')" aria-label="Sortuj po terminie przeglądu, od najbliższego" (click)="sort.set('review')">Przegląd<app-icon name="forward" /></button>
+      <button type="button" class="by who" [attr.aria-sort]="arrow('updated_asc', 'updated')" aria-label="Sortuj po ostatniej zmianie" (click)="sortBy('updated', 'updated_asc')">Ostatnia zmiana<app-icon name="forward" /></button>
+      <span></span>
+    </li>
+    @for (row of rows(); track row.id) {
+      <li class="item">
+        <div>
           @if (row.open; as version) {
-            <a class="button go" tabindex="-1" aria-hidden="true" [routerLink]="[home(), row.id, version]">{{ row.action }}<app-icon name="forward" /></a>
-          } @else if (writable()) {
-            <button type="button" (click)="begin.emit(row.id)">Zacznij pisać</button>
+            <a class="name" [routerLink]="[home(), row.id, version]">{{ row.title }}</a>
+          } @else {
+            <span class="name">{{ row.title }}</span>
           }
-        </li>
-      }
-    </ul>
-    @if (group.list.hasMore()) {
-      <button type="button" [disabled]="group.list.loadingMore()" (click)="group.list.more()">Pokaż więcej</button>
+          <div class="small soft">{{ row.note }}</div>
+        </div>
+        <span [class]="'state ' + row.tone">{{ row.label }}</span>
+        <span class="small soft about">{{ row.about }}</span>
+        <span class="small due" [class.warn]="row.reviewLate" [class.soft]="!row.reviewLate">{{ row.review }}</span>
+        <span class="small soft who" [title]="row.who ? 'Ostatni krok zrobił(a) ' + row.who + '. Ostatnia zmiana: ' + row.day : 'Ostatnia zmiana: ' + row.day">
+          <time [attr.datetime]="row.changed">{{ row.when }}</time>{{ row.who ? ', ' + row.who : '' }}
+        </span>
+        @if (row.open; as version) {
+          <a class="button go" tabindex="-1" aria-hidden="true" [routerLink]="[home(), row.id, version]">{{ row.action }}<app-icon name="forward" /></a>
+        } @else if (writable()) {
+          <button type="button" (click)="begin.emit(row.id)">Zacznij pisać</button>
+        }
+      </li>
     }
-  }
-}
-@if (!todo().items().length && !done().items().length) {
-  @if (todo().loading() || done().loading()) {
-    <ul class="items waiting" role="status" aria-label="Wczytywanie">
-      @for (row of [1, 2, 3, 4]; track row) {
-        <li class="item"><div><i></i><i></i></div></li>
-      }
-    </ul>
-  } @else if (filtered()) {
-    <h2 class="group">Nic nie pasuje</h2>
-    <button type="button" (click)="clear.emit()">Pokaż wszystkie</button>
-  } @else if (!todo().error() && !done().error()) {
-    <p>{{ empty() }}</p>
-  }
+  </ul>
+  <nav class="paging" aria-label="Strony listy">
+    <span class="soft" role="status">{{ range() }}</span>
+    <label class="per">Na stronie
+      <select [formField]="sizeField">
+        @for (option of sizes; track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" [disabled]="!list().hasPrevious() || list().loading()" (click)="list().previous()"><app-icon name="back" />Poprzednia</button>
+    <button type="button" [disabled]="!list().hasNext()" (click)="list().next()">Następna<app-icon name="forward" /></button>
+  </nav>
+} @else if (list().loading()) {
+  <ul class="items waiting" role="status" aria-label="Wczytywanie">
+    @for (row of [1, 2, 3, 4]; track row) {
+      <li class="item"><div><i></i><i></i></div></li>
+    }
+  </ul>
+} @else if (filtered()) {
+  <p class="none soft">Nic nie pasuje do wyszukiwania i filtrów w tym widoku.</p>
+} @else if (view() !== 'all') {
+  <p class="none soft">W tym widoku nie ma teraz nic.</p>
+} @else if (!list().error()) {
+  <p class="none">{{ empty() }}</p>
 }

@@ -14,7 +14,7 @@
 .item {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px minmax(0, 170px) 190px 150px;
+  grid-template-columns: minmax(0, 1fr) 150px minmax(0, 150px) 96px 170px 116px;
   gap: 16px;
   align-items: center;
   padding: 10px 14px 10px 16px;
@@ -69,7 +69,7 @@
 }
 .cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px minmax(0, 170px) 190px 150px;
+  grid-template-columns: minmax(0, 1fr) 150px minmax(0, 150px) 96px 170px 116px;
   gap: 16px;
   padding: 7px 14px 7px 16px;
   border-bottom: 1px solid var(--line);
@@ -127,10 +127,10 @@
 }
 @include below($medium) {
   .item {
-    grid-template-columns: minmax(0, 1fr) 160px 190px 150px;
+    grid-template-columns: minmax(0, 1fr) 150px 96px 170px 116px;
   }
   .cols {
-    grid-template-columns: minmax(0, 1fr) 160px 190px 150px;
+    grid-template-columns: minmax(0, 1fr) 150px 96px 170px 116px;
   }
   .item .about {
     display: none;
@@ -146,7 +146,8 @@
     .about {
       display: none;
     }
-    .who {
+    .who,
+    .due {
       display: none;
     }
     .state {
@@ -187,4 +188,74 @@
       opacity: 0.45;
     }
   }
+}
+
+// A heading that sorts: the arrow shows only on the column the list is sorted by and points the way of the order.
+.cols {
+  align-items: center;
+  .by {
+    justify-self: start;
+    gap: 4px;
+    min-height: 28px;
+    margin: -4px -8px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    --icon-size: 14px;
+  }
+  .by:hover {
+    background: var(--desk);
+    color: var(--ink);
+  }
+  .by app-icon {
+    visibility: hidden;
+    transform: rotate(-90deg);
+  }
+  .by[aria-sort] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .by[aria-sort] app-icon {
+    visibility: visible;
+  }
+  .by[aria-sort='descending'] app-icon {
+    transform: rotate(90deg);
+  }
+}
+.items.busy .item {
+  opacity: 0.55;
+}
+.paging {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  [role='status'] {
+    margin-right: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .per {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 8px;
+    color: var(--soft);
+  }
+  select {
+    width: auto;
+  }
+  button {
+    --icon-size: 16px;
+  }
+}
+.none {
+  padding: 28px 0;
+}
+:host > .tabs {
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
 }

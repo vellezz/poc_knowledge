@@ -1,19 +1,30 @@
 <main class="screen">
   <div class="head">
     <h1>Kursy</h1>
-    <input type="search" aria-label="Szukaj" placeholder="Szukaj w tytułach" [formField]="fields.query" />
-    <select aria-label="Pokaż" [formField]="fields.experience">
-      <option value="">Wszystkie</option>
-      @for (option of experiences(); track option.code) {
-        <option [value]="option.code">{{ option.name }}</option>
-      }
-    </select>
     @if (writable()) {
       <button type="button" class="primary" (click)="creator.open()">Nowy kurs</button>
     }
   </div>
+  <div class="narrow">
+    <input type="search" aria-label="Szukaj" placeholder="Szukaj w tytułach" [formField]="fields.query" />
+    <select aria-label="Aplikacja" [formField]="fields.experience">
+      <option value="">Każda aplikacja</option>
+      @for (option of experiences(); track option.code) {
+        <option [value]="option.code">{{ option.name }}</option>
+      }
+    </select>
+    <select aria-label="Język" [formField]="fields.language">
+      <option value="">Każdy język</option>
+      @for (option of languages(); track option.code) {
+        <option [value]="option.code">{{ option.name }}</option>
+      }
+    </select>
+    @if (filtered()) {
+      <button type="button" (click)="clear()">Wyczyść filtry</button>
+    }
+  </div>
   <app-problem [error]="beginError()" />
-  <app-subject-list home="/courses" aboutLabel="Aplikacja" [todo]="todo" [done]="done" [filtered]="!!(query() || experience())" empty="Nie ma jeszcze żadnego kursu." (clear)="query.set(''); experience.set('')" (begin)="begin($event)" />
+  <app-subject-list home="/courses" aboutLabel="Aplikacja" [list]="list" [counts]="counts()" [(view)]="filters.view" [(sort)]="filters.sort" [(size)]="filters.size" [filtered]="filtered()" empty="Nie ma jeszcze żadnego kursu." (begin)="begin($event)" />
 </main>
 <app-dialog #creator title="Nowy kurs">
   <form (submit)="$event.preventDefault(); create(newLanguage.value)">

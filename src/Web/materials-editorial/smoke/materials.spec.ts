@@ -140,3 +140,39 @@ test('an unfinished material says what it needs and a pasted page keeps its link
   await panel.title.fill('Bez ukończenia');
   await panel.save();
 });
+
+test('the list is one table: views in tabs, filters beside the search, an order from the headings', async ({ panel, name }) => {
+  const [first, second] = [name('lista a'), name('lista b')];
+  await panel.open();
+  for (const title of [first, second]) {
+    await panel.writeMaterial(title);
+    await panel.save();
+    await panel.goTo('Materiały');
+  }
+  const list = panel.frame.locator('app-subject-list');
+  const names = list.locator('.item .name');
+  const tab = (words: RegExp) => panel.frame.getByRole('group', { name: 'Pokaż' }).getByRole('button', { name: words });
+
+  await panel.frame.getByRole('searchbox', { name: 'Szukaj' }).fill(first.slice(0, -1));
+  await expect(names).toHaveText([second, first]); // changed last, shown first
+  await expect(tab(/^Wszystkie 2$/)).toBeVisible();
+  await expect(tab(/^Szkice 2$/)).toBeVisible();
+  await expect(tab(/^Opublikowane 0$/)).toBeVisible();
+  await expect(list.getByRole('status')).toHaveText('1–2 z 2');
+
+  await panel.button('Sortuj po tytule').click();
+  await expect(names).toHaveText([first, second]);
+  await panel.button('Sortuj po tytule').click();
+  await expect(names).toHaveText([second, first]);
+
+  await tab(/^Opublikowane/).click();
+  await expect(list.getByText('Nic nie pasuje do wyszukiwania i filtrów w tym widoku.')).toBeVisible();
+  await tab(/^Szkice/).click();
+  await expect(names).toHaveCount(2);
+
+  await panel.frame.getByRole('combobox', { name: 'Rodzaj' }).selectOption({ label: 'Wideo' });
+  await expect(list.getByText('Nic nie pasuje')).toBeVisible();
+  await panel.button('Wyczyść filtry').click();
+  await expect(panel.frame.getByRole('combobox', { name: 'Rodzaj' })).toHaveValue('');
+  await expect(panel.frame.getByRole('searchbox', { name: 'Szukaj' })).toHaveValue('');
+});

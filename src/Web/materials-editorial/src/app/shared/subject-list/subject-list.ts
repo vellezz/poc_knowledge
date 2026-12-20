@@ -1,9 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model, output } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { Dictionaries } from '../../core/dictionaries';
+import type { SubjectSort, SubjectView } from '../../core/list-filters';
+import { SUBJECT_VIEWS } from '../../core/list-filters';
 import { Icon } from '../icon/icon';
-import { dayOf, experiencesOf, IN_LANGUAGE, newestOf, shortDay, titleOf, type VersionLike } from '../labels';
-import type { paged } from '../paged';
+import { dayOf, experiencesOf, IN_LANGUAGE, newestOf, shortDay, titleOf, today, type VersionLike } from '../labels';
+import type { Pages } from '../pages';
 import { Permissions } from '../../core/permissions';
 import { Problem } from '../problem/problem';
 import { workOf } from '../work';
@@ -16,18 +19,27 @@ export interface Subject {
   versions: (VersionLike & { experiences: string[]; isStale?: boolean; reviewDueAt?: unknown })[];
 }
 
-/** Materials or courses: first those waiting for someone, with the reason, then the rest. */
+/** How many subjects each view has; the names are those of the service. */
+export type SubjectCounts = Partial<Record<(typeof SUBJECT_VIEWS)[number]['count'], number>>;
+
+const SIZES = ['25', '50'];
+
+/** Materials or courses as one table: the views are tabs, the headings sort, the pages go forwards and back. */
 @Component({
   selector: 'app-subject-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Problem, Icon],
+  imports: [RouterLink, Problem, Icon, FormField],
   templateUrl: './subject-list.html',
   styleUrl: './subject-list.scss',
 })
 export class SubjectList {
   readonly home = input.required<string>();
-  readonly todo = input.required<ReturnType<typeof paged<Subject, unknown>>>();
-  readonly done = input.required<ReturnType<typeof paged<Subject, unknown>>>();
+  readonly list = input.required<Pages<Subject>>();
+  readonly counts = input<SubjectCounts>();
+  readonly view = model.required<SubjectView>();
+  readonly sort = model.required<SubjectSort>();
+  /** How many rows a page has. */
+  readonly size = model.required<string>();
   /** Whether a search or a filter narrows the list. */
   readonly filtered = input(false);
   readonly empty = input.required<string>();
@@ -35,18 +47,35 @@ export class SubjectList {
   readonly aboutLabel = input('Rodzaj i aplikacja');
   /** The kind of a subject, put before the other things said about it. */
   readonly kindOf = input<(subject: Subject) => string>(() => '');
-  readonly clear = output<void>();
   /** A subject left without any version. */
   readonly begin = output<string>();
 
   private readonly dictionaries = inject(Dictionaries);
   private readonly permissions = inject(Permissions);
   protected readonly writable = computed(() => this.permissions.can('write'));
+  protected readonly sizes = SIZES;
+  protected readonly sizeField = form(this.size);
 
-  protected readonly groups = computed(() => [
-    { heading: 'Do zrobienia', list: this.todo(), rows: this.todo().items().map(subject => this.row(subject)) },
-    { heading: 'Opublikowane', list: this.done(), rows: this.done().items().map(subject => this.row(subject)) },
-  ]);
+  protected readonly tabs = computed(() => SUBJECT_VIEWS.map(({ view, name, count }) => ({ view, name, count: this.counts()?.[count] })));
+  private readonly total = computed(() => this.tabs().find(({ view }) => view === this.view())?.count);
+  /** Which rows are on the screen, as "26–50 z 340". */
+  protected readonly range = computed(() => {
+    const shown = this.list().items().length;
+    if (!shown) return '';
+    const from = this.list().index() * Number(this.size()) + 1;
+    const total = this.total();
+    return `${from}–${from + shown - 1}${total === undefined ? '' : ` z ${total}`}`;
+  });
+  protected readonly rows = computed(() => this.list().items().map(subject => this.row(subject)));
+
+  /** The heading of a column sorts by it; pressed again it turns the order round. */
+  protected sortBy(first: SubjectSort, other: SubjectSort): void {
+    this.sort.set(this.sort() === first ? other : first);
+  }
+
+  protected arrow(up: SubjectSort, down: SubjectSort): 'ascending' | 'descending' | null {
+    return this.sort() === up ? 'ascending' : this.sort() === down ? 'descending' : null;
+  }
 
   private row(subject: Subject) {
     const { id, versions } = subject;
@@ -55,6 +84,8 @@ export class SubjectList {
     const published = [...new Set(versions.filter(({ state }) => state === 'published').map(({ language }) => IN_LANGUAGE[language] ?? language))].join(' i ');
     const experiences = this.dictionaries.experiences();
     const rest = !versions.length ? { label: 'Pusty', tone: 'draft', note: 'Nie ma jeszcze tekstu.' } : published ? { label: 'Opublikowane', tone: 'published', note: `Czytelnicy widzą wersję ${published}.` } : { label: 'Wycofane', tone: 'withdrawn', note: 'Czytelnicy tego nie widzą.' };
+    // The nearest day on which a published version has to be looked through.
+    const review = versions.filter(({ state, reviewDueAt }) => state === 'published' && reviewDueAt).map(({ reviewDueAt }) => String(reviewDueAt).slice(0, 10)).sort()[0];
     return {
       id,
       title: titleOf(versions),
@@ -64,6 +95,8 @@ export class SubjectList {
       tone: work?.tone ?? rest.tone,
       note: work?.reason ?? rest.note,
       about: [this.kindOf()(subject), experiencesOf(versions, experiences)].filter(Boolean).join(', '),
+      review: review ? shortDay(review) : '',
+      reviewLate: !!review && review <= today(),
       who: subject.lastActor ?? '',
       changed: subject.updatedAt,
       when: shortDay(subject.updatedAt),

@@ -14,6 +14,12 @@ export type ContentCounts = {
     inReview?: number;
     staleTranslations?: number;
     reviewOverdue?: number;
+    all?: number;
+    todo?: number;
+    draft?: number;
+    approved?: number;
+    published?: number;
+    withdrawn?: number;
 };
 
 export type ContentDetail = {
@@ -56,6 +62,16 @@ export type ContentVersionSummary = {
     reviewDueAt?: unknown;
     sourceVersionId?: string | null;
     isStale?: boolean;
+};
+
+export type CourseCounts = {
+    all?: number;
+    todo?: number;
+    draft?: number;
+    inReview?: number;
+    approved?: number;
+    published?: number;
+    withdrawn?: number;
 };
 
 export type CourseDetail = {
@@ -631,6 +647,7 @@ export type ContentsListData = {
         q?: string;
         cursor?: string;
         limit?: number;
+        sort?: string;
     };
     url: '/v1/materials/editorial/contents';
 };
@@ -717,7 +734,15 @@ export type ContentsCreateResponse = ContentsCreateResponses[keyof ContentsCreat
 export type ContentsCountsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        language?: string;
+        type?: string;
+        experience?: string;
+        tag?: string;
+        stale?: boolean;
+        reviewOverdue?: boolean;
+        q?: string;
+    };
     url: '/v1/materials/editorial/contents/counts';
 };
 
@@ -919,6 +944,7 @@ export type CoursesListData = {
         q?: string;
         cursor?: string;
         limit?: number;
+        sort?: string;
     };
     url: '/v1/materials/editorial/courses';
 };
@@ -997,6 +1023,51 @@ export type CoursesCreateResponses = {
 };
 
 export type CoursesCreateResponse = CoursesCreateResponses[keyof CoursesCreateResponses];
+
+export type CoursesCountsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        language?: string;
+        experience?: string;
+        q?: string;
+    };
+    url: '/v1/materials/editorial/courses/counts';
+};
+
+export type CoursesCountsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type CoursesCountsError = CoursesCountsErrors[keyof CoursesCountsErrors];
+
+export type CoursesCountsResponses = {
+    /**
+     * OK
+     */
+    200: CourseCounts;
+};
+
+export type CoursesCountsResponse = CoursesCountsResponses[keyof CoursesCountsResponses];
 
 export type CoursesDeleteData = {
     body?: never;

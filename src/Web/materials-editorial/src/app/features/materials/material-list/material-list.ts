@@ -1,22 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, debounced, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, debounced, inject, resource, signal, viewChild } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { ok } from '../../../core/api';
 import { Dictionaries } from '../../../core/dictionaries';
 import { CONTENT_TYPES, languageName, nameOf } from '../../../shared/labels';
-import { ListFilters } from '../../../core/list-filters';
-import { paged } from '../../../shared/paged';
+import { ListFilters, viewQuery } from '../../../core/list-filters';
+import { pages } from '../../../shared/pages';
 import { Permissions } from '../../../core/permissions';
 import { type Subject, SubjectList } from '../../../shared/subject-list/subject-list';
 import { Dialog } from '../../../shared/dialog/dialog';
 import { Problem } from '../../../shared/problem/problem';
+import { contentsCountsResource } from '../../../api/generated/@angular/common.gen';
 import { contentsAddVersion, contentsCreate, contentsList, type ContentListItem } from '../../../api/generated';
-
-/** What the list can be narrowed to: the name of the filter and its value. */
-const filterOf = (choice: string): Record<string, string | boolean> => {
-  const [name, value] = choice.split('=');
-  return name ? { [name]: value === 'true' || value } : {};
-};
 
 @Component({
   selector: 'app-material-list',
@@ -31,32 +26,46 @@ export class MaterialList {
   protected readonly creator = viewChild.required<Dialog>('creator');
 
   protected readonly types = Object.entries(CONTENT_TYPES);
-  protected readonly happening = [
-    ['state=in_review', 'Czeka na sprawdzenie'],
-    ['stale=true', 'Tłumaczenie do poprawienia'],
-    ['reviewOverdue=true', 'Po terminie przeglądu'],
-    ['state=withdrawn', 'Wycofane'],
-  ];
   protected readonly languages = computed(() =>
     this.dictionaries.languages().map(({ code, name }) => ({ code, name: languageName(code, name) })),
   );
   protected readonly experiences = computed(() => this.dictionaries.experiences());
+  private readonly tagList = resource({ loader: () => this.dictionaries.tags('pl') });
+  protected readonly tags = computed(() => (this.tagList.hasValue() ? this.tagList.value() : []));
   protected readonly writable = computed(() => this.permissions.can('write'));
 
-  private readonly filters = inject(ListFilters).materials;
-  protected readonly query = this.filters.query;
-  protected readonly filter = this.filters.filter;
-  protected readonly fields = { query: form(this.query), filter: form(this.filter) };
-  private readonly settled = debounced(this.query, 300);
-  protected readonly todo = this.listOf(true);
-  protected readonly done = this.listOf(false);
+  protected readonly filters = inject(ListFilters).materials;
+  protected readonly fields = {
+    query: form(this.filters.query),
+    type: form(this.filters.type),
+    experience: form(this.filters.experience),
+    tag: form(this.filters.tag),
+    language: form(this.filters.language),
+    attention: form(this.filters.attention),
+  };
+  private readonly settled = debounced(this.filters.query, 300);
+  /** What narrows the list whatever its view; the numbers of the views are counted with the same. */
+  private readonly narrowing = computed(() => ({
+    q: this.settled.value().trim() || undefined,
+    type: this.filters.type() || undefined,
+    experience: this.filters.experience() || undefined,
+    tag: this.filters.tag() || undefined,
+    language: this.filters.language() || undefined,
+    stale: this.filters.attention() === 'stale' || undefined,
+    reviewOverdue: this.filters.attention() === 'overdue' || undefined,
+  }));
+  protected readonly filtered = computed(() => Object.values(this.narrowing()).some(Boolean) || !!this.filters.query());
+  private readonly counted = contentsCountsResource(() => ({ query: this.narrowing() }));
+  protected readonly counts = computed(() => (this.counted.hasValue() ? this.counted.value() : undefined));
+  protected readonly list = pages(
+    () => ({ ...this.narrowing(), ...viewQuery(this.filters.view()), sort: this.filters.sort(), limit: Number(this.filters.size()) }),
+    (query, cursor, signal) => ok(contentsList({ query: { ...query, cursor }, signal })),
+  );
   protected kindOf = (subject: Subject) => nameOf(CONTENT_TYPES, (subject as ContentListItem).type);
 
-  private listOf(todo: boolean) {
-    return paged(
-      () => ({ todo, q: this.settled.value().trim() || undefined, ...filterOf(this.filter()) }),
-      (filter, cursor, signal) => ok(contentsList({ query: { ...filter, cursor, limit: 25 }, signal })),
-    );
+  protected clear(): void {
+    const { query, type, experience, tag, language, attention } = this.filters;
+    for (const filter of [query, type, experience, tag, language, attention]) filter.set('');
   }
 
   protected readonly creating = signal(false);
