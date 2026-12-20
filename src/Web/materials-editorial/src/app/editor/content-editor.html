@@ -36,7 +36,7 @@
     <app-find-bar [editor]="current" [editable]="editable()" [changes]="changes()" (closed)="finding.set(false)" />
   }
 }
-<div class="work" [class.alone]="!sideShown() || layout.previewing()" [class.library]="library() && !layout.previewing()">
+<div #work class="work" [style.--side]="sideWidth()" [class.alone]="!sideShown() || layout.previewing()" [class.library]="library() && !layout.previewing()">
   <section class="desk" (pointermove)="hover($event)" (pointerleave)="hovered.set(null)" (scroll)="hovered.set(null)">
     @if (refusal(); as reason) {
       <div class="problem" role="alert"><strong>{{ reason }}</strong> Panel nie otworzył treści do edycji, żeby zapis niczego nie skasował.</div>
@@ -82,6 +82,7 @@
       }
     </div>
   </section>
+  <div class="splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Szerokość panelu po prawej" title="Przeciągnij, aby zmienić szerokość. Kliknij dwa razy, aby wrócić do zwykłej." [hidden]="!sideShown() || layout.previewing()" (pointerdown)="grab($event)" (pointermove)="resize($event)" (pointerup)="release($event)" (dblclick)="widen(0)" (keydown.arrowleft)="$event.preventDefault(); nudge(32)" (keydown.arrowright)="$event.preventDefault(); nudge(-32)"></div>
   <aside #side class="side" [attr.aria-label]="library() ? 'Biblioteka' : 'Ustawienia'" [hidden]="!sideShown() || layout.previewing()">
     @if (mediaChoice(); as choice) {
       <app-media-library [kind]="choice.kind" [many]="choice.many" [owner]="owner()" [language]="language()" (picked)="choice.done($event)" />

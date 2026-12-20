@@ -49,6 +49,9 @@ const SHORTCUTS = [
 ];
 
 const MAX_IMAGES = 10;
+/** The narrowest the panel on the right gets, and the least that stays for the document. */
+const MIN_SIDE = 260;
+const MIN_DESK = 420;
 const BUBBLE_WIDTH = 330;
 
 interface ClickedLink {
@@ -100,6 +103,7 @@ export class ContentEditor {
   private readonly page = viewChild.required<ElementRef<HTMLElement>>('page');
   private readonly paper = viewChild.required<ElementRef<HTMLElement>>('paper');
   private readonly side = viewChild.required<ElementRef<HTMLElement>>('side');
+  private readonly work = viewChild.required<ElementRef<HTMLElement>>('work');
   private readonly titleBox = viewChild<ElementRef<HTMLTextAreaElement>>('titleBox');
   private readonly linkDialog = viewChild.required(LinkDialog);
   protected readonly insertMenu = viewChild.required(InsertMenu);
@@ -298,6 +302,36 @@ export class ContentEditor {
 
   protected run(command: 'undo' | 'redo' | 'toggleBold' | 'toggleItalic' | 'toggleBulletList' | 'toggleOrderedList'): void {
     this.editor()?.chain().focus()[command]().run();
+  }
+
+  /** The width of what stands on the right, as the user set it. */
+  private readonly width = computed(() => (this.library() ? this.layout.shelfWidth : this.layout.sideWidth));
+  protected readonly sideWidth = computed(() => (this.width()() ? `${this.width()()}px` : null));
+  private dragging = false;
+
+  protected grab(event: PointerEvent): void {
+    this.dragging = true;
+    (event.target as HTMLElement).setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }
+
+  protected resize(event: PointerEvent): void {
+    if (this.dragging) this.widen(this.work().nativeElement.getBoundingClientRect().right - event.clientX);
+  }
+
+  protected release(event: PointerEvent): void {
+    this.dragging = false;
+    (event.target as HTMLElement).releasePointerCapture(event.pointerId);
+  }
+
+  protected nudge(by: number): void {
+    this.widen(this.side().nativeElement.offsetWidth + by);
+  }
+
+  /** Leaves room for the document; zero gives the width back to the screen. */
+  protected widen(width: number): void {
+    const most = this.work().nativeElement.offsetWidth - MIN_DESK;
+    this.width().set(width ? Math.round(Math.max(MIN_SIDE, Math.min(width, most))) : 0);
   }
 
   protected toggleSide(): void {

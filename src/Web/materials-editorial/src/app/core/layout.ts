@@ -7,6 +7,9 @@ export type Device = 'pc' | 'tablet' | 'phone';
 export class Layout {
   /** The settings on the right. */
   readonly settings = signal(true);
+  /** How wide the settings and a library beside the document are, in pixels; zero leaves it to the screen. */
+  readonly sideWidth = signal(0);
+  readonly shelfWidth = signal(0);
   /** The device of the last preview. */
   readonly device = signal<Device>('pc');
   /** The preview takes the whole window, without the navigation. */
