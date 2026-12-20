@@ -56,8 +56,6 @@ test('a translation falls behind its source and is confirmed as current', async 
   await panel.text.click();
   await panel.page.keyboard.press('Control+End');
   await panel.page.keyboard.type(' Nowe zalecenie.');
-  await panel.openMore('Więcej ustawień');
-  await panel.frame.getByLabel(/To duża zmiana/).check();
   await panel.publish();
 
   await panel.open(english);

@@ -14,7 +14,7 @@ internal static class CourseVersionFilters
             || (v.State == VersionState.Published && v.ReviewDueAt != null && v.ReviewDueAt <= today)
             || (v.State == VersionState.Published && db.CourseVersions.Any(source => source.Id == v.SourceVersionId
                 && db.CourseVersions.Any(newer => newer.CourseId == v.CourseId && newer.Language == source.Language
-                    && newer.VersionNo.CompareTo(source.VersionNo) > 0 && newer.IsMajorChange
+                    && newer.VersionNo.CompareTo(source.VersionNo) > 0
                     && (newer.State == VersionState.Published || newer.State == VersionState.Withdrawn)))));
     }
 }

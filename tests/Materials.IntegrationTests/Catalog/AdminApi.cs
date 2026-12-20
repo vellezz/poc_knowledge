@@ -24,9 +24,9 @@ internal static class AdminApi
 
     public static SaveVersionInput Command(string body = "", string title = "Sen") => new(
         Title: title, Summary: null, DurationSec: null, Level: null, AgeBand: null,
-        ReviewDueAt: null, IsMajorChange: false,
+        ReviewDueAt: null,
         CompletionPercent: null, CompletionMinSec: null,
-        MinAppVersion: null, AllowOffline: false, OfflineSizeBytes: null,
+        MinAppVersion: null,
         BodyMarkdown: body,
         Experiences: [], Tags: [], Persons: [], Sources: [], FollowUps: []);
 
@@ -153,9 +153,9 @@ internal static class AdminApi
             return content.Id.Value.Named(name);
         });
 
-    public static Task SetStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state, bool isMajorChange = false)
+    public static Task SetStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state)
         => fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == ContentVersionId.From(versionId))
-            .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state).SetProperty(v => v.IsMajorChange, isMajorChange), Ct));
+            .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state), Ct));
 
     public static async Task<StoredContentVersion> LoadVersionAsync(MaterialsAppFixture fixture, Guid versionId)
         => new(await fixture.WithTestDbAsync(db => db.ContentVersions.IgnoreQueryFilters().AsNoTracking()

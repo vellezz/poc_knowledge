@@ -8,5 +8,4 @@ public sealed record ContentPublished(
     string Language,
     string ContentType,
     string[] Experiences,
-    string[] Tags,
-    bool IsMajorChange);
+    string[] Tags);

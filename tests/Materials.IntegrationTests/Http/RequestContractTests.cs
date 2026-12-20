@@ -64,8 +64,8 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
             return new Prepared(_operator, HttpMethod.Put, $"{Routes.Editorial.Versions}/{versionId}", rowVersion, new JsonObject
             {
                 ["title"] = "Sen", ["summary"] = "O śnie.", ["durationSec"] = 60, ["level"] = "basic", ["ageBand"] = "adult",
-                ["reviewDueAt"] = "2030-01-01", ["isMajorChange"] = true, ["completionPercent"] = 90, ["completionMinSec"] = 30,
-                ["minAppVersion"] = "1.0.0", ["allowOffline"] = true, ["offlineSizeBytes"] = 1000, ["bodyMarkdown"] = "Treść.",
+                ["reviewDueAt"] = "2030-01-01", ["completionPercent"] = 90, ["completionMinSec"] = 30,
+                ["minAppVersion"] = "1.0.0", ["bodyMarkdown"] = "Treść.",
                 ["experiences"] = new JsonArray("mental"), ["tags"] = new JsonArray("sen"),
                 ["persons"] = new JsonArray(new JsonObject { ["personCode"] = "anna", ["role"] = "author" }),
                 ["sources"] = new JsonArray(new JsonObject { ["code"] = "s1", ["text"] = "Źródło.", ["url"] = "https://example.org", ["doi"] = "10.1000/x" }),
@@ -83,7 +83,7 @@ public class RequestContractTests(MaterialsAppFixture fixture) : IAsyncLifetime
             return new Prepared(_operator, HttpMethod.Put, $"{Routes.Editorial.CourseVersions}/{versionId}", rowVersion, new JsonObject
             {
                 ["title"] = "Kurs", ["summary"] = "O kursie.", ["durationSec"] = 600, ["level"] = "basic", ["ageBand"] = "adult",
-                ["reviewDueAt"] = "2030-01-01", ["isMajorChange"] = true, ["bodyMarkdown"] = "Wstęp.",
+                ["reviewDueAt"] = "2030-01-01", ["bodyMarkdown"] = "Wstęp.",
                 ["experiences"] = new JsonArray("mental"), ["tags"] = new JsonArray("sen"),
                 ["modules"] = new JsonArray(new JsonObject { ["title"] = "Moduł", ["lessons"] = new JsonArray(lesson.ToString()) }),
             });

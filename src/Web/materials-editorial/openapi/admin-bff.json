@@ -7037,9 +7037,6 @@
           "title": {
             "type": "string"
           },
-          "isMajorChange": {
-            "type": "boolean"
-          },
           "publishedAt": {
             "type": "string",
             "format": "date-time",
@@ -7308,9 +7305,6 @@
           "reviewDueAt": {
             "format": "date-time"
           },
-          "isMajorChange": {
-            "type": "boolean"
-          },
           "sourceVersionId": {
             "type": "string",
             "format": "uuid",
@@ -7414,9 +7408,6 @@
           },
           "title": {
             "type": "string"
-          },
-          "isMajorChange": {
-            "type": "boolean"
           },
           "publishedAt": {
             "type": "string",
@@ -8500,9 +8491,6 @@
           "reviewDueAt": {
             "format": "date-time"
           },
-          "isMajorChange": {
-            "type": "boolean"
-          },
           "bodyMarkdown": {
             "type": "string"
           },
@@ -8608,9 +8596,6 @@
           "reviewDueAt": {
             "format": "date-time"
           },
-          "isMajorChange": {
-            "type": "boolean"
-          },
           "completionPercent": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "anyOf": [
@@ -8651,28 +8636,6 @@
           },
           "minAppVersion": {
             "type": "string"
-          },
-          "allowOffline": {
-            "type": "boolean"
-          },
-          "offlineSizeBytes": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              },
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              }
-            ],
-            "format": "int64",
-            "nullable": true
           },
           "bodyMarkdown": {
             "type": "string"
@@ -8971,9 +8934,6 @@
           "reviewDueAt": {
             "format": "date-time"
           },
-          "isMajorChange": {
-            "type": "boolean"
-          },
           "sourceVersionId": {
             "type": "string",
             "format": "uuid",
@@ -9055,28 +9015,6 @@
           },
           "minAppVersion": {
             "type": "string"
-          },
-          "allowOffline": {
-            "type": "boolean"
-          },
-          "offlineSizeBytes": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              },
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              }
-            ],
-            "format": "int64",
-            "nullable": true
           },
           "rowVersion": {
             "type": "string"

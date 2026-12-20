@@ -81,7 +81,7 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         {
             Summary = "Krótko o śnie", DurationSec = 300, Level = "basic", AgeBand = "adult",
             ReviewDueAt = new DateOnly(2027, 6, 1), CompletionPercent = 80, CompletionMinSec = 60,
-            MinAppVersion = "2.1.0", AllowOffline = true, OfflineSizeBytes = 1234,
+            MinAppVersion = "2.1.0",
             Experiences = ["mental"], Tags = ["sen"], Persons = [new PersonRef("anna", "author")], Sources = [Z1],
             FollowUps = [new FollowUpItem("exercise", SampleIds.Id1, "Zrób ćwiczenie", null, false)],
         });
@@ -102,8 +102,6 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         json.GetProperty("completionPercent").GetInt32().Should().Be(80);
         json.GetProperty("completionMinSec").GetInt32().Should().Be(60);
         json.GetProperty("minAppVersion").GetString().Should().Be("2.1.0");
-        json.GetProperty("allowOffline").GetBoolean().Should().BeTrue();
-        json.GetProperty("offlineSizeBytes").GetInt64().Should().Be(1234);
         json.GetProperty("bodyMarkdown").GetString().Should().Be(Sample);
         json.GetProperty("rowVersion").GetString().Should().Be(newRowVersion);
         json.GetProperty("isStale").GetBoolean().Should().BeFalse();
@@ -671,20 +669,19 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
         return (contentId, pl1, en1);
     }
 
-    private async Task<Guid> AddNextPlVersionAsync(Guid contentId, VersionState state, bool major)
+    private async Task<Guid> AddNextPlVersionAsync(Guid contentId, VersionState state)
     {
         var (id, _) = await CreateVersionAsync(_author, contentId, "pl");
-        await SetStateAsync(fixture, id, state, major);
+        await SetStateAsync(fixture, id, state);
         return id;
     }
 
     [Fact]
-    public async Task A_translation_is_not_stale_without_a_later_major_publication()
+    public async Task A_translation_is_not_stale_while_the_later_version_is_not_published()
     {
         var (contentId, pl1, en1) = await ArrangeTranslationAsync();
         await SetStateAsync(fixture, pl1, VersionState.Withdrawn);
-        await AddNextPlVersionAsync(contentId, VersionState.Published, major: false);
-        await AddNextPlVersionAsync(contentId, VersionState.Draft, major: true); // szkic, nieopublikowany
+        await AddNextPlVersionAsync(contentId, VersionState.Draft);
 
         (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{en1}")).GetProperty("isStale").GetBoolean().Should().BeFalse();
     }
@@ -692,11 +689,11 @@ public class SaveVersionTests(MaterialsAppFixture fixture) : IAsyncLifetime
     [Theory]
     [InlineData(VersionState.Published)]
     [InlineData(VersionState.Withdrawn)]
-    public async Task A_translation_is_stale_after_a_later_major_publication_in_the_source_language(VersionState laterState)
+    public async Task A_translation_is_stale_after_a_later_publication_in_the_source_language(VersionState laterState)
     {
         var (contentId, pl1, en1) = await ArrangeTranslationAsync();
         await SetStateAsync(fixture, pl1, VersionState.Withdrawn);
-        await AddNextPlVersionAsync(contentId, laterState, major: true);
+        await AddNextPlVersionAsync(contentId, laterState);
 
         (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{en1}")).GetProperty("isStale").GetBoolean().Should().BeTrue();
         var rowVersion = (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{en1}")).GetProperty("rowVersion").GetString()!;

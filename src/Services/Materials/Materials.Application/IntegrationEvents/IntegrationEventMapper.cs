@@ -18,15 +18,13 @@ public static class IntegrationEventMapper
         ContentVersionPublished e => new Contract.ContentPublished(
             Guid.CreateVersion7(), e.OccurredAt, e.ContentId.Value, e.VersionId.Value, e.Language.Value, EnumText.ToText(e.Type),
             Sorted(e.Experiences.Select(x => x.Value)),
-            Sorted(e.Tags.Select(x => x.Value)),
-            e.IsMajorChange),
+            Sorted(e.Tags.Select(x => x.Value))),
         ContentVersionWithdrawn e => new Contract.ContentWithdrawn(
             Guid.CreateVersion7(), e.OccurredAt, e.ContentId.Value, e.VersionId.Value, e.Language.Value),
         CourseVersionPublished e => new Contract.CoursePublished(
             Guid.CreateVersion7(), e.OccurredAt, e.CourseId.Value, e.VersionId.Value, e.Language.Value,
             Sorted(e.Experiences.Select(x => x.Value)),
-            Sorted(e.Tags.Select(x => x.Value)),
-            e.IsMajorChange),
+            Sorted(e.Tags.Select(x => x.Value))),
         CourseVersionWithdrawn e => new Contract.CourseWithdrawn(
             Guid.CreateVersion7(), e.OccurredAt, e.CourseId.Value, e.VersionId.Value, e.Language.Value),
         Progress.ContentOpened e => new Contract.ContentOpened(

@@ -43,7 +43,7 @@ public class ContentOverviewTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await ListAsync("stale=true")).Should().BeEmpty("nowa wersja polska nie jest jeszcze opublikowana");
         (await ListAsync("reviewOverdue=true")).Should().BeEmpty("termin liczy się dla opublikowanych");
 
-        await SetStateAsync(fixture, newer, VersionState.Published, isMajorChange: true);
+        await SetStateAsync(fixture, newer, VersionState.Published);
         await SetStateAsync(fixture, due, VersionState.Published);
 
         (await ListAsync("stale=true")).Should().Equal(stale);
@@ -92,7 +92,7 @@ public class ContentOverviewTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await SetStateAsync(fixture, source, VersionState.Published);
         var (newer, _) = await CreateVersionAsync(_author, stale, "pl", source);
         await SetStateAsync(fixture, source, VersionState.Withdrawn);
-        await SetStateAsync(fixture, newer, VersionState.Published, isMajorChange: true);
+        await SetStateAsync(fixture, newer, VersionState.Published);
         await SetStateAsync(fixture, en, VersionState.Published);
 
         (await ListAsync("todo=true")).Should().BeEquivalentTo([draft, overdue, stale]);
@@ -134,7 +134,7 @@ public class ContentOverviewTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (newer, _) = await CreateVersionAsync(_author, contentId, "pl", pl);
         await (await ConfirmAsync(newer)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "not_translation");
         await SetStateAsync(fixture, pl, VersionState.Withdrawn);
-        await SetStateAsync(fixture, newer, VersionState.Published, isMajorChange: true);
+        await SetStateAsync(fixture, newer, VersionState.Published);
         (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{en}")).GetProperty("isStale").GetBoolean().Should().BeTrue();
 
         (await ConfirmAsync(en)).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -186,7 +186,7 @@ public class ContentOverviewTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await CreateCourseVersionAsync(_author, courseId, "en", pl);
         await InsertCourseVersionAsync(fixture, courseId, "pl", 2, VersionState.Withdrawn);
         var versions = (await GetJsonAsync(_author, Routes.Editorial.Courses)).GetProperty("items")[0].GetProperty("versions").EnumerateArray().ToList();
-        await SetCourseStateAsync(fixture, versions.Single(v => v.GetProperty("versionNo").GetInt32() == 2).GetProperty("id").GetGuid(), VersionState.Withdrawn, isMajorChange: true);
+        await SetCourseStateAsync(fixture, versions.Single(v => v.GetProperty("versionNo").GetInt32() == 2).GetProperty("id").GetGuid(), VersionState.Withdrawn);
 
         versions = (await GetJsonAsync(_author, Routes.Editorial.Courses)).GetProperty("items")[0].GetProperty("versions").EnumerateArray().ToList();
 

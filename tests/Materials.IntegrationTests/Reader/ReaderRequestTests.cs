@@ -13,7 +13,7 @@ public class ReaderRequestTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    public static TheoryData<string> ReaderUrls => [Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/{Guid.Empty}", $"{Routes.Catalog.Contents}/{Guid.Empty}/offline", Routes.Catalog.Courses, $"{Routes.Catalog.Courses}/{Guid.Empty}", Routes.Catalog.Sync, $"{Routes.Catalog.References}?kind=content&code={Guid.Empty}", $"{Routes.Catalog.Search}?q=sen", $"{Routes.Catalog.Suggest}?q=sen", Routes.Me.Favorites, Routes.Me.History, Routes.Me.Continue, $"{Routes.Me.Contents}/{Guid.Empty}/state", Routes.Me.Courses, $"{Routes.Me.Courses}/{Guid.Empty}"];
+    public static TheoryData<string> ReaderUrls => [Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/{Guid.Empty}", Routes.Catalog.Courses, $"{Routes.Catalog.Courses}/{Guid.Empty}", Routes.Catalog.Sync, $"{Routes.Catalog.References}?kind=content&code={Guid.Empty}", $"{Routes.Catalog.Search}?q=sen", $"{Routes.Catalog.Suggest}?q=sen", Routes.Me.Favorites, Routes.Me.History, Routes.Me.Continue, $"{Routes.Me.Contents}/{Guid.Empty}/state", Routes.Me.Courses, $"{Routes.Me.Courses}/{Guid.Empty}"];
 
     private HttpClient ReaderWith(string? experience, string? language) => fixture.CreateClient(TestIdentity.ReaderWith(experience, language));
 

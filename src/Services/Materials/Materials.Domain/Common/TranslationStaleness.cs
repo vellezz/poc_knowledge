@@ -14,7 +14,6 @@ public static class TranslationStaleness
         return versionsOfParent.Any(v =>
             v.Language == source.Language
             && v.VersionNo > source.VersionNo
-            && v.IsMajorChange
             && v.State is VersionState.Published or VersionState.Withdrawn);
     }
 }

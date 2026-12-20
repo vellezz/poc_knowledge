@@ -10,7 +10,6 @@ export interface CommonForm {
   level: string;
   ageBand: string;
   reviewDueAt: string;
-  isMajorChange: boolean;
   experiences: string[];
   tags: string[];
 }
@@ -22,7 +21,6 @@ interface StoredCommon {
   level?: string | null;
   ageBand?: string | null;
   reviewDueAt?: unknown;
-  isMajorChange?: boolean;
   experiences: string[];
   tags: string[];
 }
@@ -34,7 +32,6 @@ export const commonForm = (version: StoredCommon): CommonForm => ({
   level: version.level ?? '',
   ageBand: version.ageBand ?? '',
   reviewDueAt: String(version.reviewDueAt ?? '').slice(0, 10),
-  isMajorChange: version.isMajorChange ?? false,
   experiences: version.experiences,
   tags: version.tags,
 });
@@ -106,7 +103,6 @@ export class CommonSettings {
       </label>
       <label>Wiek czytelników<input #age maxlength="32" placeholder="np. 18–40" [value]="form().ageBand" (input)="patch({ ageBand: age.value })" /></label>
       <label>Kiedy przejrzeć ponownie<input #review type="date" [value]="form().reviewDueAt" (input)="patch({ reviewDueAt: review.value })" /></label>
-      <label class="check"><input #major type="checkbox" [checked]="form().isMajorChange" (change)="patch({ isMajorChange: major.checked })" /> To duża zmiana: tłumaczenia trzeba będzie poprawić</label>
     </fieldset>
   `,
 })

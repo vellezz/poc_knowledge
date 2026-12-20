@@ -19,15 +19,12 @@ internal sealed class StoredContentVersion(ContentVersion version)
     public string? ReviewComment => version.ReviewComment;
     public DateTimeOffset? PublishedAt => version.PublishedAt;
     public DateOnly? ReviewDueAt => version.ReviewDueAt;
-    public bool IsMajorChange => version.IsMajorChange;
     public Guid? SourceVersionId => version.SourceVersionId?.Value;
     public int? CompletionPercent => version.Completion.Percent;
     public int? CompletionMinSec => version.Completion.MinSec;
     public string BodyMarkdown => version.Body.Markdown;
     public int BodyFormatVersion => version.Body.FormatVersion;
     public string? MinAppVersion => version.MinAppVersion;
-    public bool AllowOffline => version.AllowOffline;
-    public long? OfflineSizeBytes => version.OfflineSizeBytes;
     public string RowVersion => RowVersionText.Format(version.RowVersion);
 
     public IReadOnlyCollection<VersionExperience> Experiences => version.Experiences;

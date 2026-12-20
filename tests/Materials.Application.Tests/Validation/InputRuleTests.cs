@@ -39,7 +39,7 @@ public class InputRuleTests
     }
 
     private static SaveVersionInput Draft(string title = "Tytuł") => new(
-        title, null, null, null, null, null, false, 90, null, null, false, null, "Treść.", ["mental"], ["sen"], [], [], [], []);
+        title, null, null, null, null, null, 90, null, null, "Treść.", ["mental"], ["sen"], [], [], [], []);
 
     [Fact]
     public async Task Create_content_checks_the_type()
@@ -58,11 +58,11 @@ public class InputRuleTests
     public async Task Save_version_limits_text_fields_and_ranges()
         => (await ErrorsOf(new SaveVersionCommand(Guid.NewGuid(), 1, Draft(new string('x', 301)) with
             {
-                Level = new string('x', 33), DurationSec = -1, CompletionPercent = 101, CompletionMinSec = -1, OfflineSizeBytes = -1,
+                Level = new string('x', 33), DurationSec = -1, CompletionPercent = 101, CompletionMinSec = -1,
             })))
             .Should().BeEquivalentTo([
                 ("title", "too_long"), ("level", "too_long"), ("durationSec", "out_of_range"), ("completionPercent", "out_of_range"),
-                ("completionMinSec", "out_of_range"), ("offlineSizeBytes", "out_of_range")]);
+                ("completionMinSec", "out_of_range")]);
 
     [Fact]
     public async Task Save_version_codes_must_not_be_empty_or_repeated_ignoring_case()
@@ -118,10 +118,10 @@ public class InputRuleTests
     {
         var lesson = Guid.NewGuid();
 
-        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("", null, null, null, null, null, false, "Wstęp.", ["m", "M"], [],
+        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("", null, null, null, null, null, "Wstęp.", ["m", "M"], [],
                 [new CourseModuleItem("", [lesson]), new CourseModuleItem("M2", [Guid.NewGuid(), lesson])]))))
             .Should().BeEquivalentTo([("title", "required"), ("experiences[1]", "duplicate_value"), ("modules[0].title", "required"), ("modules[1].lessons[1]", "duplicate_lesson")]);
-        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("K", null, null, null, null, null, false, "Wstęp.", [], [],
+        (await ErrorsOf(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("K", null, null, null, null, null, "Wstęp.", [], [],
                 [.. Enumerable.Range(0, 51).Select(i => new CourseModuleItem($"M{i}", []))]))))
             .Should().Equal(("modules", "too_large"));
     }

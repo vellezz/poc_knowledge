@@ -35,7 +35,7 @@ internal static class CatalogSamples
         => Succeeded(course.StartVersion(language ?? Pl, new VersionLine(null, false), source, Operator, T0));
 
     public static ContentRevisionInput Input(string title = "Tytuł")
-        => new(title, null, null, null, null, null, false, null, null, null, false, null, [], [], [], [], [], []);
+        => new(title, null, null, null, null, null, null, null, null, [], [], [], [], [], []);
 
     public static ContentRevisionInput PublishableInput(string title = "Tytuł")
         => Input(title) with { CompletionPercent = 90, CompletionMinSec = 60, Experiences = ["mental"], Tags = ["sen"] };

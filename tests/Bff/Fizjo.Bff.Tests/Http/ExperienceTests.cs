@@ -17,7 +17,6 @@ public class ExperienceTests
     [InlineData("GET", "/v1/materials/contents", "/v1/catalog/contents")]
     [InlineData("GET", "/v1/materials/contents/" + Id, "/v1/catalog/contents/" + Id)]
     [InlineData("POST", "/v1/materials/contents/batch", "/v1/catalog/contents/batch")]
-    [InlineData("GET", "/v1/materials/contents/" + Id + "/offline", "/v1/catalog/contents/" + Id + "/offline")]
     [InlineData("GET", "/v1/materials/courses", "/v1/catalog/courses")]
     [InlineData("GET", "/v1/materials/courses/" + Id, "/v1/catalog/courses/" + Id)]
     [InlineData("GET", "/v1/materials/references", "/v1/catalog/references")]

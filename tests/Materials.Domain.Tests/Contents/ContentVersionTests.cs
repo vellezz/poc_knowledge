@@ -149,17 +149,16 @@ public class ContentVersionTests
     }
 
     [Fact]
-    public void A_copy_in_the_same_language_stays_a_translation_of_the_same_source_and_does_not_copy_the_major_change_flag()
+    public void A_copy_in_the_same_language_stays_a_translation_of_the_same_source()
     {
         var content = NewContent();
-        var original = Draft(content).Revised(content, Revision(PublishableInput() with { IsMajorChange = true, Sources = [new SourceInput("z1", "Książka", null, null)] }), ProcessedBody);
+        var original = Draft(content).Revised(content, Revision(PublishableInput() with { Sources = [new SourceInput("z1", "Książka", null, null)] }), ProcessedBody);
         var translation = Succeeded(content.StartVersion(En, new VersionLine(null, false), original, ProcessedBody, Operator, T0));
 
         var copy = Succeeded(content.StartVersion(En, new VersionLine(VersionNo.First, false), translation, ProcessedBody, Operator, T0));
 
         translation.SourceVersionId.Should().Be(original.Id);
         copy.SourceVersionId.Should().Be(original.Id);
-        copy.IsMajorChange.Should().BeFalse();
         copy.Body.Markdown.Should().Be(original.Body.Markdown);
         copy.References.Should().HaveCount(original.References.Count);
         copy.Media.Select(m => m.MediaId).Should().Equal(Media);

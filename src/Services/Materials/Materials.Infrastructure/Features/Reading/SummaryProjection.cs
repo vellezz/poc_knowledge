@@ -9,13 +9,13 @@ namespace Materials.Infrastructure.Features.Reading;
 
 internal sealed record SummaryProjection(
     Guid ContentId, ContentType Type, Guid VersionId, LanguageCode Language, string Title, string? Summary,
-    int? DurationSec, string? Level, string? AgeBand, DateTimeOffset PublishedAt, string? MinAppVersion, bool AllowOffline)
+    int? DurationSec, string? Level, string? AgeBand, DateTimeOffset PublishedAt, string? MinAppVersion)
 {
     public static readonly Expression<Func<ContentVersion, Content, SummaryProjection>> Projection = (v, c) => new SummaryProjection(
         v.ContentId.Value, c.Type, v.Id.Value, v.Language, v.Title, v.Summary, v.DurationSec,
-        v.Level, v.AgeBand, v.PublishedAt!.Value, v.MinAppVersion, v.AllowOffline);
+        v.Level, v.AgeBand, v.PublishedAt!.Value, v.MinAppVersion);
 
     public ContentSummary ToSummary(IReadOnlyList<ReadingTagDto> tags) => new(
         ContentId, EnumText.ToText(Type), VersionId, Language.Value, Title, Summary, DurationSec, Level, AgeBand,
-        tags, PublishedAt, MinAppVersion, AllowOffline);
+        tags, PublishedAt, MinAppVersion);
 }

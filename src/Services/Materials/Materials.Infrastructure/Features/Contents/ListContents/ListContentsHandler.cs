@@ -67,11 +67,11 @@ internal sealed class ListContentsHandler(MaterialsDbContext db, TimeProvider cl
         var ids = shown.Select(c => c.Id).ToList();
         var versions = (await db.ContentVersions.AsNoTracking()
                 .Where(v => ids.Contains(v.ContentId))
-                .Select(v => new { v.ContentId, v.Id, v.Language, v.VersionNo, v.State, v.Title, v.Summary, v.ReviewDueAt, v.IsMajorChange, v.SourceVersionId, Last = v.WorkflowLog.OrderByDescending(l => l.At).Select(l => new { l.UserId, l.At }).FirstOrDefault(), Experiences = v.Experiences.Select(e => e.Code).ToList(), Tags = v.Tags.Select(t => t.Code).ToList() })
+                .Select(v => new { v.ContentId, v.Id, v.Language, v.VersionNo, v.State, v.Title, v.Summary, v.ReviewDueAt, v.SourceVersionId, Last = v.WorkflowLog.OrderByDescending(l => l.At).Select(l => new { l.UserId, l.At }).FirstOrDefault(), Experiences = v.Experiences.Select(e => e.Code).ToList(), Tags = v.Tags.Select(t => t.Code).ToList() })
                 .ToListAsync(cancellationToken))
             .ToLookup(v => v.ContentId);
         var facts = versions.ToDictionary(g => g.Key,
-            g => g.Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange)).ToList());
+            g => g.Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State)).ToList());
         return new Page<ContentListItem>(
             [.. shown.Select(c => new ContentListItem(
                 c.Id.Value, EnumText.ToText(c.Type), c.CreatedAt, c.UpdatedAt,

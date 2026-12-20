@@ -64,7 +64,6 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         version.State.Should().Be(VersionState.Draft);
         version.Language.Should().Be("pl");
         version.BodyMarkdown.Should().BeEmpty();
-        version.AllowOffline.Should().BeFalse();
         version.SourceVersionId.Should().BeNull();
         version.BodyFormatVersion.Should().Be(1);
         version.Experiences.Should().BeEmpty();
@@ -138,8 +137,8 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await SaveOkAsync(_author, versionId, rowVersion, Command(body, "Sen dobry") with
         {
             Summary = "Opis", DurationSec = 120, Level = "basic", AgeBand = "adult", ReviewDueAt = new DateOnly(2027, 1, 1),
-            IsMajorChange = true, CompletionPercent = 80, CompletionMinSec = 30, MinAppVersion = "2.0", AllowOffline = true,
-            OfflineSizeBytes = 99, Experiences = ["mental", "fizjo"], Tags = ["sen"], Persons = [new PersonRef("anna", "author")],
+            CompletionPercent = 80, CompletionMinSec = 30, MinAppVersion = "2.0",
+            Experiences = ["mental", "fizjo"], Tags = ["sen"], Persons = [new PersonRef("anna", "author")],
             Sources = [new SourceItem("z1", "Walker", "https://example.org", null)],
             FollowUps = [new FollowUpItem("exercise", SampleIds.Id1, "Zrób ćwiczenie", null, false)],
             RequiredQuizCodes = [SampleIds.SenQuiz1],
@@ -154,9 +153,8 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         copy.Title.Should().Be(source.Title);
         (copy.Summary, copy.DurationSec, copy.Level, copy.AgeBand, copy.ReviewDueAt)
             .Should().Be((source.Summary, source.DurationSec, source.Level, source.AgeBand, source.ReviewDueAt));
-        (copy.CompletionPercent, copy.CompletionMinSec, copy.MinAppVersion, copy.AllowOffline, copy.OfflineSizeBytes)
-            .Should().Be((source.CompletionPercent, source.CompletionMinSec, source.MinAppVersion, source.AllowOffline, source.OfflineSizeBytes));
-        copy.IsMajorChange.Should().BeFalse("zmiana istotna opisuje konkretną wersję, nie przechodzi na kopię");
+        (copy.CompletionPercent, copy.CompletionMinSec, copy.MinAppVersion)
+            .Should().Be((source.CompletionPercent, source.CompletionMinSec, source.MinAppVersion));
         copy.BodyMarkdown.Should().Be(source.BodyMarkdown);
         copy.Experiences.Select(x => x.Code).Should().BeEquivalentTo(source.Experiences.Select(x => x.Code));
         copy.Tags.Select(x => x.Code).Should().BeEquivalentTo(source.Tags.Select(x => x.Code));
@@ -317,7 +315,7 @@ public class AdminContentTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await SetStateAsync(fixture, pl, VersionState.Published);
         var (newer, _) = await CreateVersionAsync(_author, contentId, "pl", pl);
         await SetStateAsync(fixture, pl, VersionState.Withdrawn); // one published version per language
-        await SetStateAsync(fixture, newer, VersionState.Published, isMajorChange: true);
+        await SetStateAsync(fixture, newer, VersionState.Published);
 
         var versions = (await GetJsonAsync(_author, Routes.Editorial.Contents)).GetProperty("items")[0].GetProperty("versions").EnumerateArray()
             .ToDictionary(v => (v.GetProperty("language").GetString(), v.GetProperty("versionNo").GetInt32()));

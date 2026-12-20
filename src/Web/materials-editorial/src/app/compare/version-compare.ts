@@ -167,7 +167,6 @@ function settingsOf(version: Version, names: Names): Record<string, string> {
     'Grupa wiekowa': version.ageBand ?? '',
     'Czas trwania (s)': String(version.durationSec ?? ''),
     'Termin przeglądu': version.reviewDueAt ? dayOf(String(version.reviewDueAt).slice(0, 10)) : '',
-    'Duża zmiana': yesNo(version.isMajorChange),
   };
   if ('modules' in version) {
     const program = version.modules.flatMap(({ title, lessons }) => [title, ...lessons.map(lesson => `• ${titleOf(lesson.versions)}`)]);
@@ -187,7 +186,6 @@ function settingsOf(version: Version, names: Names): Record<string, string> {
     'Wymagane quizy': [...version.requiredQuizCodes].sort().join(', '),
     'Co dalej': followUps.join('\n'),
     Źródła: version.sources.map(({ text, url, doi }) => `• ${[text, url, doi].filter(Boolean).join(', ')}`).join('\n'),
-    'Dostępny bez internetu': yesNo(version.allowOffline),
     'Najstarsza wersja aplikacji': version.minAppVersion ?? '',
   };
 }

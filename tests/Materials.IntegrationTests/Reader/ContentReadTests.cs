@@ -36,7 +36,7 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var command = Publishable("O śnie") with
         {
             Summary = "Krótko", DurationSec = 300, Level = "basic", AgeBand = "adult", Tags = ["sen"],
-            MinAppVersion = "2.1.0", AllowOffline = true, OfflineSizeBytes = 1234,
+            MinAppVersion = "2.1.0",
         };
         var (contentId, versionId) = await PublishAsync(_operator, "o-snie", command, type: "audio");
         await PublishAsync(_operator, "bez-pol", Publishable("Bez pól"));
@@ -58,7 +58,6 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         summary.GetProperty("level").GetString().Should().Be("basic");
         summary.GetProperty("ageBand").GetString().Should().Be("adult");
         summary.GetProperty("minAppVersion").GetString().Should().Be("2.1.0");
-        summary.GetProperty("allowOffline").GetBoolean().Should().BeTrue();
         summary.GetProperty("publishedAt").GetDateTimeOffset().Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
         var tag = summary.GetProperty("tags").EnumerateArray().Single();
         tag.GetProperty("code").GetString().Should().Be("sen");
@@ -384,48 +383,5 @@ public class ContentReadTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await (await _reader.PostAsJsonAsync(Routes.Catalog.ContentsBatch, new { ids }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invalid_parameter");
         (await _reader.BatchOkAsync(new { ids = ids.Take(100) })).GetArrayLength().Should().Be(0);
-    }
-
-    [Fact]
-    public async Task The_offline_package_has_the_detail_media_codes_and_size()
-    {
-        await PutPersonAsync(_operator, "anna", "pl", "Anna", photoMediaCode: SampleIds.Id2);
-        var (contentId, _) = await PublishAsync(_operator, "na-droge", Publishable("Offline", DetailBodyWithoutReferences) with
-        {
-            AllowOffline = true, OfflineSizeBytes = 4096, Persons = [new PersonRef("anna", "author")],
-        });
-
-        var package = await _reader.ReadOkAsync($"{Routes.Catalog.Contents}/{contentId}/offline");
-
-        package.GetProperty("content").GetProperty("summary").GetProperty("id").GetGuid().Should().Be(contentId);
-        package.GetProperty("content").GetProperty("body").GetProperty("blocks").GetArrayLength().Should().BeGreaterThan(0);
-        package.GetProperty("sizeBytes").GetInt64().Should().Be(4096);
-        package.GetProperty("mediaCodes").EnumerateArray().Select(c => c.GetString())
-            .Should().BeEquivalentTo(SampleIds.FazySnu, SampleIds.Id2);
-    }
-
-    private const string DetailBodyWithoutReferences = """
-        ## Sen {#s1}
-
-        ![Fazy snu](media:1vBzKnY4HTEUe0WykeWiuJ)
-        """;
-
-    [Fact]
-    public async Task The_offline_package_size_is_0_when_not_given()
-    {
-        var (contentId, _) = await PublishAsync(_operator, "na-droge", Publishable("Offline") with { AllowOffline = true });
-
-        (await _reader.ReadOkAsync($"{Routes.Catalog.Contents}/{contentId}/offline")).GetProperty("sizeBytes").GetInt64().Should().Be(0);
-    }
-
-    [Fact]
-    public async Task A_content_that_does_not_allow_offline_is_409_and_an_invisible_one_is_404()
-    {
-        var (online, _) = await PublishAsync(_operator, "online", Publishable("Online"));
-        var (fizjo, _) = await PublishAsync(_operator, "fizjo", Publishable("Fizjo", "Treść.", "fizjo") with { AllowOffline = true });
-
-        await (await _reader.GetAsync($"{Routes.Catalog.Contents}/{online}/offline", Ct)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "offline_not_allowed");
-        await (await _reader.GetAsync($"{Routes.Catalog.Contents}/{fizjo}/offline", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await _reader.GetAsync($"{Routes.Catalog.Contents}/{Guid.NewGuid()}/offline", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
     }
 }

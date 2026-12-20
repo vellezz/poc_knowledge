@@ -132,7 +132,7 @@ public class ContentVersionWorkflowTests
     {
         var content = NewContent();
         var current = Draft(content).Revised(content, Publishable(), Processed("Stara.")).MoveTo(content, VersionState.Published);
-        var next = Draft(content).Revised(content, Revision(PublishableInput() with { IsMajorChange = true }), Processed("Nowa.")).MoveTo(content, VersionState.Approved);
+        var next = Draft(content).Revised(content, Publishable(), Processed("Nowa.")).MoveTo(content, VersionState.Approved);
 
         ContentLifecycle.Publish(content, next, current, Operator, null, Processed("Nowa."), [], T0.AddHours(1)).IsSuccess.Should().BeTrue();
 
@@ -146,7 +146,7 @@ public class ContentVersionWorkflowTests
         });
         next.DomainEvents.OfType<ContentVersionPublished>().Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            ContentId = content.Id, VersionId = next.Id, Language = Lang("pl"), Experiences = new[] { Exp("mental") }, Tags = new[] { Dict("sen") }, IsMajorChange = true,
+            ContentId = content.Id, VersionId = next.Id, Language = Lang("pl"), Experiences = new[] { Exp("mental") }, Tags = new[] { Dict("sen") },
             OccurredAt = T0.AddHours(1),
         });
         current.DomainEvents.OfType<ContentVersionWithdrawn>().Should().BeEmpty("materiał jest nadal dostępny w nowej wersji");

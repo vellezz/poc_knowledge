@@ -720,7 +720,6 @@ export interface components {
             versionNo?: number;
             state: string;
             title: string;
-            isMajorChange?: boolean;
             /** Format: date-time */
             publishedAt?: string | null;
             /** Format: date-time */
@@ -793,7 +792,6 @@ export interface components {
             publishedAt?: string | null;
             /** Format: date-time */
             reviewDueAt?: unknown;
-            isMajorChange?: boolean;
             /** Format: uuid */
             sourceVersionId?: string | null;
             isStale?: boolean;
@@ -818,7 +816,6 @@ export interface components {
             versionNo?: number;
             state: string;
             title: string;
-            isMajorChange?: boolean;
             /** Format: date-time */
             publishedAt?: string | null;
             /** Format: date-time */
@@ -1095,7 +1092,6 @@ export interface components {
             ageBand?: string;
             /** Format: date-time */
             reviewDueAt?: unknown;
-            isMajorChange?: boolean;
             bodyMarkdown: string;
             experiences: string[];
             tags: string[];
@@ -1120,15 +1116,11 @@ export interface components {
             ageBand?: string;
             /** Format: date-time */
             reviewDueAt?: unknown;
-            isMajorChange?: boolean;
             /** Format: int32 */
             completionPercent?: (number | (null)) | null;
             /** Format: int32 */
             completionMinSec?: (number | (null)) | null;
             minAppVersion?: string;
-            allowOffline?: boolean;
-            /** Format: int64 */
-            offlineSizeBytes?: (number | (null)) | null;
             bodyMarkdown: string;
             experiences: string[];
             tags: string[];
@@ -1206,7 +1198,6 @@ export interface components {
             publishedAt?: string | null;
             /** Format: date-time */
             reviewDueAt?: unknown;
-            isMajorChange?: boolean;
             /** Format: uuid */
             sourceVersionId?: string | null;
             isStale?: boolean;
@@ -1222,9 +1213,6 @@ export interface components {
             /** Format: int32 */
             bodySchemaVersion?: number;
             minAppVersion?: string;
-            allowOffline?: boolean;
-            /** Format: int64 */
-            offlineSizeBytes?: (number | (null)) | null;
             rowVersion: string;
             experiences: string[];
             tags: string[];

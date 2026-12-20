@@ -55,16 +55,6 @@ namespace Fizjo.Bff.Clients.Materials
         [Post("/v1/catalog/contents/batch")]
         Task<ICollection<ContentSummary>> CatalogContentsBatchAsync([Query] string experience, [Query] string language, [Body] ContentBatchRequest body, CancellationToken cancellationToken = default);
 
-        /// <param name="contentId">contentId parameter</param>
-        /// <param name="experience">experience parameter</param>
-        /// <param name="language">language parameter</param>
-        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
-        /// <returns>OK</returns>
-        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
-        [Headers("Accept: application/json")]
-        [Get("/v1/catalog/contents/{contentId}/offline")]
-        Task<OfflinePackage> CatalogContentsOfflineAsync(System.Guid contentId, [Query] string experience, [Query] string language, CancellationToken cancellationToken = default);
-
         /// <param name="experience">experience parameter</param>
         /// <param name="language">language parameter</param>
         /// <param name="tag">tag parameter</param>
@@ -439,9 +429,6 @@ namespace Fizjo.Bff.Clients.Materials
 
         [JsonPropertyName("minAppVersion")]
         public string MinAppVersion { get; set; }
-
-        [JsonPropertyName("allowOffline")]
-        public bool AllowOffline { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -857,32 +844,6 @@ namespace Fizjo.Bff.Clients.Materials
 
         [JsonPropertyName("completed")]
         public bool Completed { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class OfflinePackage
-    {
-
-        [JsonPropertyName("content")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public ReadingContentDetail Content { get; set; } = new ReadingContentDetail();
-
-        [JsonPropertyName("mediaCodes")]
-        [System.ComponentModel.DataAnnotations.Required]
-        public ICollection<string> MediaCodes { get; set; } = new System.Collections.ObjectModel.Collection<string>();
-
-        [JsonPropertyName("sizeBytes")]
-        public long SizeBytes { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 

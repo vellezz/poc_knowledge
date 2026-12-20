@@ -52,7 +52,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         if (source is not null)
         {
             version.WriteBody(source.Body);
-            version.Describe(source.Title, source.Summary, source.DurationSec, source.Level, source.AgeBand, source.ReviewDueAt, isMajorChange: false);
+            version.Describe(source.Title, source.Summary, source.DurationSec, source.Level, source.AgeBand, source.ReviewDueAt);
             version._experiences.AddRange(source._experiences.Select(e => new CourseExperience(e.Code)));
             version._tags.AddRange(source._tags.Select(t => new CourseTag(t.Code)));
             version._modules.AddRange(source._modules.OrderBy(m => m.Order).Select(m => m.Copy()));
@@ -74,7 +74,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         _references.AddRange(body.References.Select(CourseReference.From));
         _media.Clear();
         _media.AddRange(body.MediaIds.Select(id => new CourseMedia(id)));
-        Describe(revision.Title, revision.Summary, revision.DurationSec, revision.Level, revision.AgeBand, revision.ReviewDueAt, revision.IsMajorChange);
+        Describe(revision.Title, revision.Summary, revision.DurationSec, revision.Level, revision.AgeBand, revision.ReviewDueAt);
         _experiences.Clear();
         _experiences.AddRange(revision.Experiences.Select(code => new CourseExperience(code)));
         _tags.Clear();
@@ -95,7 +95,7 @@ public sealed class CourseVersion : EditorialVersion<CourseVersionId>
         MarkPublished(actor, comment, now);
         Raise(new CourseVersionPublished(
             CourseId, Id, Language,
-            [.. _experiences.Select(e => e.Code)], [.. _tags.Select(t => t.Code)], IsMajorChange, now));
+            [.. _experiences.Select(e => e.Code)], [.. _tags.Select(t => t.Code)], now));
         return Result.Success();
     }
 

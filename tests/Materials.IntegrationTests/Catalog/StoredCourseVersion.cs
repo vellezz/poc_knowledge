@@ -20,7 +20,6 @@ internal sealed class StoredCourseVersion(CourseVersion version)
     public string? ReviewComment => version.ReviewComment;
     public DateTimeOffset? PublishedAt => version.PublishedAt;
     public DateOnly? ReviewDueAt => version.ReviewDueAt;
-    public bool IsMajorChange => version.IsMajorChange;
     public Guid? SourceVersionId => version.SourceVersionId?.Value;
     public string RowVersion => RowVersionText.Format(version.RowVersion);
 

@@ -10,7 +10,7 @@ internal static class ContentVersionFilters
     public static IQueryable<ContentVersion> WhereStale(this IQueryable<ContentVersion> versions, MaterialsDbContext db)
         => versions.Where(v => v.State != VersionState.Withdrawn && db.ContentVersions.Any(source => source.Id == v.SourceVersionId
             && db.ContentVersions.Any(newer => newer.ContentId == v.ContentId && newer.Language == source.Language
-                && newer.VersionNo.CompareTo(source.VersionNo) > 0 && newer.IsMajorChange
+                && newer.VersionNo.CompareTo(source.VersionNo) > 0
                 && (newer.State == VersionState.Published || newer.State == VersionState.Withdrawn))));
 
     /// <summary>Versions somebody has to do something about: not published yet, past the review date or translated from an older text.</summary>

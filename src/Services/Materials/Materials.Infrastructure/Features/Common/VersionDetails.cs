@@ -16,11 +16,11 @@ internal static class VersionDetails
         => new(
             v.Id.Value, v.ContentId.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State),
             v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand,
-            v.ReviewComment, v.PublishedAt, v.ReviewDueAt, v.IsMajorChange,
+            v.ReviewComment, v.PublishedAt, v.ReviewDueAt,
             v.SourceVersionId?.Value, isStale,
             v.Completion.Percent, v.Completion.MinSec,
             v.Body.Markdown, body.BodyJson, body.BodyText, v.Body.FormatVersion, MarkupFormat.SchemaVersion,
-            v.MinAppVersion, v.AllowOffline, v.OfflineSizeBytes,
+            v.MinAppVersion,
             RowVersionText.Format(v.RowVersion),
             [.. v.Experiences.Select(e => e.Code.Value).Order(StringComparer.Ordinal)],
             [.. v.Tags.Select(t => t.Code.Value).Order(StringComparer.Ordinal)],
@@ -39,7 +39,7 @@ internal static class VersionDetails
         => new(
             v.Id.Value, v.CourseId.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State),
             v.Title, v.Summary, v.DurationSec, v.Level, v.AgeBand,
-            v.ReviewComment, v.PublishedAt, v.ReviewDueAt, v.IsMajorChange,
+            v.ReviewComment, v.PublishedAt, v.ReviewDueAt,
             v.SourceVersionId?.Value, isStale,
             v.Body.Markdown, body.BodyJson, body.BodyText, v.Body.FormatVersion, MarkupFormat.SchemaVersion,
             RowVersionText.Format(v.RowVersion),

@@ -209,53 +209,6 @@
         }
       }
     },
-    "/v1/catalog/contents/{contentId}/offline": {
-      "get": {
-        "tags": [
-          "CatalogContents"
-        ],
-        "operationId": "CatalogContents_Offline",
-        "parameters": [
-          {
-            "name": "experience",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "language",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "contentId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OfflinePackage"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/catalog/courses": {
       "get": {
         "tags": [
@@ -3330,8 +3283,7 @@
           "ageBand",
           "tags",
           "publishedAt",
-          "minAppVersion",
-          "allowOffline"
+          "minAppVersion"
         ],
         "type": "object",
         "properties": {
@@ -3396,9 +3348,6 @@
           "minAppVersion": {
             "type": "string",
             "nullable": true
-          },
-          "allowOffline": {
-            "type": "boolean"
           }
         }
       },
@@ -3409,7 +3358,6 @@
           "versionNo",
           "state",
           "title",
-          "isMajorChange",
           "publishedAt",
           "reviewDueAt",
           "sourceVersionId",
@@ -3441,9 +3389,6 @@
           },
           "title": {
             "type": "string"
-          },
-          "isMajorChange": {
-            "type": "boolean"
           },
           "publishedAt": {
             "type": "string",
@@ -3764,7 +3709,6 @@
           "reviewComment",
           "publishedAt",
           "reviewDueAt",
-          "isMajorChange",
           "sourceVersionId",
           "isStale",
           "bodyMarkdown",
@@ -3854,9 +3798,6 @@
             "format": "date",
             "nullable": true
           },
-          "isMajorChange": {
-            "type": "boolean"
-          },
           "sourceVersionId": {
             "type": "string",
             "format": "uuid",
@@ -3934,7 +3875,6 @@
           "versionNo",
           "state",
           "title",
-          "isMajorChange",
           "publishedAt",
           "reviewDueAt",
           "sourceVersionId",
@@ -3966,9 +3906,6 @@
           },
           "title": {
             "type": "string"
-          },
-          "isMajorChange": {
-            "type": "boolean"
           },
           "publishedAt": {
             "type": "string",
@@ -4709,37 +4646,6 @@
           }
         }
       },
-      "OfflinePackage": {
-        "required": [
-          "content",
-          "mediaCodes",
-          "sizeBytes"
-        ],
-        "type": "object",
-        "properties": {
-          "content": {
-            "$ref": "#/components/schemas/ReadingContentDetail"
-          },
-          "mediaCodes": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "sizeBytes": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "format": "int64"
-          }
-        }
-      },
       "PageOfContentListItem": {
         "required": [
           "items",
@@ -5350,7 +5256,6 @@
           "level",
           "ageBand",
           "reviewDueAt",
-          "isMajorChange",
           "bodyMarkdown",
           "experiences",
           "tags",
@@ -5396,9 +5301,6 @@
             "type": "string",
             "format": "date",
             "nullable": true
-          },
-          "isMajorChange": {
-            "type": "boolean"
           },
           "bodyMarkdown": {
             "type": "string"
@@ -5477,12 +5379,9 @@
           "level",
           "ageBand",
           "reviewDueAt",
-          "isMajorChange",
           "completionPercent",
           "completionMinSec",
           "minAppVersion",
-          "allowOffline",
-          "offlineSizeBytes",
           "bodyMarkdown",
           "experiences",
           "tags",
@@ -5531,9 +5430,6 @@
             "format": "date",
             "nullable": true
           },
-          "isMajorChange": {
-            "type": "boolean"
-          },
           "completionPercent": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "anyOf": [
@@ -5574,28 +5470,6 @@
           },
           "minAppVersion": {
             "type": "string",
-            "nullable": true
-          },
-          "allowOffline": {
-            "type": "boolean"
-          },
-          "offlineSizeBytes": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              },
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              }
-            ],
-            "format": "int64",
             "nullable": true
           },
           "bodyMarkdown": {
@@ -5979,7 +5853,6 @@
           "reviewComment",
           "publishedAt",
           "reviewDueAt",
-          "isMajorChange",
           "sourceVersionId",
           "isStale",
           "completionPercent",
@@ -5990,8 +5863,6 @@
           "bodyFormatVersion",
           "bodySchemaVersion",
           "minAppVersion",
-          "allowOffline",
-          "offlineSizeBytes",
           "rowVersion",
           "experiences",
           "tags",
@@ -6078,9 +5949,6 @@
             "format": "date",
             "nullable": true
           },
-          "isMajorChange": {
-            "type": "boolean"
-          },
           "sourceVersionId": {
             "type": "string",
             "format": "uuid",
@@ -6162,28 +6030,6 @@
           },
           "minAppVersion": {
             "type": "string",
-            "nullable": true
-          },
-          "allowOffline": {
-            "type": "boolean"
-          },
-          "offlineSizeBytes": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              },
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              }
-            ],
-            "format": "int64",
             "nullable": true
           },
           "rowVersion": {

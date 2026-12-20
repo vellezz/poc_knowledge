@@ -35,12 +35,12 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
     private static string ReaderLanguage(string scenario) => scenario == "other_language" ? "en" : "pl";
 
     private static SaveVersionInput Command(string title, params string[] experiences)
-        => Publishable(title, QuizBody, experiences) with { Tags = ["sen"], AllowOffline = true };
+        => Publishable(title, QuizBody, experiences) with { Tags = ["sen"] };
 
     private static SaveVersionInput Deletable(string title)
         => Publishable(title) with
         {
-            Tags = ["sen"], AllowOffline = true,
+            Tags = ["sen"],
             FollowUps = [new FollowUpItem("quiz", SampleIds.SenQuiz1, "Quiz", "suggests", false)],
         };
 
@@ -89,7 +89,7 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
     [Theory]
     [MemberData(nameof(Scenarios))]
-    public async Task An_invisible_content_does_not_leak_through_lists_details_offline_or_batch(string scenario)
+    public async Task An_invisible_content_does_not_leak_through_lists_details_or_batch(string scenario)
     {
         var (hidden, visible) = await ArrangeAsync(scenario);
         using var reader = fixture.Reader(language: ReaderLanguage(scenario));
@@ -98,7 +98,6 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
             (await reader.ReadOkAsync(url)).Items().Ids().Should().Equal([visible], url);
 
         await (await reader.GetAsync($"{Routes.Catalog.Contents}/{hidden}", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
-        await (await reader.GetAsync($"{Routes.Catalog.Contents}/{hidden}/offline", Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "not_found");
         (await reader.ReadOkAsync($"{Routes.Catalog.Contents}/{visible}")).GetProperty("summary").GetProperty("id").GetGuid().Should().Be(visible);
 
         var batch = await reader.BatchOkAsync(new { ids = new[] { hidden, visible } });
@@ -185,7 +184,7 @@ public class VisibilityLeakTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (visible, _) = await PublishAsync(_operator, "widoczny", Publishable("Widoczny"));
         using var panel = fixture.CreateClient(new TestIdentity(TestIdentity.Admin("operator").Claims, "pl"));
 
-        foreach (var url in new[] { Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/{visible}", $"{Routes.Catalog.Contents}/{visible}/offline", Routes.Catalog.Courses, $"{Routes.Catalog.Courses}/{Guid.NewGuid()}", Routes.Catalog.Sync, $"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}" })
+        foreach (var url in new[] { Routes.Catalog.Contents, $"{Routes.Catalog.Contents}/{visible}", Routes.Catalog.Courses, $"{Routes.Catalog.Courses}/{Guid.NewGuid()}", Routes.Catalog.Sync, $"{Routes.Catalog.References}?kind=quiz&code={SampleIds.SenQuiz1}" })
             await (await panel.GetAsync(url, Ct)).ShouldBeProblemAsync(HttpStatusCode.Forbidden);
         await (await panel.PostAsJsonAsync(Routes.Catalog.ContentsBatch, new { ids = new[] { visible } }, Ct))
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden);

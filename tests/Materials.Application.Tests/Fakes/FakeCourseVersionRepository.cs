@@ -29,7 +29,7 @@ internal sealed class FakeCourseVersionRepository : ICourseVersionRepository
 
     public Task<bool> IsStaleAsync(CourseVersion version, CancellationToken ct)
         => Task.FromResult(TranslationStaleness.IsStale(version.SourceVersionId?.Value, [.. Items.Where(v => v.CourseId == version.CourseId)
-            .Select(v => new VersionLineFact(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange))]));
+            .Select(v => new VersionLineFact(v.Id.Value, v.Language, v.VersionNo.Value, v.State))]));
 
     public Task<bool> IsSourceOfAnotherAsync(CourseVersionId id, CancellationToken ct) => Task.FromResult(Items.Any(v => v.SourceVersionId == id));
 

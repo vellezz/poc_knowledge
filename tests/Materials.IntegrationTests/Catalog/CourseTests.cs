@@ -131,10 +131,10 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (courseId, v1, rowVersion) = await CreateCourseDraftAsync(_author);
         await SaveCourseOkAsync(_author, v1, rowVersion, Publishable(Module("Pierwszy", a, b), Module("Drugi")) with
         {
-            Summary = "Opis", DurationSec = 600, Level = "basic", AgeBand = "18+", IsMajorChange = true,
+            Summary = "Opis", DurationSec = 600, Level = "basic", AgeBand = "18+",
             ReviewDueAt = new DateOnly(2027, 1, 2), Experiences = ["mental", "fizjo"],
         });
-        await SetCourseStateAsync(fixture, v1, VersionState.Published, isMajorChange: true);
+        await SetCourseStateAsync(fixture, v1, VersionState.Published);
 
         var (copyId, _) = await CreateCourseVersionAsync(_author, courseId, "pl", v1);
 
@@ -144,7 +144,6 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         copy.SourceVersionId.Should().BeNull("kopia w tym samym języku dziedziczy źródło oryginału");
         (copy.Title, copy.Summary, copy.DurationSec, copy.Level, copy.AgeBand, copy.ReviewDueAt)
             .Should().Be((source.Title, "Opis", 600, "basic", "18+", new DateOnly(2027, 1, 2)));
-        copy.IsMajorChange.Should().BeFalse();
         copy.Experiences.Select(e => e.Code.Value).Order().Should().Equal("fizjo", "mental");
         copy.Modules.OrderBy(m => m.Order).Select(m => m.Title).Should().Equal("Pierwszy", "Drugi");
         copy.Modules.OrderBy(m => m.Order).First().Lessons.OrderBy(l => l.Order).Select(l => l.ContentId).Should().Equal(a, b);
@@ -180,7 +179,7 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_translation_goes_stale_when_a_major_version_of_the_source_language_is_published_later()
+    public async Task A_translation_goes_stale_when_a_version_of_the_source_language_is_published_later()
     {
         var (courseId, v1, _) = await CreateCourseDraftAsync(_author);
         await SetCourseStateAsync(fixture, v1, VersionState.Published);
@@ -188,10 +187,9 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{translation}")).GetProperty("isStale").GetBoolean().Should().BeFalse();
 
         var v2 = await InsertCourseVersionAsync(fixture, courseId, "pl", 2, VersionState.Draft);
-        await SetCourseStateAsync(fixture, v2, VersionState.Withdrawn, isMajorChange: false);
-        (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{translation}")).GetProperty("isStale").GetBoolean().Should().BeFalse("zmiana nieistotna");
+        (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{translation}")).GetProperty("isStale").GetBoolean().Should().BeFalse("szkic niczego nie zmienia");
 
-        await SetCourseStateAsync(fixture, v2, VersionState.Withdrawn, isMajorChange: true);
+        await SetCourseStateAsync(fixture, v2, VersionState.Withdrawn);
         (await GetJsonAsync(_author, $"{Routes.Editorial.CourseVersions}/{translation}")).GetProperty("isStale").GetBoolean().Should().BeTrue();
         var course = await GetJsonAsync(_author, $"{Routes.Editorial.Courses}/{courseId}");
         course.GetProperty("versions").EnumerateArray().Single(v => v.GetProperty("id").GetGuid() == translation)
@@ -234,12 +232,12 @@ public class CourseTests(MaterialsAppFixture fixture) : IAsyncLifetime
         await SaveCourseOkAsync(_author, versionId, rowVersion, CourseCommand("Kurs") with
         {
             Summary = "Opis", DurationSec = 90, Level = "basic", AgeBand = "18+", ReviewDueAt = new DateOnly(2027, 3, 4),
-            IsMajorChange = true, Experiences = ["fizjo", "mental"], Tags = ["relaks"],
+            Experiences = ["fizjo", "mental"], Tags = ["relaks"],
         });
 
         var version = await LoadCourseVersionAsync(fixture, versionId);
-        (version.Summary, version.DurationSec, version.Level, version.AgeBand, version.ReviewDueAt, version.IsMajorChange)
-            .Should().Be(("Opis", 90, "basic", "18+", new DateOnly(2027, 3, 4), true));
+        (version.Summary, version.DurationSec, version.Level, version.AgeBand, version.ReviewDueAt)
+            .Should().Be(("Opis", 90, "basic", "18+", new DateOnly(2027, 3, 4)));
         version.Experiences.Select(e => e.Code.Value).Order().Should().Equal("fizjo", "mental");
         version.Tags.Select(t => t.Code.Value).Should().Equal("relaks");
 

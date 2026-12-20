@@ -7,7 +7,7 @@ namespace Materials.Domain.CourseVersions;
 public sealed record CourseRevision
 {
     private CourseRevision(
-        string title, string? summary, int? durationSec, string? level, string? ageBand, DateOnly? reviewDueAt, bool isMajorChange,
+        string title, string? summary, int? durationSec, string? level, string? ageBand, DateOnly? reviewDueAt,
         IReadOnlyList<ExperienceCode> experiences, IReadOnlyList<DictionaryCode> tags, IReadOnlyList<ModulePlan> modules)
     {
         Title = title;
@@ -16,7 +16,6 @@ public sealed record CourseRevision
         Level = level;
         AgeBand = ageBand;
         ReviewDueAt = reviewDueAt;
-        IsMajorChange = isMajorChange;
         Experiences = experiences;
         Tags = tags;
         Modules = modules;
@@ -33,8 +32,6 @@ public sealed record CourseRevision
     public string? AgeBand { get; }
 
     public DateOnly? ReviewDueAt { get; }
-
-    public bool IsMajorChange { get; }
 
     public IReadOnlyList<ExperienceCode> Experiences { get; }
 
@@ -59,7 +56,7 @@ public sealed record CourseRevision
         ];
         if (errors.Count > 0 || input.Title is null) return Failure.Validation(errors);
         return new CourseRevision(
-            input.Title.Trim(), input.Summary, input.DurationSec, input.Level, input.AgeBand, input.ReviewDueAt, input.IsMajorChange,
+            input.Title.Trim(), input.Summary, input.DurationSec, input.Level, input.AgeBand, input.ReviewDueAt,
             experiences, tags, modules);
     }
 }

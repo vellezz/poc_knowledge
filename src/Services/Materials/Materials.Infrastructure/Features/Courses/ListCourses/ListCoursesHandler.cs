@@ -56,11 +56,11 @@ internal sealed class ListCoursesHandler(MaterialsDbContext db, TimeProvider clo
         var ids = shown.Select(c => c.Id).ToList();
         var versions = (await db.CourseVersions.AsNoTracking()
                 .Where(v => ids.Contains(v.CourseId))
-                .Select(v => new { v.CourseId, v.Id, v.Language, v.VersionNo, v.State, v.Title, v.ReviewDueAt, v.IsMajorChange, v.SourceVersionId, Last = v.WorkflowLog.OrderByDescending(l => l.At).Select(l => new { l.UserId, l.At }).FirstOrDefault(), Experiences = v.Experiences.Select(e => e.Code).ToList() })
+                .Select(v => new { v.CourseId, v.Id, v.Language, v.VersionNo, v.State, v.Title, v.ReviewDueAt, v.SourceVersionId, Last = v.WorkflowLog.OrderByDescending(l => l.At).Select(l => new { l.UserId, l.At }).FirstOrDefault(), Experiences = v.Experiences.Select(e => e.Code).ToList() })
                 .ToListAsync(cancellationToken))
             .ToLookup(v => v.CourseId);
         var facts = versions.ToDictionary(g => g.Key,
-            g => g.Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange)).ToList());
+            g => g.Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State)).ToList());
         return new Page<CourseListItem>(
             [.. shown.Select(c => new CourseListItem(
                 c.Id.Value, c.CreatedAt, c.UpdatedAt,

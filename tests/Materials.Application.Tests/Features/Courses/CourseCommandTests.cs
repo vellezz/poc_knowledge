@@ -59,14 +59,14 @@ public class CourseCommandTests
         var lesson = Guid.NewGuid();
 
         var result = await _app.SendAsync(new SaveCourseVersionCommand(version.Id.Value, version.RowVersion,
-            new SaveCourseVersionInput("Nowy", null, null, null, null, null, false, "Wstęp.", [], [], [new CourseModuleItem("M", [lesson])])));
+            new SaveCourseVersionInput("Nowy", null, null, null, null, null, "Wstęp.", [], [], [new CourseModuleItem("M", [lesson])])));
 
         result.Ok().BodyMarkdown.Should().Be("Wstęp.");
         (version.Title, version.Body.Markdown, version.LessonContentIds.Single().Value).Should().Be(("Nowy", "Wstęp.", lesson));
-        (await _app.SendAsync(new SaveCourseVersionCommand(version.Id.Value, version.RowVersion + 1, new SaveCourseVersionInput("Stary", null, null, null, null, null, false, "Wstęp.", [], [], []))))
+        (await _app.SendAsync(new SaveCourseVersionCommand(version.Id.Value, version.RowVersion + 1, new SaveCourseVersionInput("Stary", null, null, null, null, null, "Wstęp.", [], [], []))))
             .Failure!.Code.Should().Be("concurrency_conflict");
         version.Title.Should().Be("Nowy");
-        (await _app.SendAsync(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("X", null, null, null, null, null, false, "Wstęp.", [], [], []))))
+        (await _app.SendAsync(new SaveCourseVersionCommand(Guid.NewGuid(), 1, new SaveCourseVersionInput("X", null, null, null, null, null, "Wstęp.", [], [], []))))
             .Failure!.Code.Should().Be("not_found");
     }
 

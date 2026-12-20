@@ -33,7 +33,7 @@ internal sealed class FakeContentVersionRepository : IContentVersionRepository
 
     public Task<bool> IsStaleAsync(ContentVersion version, CancellationToken ct)
         => Task.FromResult(TranslationStaleness.IsStale(version.SourceVersionId?.Value, [.. Items.Where(v => v.ContentId == version.ContentId)
-            .Select(v => new VersionLineFact(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange))]));
+            .Select(v => new VersionLineFact(v.Id.Value, v.Language, v.VersionNo.Value, v.State))]));
 
     public Task<bool> IsSourceOfAnotherAsync(ContentVersionId id, CancellationToken ct) => Task.FromResult(Items.Any(v => v.SourceVersionId == id));
 

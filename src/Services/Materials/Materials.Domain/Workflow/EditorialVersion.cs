@@ -55,8 +55,6 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
 
     public DateOnly? ReviewDueAt { get; private set; }
 
-    public bool IsMajorChange { get; private set; }
-
     public TId? SourceVersionId { get; private set; }
 
     public long RowVersion { get; private set; }
@@ -181,7 +179,7 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
     }
 
     protected void Describe(
-        string title, string? summary, int? durationSec, string? level, string? ageBand, DateOnly? reviewDueAt, bool isMajorChange)
+        string title, string? summary, int? durationSec, string? level, string? ageBand, DateOnly? reviewDueAt)
     {
         Title = title;
         Summary = summary;
@@ -189,7 +187,6 @@ public abstract class EditorialVersion<TId> : AggregateRoot<TId>
         Level = level;
         AgeBand = ageBand;
         ReviewDueAt = reviewDueAt;
-        IsMajorChange = isMajorChange;
     }
 
     protected void WriteBody(Body body) => Body = body;

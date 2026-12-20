@@ -108,8 +108,6 @@ Aplikacja pobiera pliki wprost z magazynu, bo przesyłanie ich przez BFF obcią�
 
 - **Niezawodność.** Wdrożenie lub awaria BFF nie przerywa odtwarzania ani pobierania, które już trwa.
 
-- **Pobieranie do użytku offline.** Paczka materiału to wiele plików pobieranych naraz; magazyn przyjmuje ten ruch bez udziału serwisów.
-
 - **CDN po migracji.** Adres prowadzący wprost do magazynu można później poprzedzić siecią CDN bez zmian w aplikacji.
 
 **Jak zachowana jest autoryzacja**
@@ -190,7 +188,6 @@ Pełna lista funkcjonalności domeny, pogrupowana według modułu i odbiorcy.
 
 - Publikacja i wycofanie materiału oraz kursu.
 
-- Oznaczenie zmiany istotnej.
 
 - Termin ponownego przeglądu treści i jedna lista wersji do przeglądu: opublikowane wersje materiałów i kursów, każda pozycja z rodzajem (`content` albo `course`).
 
@@ -248,7 +245,6 @@ Pełna lista funkcjonalności domeny, pogrupowana według modułu i odbiorcy.
 
 - Stronicowanie kursorem, ETag, synchronizacja różnicowa. Synchronizacja to jeden strumień „co się zmieniło od”: zmienione i usunięte materiały oraz zmienione i usunięte kursy, z jednym znacznikiem kontynuacji.
 
-- Paczka do użytku offline dla materiałów, które na to pozwalają.
 
 ### Aktywność: działania użytkownika
 
@@ -305,9 +301,9 @@ Schemat `catalog` trzyma treść i jej wersje. Usuwanie jest miękkie, a między
 | Tabela | Najważniejsze pola | Uwagi |
 |---|---|---|
 | `Content` | Id, Type, CreatedAt, UpdatedAt, IsDeleted | Stała tożsamość materiału, wspólna dla wszystkich języków |
-| `ContentVersion` | Id, ContentId, Language, VersionNo, State, Title, Summary, DurationSec, Level, AgeBand, ReviewComment, PublishedAt, ReviewDueAt, IsMajorChange, SourceVersionId, CompletionPercent, CompletionMinSec, RowVersion | Wersja należy do jednego języka. Unikalny indeks filtrowany: jedna opublikowana wersja na materiał i język |
+| `ContentVersion` | Id, ContentId, Language, VersionNo, State, Title, Summary, DurationSec, Level, AgeBand, ReviewComment, PublishedAt, ReviewDueAt, SourceVersionId, CompletionPercent, CompletionMinSec, RowVersion | Wersja należy do jednego języka. Unikalny indeks filtrowany: jedna opublikowana wersja na materiał i język |
 | `ContentVersion` – treść | BodyMarkdown, BodyFormatVersion | Zapisany jest tylko markdown (źródło prawdy) i wersja jego formatu. Bloki JSON (`BodyJson`, z `BodySchemaVersion`) serwis wylicza przy każdym odczycie, bez pamięci podręcznej; czysty tekst (`BodyText`) wylicza przy indeksowaniu |
-| `ContentVersion` – mobile | MinAppVersion, AllowOffline, OfflineSizeBytes | |
+| `ContentVersion` – mobile | MinAppVersion | |
 | `ContentVersionExperience` | VersionId, ExperienceCode | Jeden lub wiele; kod experience ze słownika |
 | `ContentVersionTag`, `Tag` | VersionId, TagCode; Code, Language, Name | Tag: wiersz na kod i język |
 | Term | Id, Code, Name, Definition, Language, UpdatedAt, IsDeleted | Słowniczek pojęć, wiersz na kod i język; Code to cel linku term:. Użycia trafiają do spisu odwołań |
@@ -319,7 +315,7 @@ Schemat `catalog` trzyma treść i jej wersje. Usuwanie jest miękkie, a między
 | `ContentVersionMedia` | VersionId, MediaCode | Kody plików ze wspólnego rejestru mediów; wyliczane przy zapisie |
 | `ContentVersionChecklistItem` | VersionId, BlockId, ItemId | Pozycje list do odhaczania z treści; wyliczane przy zapisie |
 | `Course` | Id, CreatedAt, UpdatedAt, IsDeleted | Jak `Content`, bez typu |
-| `CourseVersion` | Id, CourseId, Language, VersionNo, State, Title, Summary, BodyMarkdown, BodyFormatVersion, DurationSec, Level, AgeBand, ReviewComment, PublishedAt, ReviewDueAt, IsMajorChange, SourceVersionId, RowVersion | Tytuł, streszczenie i treść jak w wersji materiału (ten sam format i ten sam zapis markdownu). Bez warunków ukończenia, autorów, bibliografii i listy „co dalej” |
+| `CourseVersion` | Id, CourseId, Language, VersionNo, State, Title, Summary, BodyMarkdown, BodyFormatVersion, DurationSec, Level, AgeBand, ReviewComment, PublishedAt, ReviewDueAt, SourceVersionId, RowVersion | Tytuł, streszczenie i treść jak w wersji materiału (ten sam format i ten sam zapis markdownu). Bez warunków ukończenia, autorów, bibliografii i listy „co dalej” |
 | `CourseVersionExperience`, `CourseVersionTag` | VersionId, ExperienceCode; VersionId, TagCode | |
 | `CourseModule` | CourseVersionId, Order, Title | |
 | `Lesson` | CourseModuleId, Order, ContentId | Lekcja wskazuje materiał |
@@ -648,7 +644,7 @@ Materiał jest jeden dla wszystkich języków, a każdy język ma własną lini�
 
 - Języki publikują się niezależnie: wersja polska może wyjść dziś, angielska za miesiąc, a poprawka literówki po polsku nie rusza angielskiej.
 
-- Gdy w języku źródłowym wyjdzie wersja oznaczona jako zmiana istotna, panel oznacza tłumaczenia jako nieaktualne.
+- Gdy w języku źródłowym wyjdzie nowa wersja, panel oznacza tłumaczenia jako nieaktualne; tłumacz potwierdza, że tłumaczenie jest aktualne, albo je poprawia.
 
 - Kursy działają tak samo: wersja kursu ma język, lekcje wskazują materiał. Panel nie pozwoli opublikować kursu w języku, w którym brakuje którejś lekcji.
 
@@ -708,7 +704,7 @@ Aplikacja jest projektowana w podejściu mobile first i najpewniej będzie wył�
 
 - **Stare wersje aplikacji:** każdy blok ma `fallbackText`, nieznany blok aplikacja zastępuje tym tekstem. Wersję struktury (`BodySchemaVersion`) podaje odczyt razem z blokami, a materiał może wymagać `MinAppVersion`.
 
-- **Offline:** flaga `AllowOffline` i rozmiar paczki. Postęp i odhaczenia trafiają do kolejki w telefonie i są wysyłane później z identyfikatorem zdarzenia klienta.
+- **Offline:** postęp i odhaczenia trafiają do kolejki w telefonie i są wysyłane później z identyfikatorem zdarzenia klienta.
 
 - **Bez dubli:** `ProcessedClientEvent` odrzuca powtórki, a postęp zapisuje się tylko wtedy, gdy jest wyższy.
 

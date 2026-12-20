@@ -205,12 +205,6 @@ namespace Materials.Infrastructure.Migrations
                         .HasColumnType("nvarchar(32)")
                         .HasColumnName("covex_age_band");
 
-                    b.Property<bool>("AllowOffline")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasColumnName("covex_allow_offline")
-                        .HasDefaultValue(false, "DF_covex_covex_allow_offline");
-
                     b.Property<Guid>("ContentId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("contx_id");
@@ -218,12 +212,6 @@ namespace Materials.Infrastructure.Migrations
                     b.Property<int?>("DurationSec")
                         .HasColumnType("int")
                         .HasColumnName("covex_duration_sec");
-
-                    b.Property<bool>("IsMajorChange")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasColumnName("covex_is_major_change")
-                        .HasDefaultValue(false, "DF_covex_covex_is_major_change");
 
                     b.Property<string>("Language")
                         .IsRequired()
@@ -240,10 +228,6 @@ namespace Materials.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)")
                         .HasColumnName("covex_min_app_version");
-
-                    b.Property<long?>("OfflineSizeBytes")
-                        .HasColumnType("bigint")
-                        .HasColumnName("covex_offline_size_bytes");
 
                     b.Property<DateTime?>("PublishedAt")
                         .HasColumnType("datetime2")
@@ -872,12 +856,6 @@ namespace Materials.Infrastructure.Migrations
                     b.Property<int?>("DurationSec")
                         .HasColumnType("int")
                         .HasColumnName("cuvex_duration_sec");
-
-                    b.Property<bool>("IsMajorChange")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasColumnName("cuvex_is_major_change")
-                        .HasDefaultValue(false, "DF_cuvex_cuvex_is_major_change");
 
                     b.Property<string>("Language")
                         .IsRequired()

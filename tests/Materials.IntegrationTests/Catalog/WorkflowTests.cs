@@ -103,14 +103,14 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     private Task<Guid> InsertVersionAsync(
-        Guid contentId, string language, int versionNo, VersionState state, bool major = false, DateOnly? reviewDueAt = null)
+        Guid contentId, string language, int versionNo, VersionState state, DateOnly? reviewDueAt = null)
         => fixture.WithTestDbAsync(async db =>
         {
             var version = db.Seed<ContentVersion>(new
             {
                 ContentId = contentId, Language = language, VersionNo = versionNo, State = state, Title = $"Wersja {versionNo}",
                 Body = new { Markdown = "Treść.", FormatVersion = 1 },
-                Completion = new { Percent = (int?)100, MinSec = (int?)null }, IsMajorChange = major,
+                Completion = new { Percent = (int?)100, MinSec = (int?)null },
                 ReviewDueAt = reviewDueAt, PublishedAt = state == VersionState.Published ? DateTimeOffset.UtcNow : (DateTimeOffset?)null,
             });
             db.Seed<VersionExperience>(new { VersionId = version.Id, Code = "mental" });
@@ -349,11 +349,11 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Publishing_writes_ContentPublished_to_the_outbox_with_language_experiences_tags_and_major_flag()
+    public async Task Publishing_writes_ContentPublished_to_the_outbox_with_language_experiences_and_tags()
     {
         await AddTagAsync(fixture, "sen-tag");
         var (contentId, versionId) = await ApprovedAsync("sen", "pl",
-            Publishable() with { Experiences = ["mental", "fizjo"], Tags = ["sen-tag"], IsMajorChange = true });
+            Publishable() with { Experiences = ["mental", "fizjo"], Tags = ["sen-tag"] });
         var before = DateTimeOffset.UtcNow;
 
         await TransitionOkAsync(_editor, versionId, "published");
@@ -366,7 +366,6 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         published.ContentType.Should().Be("article");
         published.Experiences.Should().BeEquivalentTo(["mental", "fizjo"]);
         published.Tags.Should().BeEquivalentTo(["sen-tag"]);
-        published.IsMajorChange.Should().BeTrue();
         published.EventId.Should().NotBeEmpty();
         published.OccurredAt.Should().BeOnOrAfter(before.AddSeconds(-1)).And.BeOnOrBefore(DateTimeOffset.UtcNow);
         (await OutboxAsync<ContentWithdrawn>()).Should().BeEmpty();
@@ -576,10 +575,8 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await TransitionLogsAsync(versionId)).Where(l => l.ToState == VersionState.Approved).Should().ContainSingle();
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task A_new_version_of_a_published_content_supersedes_it_and_stales_translations_only_when_major(bool major)
+    [Fact]
+    public async Task A_new_version_of_a_published_content_supersedes_it_and_stales_translations()
     {
         var (contentId, v1) = await PublishedAsync("sen", "pl");
         var translation = await NewVersionAsync(contentId, "en", v1);
@@ -587,7 +584,7 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var (v2, rowVersion) = await CreateVersionAsync(_author, contentId, "pl", v1);
         (await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{v2}")).GetProperty("sourceVersionId").ValueKind.Should().Be(JsonValueKind.Null);
-        await SaveOkAsync(_author, v2, rowVersion, Publishable("Nowa treść.") with { IsMajorChange = major });
+        await SaveOkAsync(_author, v2, rowVersion, Publishable("Nowa treść."));
         await TransitionOkAsync(_author, v2, "in_review");
         await TransitionOkAsync(_reviewer, v2, "approved");
         await TransitionOkAsync(_editor, v2, "published");
@@ -597,10 +594,9 @@ public class WorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         (await StateAsync(v2)).Should().Be(VersionState.Published);
         (await TransitionLogsAsync(v2)).Select(l => l.ToState).Should().Equal(VersionState.InReview, VersionState.Approved, VersionState.Published);
         var detail = await GetJsonAsync(_author, $"{Routes.Editorial.Versions}/{translation}");
-        detail.GetProperty("isStale").GetBoolean().Should().Be(major);
+        detail.GetProperty("isStale").GetBoolean().Should().BeTrue();
         (await GetJsonAsync(_author, $"{Routes.Editorial.Contents}/{contentId}")).GetProperty("versions").EnumerateArray()
-            .Single(v => v.GetProperty("id").GetGuid() == translation).GetProperty("isStale").GetBoolean().Should().Be(major);
-        (await OutboxAsync<ContentPublished>()).Last().IsMajorChange.Should().Be(major);
+            .Single(v => v.GetProperty("id").GetGuid() == translation).GetProperty("isStale").GetBoolean().Should().BeTrue();
     }
 
     [Fact]

@@ -24,13 +24,13 @@ internal sealed class GetCourseHandler(MaterialsDbContext db) : IRequestHandler<
         var versions = await db.CourseVersions.AsNoTracking()
             .Where(v => v.CourseId == courseId)
             .OrderBy(v => v.Language).ThenByDescending(v => v.VersionNo)
-            .Select(v => new { v.Id, v.Language, v.VersionNo, v.State, v.Title, v.IsMajorChange, v.PublishedAt, v.ReviewDueAt, v.SourceVersionId })
+            .Select(v => new { v.Id, v.Language, v.VersionNo, v.State, v.Title, v.PublishedAt, v.ReviewDueAt, v.SourceVersionId })
             .ToListAsync(cancellationToken);
-        var facts = versions.Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State, v.IsMajorChange)).ToList();
+        var facts = versions.Select(v => new VersionFacts(v.Id.Value, v.Language, v.VersionNo.Value, v.State)).ToList();
         return new CourseDetail(
             query.CourseId, course.CreatedAt, course.UpdatedAt,
             [.. versions.Select(v => new CourseVersionSummary(
-                v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title, v.IsMajorChange, v.PublishedAt, v.ReviewDueAt,
+                v.Id.Value, v.Language.Value, v.VersionNo.Value, EnumText.ToText(v.State), v.Title, v.PublishedAt, v.ReviewDueAt,
                 v.SourceVersionId?.Value, StaleCheck.IsStale(v.SourceVersionId?.Value, facts)))]);
     }
 }

@@ -5,7 +5,6 @@ using Materials.Api.Requests;
 using Materials.Application;
 using Materials.Application.Features.Reading;
 using Materials.Application.Features.Reading.GetContentBatch;
-using Materials.Application.Features.Reading.GetOfflinePackage;
 using Materials.Application.Features.Reading.GetPublishedContent;
 using Materials.Application.Features.Reading.ListPublishedContents;
 using Materials.Application.Paging;
@@ -42,15 +41,6 @@ public sealed class CatalogContentsController(ISender sender) : ApiControllerBas
     public async Task<IResult> Batch([Required] string? experience, [Required] string? language, ContentBatchRequest body, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetContentBatchQuery(experience, language, body.Ids), cancellationToken);
-        if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
-        return ReaderResponses.Ok(value);
-    }
-
-    [HttpGet("{contentId:guid}/offline")]
-    [ProducesResponseType<OfflinePackage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    public async Task<IResult> Offline([Required] string? experience, [Required] string? language, Guid contentId, CancellationToken cancellationToken)
-    {
-        var result = await sender.Send(new GetOfflinePackageQuery(experience, language, contentId), cancellationToken);
         if (!result.TryGetValue(out var value, out var failure)) return Problem(failure);
         return ReaderResponses.Ok(value);
     }

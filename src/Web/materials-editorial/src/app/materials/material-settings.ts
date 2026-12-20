@@ -24,8 +24,6 @@ export interface MaterialForm extends CommonForm {
   completionPercent: number | null;
   completionMinSec: number | null;
   minAppVersion: string;
-  allowOffline: boolean;
-  offlineSizeBytes: number | null;
   persons: { personCode: string; role: string }[];
   sources: Source[];
   followUps: FollowUp[];
@@ -38,8 +36,6 @@ export function materialForm(version: Schemas['VersionDetail']): MaterialForm {
     completionPercent: version.completionPercent ?? null,
     completionMinSec: version.completionMinSec ?? null,
     minAppVersion: version.minAppVersion ?? '',
-    allowOffline: version.allowOffline ?? false,
-    offlineSizeBytes: version.offlineSizeBytes ?? null,
     persons: version.persons.map(({ personCode, role }) => ({ personCode, role })),
     sources: version.sources.map(({ code, text, url, doi }) => ({ code, text, url: url ?? '', doi: doi ?? '' })),
     followUps: version.followUps.map(({ kind, code, label, role, requiredForCompletion }) => ({
@@ -125,8 +121,7 @@ const READ_PERCENT = 90;
       <div>
         <app-more-settings [form]="form()" [disabled]="disabled()" (formChange)="patch($event)" />
         <fieldset [disabled]="disabled()">
-          <label class="check"><input #offline type="checkbox" [checked]="form().allowOffline" (change)="patch({ allowOffline: offline.checked })" /> Dostępny bez internetu</label>
-          <label>Najstarsza wersja aplikacji<input #app maxlength="20" placeholder="np. 3.2.0" [value]="form().minAppVersion" (input)="patch({ minAppVersion: app.value })" /></label>
+          <label>Najstarsza wersja aplikacji<input #app maxlength="20" placeholder="np. 3.2.0" [value]="form().minAppVersion" (input)="patch({ minAppVersion: app.value })" /><small>Zostaw puste, jeśli materiał ma być widoczny w każdej wersji aplikacji.</small></label>
         </fieldset>
       </div>
     </details>

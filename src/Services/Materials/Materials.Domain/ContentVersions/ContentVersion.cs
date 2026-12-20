@@ -41,10 +41,6 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
 
     public string? MinAppVersion { get; private set; }
 
-    public bool AllowOffline { get; private set; }
-
-    public long? OfflineSizeBytes { get; private set; }
-
     public IReadOnlyCollection<VersionExperience> Experiences => _experiences;
 
     public IReadOnlyCollection<VersionTag> Tags => _tags;
@@ -103,7 +99,7 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
         MarkPublished(actor, comment, now);
         Raise(new ContentVersionPublished(
             ContentId, content.Type, Id, Language,
-            [.. _experiences.Select(e => e.Code)], [.. _tags.Select(t => t.Code)], IsMajorChange, now));
+            [.. _experiences.Select(e => e.Code)], [.. _tags.Select(t => t.Code)], now));
         return Result.Success();
     }
 
@@ -129,11 +125,9 @@ public sealed class ContentVersion : EditorialVersion<ContentVersionId>
 
     private void WriteFields(ContentRevision revision)
     {
-        Describe(revision.Title, revision.Summary, revision.DurationSec, revision.Level, revision.AgeBand, revision.ReviewDueAt, revision.IsMajorChange);
+        Describe(revision.Title, revision.Summary, revision.DurationSec, revision.Level, revision.AgeBand, revision.ReviewDueAt);
         Completion = revision.Completion;
         MinAppVersion = revision.MinAppVersion;
-        AllowOffline = revision.AllowOffline;
-        OfflineSizeBytes = revision.OfflineSizeBytes;
 
         Replace(_experiences, revision.Experiences.Select(code => new VersionExperience(code)));
         Replace(_tags, revision.Tags.Select(code => new VersionTag(code)));

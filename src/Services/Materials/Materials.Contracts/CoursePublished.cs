@@ -7,5 +7,4 @@ public sealed record CoursePublished(
     Guid CourseVersionId,
     string Language,
     string[] Experiences,
-    string[] Tags,
-    bool IsMajorChange);
+    string[] Tags);

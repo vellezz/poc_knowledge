@@ -404,7 +404,7 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
     }
 
     [Fact]
-    public async Task A_publication_is_built_from_the_version_as_it_is_saved_not_from_a_stale_read()
+    public async Task A_publication_survives_a_change_saved_meanwhile_and_is_announced_once()
     {
         var (_, versionId) = await ApprovedAsync();
         var gate = new PauseBeforeSave();
@@ -414,12 +414,12 @@ public class ContentWorkflowConcurrencyTests(MaterialsAppFixture fixture) : IAsy
         var publish = Task.Run(() => VersionWorkflow.PostAsync(editor, versionId, Actions.Publish), Ct);
         await gate.Reached.Task.WaitAsync(GateTimeout, Ct);
         await fixture.WithTestDbAsync(db => db.ContentVersions.Where(v => v.Id == ContentVersionId.From(versionId))
-            .ExecuteUpdateAsync(s => s.SetProperty(v => v.IsMajorChange, true), Ct));
+            .ExecuteUpdateAsync(s => s.SetProperty(v => v.Title, "Zmieniony"), Ct));
         gate.Release.SetResult();
 
         (await publish.WaitAsync(GateTimeout, Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await OutboxAsync<ContentPublished>()).Should().ContainSingle()
-            .Which.IsMajorChange.Should().BeTrue("zdarzenie opisuje wersję, która została opublikowana");
+        (await OutboxAsync<ContentPublished>()).Should().ContainSingle();
+        (await LoadVersionAsync(fixture, versionId)).Title.Should().Be("Zmieniony", "publikacja nie nadpisuje tego, co zapisano w międzyczasie");
         (await LogsAsync(versionId)).Count(l => l.ToState == VersionState.Published).Should().Be(1);
     }
 

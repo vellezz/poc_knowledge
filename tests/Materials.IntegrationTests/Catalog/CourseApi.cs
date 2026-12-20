@@ -17,7 +17,7 @@ internal static class CourseApi
 
     public static SaveCourseVersionInput CourseCommand(string title = "Kurs", params CourseModuleItem[] modules) => new(
         Title: title, Summary: null, DurationSec: null, Level: null, AgeBand: null,
-        ReviewDueAt: null, IsMajorChange: false, BodyMarkdown: string.Empty, Experiences: [], Tags: [], Modules: modules);
+        ReviewDueAt: null, BodyMarkdown: string.Empty, Experiences: [], Tags: [], Modules: modules);
 
     public static SaveCourseVersionInput Publishable(params CourseModuleItem[] modules)
         => CourseCommand("Kurs", modules) with { Experiences = ["mental"] };
@@ -113,9 +113,9 @@ internal static class CourseApi
     public static Task<VersionState> CourseStateAsync(MaterialsAppFixture fixture, Guid versionId)
         => fixture.WithTestDbAsync(db => db.CourseVersions.IgnoreQueryFilters().Where(v => v.Id == CourseVersionId.From(versionId)).Select(v => v.State).SingleAsync(Ct));
 
-    public static Task SetCourseStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state, bool isMajorChange = false)
+    public static Task SetCourseStateAsync(MaterialsAppFixture fixture, Guid versionId, VersionState state)
         => fixture.WithTestDbAsync(db => db.CourseVersions.Where(v => v.Id == CourseVersionId.From(versionId))
-            .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state).SetProperty(v => v.IsMajorChange, isMajorChange), Ct));
+            .ExecuteUpdateAsync(s => s.SetProperty(v => v.State, state), Ct));
 
     public static async Task<List<WorkflowLogEntry>> CourseLogsAsync(MaterialsAppFixture fixture, Guid versionId)
         => [.. (await fixture.OfCourseVersionAsync(versionId)).Where(l => l.FromState != null)];

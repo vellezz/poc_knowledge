@@ -20,8 +20,8 @@ internal sealed class ContentDetailReader(MaterialsDbContext db, ContentSummaryR
                 where c.Id == wanted
                 select new PublishedContentRow(
                     new SummaryProjection(v.ContentId.Value, c.Type, v.Id.Value, v.Language, v.Title, v.Summary, v.DurationSec,
-                        v.Level, v.AgeBand, v.PublishedAt!.Value, v.MinAppVersion, v.AllowOffline),
-                    v.Body.Markdown, v.Completion.Percent, v.Completion.MinSec, v.OfflineSizeBytes))
+                        v.Level, v.AgeBand, v.PublishedAt!.Value, v.MinAppVersion),
+                    v.Body.Markdown, v.Completion.Percent, v.Completion.MinSec))
             .SingleOrDefaultAsync(ct);
     }
 

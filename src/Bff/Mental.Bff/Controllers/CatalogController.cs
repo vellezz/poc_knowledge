@@ -15,7 +15,6 @@ public sealed class CatalogController(IMaterialsApi materials, IMediaApi media, 
     : ControllerBase
 {
     private const string View = "view";
-    private const string Download = "download";
 
     [HttpGet("contents")]
     [ProducesResponseType<PageOfContentSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
@@ -61,18 +60,6 @@ public sealed class CatalogController(IMaterialsApi materials, IMediaApi media, 
         return await ResolveAsync([.. detail.MediaCodes, .. detail.Persons.Select(p => p.PhotoMediaCode)], detail.Summary.Language, View, cancellationToken);
     }
 
-    [HttpGet("contents/{contentId:guid}/offline")]
-    [ProducesResponseType<ReaderOfflinePackage>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
-    public async Task<ReaderOfflinePackage> Offline(
-        Guid contentId, [FromHeader(Name = "Accept-Language")] string? acceptLanguage, CancellationToken cancellationToken)
-    {
-        var package = await materials.CatalogContentsOfflineAsync(contentId, MentalExperience.Code,
-            RequestLanguage.FromAcceptLanguage(acceptLanguage), cancellationToken);
-        var addresses = await ResolveAsync([.. package.MediaCodes, .. package.Content.Persons.Select(p => p.PhotoMediaCode)],
-            package.Content.Summary.Language, Download, cancellationToken);
-        return new ReaderOfflinePackage(package.Content, package.MediaCodes, package.SizeBytes, addresses);
-    }
 
     [HttpGet("courses")]
     [ProducesResponseType<PageOfCourseSummary>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]

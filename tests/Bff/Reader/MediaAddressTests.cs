@@ -98,26 +98,6 @@ public class MediaAddressTests
         ToRegistry(stub).Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task The_offline_package_carries_download_addresses_of_all_its_files()
-    {
-        var package = $$"""{"content":{{Content(Image)}},"mediaCodes":["{{Image}}"],"sizeBytes":10}""";
-        var stub = Services(package);
-        await using var bff = new BffHost(stub);
-
-        var response = await bff.Client().GetAsync($"/v1/materials/contents/{Id}/offline", Ct);
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Headers.CacheControl!.NoStore.Should().BeTrue();
-        var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement;
-        body.GetProperty("sizeBytes").GetInt64().Should().Be(10);
-        body.GetProperty("content").GetProperty("summary").GetProperty("language").GetString().Should().Be("en");
-        body.GetProperty("media").GetProperty("items")[0].GetProperty("url").GetString().Should().Be("http://s3.test/a");
-        var resolve = Body(ToRegistry(stub).Single());
-        resolve.GetProperty("purpose").GetString().Should().Be("download");
-        resolve.GetProperty("codes").EnumerateArray().Select(c => c.GetString()).Should().Equal(Image, Photo);
-    }
-
     [Theory]
     [InlineData("https://mental.test", "https://mental.test/")]
     [InlineData("https://mental.test/api/", "https://mental.test/api/")]
@@ -141,17 +121,6 @@ public class MediaAddressTests
 
         item.GetProperty("url").GetString().Should().Be("http://s3.test/a");
         item.TryGetProperty("subtitlesUrl", out _).Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task The_offline_package_has_absolute_addresses_too()
-    {
-        var package = $$"""{"content":{{Content(Image)}},"mediaCodes":["{{Image}}"],"sizeBytes":10}""";
-        await using var bff = new BffHost(Services(package, resolved: ResolvedOnShare), ("PublicBaseUrl", "https://mental.test"));
-
-        var item = await FirstItemAsync(bff, $"/v1/materials/contents/{Id}/offline", body => body.GetProperty("media"));
-
-        item.GetProperty("url").GetString().Should().StartWith("https://mental.test/v1/media/content/");
     }
 
     [Fact]

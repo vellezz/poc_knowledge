@@ -24,12 +24,12 @@ public class IntegrationEventMapperTests
     [Fact]
     public void A_content_publication_carries_the_snapshot_with_sorted_codes()
     {
-        var e = new ContentVersionPublished(ContentId.New(), ContentType.Audio, ContentVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], [Dict("noc"), Dict("jawa")], true, At);
+        var e = new ContentVersionPublished(ContentId.New(), ContentType.Audio, ContentVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], [Dict("noc"), Dict("jawa")], At);
 
         IntegrationEventMapper.From(e).Should().BeOfType<Contract.ContentPublished>().Which.Should().BeEquivalentTo(new
         {
             OccurredAt = At, ContentId = e.ContentId.Value, VersionId = e.VersionId.Value, Language = "pl", ContentType = "audio",
-            Experiences = new[] { "fizjo", "mental" }, Tags = new[] { "jawa", "noc" }, IsMajorChange = true,
+            Experiences = new[] { "fizjo", "mental" }, Tags = new[] { "jawa", "noc" },
         });
     }
 
@@ -47,12 +47,12 @@ public class IntegrationEventMapperTests
     [Fact]
     public void A_course_publication_carries_the_snapshot_with_sorted_codes()
     {
-        var e = new CourseVersionPublished(CourseId.New(), CourseVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], [Dict("b"), Dict("a")], false, At);
+        var e = new CourseVersionPublished(CourseId.New(), CourseVersionId.New(), Lang("pl"), [Exp("mental"), Exp("fizjo")], [Dict("b"), Dict("a")], At);
 
         IntegrationEventMapper.From(e).Should().BeOfType<Contract.CoursePublished>().Which.Should().BeEquivalentTo(new
         {
             OccurredAt = At, CourseId = e.CourseId.Value, CourseVersionId = e.VersionId.Value, Language = "pl",
-            Experiences = new[] { "fizjo", "mental" }, Tags = new[] { "a", "b" }, IsMajorChange = false,
+            Experiences = new[] { "fizjo", "mental" }, Tags = new[] { "a", "b" },
         });
     }
 

@@ -61,10 +61,10 @@ Każde zdarzenie ma `EventId` (nowy przy każdej publikacji) i `OccurredAt`.
 
 ```text
 ContentPublished(Guid EventId, DateTimeOffset OccurredAt, Guid ContentId, Guid VersionId, string Language,
-                 string ContentType, string[] Experiences, string[] Tags, bool IsMajorChange)
+                 string ContentType, string[] Experiences, string[] Tags)
 ContentWithdrawn(Guid EventId, DateTimeOffset OccurredAt, Guid ContentId, Guid VersionId, string Language)
 CoursePublished(Guid EventId, DateTimeOffset OccurredAt, Guid CourseId, Guid CourseVersionId, string Language,
-                string[] Experiences, string[] Tags, bool IsMajorChange)
+                string[] Experiences, string[] Tags)
 CourseWithdrawn(Guid EventId, DateTimeOffset OccurredAt, Guid CourseId, Guid CourseVersionId, string Language)
 FavoriteAdded(Guid EventId, DateTimeOffset OccurredAt, string UserId, Guid ContentId)
 CourseFavoriteAdded(Guid EventId, DateTimeOffset OccurredAt, string UserId, Guid CourseId)

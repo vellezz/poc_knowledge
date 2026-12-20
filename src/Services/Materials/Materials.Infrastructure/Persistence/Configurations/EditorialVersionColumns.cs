@@ -34,7 +34,6 @@ internal static class EditorialVersionColumns
         builder.Property(x => x.ReviewComment).HasColumnName($"{prefix}_review_comment");
         builder.Property(x => x.PublishedAt).HasColumnName($"{prefix}_published_at");
         builder.Property(x => x.ReviewDueAt).HasColumnName($"{prefix}_review_due_at");
-        builder.Property(x => x.IsMajorChange).HasColumnName($"{prefix}_is_major_change").HasDefaultValue(false, $"DF_{prefix}_{prefix}_is_major_change");
         builder.Property(x => x.SourceVersionId).HasColumnName($"{prefix}_id_source");
         builder.Property(x => x.RowVersion).HasColumnName($"{prefix}_row_version").IsRowVersion().HasConversion<byte[]>();
 

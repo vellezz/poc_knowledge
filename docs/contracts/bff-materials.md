@@ -265,7 +265,7 @@ Materiał i kurs nie mają już sluga; wskazuje je wyłącznie id, na brzegu API
 
 | Endpoint serwisu (BFF) | Zmiana |
 |---|---|
-| `GET /v1/catalog/contents/{contentId}`, `GET /v1/catalog/contents/{contentId}/offline`, `GET /v1/catalog/courses/{courseId}` (`…/materials/contents/{contentId}`, `…/materials/contents/{contentId}/offline`, `…/materials/courses/{courseId}`) | w ścieżce id zamiast sluga; wartość, która nie jest GUID-em, nie pasuje do trasy (404) |
+| `GET /v1/catalog/contents/{contentId}`, `GET /v1/catalog/courses/{courseId}` (`…/materials/contents/{contentId}`, `…/materials/courses/{courseId}`) | w ścieżce id zamiast sluga; wartość, która nie jest GUID-em, nie pasuje do trasy (404) |
 | `POST /v1/catalog/contents/batch` (`…/materials/contents/batch`) | ciało ma tylko `ids`; pola `slugs` nie ma |
 | `POST /v1/editorial/contents` | ciało ma tylko `type`; odmowy `slug_taken` nie ma |
 | `POST /v1/editorial/courses` | bez ciała; odmowy `slug_taken` nie ma |
@@ -283,7 +283,6 @@ usuwaniu opisuje `docs/contracts/bff-media.md`. Zmiany po stronie serwisu materi
 |---|---|
 | `GET /v1/editorial/course-versions/{id}` (`…/materials/editorial/course-versions/{id}`) | odpowiedź ma `mediaCodes` (kody plików z treści, posortowane), jak szczegóły wersji materiału |
 | `GET /v1/editorial/where-used?kind=media` (`…/materials/editorial/where-used`) | wersje wycofane nie są wymienione; dochodzą osoby, których zdjęciem jest plik: `kind: person`, `personCode`, `language`, a `versionId`, `state`, `placement`, `contentId`, `courseId` są `null`. Osoby są na końcu listy, po kodzie i języku |
-| `GET /v1/materials/contents/{contentId}/offline` (BFF-y czytelnika) | odpowiedź BFF-a ma pole `media` z adresami do pobrania; `Cache-Control: no-store`, bez ETagu |
 
 Serwis materiałów nie ma już magazynu plików (sekcji `Storage`, SDK S3 ani sondy S3).
 

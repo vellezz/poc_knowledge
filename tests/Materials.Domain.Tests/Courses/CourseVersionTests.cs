@@ -19,7 +19,7 @@ public class CourseVersionTests
     private static readonly ContentId D = ContentId.New();
 
     private static CourseRevisionInput PlanInput(params (string Title, ContentId[] Lessons)[] modules)
-        => new("Kurs", null, null, null, null, null, false, ["mental"], ["sen"], [.. modules.Select(m => new ModuleInput(m.Title, [.. m.Lessons.Select(l => l.Value)]))]);
+        => new("Kurs", null, null, null, null, null, ["mental"], ["sen"], [.. modules.Select(m => new ModuleInput(m.Title, [.. m.Lessons.Select(l => l.Value)]))]);
 
     private static CourseRevision Plan(params (string Title, ContentId[] Lessons)[] modules) => Revision(PlanInput(modules));
 
@@ -52,15 +52,14 @@ public class CourseVersionTests
     }
 
     [Fact]
-    public void A_copy_keeps_positions_with_new_ids_and_does_not_copy_the_major_change_flag()
+    public void A_copy_keeps_positions_with_new_ids()
     {
         var course = NewCourse();
-        var source = Draft(course).Revised(course, Revision(PlanInput(("M1", [A, B]), ("M2", [C])) with { IsMajorChange = true }));
+        var source = Draft(course).Revised(course, Revision(PlanInput(("M1", [A, B]), ("M2", [C]))));
 
         var copy = Draft(course, source, En);
 
         copy.SourceVersionId.Should().Be(source.Id);
-        copy.IsMajorChange.Should().BeFalse();
         copy.Title.Should().Be("Kurs");
         copy.Experiences.Select(e => e.Code).Should().Equal(Exp("mental"));
         copy.Modules.OrderBy(m => m.Order).Select(m => (m.Order, m.Title, Lessons: string.Join(",", m.Lessons.OrderBy(l => l.Order).Select(l => l.ContentId))))
@@ -191,7 +190,7 @@ public class CourseVersionTests
             FromState = (VersionState?)VersionState.Approved, ToState = VersionState.Published, Operator.UserId, Comment = (string?)null, At = T0,
         });
         version.DomainEvents.Should().ContainSingle().Which.Should().BeEquivalentTo(
-            new CourseVersionPublished(course.Id, version.Id, Lang("pl"), [Exp("mental")], [Dict("sen"), Dict("noc")], false, T0));
+            new CourseVersionPublished(course.Id, version.Id, Lang("pl"), [Exp("mental")], [Dict("sen"), Dict("noc")], T0));
         course.LastPublishedAt.Should().Be(T0);
 
         version.ClearDomainEvents();

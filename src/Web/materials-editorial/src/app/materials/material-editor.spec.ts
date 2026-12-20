@@ -7,8 +7,8 @@ import { MaterialEditor } from './material-editor';
 
 const VERSION = {
   id: 'v1', contentId: 'c1', language: 'pl', versionNo: 3, state: 'draft', title: 'Sen', summary: null, durationSec: null, level: null, ageBand: null,
-  reviewComment: 'Popraw źródła', reviewDueAt: '2027-01-15T00:00:00+00:00', isMajorChange: false, isStale: false, completionPercent: 90 as number | null, completionMinSec: null,
-  minAppVersion: null, allowOffline: false, offlineSizeBytes: null, bodyMarkdown: '', bodyText: '', rowVersion: 'R1',
+  reviewComment: 'Popraw źródła', reviewDueAt: '2027-01-15T00:00:00+00:00', isStale: false, completionPercent: 90 as number | null, completionMinSec: null,
+  minAppVersion: null, bodyMarkdown: '', bodyText: '', rowVersion: 'R1',
   bodyJson: '{"schemaVersion":1,"blocks":[{"type":"paragraph","spans":[{"text":"Treść."}]}]}',
   experiences: ['mental'], tags: ['sen'], persons: [], sources: [], followUps: [], requiredQuizCodes: [], references: [], mediaCodes: [],
 };

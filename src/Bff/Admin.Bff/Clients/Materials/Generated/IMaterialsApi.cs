@@ -616,9 +616,6 @@ namespace Admin.Bff.Clients.Materials
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Title { get; set; }
 
-        [JsonPropertyName("isMajorChange")]
-        public bool IsMajorChange { get; set; }
-
         [JsonPropertyName("publishedAt")]
         public System.DateTimeOffset? PublishedAt { get; set; }
 
@@ -855,9 +852,6 @@ namespace Admin.Bff.Clients.Materials
         [JsonConverter(typeof(DateFormatConverter))]
         public System.DateTimeOffset? ReviewDueAt { get; set; }
 
-        [JsonPropertyName("isMajorChange")]
-        public bool IsMajorChange { get; set; }
-
         [JsonPropertyName("sourceVersionId")]
         public System.Guid? SourceVersionId { get; set; }
 
@@ -935,9 +929,6 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("title")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Title { get; set; }
-
-        [JsonPropertyName("isMajorChange")]
-        public bool IsMajorChange { get; set; }
 
         [JsonPropertyName("publishedAt")]
         public System.DateTimeOffset? PublishedAt { get; set; }
@@ -1723,9 +1714,6 @@ namespace Admin.Bff.Clients.Materials
         [JsonConverter(typeof(DateFormatConverter))]
         public System.DateTimeOffset? ReviewDueAt { get; set; }
 
-        [JsonPropertyName("isMajorChange")]
-        public bool IsMajorChange { get; set; }
-
         [JsonPropertyName("bodyMarkdown")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string BodyMarkdown { get; set; }
@@ -1853,9 +1841,6 @@ namespace Admin.Bff.Clients.Materials
         [JsonConverter(typeof(DateFormatConverter))]
         public System.DateTimeOffset? ReviewDueAt { get; set; }
 
-        [JsonPropertyName("isMajorChange")]
-        public bool IsMajorChange { get; set; }
-
         [JsonPropertyName("completionPercent")]
         public int? CompletionPercent { get; set; }
 
@@ -1864,12 +1849,6 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("minAppVersion")]
         public string MinAppVersion { get; set; }
-
-        [JsonPropertyName("allowOffline")]
-        public bool AllowOffline { get; set; }
-
-        [JsonPropertyName("offlineSizeBytes")]
-        public long? OfflineSizeBytes { get; set; }
 
         [JsonPropertyName("bodyMarkdown")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -2209,9 +2188,6 @@ namespace Admin.Bff.Clients.Materials
         [JsonConverter(typeof(DateFormatConverter))]
         public System.DateTimeOffset? ReviewDueAt { get; set; }
 
-        [JsonPropertyName("isMajorChange")]
-        public bool IsMajorChange { get; set; }
-
         [JsonPropertyName("sourceVersionId")]
         public System.Guid? SourceVersionId { get; set; }
 
@@ -2244,12 +2220,6 @@ namespace Admin.Bff.Clients.Materials
 
         [JsonPropertyName("minAppVersion")]
         public string MinAppVersion { get; set; }
-
-        [JsonPropertyName("allowOffline")]
-        public bool AllowOffline { get; set; }
-
-        [JsonPropertyName("offlineSizeBytes")]
-        public long? OfflineSizeBytes { get; set; }
 
         [JsonPropertyName("rowVersion")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]

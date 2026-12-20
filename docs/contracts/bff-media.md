@@ -142,7 +142,6 @@ odczyt zwraca go w `missing`). Między sprawdzeniem a akcją nie ma transakcji; 
 |---|---|
 | `GET /v1/materials/contents/{contentId}/media` | szczegóły materiału z serwisu materiałów (experience BFF-a, `Accept-Language`), kody = `mediaCodes` + `photoMediaCode` autorów (bez powtórzeń), `resolve` z `purpose: view` w języku odczytanej wersji |
 | `GET /v1/materials/courses/{courseId}/media` | to samo dla kursu (`mediaCodes` kursu) |
-| `GET /v1/materials/contents/{contentId}/offline` | paczka z serwisu materiałów i pole `media`: `resolve` z `purpose: download` dla jej `mediaCodes` i zdjęć autorów |
 
 - Odpowiedź tras `media` to `{ items, missing }` z rejestru. Brak kodów → `{ items: [], missing: [] }` bez wołania rejestru.
 - `Cache-Control: no-store`, bez ETagu (adresy wygasają). Błąd materiałów (np. 404) przechodzi bez wołania rejestru.

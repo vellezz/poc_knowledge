@@ -13,7 +13,7 @@ public class ContentVersionCommandTests
     private readonly PipelineHarness _app = new();
 
     private static SaveVersionInput Draft(string title = "Tytuł") => new(
-        title, null, null, null, null, null, false, 90, null, null, false, null, "Treść.", ["mental"], [], [], [], [], []);
+        title, null, null, null, null, null, 90, null, null, "Treść.", ["mental"], [], [], [], [], []);
 
     [Fact]
     public async Task Creating_a_version_of_an_unknown_content_is_404_and_in_an_unknown_language_422()

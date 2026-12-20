@@ -8,8 +8,8 @@ namespace Materials.Domain.ContentVersions;
 public sealed record ContentRevision
 {
     private ContentRevision(
-        string title, string? summary, int? durationSec, string? level, string? ageBand, DateOnly? reviewDueAt, bool isMajorChange,
-        CompletionRule completion, string? minAppVersion, bool allowOffline, long? offlineSizeBytes,
+        string title, string? summary, int? durationSec, string? level, string? ageBand, DateOnly? reviewDueAt,
+        CompletionRule completion, string? minAppVersion,
         IReadOnlyList<ExperienceCode> experiences, IReadOnlyList<DictionaryCode> tags, IReadOnlyList<PersonCredit> persons,
         IReadOnlyList<SourceEntry> sources, IReadOnlyList<FollowUpEntry> followUps, IReadOnlyList<Guid> requiredQuizIds)
     {
@@ -19,11 +19,8 @@ public sealed record ContentRevision
         Level = level;
         AgeBand = ageBand;
         ReviewDueAt = reviewDueAt;
-        IsMajorChange = isMajorChange;
         Completion = completion;
         MinAppVersion = minAppVersion;
-        AllowOffline = allowOffline;
-        OfflineSizeBytes = offlineSizeBytes;
         Experiences = experiences;
         Tags = tags;
         Persons = persons;
@@ -33,7 +30,7 @@ public sealed record ContentRevision
     }
 
     public static ContentRevision Empty { get; } = new(
-        string.Empty, null, null, null, null, null, false, CompletionRule.None, null, false, null, [], [], [], [], [], []);
+        string.Empty, null, null, null, null, null, CompletionRule.None, null, [], [], [], [], [], []);
 
     public string Title { get; }
 
@@ -47,15 +44,9 @@ public sealed record ContentRevision
 
     public DateOnly? ReviewDueAt { get; }
 
-    public bool IsMajorChange { get; }
-
     public CompletionRule Completion { get; }
 
     public string? MinAppVersion { get; }
-
-    public bool AllowOffline { get; }
-
-    public long? OfflineSizeBytes { get; }
 
     public IReadOnlyList<ExperienceCode> Experiences { get; }
 
@@ -89,7 +80,6 @@ public sealed record ContentRevision
             .. FieldRules.MaxLength("ageBand", input.AgeBand, ContentVersion.ShortCodeMaxLength),
             .. FieldRules.MaxLength("minAppVersion", input.MinAppVersion, ContentVersion.MinAppVersionMaxLength),
             .. FieldRules.AtLeast("durationSec", input.DurationSec, 0),
-            .. FieldRules.AtLeast("offlineSizeBytes", input.OfflineSizeBytes, 0),
             .. completion.Failure?.Errors ?? [],
             .. experienceErrors,
             .. tagErrors,
@@ -100,16 +90,16 @@ public sealed record ContentRevision
         ];
         if (errors.Count > 0 || input.Title is null || !completion.TryGetValue(out var completionRule, out _)) return Failure.Validation(errors);
         return new ContentRevision(
-            input.Title.Trim(), input.Summary, input.DurationSec, input.Level, input.AgeBand, input.ReviewDueAt, input.IsMajorChange,
-            completionRule, input.MinAppVersion, input.AllowOffline, input.OfflineSizeBytes,
+            input.Title.Trim(), input.Summary, input.DurationSec, input.Level, input.AgeBand, input.ReviewDueAt,
+            completionRule, input.MinAppVersion,
             experiences, tags, persons, sources, followUps, requiredQuizIds);
     }
 
     public static ContentRevision CopyOf(ContentVersion source) => new(
         source.Title, source.Summary, source.DurationSec, source.Level, source.AgeBand,
-        source.ReviewDueAt, isMajorChange: false,
+        source.ReviewDueAt,
         source.Completion,
-        source.MinAppVersion, source.AllowOffline, source.OfflineSizeBytes,
+        source.MinAppVersion,
         [.. source.Experiences.Select(e => e.Code)],
         [.. source.Tags.Select(t => t.Code)],
         [.. source.People.OrderBy(p => p.Order).Select(p => new PersonCredit(p.Code, p.Role))],

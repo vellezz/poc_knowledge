@@ -47,7 +47,6 @@ public class RequestForwardingTests
 
     [Theory]
     [InlineData("/v1/materials/contents/6f9619ff-8b86-d011-b42d-00cf4fc964ff", "/v1/catalog/contents/6f9619ff-8b86-d011-b42d-00cf4fc964ff")]
-    [InlineData("/v1/materials/contents/6f9619ff-8b86-d011-b42d-00cf4fc964ff/offline", "/v1/catalog/contents/6f9619ff-8b86-d011-b42d-00cf4fc964ff/offline")]
     [InlineData("/v1/materials/courses", "/v1/catalog/courses")]
     [InlineData("/v1/materials/references?kind=quiz&code=q1", "/v1/catalog/references")]
     [InlineData("/v1/materials/search?q=sen", "/v1/catalog/search")]

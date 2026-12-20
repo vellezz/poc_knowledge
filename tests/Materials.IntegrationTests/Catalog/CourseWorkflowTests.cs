@@ -88,8 +88,8 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         var events = await OutboxAsync<CoursePublished>(fixture);
         var published1 = events.Should().ContainSingle().Subject;
-        (published1.CourseId, published1.CourseVersionId, published1.Language, published1.IsMajorChange)
-            .Should().Be((courseId, versionId, "pl", false));
+        (published1.CourseId, published1.CourseVersionId, published1.Language)
+            .Should().Be((courseId, versionId, "pl"));
         published1.Experiences.Should().Equal("mental");
         published1.Tags.Should().BeEmpty();
         published1.EventId.Should().NotBeEmpty();
@@ -97,7 +97,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_published_event_carries_tags_and_the_major_change_flag()
+    public async Task The_published_event_carries_tags_and_experiences()
     {
         await AddTagAsync(fixture, "relaks");
         await AddTagAsync(fixture, "sen");
@@ -105,7 +105,7 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var (_, versionId, rowVersion) = await CreateCourseDraftAsync(_author);
         await SaveCourseOkAsync(_author, versionId, rowVersion, Publishable(Module("M", content)) with
         {
-            Tags = ["sen", "relaks"], Experiences = ["mental", "fizjo"], IsMajorChange = true,
+            Tags = ["sen", "relaks"], Experiences = ["mental", "fizjo"],
         });
 
         await CourseThroughAsync(_operator, versionId);
@@ -113,7 +113,6 @@ public class CourseWorkflowTests(MaterialsAppFixture fixture) : IAsyncLifetime
         var published = (await OutboxAsync<CoursePublished>(fixture)).Single();
         published.Tags.Should().Equal("relaks", "sen");
         published.Experiences.Should().Equal("fizjo", "mental");
-        published.IsMajorChange.Should().BeTrue();
     }
 
     [Fact]
