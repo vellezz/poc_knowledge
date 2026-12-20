@@ -1,0 +1,133 @@
+// Pieces that many screens share: boxes, switches, badges, notices, folded sections.
+
+.box {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--desk);
+  > * {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    box-shadow: none;
+    color: var(--soft);
+    text-decoration: none;
+    transition:
+      background-color var(--quick),
+      color var(--quick),
+      box-shadow var(--quick);
+  }
+  > button:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.6);
+    color: var(--ink);
+  }
+  > a:hover {
+    background: rgb(255 255 255 / 0.6);
+    color: var(--ink);
+  }
+}
+.segments > [aria-pressed='true'],
+.segments > [aria-pressed='true']:hover:not(:disabled),
+.segments > [aria-current],
+.segments > [aria-current]:hover {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow: 0 1px 2px rgb(20 24 31 / 0.16);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 9px;
+  border-radius: 99px;
+  background: var(--desk);
+  color: #3d424b;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  vertical-align: 2px;
+  &::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    content: '';
+  }
+  &.review {
+    background: #fff1cf;
+    color: #7a4b00;
+  }
+  &.approved {
+    background: var(--mark-bg);
+    color: var(--mark-ink);
+  }
+  &.published {
+    background: #dff3e6;
+    color: #17572d;
+  }
+  &.late {
+    background: var(--warn-bg);
+    color: var(--warn);
+  }
+  &.withdrawn::before {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+}
+.notice {
+  margin: 24px;
+}
+.problem {
+  padding: 12px 16px;
+  border-radius: var(--problem-radius, 8px);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+app-problem:not(:has(*)),
+app-gaps:not(:has(*)) {
+  display: none;
+}
+.comment {
+  padding: 10px 16px;
+  background: #e6ecff;
+  &.stale {
+    background: #fff3bf;
+  }
+}
+details {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+  border-radius: 4px;
+  &:hover {
+    color: var(--mark-ink);
+  }
+}
+details {
+  > :not(summary) {
+    display: grid;
+    gap: 14px;
+    padding-top: 12px;
+  }
+  app-more-settings {
+    gap: 14px;
+  }
+}

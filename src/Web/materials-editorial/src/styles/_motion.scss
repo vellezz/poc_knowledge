@@ -1,0 +1,48 @@
+// What opens comes in softly; nothing moves for those who asked for stillness.
+
+@media (prefers-reduced-motion: no-preference) {
+  .popup,
+  dialog,
+  .question,
+  .uploads {
+    transition:
+      opacity 0.14s ease,
+      transform 0.14s ease,
+      overlay 0.14s allow-discrete,
+      display 0.14s allow-discrete;
+  }
+  .popup:popover-open,
+  dialog[open],
+  .question,
+  .uploads {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    .popup:popover-open,
+    .question,
+    .uploads {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    dialog[open] {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+  }
+  dialog::backdrop {
+    transition: opacity 0.14s ease;
+  }
+  @starting-style {
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+  }
+}

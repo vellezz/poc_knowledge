@@ -1,9 +1,20 @@
 @use 'breakpoints' as *;
 
-:host { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-:host > app-problem { --problem-radius: 0; }
+:host {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  > app-problem {
+    --problem-radius: 0;
+  }
+}
 @include below($narrow) {
-  :host { flex: none; }
+  :host {
+    flex: none;
+  }
 }
 
-details { margin-top: -12px; }
+details {
+  margin-top: -12px;
+}

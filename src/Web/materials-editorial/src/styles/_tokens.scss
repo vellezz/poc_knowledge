@@ -1,0 +1,20 @@
+// Colours, shadows and types, named once.
+
+:root {
+  color-scheme: only light;
+  --ink: #14181f;
+  --soft: #565b64;
+  --line: #d6d6d2;
+  --edge: #8b8f96;
+  --desk: #e9e9e6;
+  --pale: #f4f4f2;
+  --warn: #a3154b;
+  --warn-bg: #fdebf1;
+  --mark: #2f5bea;
+  --mark-ink: #1e3fae;
+  --mark-bg: #ebf0ff;
+  --lift: 0 1px 2px rgb(20 24 31 / 0.06), 0 8px 24px rgb(20 24 31 / 0.12);
+  --quick: 0.14s ease;
+  --ui: 'Panel Digits', 'Atkinson Hyperlegible Next Variable', Verdana, sans-serif;
+  --reader: 'Inter Variable', system-ui, sans-serif;
+}

@@ -1,5 +1,27 @@
-.tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; background: var(--mark-bg); color: var(--mark-ink); overflow-wrap: anywhere; }
-.tag button { box-shadow: none; color: inherit; }
-.tag button:hover:not(:disabled) { background: none; opacity: .65; }
-.tag button { min-height: 24px; padding: 0; border: 0; background: none; }
-.tag { --icon-size: 16px; }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--mark-bg);
+  color: var(--mark-ink);
+  overflow-wrap: anywhere;
+  button {
+    box-shadow: none;
+    color: inherit;
+  }
+  button:hover:not(:disabled) {
+    background: none;
+    opacity: 0.65;
+  }
+  button {
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+}
+.tag {
+  --icon-size: 16px;
+}

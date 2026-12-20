@@ -1,14 +1,62 @@
 @use 'breakpoints' as *;
 
-:host .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-:host article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
-:host article.draggable { grid-template-columns: 30px minmax(0, 1fr) auto; }
-:host .handle { display: grid; place-items: center; min-height: 42px; color: var(--soft); cursor: grab; }
-:host .handle[draggable='false'] { visibility: hidden; }
-:host .name { display: block; min-height: 0; padding: 4px 0; border: 0; background: none; text-align: left; white-space: normal; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
-:host .name:hover { background: none; text-decoration: underline; }
-:host .name small { display: block; }
-.beginning { grid-column: 1 / -1; padding: 12px 14px; border-radius: 8px; background: var(--pale); font: 15px/1.55 var(--reader); white-space: pre-line; }
+:host {
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+  }
+  article.draggable {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+  }
+  .handle {
+    display: grid;
+    place-items: center;
+    min-height: 42px;
+    color: var(--soft);
+    cursor: grab;
+  }
+  .handle[draggable='false'] {
+    visibility: hidden;
+  }
+  .name {
+    display: block;
+    min-height: 0;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    white-space: normal;
+    font-weight: 650;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .name:hover {
+    background: none;
+    text-decoration: underline;
+  }
+  .name small {
+    display: block;
+  }
+}
+.beginning {
+  grid-column: 1 / -1;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--pale);
+  font: 15px/1.55 var(--reader);
+  white-space: pre-line;
+}
 @include below($narrow) {
-  :host .filters { grid-template-columns: 1fr; }
+  :host .filters {
+    grid-template-columns: 1fr;
+  }
 }

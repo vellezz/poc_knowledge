@@ -1,4 +1,29 @@
-:host { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: grid; gap: 10px; width: min(430px, calc(100vw - 24px)); max-height: 60vh; overflow: auto; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--lift); }
-:host ul { padding: 0; list-style: none; }
-:host li { padding: 8px 0; border-top: 1px solid var(--line); }
-:host li b, :host li .small { display: block; overflow-wrap: anywhere; }
+:host {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: grid;
+  gap: 10px;
+  width: min(430px, calc(100vw - 24px));
+  max-height: 60vh;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--lift);
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+}
+:host li b,
+:host li .small {
+  display: block;
+  overflow-wrap: anywhere;
+}

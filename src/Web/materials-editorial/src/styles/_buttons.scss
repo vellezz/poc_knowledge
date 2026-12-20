@@ -1,0 +1,103 @@
+// Buttons and links that look like them.
+
+button,
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 1px rgb(20 24 31 / 0.05);
+  transition:
+    background-color var(--quick),
+    border-color var(--quick),
+    color var(--quick),
+    box-shadow var(--quick);
+}
+button:hover:not(:disabled),
+a.button:hover {
+  border-color: var(--edge);
+  background: var(--pale);
+}
+button:active:not(:disabled),
+a.button:active {
+  box-shadow: none;
+}
+button {
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+    box-shadow: none;
+  }
+  &.primary {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+    font-weight: 650;
+  }
+  &.primary:hover:not(:disabled) {
+    background: #333a46;
+  }
+  &.danger {
+    color: var(--warn);
+  }
+  &.primary.danger {
+    border-color: var(--warn);
+    background: var(--warn);
+    color: #fff;
+  }
+  &.quiet {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+  &.quiet:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--desk);
+  }
+  &.icon {
+    flex: none;
+    width: 38px;
+    padding: 0;
+  }
+  &.link {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    text-decoration: underline;
+    white-space: normal;
+    text-align: left;
+  }
+  &.handle {
+    flex: none;
+    width: 34px;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--soft);
+    cursor: grab;
+  }
+  &[data-left]::after {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 99px;
+    background: var(--warn);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    content: attr(data-left) / '';
+  }
+}

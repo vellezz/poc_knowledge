@@ -1,0 +1,92 @@
+// A library beside the document and the tiles of files.
+
+.shelf {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  > header {
+    display: grid;
+    gap: 12px;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  > header h2 {
+    font-size: 22px;
+  }
+  input[type='search'] {
+    min-height: 48px;
+    font-size: 17px;
+  }
+  .found {
+    flex: 1;
+    overflow: auto;
+    padding: 12px 20px 40px;
+  }
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 18px;
+}
+.tile {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.3;
+  &:hover:not(:disabled) {
+    background: none;
+  }
+  b {
+    display: block;
+    margin-top: 7px;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  &[aria-pressed='true'] app-media-thumb {
+    outline: 3px solid var(--mark);
+    outline-offset: 3px;
+  }
+  app-media-thumb {
+    transition:
+      box-shadow var(--quick),
+      transform var(--quick);
+  }
+  &:hover app-media-thumb {
+    box-shadow: var(--lift);
+    transform: translateY(-1px);
+  }
+}
+figure img {
+  display: block;
+  width: 100%;
+  height: 120px;
+  border-radius: 8px;
+  background: var(--desk);
+  object-fit: contain;
+}
+.line {
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.3;
+  &:hover:not(:disabled) {
+    background: none;
+    text-decoration: underline;
+  }
+  small {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+}

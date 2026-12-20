@@ -1,10 +1,58 @@
-.todo { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--pale); outline: none; }
-.todo.ready { border-color: #bfe3cc; background: #eef9f1; }
-.todo:focus { border-color: var(--mark); box-shadow: 0 0 0 3px var(--mark-bg); }
-.todo ul { display: grid; gap: 2px; margin-top: 8px; padding: 0; list-style: none; }
-.todo li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; padding: 3px 0; line-height: 1.4; }
-.todo li app-icon { margin-top: 1px; color: var(--edge); }
-.todo li.done { color: var(--soft); }
-.todo li.done app-icon { color: #1f7a3d; }
-.todo button { justify-content: start; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; font-weight: 600; text-align: left; white-space: normal; }
-.todo button:hover:not(:disabled) { background: none; color: var(--mark-ink); text-decoration: underline; }
+.todo {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--pale);
+  outline: none;
+  &.ready {
+    border-color: #bfe3cc;
+    background: #eef9f1;
+  }
+  &:focus {
+    border-color: var(--mark);
+    box-shadow: 0 0 0 3px var(--mark-bg);
+  }
+  ul {
+    display: grid;
+    gap: 2px;
+    margin-top: 8px;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+    padding: 3px 0;
+    line-height: 1.4;
+  }
+  li app-icon {
+    margin-top: 1px;
+    color: var(--edge);
+  }
+  li.done {
+    color: var(--soft);
+  }
+  li.done app-icon {
+    color: #1f7a3d;
+  }
+  button {
+    justify-content: start;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font-weight: 600;
+    text-align: left;
+    white-space: normal;
+  }
+  button:hover:not(:disabled) {
+    background: none;
+    color: var(--mark-ink);
+    text-decoration: underline;
+  }
+}

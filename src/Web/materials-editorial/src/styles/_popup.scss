@@ -1,0 +1,89 @@
+// A box that opens next to its button; what stands inside comes from the one who opened it.
+@use 'breakpoints' as *;
+
+.popup {
+  position: fixed;
+  inset: auto;
+  width: 250px;
+  max-height: calc(100vh - 24px);
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: auto;
+  color: inherit;
+  box-shadow: var(--lift);
+  button {
+    width: 100%;
+    border: 0;
+    border-radius: 7px;
+    box-shadow: none;
+    text-align: left;
+  }
+  &.menu button {
+    justify-content: space-between;
+    min-height: 34px;
+    padding: 0 10px;
+  }
+  &.menu small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 13px;
+  }
+  &.menu h3 {
+    margin: 5px 0 3px;
+    padding: 6px 10px 0;
+    border-top: 1px solid var(--line);
+    color: var(--soft);
+    font-size: 14px;
+    font-weight: 400;
+  }
+  &.menu p {
+    padding: 4px 10px 8px;
+    color: var(--soft);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  &.insert {
+    width: 310px;
+    max-height: 384px;
+  }
+  &.insert.wide {
+    width: min(560px, calc(100vw - 16px));
+    max-height: min(600px, calc(100vh - 24px));
+  }
+  &.insert.wide .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  &.insert h3 {
+    margin: 8px 10px 2px;
+    color: var(--soft);
+    font-size: 14px;
+    font-weight: 400;
+  }
+  &.insert button {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    justify-content: stretch;
+    min-height: 48px;
+    padding: 4px 10px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  &.insert button.at {
+    background: var(--mark-bg);
+  }
+  &.insert button app-icon {
+    color: var(--soft);
+  }
+  &.insert small {
+    display: block;
+  }
+}
+
+@include below($narrow) {
+  .popup.insert.wide .grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,41 @@
+// The frame of a screen with a list.
+@use 'breakpoints' as *;
+
+.screen {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 30px 20px 90px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+  h1 {
+    margin-right: auto;
+  }
+  input {
+    width: 260px;
+  }
+  select {
+    width: auto;
+    max-width: 260px;
+  }
+}
+.group {
+  margin: 30px 0 8px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 650;
+}
+.about {
+  margin: 12px 0 18px;
+}
+
+@include below($narrow) {
+  .head input {
+    width: 100%;
+  }
+}

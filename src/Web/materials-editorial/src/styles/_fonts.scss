@@ -1,0 +1,12 @@
+// The types of the panel and of the reader.
+
+@import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
+@import '@fontsource-variable/inter/index.css';
+@font-face {
+  font-family: 'Panel Digits';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range: U+30-39;
+}

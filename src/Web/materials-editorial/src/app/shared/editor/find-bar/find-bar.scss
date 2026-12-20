@@ -1,3 +1,14 @@
-:host { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
-:host input { width: 210px; }
-:host [role='status'] { min-width: 90px; }
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  input {
+    width: 210px;
+  }
+  [role='status'] {
+    min-width: 90px;
+  }
+}

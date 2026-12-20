@@ -1,0 +1,38 @@
+// Small helpers used across the screens.
+
+.soft {
+  color: var(--soft);
+}
+.small {
+  font-size: 14px;
+}
+.warn {
+  color: var(--warn);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.between {
+  justify-content: space-between;
+}
+.end {
+  justify-content: flex-end;
+}
+.grow {
+  flex: 1;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  button {
+    padding: 0 8px;
+  }
+}
+small.warn {
+  color: var(--warn);
+}
