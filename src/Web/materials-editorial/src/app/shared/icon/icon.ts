@@ -6,6 +6,7 @@ const PATHS = {
   close: 'M5 5l10 10M15 5L5 15',
   grip: 'M7 5h.01M13 5h.01M7 10h.01M13 10h.01M7 15h.01M13 15h.01',
   plus: 'M10 4v12M4 10h12',
+  minus: 'M4 10h12',
   upload: 'M10 15V4M5 9l5-5 5 5M4 17h12',
   eye: 'M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5zM10 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4',
   undo: 'M7 4L3 8l4 4M3 8h9a4 4 0 0 1 0 8H9',

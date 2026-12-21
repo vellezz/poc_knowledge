@@ -143,7 +143,7 @@ export class ContentEditor {
     return this.read(editor => {
       const block = blockAt(editor.state.doc, index);
       const dom = block && editor.view.nodeDOM(block.pos);
-      return dom instanceof HTMLElement ? { top: dom.getBoundingClientRect().top - this.page().nativeElement.getBoundingClientRect().top } : null;
+      return dom instanceof HTMLElement ? { top: (dom.getBoundingClientRect().top - this.page().nativeElement.getBoundingClientRect().top) / (this.zoomed() ?? 1) } : null;
     }, null);
   });
   protected readonly bubble = signal<{ left: number; top: number } | null>(null);
@@ -322,6 +322,15 @@ export class ContentEditor {
     this.width().set(width ? Math.round(Math.max(MIN_SIDE, Math.min(width, most))) : 0);
   }
 
+  protected readonly zoomRange = { least: 50, most: 200, step: 10 };
+  /** A preview shows a device as it is; only the sheet being written on is made bigger or smaller. */
+  protected readonly zoomed = computed(() => (this.layout.previewing() || this.layout.zoom() === 100 ? null : this.layout.zoom() / 100));
+
+  protected zoom(by: number): void {
+    if (!this.zoomed()) this.layout.sheetWidth.set(this.paper().nativeElement.offsetWidth);
+    this.layout.zoom.update(now => Math.max(this.zoomRange.least, Math.min(now + by, this.zoomRange.most)));
+  }
+
   protected toggleSide(): void {
     this.layout.settings.update(shown => !shown);
   }
@@ -445,7 +454,8 @@ export class ContentEditor {
       if (!(selection instanceof TextSelection) || selection.empty) return;
       const place = editor.view.coordsAtPos(selection.from);
       const paper = this.paper().nativeElement.getBoundingClientRect();
-      this.bubble.set({ left: Math.max(0, Math.min(place.left - paper.left, paper.width - BUBBLE_WIDTH)), top: place.top - paper.top - 52 });
+      const scale = this.zoomed() ?? 1; // the screen measures the sheet as shown; the bubble is placed in the sheet's own scale
+      this.bubble.set({ left: Math.max(0, Math.min((place.left - paper.left) / scale, paper.width / scale - BUBBLE_WIDTH)), top: (place.top - paper.top) / scale - 52 });
     });
   }
 

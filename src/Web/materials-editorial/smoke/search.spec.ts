@@ -56,3 +56,32 @@ test('the panel on the right is made wider and narrower, and the document takes 
   await panel.page.mouse.up();
   expect(await width(side)).toBeGreaterThan(before.side + 150);
 });
+
+test('the sheet is shown bigger and smaller as in a word processor, whatever the panel on the right does', async ({ panel, name }) => {
+  await panel.open('#/materials');
+  await panel.writeMaterial(name('kartka'));
+  const paper = panel.frame.locator('.paper');
+  const width = async () => Math.round((await paper.boundingBox())!.width);
+  const zoom = panel.frame.getByRole('group', { name: 'Powiększenie kartki' });
+  const usual = await width();
+
+  for (let press = 0; press < 5; press++) await zoom.getByRole('button', { name: 'Powiększ', exact: true }).click();
+  await expect(zoom).toContainText('150%');
+  expect(Math.abs((await width()) - usual * 1.5)).toBeLessThan(2);
+
+  // Text is still written where the cursor is put.
+  await panel.text.click();
+  await panel.page.keyboard.type(' Dopisane.');
+  await expect(panel.text).toContainText('Dopisane.');
+
+  for (let press = 0; press < 20; press++) {
+    const smaller = zoom.getByRole('button', { name: 'Pomniejsz', exact: true });
+    if (await smaller.isDisabled()) break;
+    await smaller.click();
+  }
+  await expect(zoom).toContainText('50%');
+  expect(Math.abs((await width()) - usual * 0.5)).toBeLessThan(2);
+
+  await zoom.getByRole('button', { name: /wróć do 100%/ }).click();
+  expect(await width()).toBe(usual);
+});

@@ -111,6 +111,22 @@
 .splitter:focus-visible {
   outline: 0;
 }
+.paper.zoomed {
+  max-width: none;
+}
+.zoom {
+  display: inline-flex;
+  align-items: center;
+  .level {
+    min-width: 52px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--soft);
+  }
+}
 .desk {
   overflow: auto;
   padding: 24px 64px 90px;

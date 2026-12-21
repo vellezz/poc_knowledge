@@ -10,6 +10,10 @@ export class Layout {
   /** How wide the settings and a library beside the document are, in pixels; zero leaves it to the screen. */
   readonly sideWidth = signal(0);
   readonly shelfWidth = signal(0);
+  /** How big the sheet being written on is shown, in percent, as in a word processor. */
+  readonly zoom = signal(100);
+  /** How wide the sheet was at its usual size; shown bigger or smaller it keeps that width, whatever room is left for it. */
+  readonly sheetWidth = signal(0);
   /** The device of the last preview. */
   readonly device = signal<Device>('pc');
   /** The preview takes the whole window, without the navigation. */

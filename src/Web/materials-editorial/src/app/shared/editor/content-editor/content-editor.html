@@ -26,6 +26,11 @@
     }
     <span class="grow"></span>
     <span class="soft small words">Słowa: {{ words() }}</span>
+    <span class="zoom" role="group" aria-label="Powiększenie kartki">
+      <button type="button" class="icon" title="Pomniejsz" aria-label="Pomniejsz" [disabled]="layout.zoom() <= zoomRange.least" (click)="zoom(-zoomRange.step)"><app-icon name="minus" /></button>
+      <button type="button" class="level" title="Wróć do 100%" aria-label="Powiększenie, wróć do 100%" (click)="layout.zoom.set(100)">{{ layout.zoom() }}%</button>
+      <button type="button" class="icon" title="Powiększ" aria-label="Powiększ" [disabled]="layout.zoom() >= zoomRange.most" (click)="zoom(zoomRange.step)"><app-icon name="plus" /></button>
+    </span>
     @if (!refusal()) {
       <button type="button" class="icon" title="Znajdź i zamień" aria-label="Znajdź i zamień" [attr.aria-pressed]="finding()" (click)="finding.set(!finding())"><app-icon name="find" /></button>
     }
@@ -46,7 +51,7 @@
     @if (layout.previewing() && layout.device() === 'pc') {
       <div class="chrome" aria-hidden="true"><i></i><i></i><i></i></div>
     }
-    <div #paper [class]="'paper ' + (layout.previewing() ? layout.device() : 'doc') + ' ' + look()">
+    <div #paper [class]="'paper ' + (layout.previewing() ? layout.device() : 'doc') + ' ' + look()" [class.zoomed]="zoomed()" [style.zoom]="zoomed()" [style.width.px]="zoomed() ? layout.sheetWidth() : null">
       <header class="opening">
         <p class="topic">{{ topic() }}</p>
         @if (editable() && !layout.previewing()) {
