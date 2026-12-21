@@ -23,7 +23,7 @@ export class MaterialSettings {
   readonly language = input.required<string>();
   readonly disabled = input(false);
   protected readonly fields = form(this.value, path => {
-    disabled(path, { when: () => this.disabled() });
+    disabled(path, () => this.disabled());
     min(path.completionMinSec, 0);
     maxLength(path.minAppVersion, 20);
     applyEach(path.followUps, item => {

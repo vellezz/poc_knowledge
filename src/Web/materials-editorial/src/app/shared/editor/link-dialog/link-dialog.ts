@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, debounced, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { debounced } from '../../debounced';
 import { form, FormField, required } from '@angular/forms/signals';
 import { messageFrom } from '../../../core/api-error';
 import { Dictionaries } from '../../../core/dictionaries';

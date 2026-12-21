@@ -1,7 +1,7 @@
 # Panel redakcyjny (mikrofrontend)
 
 Edycja materiałów, kursów, mediów i słowników. Aplikacja główna pokazuje panel w `<iframe>` i przekazuje mu token użytkownika przez
-`postMessage`; panel rozmawia tylko z Admin BFF. Angular 22 (sygnały, `resource`, `computed`; bez RxJS w kodzie panelu),
+`postMessage`; panel rozmawia tylko z Admin BFF. Angular 21 LTS i PrimeNG 21, jak w głównej aplikacji (sygnały, `resource`, `computed`; bez RxJS w kodzie panelu),
 edytor na Tiptap/ProseMirror. Projekt: `docs/superpowers/specs/2026-12-07-editorial-microfrontend-design.md`.
 
 ## Osadzenie w aplikacji głównej

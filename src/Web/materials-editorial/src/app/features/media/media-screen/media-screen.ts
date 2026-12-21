@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, debounced, type ElementRef, inject, input, linkedSignal, resource, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, type ElementRef, inject, input, linkedSignal, resource, signal, viewChild } from '@angular/core';
+import { debounced } from '../../../shared/debounced';
 import { form, FormField } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { ok } from '../../../core/api';

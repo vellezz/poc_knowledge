@@ -1,4 +1,4 @@
-import { computed, resource, Service, type ResourceRef, type Signal } from '@angular/core';
+import { computed, resource, Injectable, type ResourceRef, type Signal } from '@angular/core';
 import { experiencesListResource, languagesListResource } from '../api/generated/@angular/common.gen';
 import { ok } from './api';
 import type { Page } from '../shared/paged';
@@ -21,7 +21,7 @@ const PAGES: Record<DictionaryKind, (language: string, cursor: string | undefine
 };
 
 /** Dictionaries the editors choose from; they are small, so they are read whole. */
-@Service()
+@Injectable({ providedIn: 'root' })
 export class Dictionaries {
   // Without options the generated function asks for nothing.
   private readonly languageList = languagesListResource(() => ({}));

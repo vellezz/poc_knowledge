@@ -1,4 +1,4 @@
-import { inject, Service } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { TokenBridge } from './token-bridge';
 
 export const SCOPES = {
@@ -12,7 +12,7 @@ export const SCOPES = {
 } as const;
 
 /** What the user may do, read from the token. It only decides what to show: the service checks every request itself. */
-@Service()
+@Injectable({ providedIn: 'root' })
 export class Permissions {
   private readonly bridge = inject(TokenBridge);
 

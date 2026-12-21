@@ -16,7 +16,7 @@ export class CommonSettings {
   readonly value = model.required<CommonForm>();
   readonly language = input.required<string>();
   readonly disabled = input(false);
-  protected readonly fields = form(this.value, path => disabled(path, { when: () => this.disabled() }));
+  protected readonly fields = form(this.value, path => disabled(path, () => this.disabled()));
 
   private readonly dictionaries = inject(Dictionaries);
   protected readonly tags = this.dictionaries.tags(() => this.language()).items;

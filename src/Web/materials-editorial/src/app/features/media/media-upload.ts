@@ -1,4 +1,4 @@
-import { inject, Service } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { ok, Uploads } from '../../core/api';
 import { typed } from './file-types';
 import { mediaRegisterVideo, type MediaSummary } from '../../api/generated';
@@ -6,7 +6,7 @@ import { mediaRegisterVideo, type MediaSummary } from '../../api/generated';
 /** The material or course a file is uploaded for; it decides the folder of the file. */
 export type Owner = { contentId: string } | { courseId: string } | null;
 
-@Service()
+@Injectable({ providedIn: 'root' })
 export class MediaUpload {
   private readonly uploads = inject(Uploads);
 

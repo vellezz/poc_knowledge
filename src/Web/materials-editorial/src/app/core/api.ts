@@ -1,5 +1,5 @@
-import { HttpClient, HttpErrorResponse, type HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';
-import { type EnvironmentProviders, inject, makeEnvironmentProviders, Service } from '@angular/core';
+import { HttpClient, HttpErrorResponse, type HttpInterceptorFn, provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { type EnvironmentProviders, inject, makeEnvironmentProviders, Injectable } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { client } from '../api/generated/client.gen';
 import { ApiError } from './api-error';
@@ -25,7 +25,7 @@ const withToken: HttpInterceptorFn = (request, next) => {
 };
 
 export function provideApi(): EnvironmentProviders {
-  return makeEnvironmentProviders([provideHttpClient(withInterceptors([withToken]))]);
+  return makeEnvironmentProviders([provideHttpClient(withFetch(), withInterceptors([withToken]))]);
 }
 
 /** The generated client of the Admin BFF learns its address when the settings of the deployment are known. */
@@ -34,7 +34,7 @@ export function startApi(): void {
 }
 
 /** Sending of files with the progress shown, which `fetch` cannot tell. */
-@Service()
+@Injectable({ providedIn: 'root' })
 export class Uploads {
   private readonly bridge = inject(TokenBridge);
   private readonly config = inject(Config);

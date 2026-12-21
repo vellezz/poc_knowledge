@@ -1,4 +1,4 @@
-import { inject, Service } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { ok } from '../../core/api';
 import { ApiError } from '../../core/api-error';
 import { Ask } from '../../core/ask';
@@ -6,7 +6,7 @@ import { inParts } from './media-labels';
 import { mediaDelete, mediaPurge, mediaRestore, whereUsedFindUsedMedia } from '../../api/generated';
 
 /** Which files are used, and the way of those that are not into the bin and out of it. */
-@Service()
+@Injectable({ providedIn: 'root' })
 export class MediaRemoval {
   private readonly ask = inject(Ask);
 

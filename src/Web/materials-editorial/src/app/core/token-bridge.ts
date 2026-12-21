@@ -1,4 +1,4 @@
-import { inject, Service, InjectionToken, signal } from '@angular/core';
+import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { Config } from './config';
 
 /**
@@ -16,7 +16,7 @@ const TOKEN_MESSAGE = 'materials-editorial:token';
 const ANSWER_TIMEOUT_MS = 30_000;
 
 /** The token of the user, given by the main application through `postMessage` and kept in memory only. */
-@Service()
+@Injectable({ providedIn: 'root' })
 export class TokenBridge {
   private readonly config = inject(Config);
   private readonly host = inject(HOST_WINDOW)();

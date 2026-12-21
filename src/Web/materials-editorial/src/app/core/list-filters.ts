@@ -1,4 +1,4 @@
-import { Service, signal } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import type { KeptPage } from '../shared/pages';
 
 /** A view of the list of materials or courses: everything, what waits for someone, or one state. */
@@ -23,7 +23,7 @@ export const viewQuery = (view: SubjectView): { todo?: boolean; state?: string; 
 export type MediaView = 'all' | 'undescribed' | 'unused' | 'preparing' | 'expired' | 'bin';
 
 /** Filters of the lists; they live as long as the panel, so coming back from an editor finds the list as it was. */
-@Service()
+@Injectable({ providedIn: 'root' })
 export class ListFilters {
   readonly materials = {
     query: signal(''),

@@ -116,7 +116,7 @@ export class MediaDetails {
     computation: typedOver,
   });
   protected readonly fields = form(this.texts, path => {
-    readonly(path, { when: () => !this.writable() });
+    readonly(path, () => !this.writable());
     maxLength(path.alt, 300);
     maxLength(path.caption, 500);
     maxLength(path.transcript, 100_000);
@@ -152,9 +152,9 @@ export class MediaDetails {
     source: () => ({ place: this.code(), stored: this.storedRights() }),
     computation: typedOver,
   });
-  protected readonly labelField = form(this.labelText, path => readonly(path, { when: () => !this.writable() }));
+  protected readonly labelField = form(this.labelText, path => readonly(path, () => !this.writable()));
   protected readonly rightFields = form(this.rights, path => {
-    readonly(path, { when: () => !this.writable() });
+    readonly(path, () => !this.writable());
     maxLength(path.author, 200);
     maxLength(path.source, 500);
     maxLength(path.license, 100);

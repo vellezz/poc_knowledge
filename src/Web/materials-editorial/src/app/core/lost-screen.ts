@@ -1,8 +1,8 @@
-import { inject, linkedSignal, Service } from '@angular/core';
+import { inject, linkedSignal, Injectable } from '@angular/core';
 import { type Navigation, type NavigationError, Router } from '@angular/router';
 
 /** A screen that could not be opened: its part of the panel did not come, or what it leads to could not be read. */
-@Service()
+@Injectable({ providedIn: 'root' })
 export class LostScreen {
   private readonly router = inject(Router);
   /** Kept until the next screen is asked for. */

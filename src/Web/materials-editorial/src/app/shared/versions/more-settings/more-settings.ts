@@ -16,7 +16,7 @@ export class MoreSettings {
   readonly value = model.required<CommonForm>();
   readonly disabled = input(false);
   protected readonly fields = form(this.value, path => {
-    disabled(path, { when: () => this.disabled() });
+    disabled(path, () => this.disabled());
     maxLength(path.ageBand, 32);
   });
 

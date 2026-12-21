@@ -1,4 +1,4 @@
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { ok } from '../../core/api';
 import { messageFrom } from '../../core/api-error';
 import { kindOf, refusalOf } from './file-types';
@@ -22,7 +22,7 @@ export interface Upload {
 }
 
 /** Files being added to the library; it goes on also after the user leaves the screen of the media. */
-@Service()
+@Injectable({ providedIn: 'root' })
 export class UploadQueue {
   private readonly media = inject(MediaUpload);
   private readonly stops = new Map<number, AbortController>();

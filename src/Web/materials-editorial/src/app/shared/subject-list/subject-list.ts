@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { Dictionaries } from '../../core/dictionaries';
 import type { SubjectSort, SubjectView } from '../../core/list-filters';
 import { SUBJECT_VIEWS } from '../../core/list-filters';
+import { Button } from 'primeng/button';
+import { Tooltip } from 'primeng/tooltip';
 import { Icon } from '../icon/icon';
 import { dayOf, experiencesOf, IN_LANGUAGE, newestOf, shortDay, titleOf, today, type VersionLike } from '../labels';
 import type { Pages } from '../pages';
@@ -36,7 +38,7 @@ export interface Marked {
 @Component({
   selector: 'app-subject-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Problem, Icon, FormField],
+  imports: [RouterLink, Problem, Icon, FormField, Button, Tooltip],
   templateUrl: './subject-list.html',
   styleUrl: './subject-list.scss',
 })
