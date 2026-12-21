@@ -23,6 +23,8 @@ builder.Services.AddInfrastructure(builder.Configuration, OutboxDelivery.Enabled
 
 builder.Services.AddOptions<ClientEventCleanupOptions>().BindConfiguration(ClientEventCleanupOptions.Section).ValidateDataAnnotations().ValidateOnStart();
 builder.Services.AddHostedService<ClientEventCleanupService>();
+builder.Services.AddOptions<BinCleanupOptions>().BindConfiguration(BinCleanupOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddHostedService<BinCleanupService>();
 builder.Services.AddOptions<ScheduledPublicationOptions>().BindConfiguration(ScheduledPublicationOptions.Section).ValidateDataAnnotations().ValidateOnStart();
 builder.Services.AddHostedService<ScheduledPublicationService>();
 builder.Services.AddHostedService<EditorialSearchSyncService>();

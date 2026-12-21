@@ -33,7 +33,7 @@ public class EditorialSearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
     {
         if (engine == EditorialSearchEngine.FullText && !await FullTextInstalledAsync()) Assert.Skip("Ten SQL Server nie ma wyszukiwania pełnotekstowego.");
         var (sleep, sleepVersion, rowVersion) = await CreateDraftAsync(_operator, "sen");
-        await SaveOkAsync(_operator, sleepVersion, rowVersion, Command("Melatonina reguluje rytm dobowy.", "Zasypianie bez trudu"));
+        await SaveOkAsync(_operator, sleepVersion, rowVersion, Command("Melatonina reguluje rytm dobowy, także nocą.", "Zasypianie bez trudu"));
         var (_, stressVersion, stressRow) = await CreateDraftAsync(_operator, "stres");
         await SaveOkAsync(_operator, stressVersion, stressRow, Command("Oddychaj powoli.", "Napięcie w pracy"));
         var course = await CreateCourseAsync("Kurs spokojnego wieczoru");
@@ -45,6 +45,7 @@ public class EditorialSearchTests(MaterialsAppFixture fixture) : IAsyncLifetime
 
         (await FoundAsync(Routes.Editorial.Contents, "melatonina")).Should().Equal(sleep);
         (await FoundAsync(Routes.Editorial.Contents, "zasypianie")).Should().Equal(sleep);
+        (await FoundAsync(Routes.Editorial.Contents, "takze noca")).Should().Equal([sleep], "a word typed without Polish marks finds the one written with them");
         // The plain reading of the database looks for the text as it was typed; the indexes look for its words.
         if (engine != EditorialSearchEngine.Scan) (await FoundAsync(Routes.Editorial.Contents, "rytm melat")).Should().Equal([sleep], "every word has to be there, and a word may be unfinished");
         (await FoundAsync(Routes.Editorial.Contents, "melatonina oddychaj")).Should().BeEmpty();
