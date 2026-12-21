@@ -77,6 +77,8 @@ export class SubjectList {
   readonly removeMany = output<Marked[]>();
   /** Marked subjects of the bin to take out of it. */
   readonly restoreMany = output<Marked[]>();
+  /** What else goes when the whole bin is emptied, said before it is confirmed. */
+  readonly emptyingNote = input('');
   /** Subjects of the bin to remove for good; none named means the whole bin. */
   readonly purge = output<Marked[] | null>();
   /** What is about to be removed for good, until it is confirmed or given up. */

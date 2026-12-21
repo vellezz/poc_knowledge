@@ -15,7 +15,7 @@ import { type Marked, type Subject, SubjectList } from '../../../shared/subject-
 import { Dialog } from '../../../shared/dialog/dialog';
 import { Problem } from '../../../shared/problem/problem';
 import { contentsCountsResource } from '../../../api/generated/@angular/common.gen';
-import { contentsAddVersion, contentsCreate, contentsDelete, contentsList, contentsPurgeBin, contentsRestore, versionsTransition, type ContentListItem } from '../../../api/generated';
+import { contentsAddVersion, contentsCreate, contentsDelete, contentsList, contentsPurgeBin, coursesPurgeBin, contentsRestore, versionsTransition, type ContentListItem } from '../../../api/generated';
 
 @Component({
   selector: 'app-material-list',
@@ -104,7 +104,11 @@ export class MaterialList {
 
   /** Removes for good what was named in the bin, or the whole bin. */
   protected async purge(marked: Marked[] | null): Promise<void> {
-    await this.many([], async () => undefined, async () => purgedText(await ok(contentsPurgeBin({ body: { ids: marked?.map(({ id }) => id) } }))));
+    await this.many([], async () => undefined, async () => {
+      // A course in the bin keeps its lessons there; the whole bin goes only when the courses go first.
+      if (!marked) await ok(coursesPurgeBin({ body: {} }));
+      return purgedText(await ok(contentsPurgeBin({ body: { ids: marked?.map(({ id }) => id) } })));
+    });
   }
 
   private async many(marked: Marked[], work: (one: Marked) => Promise<unknown>, whole?: () => Promise<string>): Promise<void> {

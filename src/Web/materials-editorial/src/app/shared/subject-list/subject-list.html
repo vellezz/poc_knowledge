@@ -24,7 +24,7 @@
 @if (purging(); as doomed) {
   <div class="sure" role="alertdialog" aria-label="Potwierdź usunięcie na stałe">
     <b>{{ sure() }}</b>
-    <span>Tego nie da się cofnąć.</span>
+    <span>{{ doomed === 'all' ? emptyingNote() + ' ' : '' }}Tego nie da się cofnąć.</span>
     <p-button label="Usuń na stałe" icon="pi pi-trash" size="small" severity="danger" [disabled]="working()" (onClick)="purge.emit(doomed === 'all' ? null : doomed); purging.set(null)" />
     <p-button label="Anuluj" size="small" severity="secondary" variant="text" (onClick)="purging.set(null)" />
   </div>
