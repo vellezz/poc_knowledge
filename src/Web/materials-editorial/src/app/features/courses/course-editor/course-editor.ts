@@ -7,7 +7,7 @@ import { CommonSettings } from '../../../shared/versions/common-settings/common-
 import { MoreSettings } from '../../../shared/versions/more-settings/more-settings';
 import { type Gap, Gaps } from '../../../shared/gaps/gaps';
 import { PublishPlan } from '../../../shared/publish-plan/publish-plan';
-import { ReviewTalk } from '../../../shared/review-talk/review-talk';
+import { remarksOf, ReviewTalk } from '../../../shared/review-talk/review-talk';
 import { Problem } from '../../../shared/problem/problem';
 import { VersionBar } from '../../../shared/versions/version-bar/version-bar';
 import { VersionHistory } from '../../../shared/versions/version-history/version-history';
@@ -69,6 +69,7 @@ export class CourseEditor extends VersionScreen<CourseVersionDetail, CourseForm>
   protected readonly subject = coursesGetResource(() => ({ path: { id: this.courseId() } }));
   /** Read when looked at, and again after every change of the state. */
   protected readonly log = courseVersionsWorkflowLogResource(() => (this.stored()?.state ? { path: { id: this.versionId() } } : undefined));
+  protected readonly remarks = computed(() => (this.log.hasValue() ? remarksOf(this.versionId(), this.log.value().items) : null));
 
   /** The conditions of publication, as the service checks them. */
   protected readonly missing = computed<Gap[]>(() => {

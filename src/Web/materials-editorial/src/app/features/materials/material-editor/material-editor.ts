@@ -5,7 +5,7 @@ import { ok } from '../../../core/api';
 import { type Gap, Gaps } from '../../../shared/gaps/gaps';
 import { CONTENT_TYPES, nameOf } from '../../../shared/labels';
 import { PublishPlan } from '../../../shared/publish-plan/publish-plan';
-import { ReviewTalk } from '../../../shared/review-talk/review-talk';
+import { remarksOf, ReviewTalk } from '../../../shared/review-talk/review-talk';
 import { Problem } from '../../../shared/problem/problem';
 import { Usages, usagesOf } from '../../../shared/usages/usages';
 import { VersionBar } from '../../../shared/versions/version-bar/version-bar';
@@ -37,6 +37,7 @@ export class MaterialEditor extends VersionScreen<VersionDetail, MaterialForm> {
   protected readonly subject = contentsGetResource(() => ({ path: { id: this.contentId() } }));
   /** Read with the version, and again after every change of the state. */
   protected readonly log = versionsWorkflowLogResource(() => (this.stored()?.state ? { path: { id: this.versionId() } } : undefined));
+  protected readonly remarks = computed(() => (this.log.hasValue() ? remarksOf(this.versionId(), this.log.value().items) : null));
   protected readonly askingUsage = signal(false);
   protected readonly usage = whereUsedFindResource(() => (this.askingUsage() ? { query: { kind: 'content', code: this.contentId() } } : undefined));
   protected readonly uses = computed(() => (this.usage.hasValue() ? usagesOf(this.usage.value().items) : []));

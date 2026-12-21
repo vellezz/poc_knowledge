@@ -1,5 +1,4 @@
-<details class="talk" [open]="remarks().length > 0">
-  <summary>Uwagi <span class="soft">{{ remarks().length || '' }}</span></summary>
+<div class="talk">
   @if (remarks().length) {
     <ol>
       @for (remark of remarks(); track $index) {
@@ -18,4 +17,4 @@
       <button pButton severity="secondary" [outlined]="true" type="submit" [disabled]="busy() || !text().trim()">Dodaj uwagę</button>
     </form>
   }
-</details>
+</div>

@@ -1,34 +1,30 @@
 .talk {
-  padding: 10px 16px;
-  background: #e6ecff;
-  summary {
-    font-weight: 600;
-    cursor: pointer;
-  }
+  display: grid;
+  gap: 16px;
   ol {
     display: grid;
-    gap: 10px;
-    margin: 12px 0;
+    gap: 14px;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
   li {
     display: grid;
     gap: 2px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #e6ecff;
   }
   .said {
-    max-width: 75ch;
     white-space: pre-line;
+    overflow-wrap: anywhere;
   }
   form {
-    display: flex;
-    gap: 10px;
-    align-items: end;
-    max-width: 75ch;
-    margin-top: 10px;
+    display: grid;
+    gap: 8px;
+    justify-items: end;
   }
   textarea {
-    flex: 1;
-    background: #fff;
+    width: 100%;
   }
 }

@@ -14,6 +14,8 @@ export class Layout {
   readonly zoom = signal(100);
   /** How wide the sheet was at its usual size; shown bigger or smaller it keeps that width, whatever room is left for it. */
   readonly sheetWidth = signal(0);
+  /** Whether the settings or the remarks were chosen beside a version, by the version; another version starts with its own. */
+  readonly sideTab = signal<{ version: string; tab: 'settings' | 'remarks' } | null>(null);
   /** The device of the last preview. */
   readonly device = signal<Device>('pc');
   /** The preview takes the whole window, without the navigation. */

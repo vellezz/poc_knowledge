@@ -332,6 +332,20 @@ export class ContentEditor {
     this.layout.zoom.update(now => Math.max(this.zoomRange.least, Math.min(now + by, this.zoomRange.most)));
   }
 
+  /** The remarks about the version, when the editor shows them beside its settings. */
+  readonly remarks = input<{ version: string; count: number; returned: boolean } | null>(null);
+  /** A version sent back with a remark opens on the remarks; what is chosen afterwards stays, also when the editor is drawn again. */
+  protected readonly sideTab = computed(() => {
+    const chosen = this.layout.sideTab();
+    const remarks = this.remarks();
+    return chosen && chosen.version === remarks?.version ? chosen.tab : remarks?.returned ? 'remarks' : 'settings';
+  });
+
+  protected showTab(tab: 'settings' | 'remarks'): void {
+    const version = this.remarks()?.version;
+    if (version) this.layout.sideTab.set({ version, tab });
+  }
+
   protected toggleSide(): void {
     this.layout.settings.update(shown => !shown);
   }

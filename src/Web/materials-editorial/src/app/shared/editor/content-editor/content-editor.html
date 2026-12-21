@@ -97,7 +97,16 @@
     @if (shownElement(); as element) {
       <app-element-panel [editor]="editor()!" [element]="element" [editable]="editable()" [back]="course() ? 'Ustawienia kursu' : 'Ustawienia materiału'" (closed)="dismissed.set(true)" (pickMedia)="pickMedia($event)" (pickContent)="pickContent()" />
     }
-    <div class="settings" [hidden]="library() || !!shownElement()"><ng-content /></div>
+    <div class="settings" [hidden]="library() || !!shownElement()">
+      @if (remarks(); as talk) {
+        <div class="segments" role="group" aria-label="Co pokazać po prawej">
+          <button type="button" [attr.aria-pressed]="sideTab() === 'settings'" (click)="showTab('settings')">Ustawienia</button>
+          <button type="button" [attr.aria-pressed]="sideTab() === 'remarks'" (click)="showTab('remarks')">Uwagi{{ talk.count ? ' ' + talk.count : '' }}</button>
+        </div>
+      }
+      <div class="settings" [hidden]="!!remarks() && sideTab() === 'remarks'"><ng-content /></div>
+      <div [hidden]="!remarks() || sideTab() !== 'remarks'"><ng-content select="[remarks]" /></div>
+    </div>
   </aside>
 </div>
 <app-insert-menu #insertMenu [course]="course()" (pick)="insert($event)" (closed)="insertMenuClosed()" />

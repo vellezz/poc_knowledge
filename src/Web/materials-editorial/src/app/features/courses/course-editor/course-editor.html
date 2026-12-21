@@ -41,10 +41,10 @@
   @if (current.state === 'approved') {
     <app-publish-plan [hidden]="layout.previewing()" [at]="current.publishAt" [by]="current.publishBy" [busy]="busy()" (plan)="planPublication($event)" (callOff)="planPublication()" />
   }
-  @if (log.hasValue()) {
-    <app-review-talk [hidden]="layout.previewing()" [entries]="log.value().items" [busy]="busy()" (say)="say($event)" />
-  }
-  <app-content-editor [course]="true" [body]="current" [editable]="draft() && !locked()" [title]="form()!.title" [topic]="topic()" [meta]="meta()" [look]="look()" [language]="current.language" [owner]="{ courseId: courseId() }" [beside]="filling() !== null" (titleChange)="patch({ title: $event })">
+  <app-content-editor [course]="true" [body]="current" [editable]="draft() && !locked()" [title]="form()!.title" [topic]="topic()" [meta]="meta()" [look]="look()" [language]="current.language" [owner]="{ courseId: courseId() }" [beside]="filling() !== null" (titleChange)="patch({ title: $event })" [remarks]="remarks()">
+    @if (log.hasValue()) {
+      <app-review-talk remarks [entries]="log.value().items" [busy]="busy()" (say)="say($event)" />
+    }
     <app-course-program under [language]="current.language" [modules]="form()!.modules" [disabled]="!draft() || locked()" [reader]="layout.previewing()" [filling]="filling()" [incoming]="incoming()" (adding)="filling.set($event)" (modulesChange)="patch({ modules: $event })" />
     @if (filling() !== null) {
       <app-material-library library heading="Dodaj lekcje" [language]="current.language" [added]="added()" (picked)="add($event)" (dropped)="take($event)" (dragged)="incoming.set($event && lessonOf($event))" (closed)="filling.set(null)">

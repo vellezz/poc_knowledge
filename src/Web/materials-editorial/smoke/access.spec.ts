@@ -22,7 +22,7 @@ test('everyone is offered the steps they may take only', async ({ panel, page, n
   await panel.expectState('Czeka na sprawdzenie');
 
   // What is said about the version stays with it for the one who checks it.
-  await panel.frame.locator('.talk summary').click();
+  await panel.frame.getByRole('group', { name: 'Co pokazać po prawej' }).getByRole('button', { name: /^Uwagi/ }).click();
   await panel.frame.getByRole('textbox', { name: 'Twoja uwaga' }).fill('Zerknij na wstęp.');
   await panel.button('Dodaj uwagę').click();
   await expect(panel.frame.locator('.talk .said')).toHaveText(['Zerknij na wstęp.']);

@@ -41,10 +41,10 @@
   @if (current.state === 'approved') {
     <app-publish-plan [hidden]="layout.previewing()" [at]="current.publishAt" [by]="current.publishBy" [busy]="busy()" (plan)="planPublication($event)" (callOff)="planPublication()" />
   }
-  @if (log.hasValue()) {
-    <app-review-talk [hidden]="layout.previewing()" [entries]="log.value().items" [busy]="busy()" (say)="say($event)" />
-  }
-  <app-content-editor [body]="current" [editable]="draft() && !locked()" [title]="form()!.title" [topic]="topic()" [meta]="meta()" [look]="look()" [language]="current.language" [owner]="{ contentId: contentId() }" [sources]="form()!.sources" (titleChange)="patch({ title: $event })" (newSource)="addSource($event)">
+  <app-content-editor [body]="current" [editable]="draft() && !locked()" [title]="form()!.title" [topic]="topic()" [meta]="meta()" [look]="look()" [language]="current.language" [owner]="{ contentId: contentId() }" [sources]="form()!.sources" (titleChange)="patch({ title: $event })" (newSource)="addSource($event)" [remarks]="remarks()">
+    @if (log.hasValue()) {
+      <app-review-talk remarks [entries]="log.value().items" [busy]="busy()" (say)="say($event)" />
+    }
     @if (layout.previewing() && buttons().length) {
       <div under class="buttons">
         @for (label of buttons(); track $index) {

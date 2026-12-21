@@ -15,6 +15,12 @@ const STEPS: Record<string, string> = {
   withdrawn: 'wycofano',
 };
 
+/** How many remarks a version has, and whether it came back from a check with one, which is then the thing to read first. */
+export function remarksOf(version: string, entries: readonly WorkflowLogItem[]): { version: string; count: number; returned: boolean } {
+  const last = entries.filter(({ fromState, toState }) => fromState !== toState).at(-1);
+  return { version, count: entries.filter(({ comment }) => comment).length, returned: last?.toState === 'draft' && last.fromState !== 'draft' && !!last.comment };
+}
+
 /** What was said about a version, oldest first, and a place to add to it. */
 @Component({
   selector: 'app-review-talk',
