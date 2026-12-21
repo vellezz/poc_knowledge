@@ -197,6 +197,22 @@ public class EditorialRelayTests
         downstream.Last.Uri.AbsolutePath.Should().Be($"/v1/editorial/courses/{id}/restore");
     }
 
+    [Theory]
+    [InlineData("contents")]
+    [InlineData("courses")]
+    public async Task What_is_purged_from_the_bin_comes_back_as_the_service_said(string kind)
+    {
+        var downstream = StubDownstream.Json(HttpStatusCode.OK, """{"removed":2,"kept":1,"courses":["Kurs snu"]}""");
+        await using var bff = new BffHost(downstream);
+
+        var response = await bff.Client().PostAsJsonAsync($"/v1/materials/editorial/{kind}/bin/purge", new { ids = new[] { Guid.NewGuid() } }, Ct);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync(Ct)).Should().Be("""{"removed":2,"kept":1,"courses":["Kurs snu"]}""");
+        downstream.Last.Method.Should().Be(HttpMethod.Post);
+        downstream.Last.Uri.AbsolutePath.Should().Be($"/v1/editorial/{kind}/bin/purge");
+    }
+
     [Fact]
     public async Task A_duplicate_of_a_course_is_201_with_the_address_of_its_draft()
     {

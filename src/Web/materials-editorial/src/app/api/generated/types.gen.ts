@@ -426,6 +426,16 @@ export type ProblemDetails = {
     instance?: string | null;
 };
 
+export type PurgeBinRequest = {
+    ids?: Array<string>;
+};
+
+export type PurgedBinResponse = {
+    removed?: number;
+    kept?: number;
+    courses: Array<string>;
+};
+
 export type ReferenceDto = {
     kind: string;
     code: string;
@@ -947,6 +957,47 @@ export type ContentsRestoreResponses = {
 
 export type ContentsRestoreResponse = ContentsRestoreResponses[keyof ContentsRestoreResponses];
 
+export type ContentsPurgeBinData = {
+    body: PurgeBinRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/materials/editorial/contents/bin/purge';
+};
+
+export type ContentsPurgeBinErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type ContentsPurgeBinError = ContentsPurgeBinErrors[keyof ContentsPurgeBinErrors];
+
+export type ContentsPurgeBinResponses = {
+    /**
+     * OK
+     */
+    200: PurgedBinResponse;
+};
+
+export type ContentsPurgeBinResponse = ContentsPurgeBinResponses[keyof ContentsPurgeBinResponses];
+
 export type ContentsAddVersionData = {
     body: CreateVersionRequest;
     path: {
@@ -1285,6 +1336,47 @@ export type CoursesRestoreResponses = {
 };
 
 export type CoursesRestoreResponse = CoursesRestoreResponses[keyof CoursesRestoreResponses];
+
+export type CoursesPurgeBinData = {
+    body: PurgeBinRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/materials/editorial/courses/bin/purge';
+};
+
+export type CoursesPurgeBinErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetails;
+    /**
+     * Gateway Timeout
+     */
+    504: ProblemDetails;
+};
+
+export type CoursesPurgeBinError = CoursesPurgeBinErrors[keyof CoursesPurgeBinErrors];
+
+export type CoursesPurgeBinResponses = {
+    /**
+     * OK
+     */
+    200: PurgedBinResponse;
+};
+
+export type CoursesPurgeBinResponse = CoursesPurgeBinResponses[keyof CoursesPurgeBinResponses];
 
 export type CoursesAddVersionData = {
     body: CreateCourseVersionRequest;

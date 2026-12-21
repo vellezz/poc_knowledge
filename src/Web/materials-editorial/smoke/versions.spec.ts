@@ -46,6 +46,19 @@ test('a published version can be opened and withdrawn while a newer draft waits;
   await restored;
   await panel.frame.getByRole('button', { name: /^Wszystkie/ }).click();
   await expect(panel.frame.getByRole('link', { name: name('wersje') }).first()).toBeVisible();
+
+  // Deleted again, it is removed from the bin for good, after a confirmation in place.
+  await panel.frame.getByRole('checkbox', { name: `Zaznacz: ${name('wersje')}` }).first().check();
+  await panel.frame.getByRole('group', { name: 'Zaznaczone' }).getByRole('button', { name: 'Usuń' }).click();
+  await panel.answer('Usuń');
+  await panel.frame.getByRole('button', { name: /^Kosz/ }).click();
+  const row = panel.frame.locator('.item', { hasText: name('wersje') });
+  await expect(row.first()).toBeVisible(); // earlier runs left theirs there too
+  await row.first().getByRole('button', { name: /^Usuń na stałe/ }).click();
+  const sure = panel.frame.getByRole('alertdialog', { name: 'Potwierdź usunięcie na stałe' });
+  await expect(sure).toContainText(name('wersje'));
+  await sure.getByRole('button', { name: 'Usuń na stałe' }).click();
+  await expect(panel.frame.getByText('Usunięto na stałe: 1.')).toBeVisible();
 });
 
 test('a translation falls behind its source and is confirmed as current', async ({ panel, name }) => {

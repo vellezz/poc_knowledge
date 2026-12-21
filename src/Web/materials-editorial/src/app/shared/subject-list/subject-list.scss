@@ -14,7 +14,7 @@
 .item {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px minmax(0, 150px) 96px 170px 116px;
+  grid-template-columns: minmax(0, 1fr) 150px minmax(0, 150px) var(--due, 96px) 170px var(--act, 116px);
   gap: 16px;
   align-items: center;
   padding: 10px 14px 10px 16px;
@@ -69,7 +69,7 @@
 }
 .cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px minmax(0, 150px) 96px 170px 116px;
+  grid-template-columns: minmax(0, 1fr) 150px minmax(0, 150px) var(--due, 96px) 170px var(--act, 116px);
   gap: 16px;
   padding: 7px 14px 7px 16px;
   border-bottom: 1px solid var(--line);
@@ -99,6 +99,7 @@
   }
   .act {
     display: flex;
+    gap: 6px;
     justify-self: end;
     z-index: 1;
   }
@@ -128,10 +129,10 @@
 }
 @include below($medium) {
   .item {
-    grid-template-columns: minmax(0, 1fr) 150px 96px 170px 116px;
+    grid-template-columns: minmax(0, 1fr) 150px var(--due, 96px) 170px var(--act, 116px);
   }
   .cols {
-    grid-template-columns: minmax(0, 1fr) 150px 96px 170px 116px;
+    grid-template-columns: minmax(0, 1fr) 150px var(--due, 96px) 170px var(--act, 116px);
   }
   .item .about {
     display: none;
@@ -291,6 +292,25 @@
     margin-right: auto;
   }
 }
+.sure,
+.emptying {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.sure {
+  padding: 8px 14px;
+  border: 1px solid var(--warn);
+  border-radius: 10px;
+  span {
+    margin-right: auto;
+  }
+}
+.emptying span {
+  margin-right: auto;
+}
 .unseen {
   position: absolute;
   width: 1px;
@@ -307,5 +327,14 @@
   .first input {
     width: 24px;
     height: 24px;
+  }
+}
+// The bin has two things to do with a row.
+.items.in-bin {
+  --act: 232px;
+  --due: 0px;
+  .due {
+    overflow: hidden;
+    visibility: hidden;
   }
 }

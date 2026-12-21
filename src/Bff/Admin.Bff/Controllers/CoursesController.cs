@@ -63,6 +63,15 @@ public sealed class CoursesController(IMaterialsApi materials) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Usuwa z kosza na stałe wskazane kursy albo, gdy żadnych nie wskazano, wszystkie. Materiały kursów zostają.</summary>
+    [HttpPost("bin/purge")]
+    [ProducesResponseType<PurgedBinResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IActionResult> PurgeBin([FromBody] PurgeBinRequest body, CancellationToken cancellationToken)
+    {
+        var purged = await materials.EditorialCoursesPurgeBinAsync(body, cancellationToken);
+        return Ok(purged);
+    }
+
     [HttpPost("{id:guid}/versions")]
     [ProducesResponseType<VersionCreatedResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]

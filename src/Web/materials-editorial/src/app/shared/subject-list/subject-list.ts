@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, model, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model, output, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { Dictionaries } from '../../core/dictionaries';
@@ -72,6 +72,17 @@ export class SubjectList {
   readonly outcome = input('');
   readonly submitMany = output<Marked[]>();
   readonly removeMany = output<Marked[]>();
+  /** Marked subjects of the bin to take out of it. */
+  readonly restoreMany = output<Marked[]>();
+  /** Subjects of the bin to remove for good; none named means the whole bin. */
+  readonly purge = output<Marked[] | null>();
+  /** What is about to be removed for good, until it is confirmed or given up. */
+  protected readonly purging = signal<Marked[] | 'all' | null>(null);
+  protected readonly sure = computed(() => {
+    const doomed = this.purging();
+    if (doomed === 'all') return `Usunąć na stałe wszystko z kosza (${this.counts()?.deleted ?? this.rows().length})?`;
+    return doomed?.length === 1 ? `Usunąć na stałe „${doomed[0].title || 'Bez tytułu'}”?` : `Usunąć na stałe zaznaczone (${doomed?.length ?? 0})?`;
+  });
 
   private readonly dictionaries = inject(Dictionaries);
   private readonly permissions = inject(Permissions);
@@ -95,7 +106,7 @@ export class SubjectList {
   });
   protected readonly rows = computed(() => this.list().items().map(subject => this.row(subject)));
   protected readonly none = NONE;
-  protected readonly picking = computed(() => this.selectable() && this.view() !== 'bin' && (this.writable() || this.restorable()));
+  protected readonly picking = computed(() => (this.view() === 'bin' ? this.restorable() : this.selectable() && (this.writable() || this.restorable())));
   /** The marked subjects that are on the page; what was marked on another page does not count. */
   protected readonly chosen = computed((): Marked[] =>
     this.picking() ? this.rows().filter(({ id }) => this.marked().has(id)).map(({ id, title, draft }) => ({ id, title, draft })) : [],

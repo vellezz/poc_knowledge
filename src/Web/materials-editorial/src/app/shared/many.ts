@@ -13,3 +13,9 @@ export async function forEachMarked<T extends { title: string }>(marked: readonl
   const done = `Zrobione: ${marked.length - failed.length}.`;
   return failed.length ? `${done} Nie udało się: ${failed.length} (${failed.join('; ')}).` : done;
 }
+
+/** What a purge of the bin did, as a sentence for the list. */
+export function purgedText({ removed = 0, kept = 0, courses }: { removed?: number; kept?: number; courses: string[] }): string {
+  const done = `Usunięto na stałe: ${removed}.`;
+  return kept ? `${done} Zostało: ${kept}, bo są lekcjami kursów (${courses.map(title => `„${title}”`).join(', ')}). Najpierw usuń na stałe te kursy.` : done;
+}

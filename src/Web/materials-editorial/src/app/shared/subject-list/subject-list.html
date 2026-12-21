@@ -7,20 +7,38 @@
 @if (chosen().length) {
   <div class="marked" role="group" aria-label="Zaznaczone">
     <b role="status">Zaznaczono: {{ chosen().length }}</b>
+    @if (view() === 'bin') {
+      <button type="button" [disabled]="working()" (click)="restoreMany.emit(chosen())">Przywróć</button>
+      <button type="button" class="danger" [disabled]="working()" (click)="purging.set(chosen())">Usuń na stałe</button>
+    } @else {
     @if (writable()) {
       <button type="button" [disabled]="working() || !drafts().length" [title]="drafts().length ? '' : 'Żadna z zaznaczonych pozycji nie ma szkicu.'" (click)="submitMany.emit(drafts())">Poproś o sprawdzenie ({{ drafts().length }})</button>
     }
     @if (restorable()) {
       <button type="button" class="danger" [disabled]="working()" (click)="removeMany.emit(chosen())">Usuń</button>
     }
+    }
     <button type="button" class="quiet" (click)="marked.set(none)">Odznacz</button>
+  </div>
+}
+@if (purging(); as doomed) {
+  <div class="sure" role="alertdialog" aria-label="Potwierdź usunięcie na stałe">
+    <b>{{ sure() }}</b>
+    <span>Tego nie da się cofnąć.</span>
+    <button type="button" class="danger" [disabled]="working()" (click)="purge.emit(doomed === 'all' ? null : doomed); purging.set(null)">Usuń na stałe</button>
+    <button type="button" class="quiet" (click)="purging.set(null)">Anuluj</button>
+  </div>
+} @else if (view() === 'bin' && restorable() && rows().length && !chosen().length) {
+  <div class="emptying">
+    <span class="small soft">Pozycje z kosza znikają same po 30 dniach.</span>
+    <button type="button" class="danger" [disabled]="working()" (click)="purging.set('all')">Opróżnij kosz</button>
   </div>
 }
 @if (outcome()) {
   <p class="small soft" role="status">{{ outcome() }}</p>
 }
 @if (rows().length) {
-  <ul class="items" role="table" [attr.aria-label]="label()" [class.busy]="list().loading()">
+  <ul class="items" role="table" [attr.aria-label]="label()" [class.busy]="list().loading()" [class.in-bin]="view() === 'bin'">
     <li class="cols small soft" role="row">
       <span class="first" role="columnheader" [attr.aria-sort]="arrow('title', 'title_desc')">
         @if (picking()) {
@@ -64,7 +82,8 @@
         <span class="act" role="cell">
           @if (view() === 'bin') {
             @if (restorable()) {
-              <button type="button" (click)="restore.emit(row.id)">Przywróć</button>
+              <button type="button" [disabled]="working()" (click)="restore.emit(row.id)">Przywróć</button>
+              <button type="button" class="danger" [disabled]="working()" [attr.aria-label]="'Usuń na stałe: ' + row.title" (click)="purging.set([{ id: row.id, title: row.title }])">Usuń na stałe</button>
             }
           } @else if (row.open; as version) {
             <a class="button go" tabindex="-1" aria-hidden="true" [routerLink]="[home(), row.id, version]">{{ row.action }}<app-icon name="forward" /></a>

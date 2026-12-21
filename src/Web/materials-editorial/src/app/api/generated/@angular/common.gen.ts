@@ -4,7 +4,7 @@ import { type HttpRequest, httpResource } from '@angular/common/http';
 
 import { client } from '../client.gen';
 import type { Options } from '../sdk.gen';
-import type { ContentsAddVersionData, ContentsAddVersionResponse, ContentsCountsData, ContentsCountsResponse, ContentsCreateData, ContentsCreateResponse, ContentsDeleteData, ContentsDeleteResponse, ContentsGetData, ContentsGetResponse, ContentsListData, ContentsListResponse, ContentsRestoreData, ContentsRestoreResponse, CoursesAddVersionData, CoursesAddVersionResponse, CoursesCountsData, CoursesCountsResponse, CoursesCreateData, CoursesCreateResponse, CoursesDeleteData, CoursesDeleteResponse, CoursesGetData, CoursesGetResponse, CoursesListData, CoursesListResponse, CoursesRestoreData, CoursesRestoreResponse, CourseVersionsConfirmTranslationData, CourseVersionsConfirmTranslationResponse, CourseVersionsDiscardData, CourseVersionsDiscardResponse, CourseVersionsDuplicateData, CourseVersionsDuplicateResponse, CourseVersionsGetData, CourseVersionsGetResponse, CourseVersionsSaveData, CourseVersionsSaveResponse, CourseVersionsTransitionData, CourseVersionsTransitionResponse, CourseVersionsWorkflowLogData, CourseVersionsWorkflowLogResponse, DevTokenIssueData, DevTokenIssueResponse, ExperiencesDeleteData, ExperiencesDeleteResponse, ExperiencesListData, ExperiencesListResponse, ExperiencesUpsertData, ExperiencesUpsertResponse, LanguagesDeleteData, LanguagesDeleteResponse, LanguagesListData, LanguagesListResponse, LanguagesUpsertData, LanguagesUpsertResponse, MediaChangeLabelsData, MediaChangeLabelsResponse, MediaContentGetData, MediaContentHeadData, MediaCountData, MediaCountResponse, MediaDeleteData, MediaDeleteResponse, MediaDeleteSubtitlesData, MediaDeleteSubtitlesResponse, MediaDeleteTextsData, MediaDeleteTextsResponse, MediaGetData, MediaGetResponse, MediaLabelsData, MediaLabelsResponse, MediaListData, MediaListResponse, MediaPurgeData, MediaPurgeResponse, MediaPutSubtitlesData, MediaPutSubtitlesResponse, MediaPutTextsData, MediaPutTextsResponse, MediaRegisterVideoData, MediaRegisterVideoResponse, MediaRenameData, MediaRenameResponse, MediaReplaceData, MediaReplaceResponse, MediaResolveData, MediaResolveResponse, MediaRestoreData, MediaRestoreResponse, MediaRestoreVersionData, MediaRestoreVersionResponse, MediaSetFocalPointData, MediaSetFocalPointResponse, MediaSetRightsData, MediaSetRightsResponse, MediaUploadData, MediaUploadResponse, PersonsDeleteData, PersonsDeleteResponse, PersonsGetData, PersonsGetResponse, PersonsListData, PersonsListResponse, PersonsUpsertData, PersonsUpsertResponse, ReviewDueListData, ReviewDueListResponse, SearchIndexReindexData, SearchIndexReindexResponse, TagsDeleteData, TagsDeleteResponse, TagsGetData, TagsGetResponse, TagsListData, TagsListResponse, TagsUpsertData, TagsUpsertResponse, TermsDeleteData, TermsDeleteResponse, TermsGetData, TermsGetResponse, TermsListData, TermsListResponse, TermsUpsertData, TermsUpsertResponse, VersionsCompareData, VersionsCompareResponse, VersionsConfirmTranslationData, VersionsConfirmTranslationResponse, VersionsDiscardData, VersionsDiscardResponse, VersionsDuplicateData, VersionsDuplicateResponse, VersionsGetData, VersionsGetResponse, VersionsSaveData, VersionsSaveResponse, VersionsTransitionData, VersionsTransitionResponse, VersionsWorkflowLogData, VersionsWorkflowLogResponse, WhereUsedFindData, WhereUsedFindResponse, WhereUsedFindUsedMediaData, WhereUsedFindUsedMediaResponse } from '../types.gen';
+import type { ContentsAddVersionData, ContentsAddVersionResponse, ContentsCountsData, ContentsCountsResponse, ContentsCreateData, ContentsCreateResponse, ContentsDeleteData, ContentsDeleteResponse, ContentsGetData, ContentsGetResponse, ContentsListData, ContentsListResponse, ContentsPurgeBinData, ContentsPurgeBinResponse, ContentsRestoreData, ContentsRestoreResponse, CoursesAddVersionData, CoursesAddVersionResponse, CoursesCountsData, CoursesCountsResponse, CoursesCreateData, CoursesCreateResponse, CoursesDeleteData, CoursesDeleteResponse, CoursesGetData, CoursesGetResponse, CoursesListData, CoursesListResponse, CoursesPurgeBinData, CoursesPurgeBinResponse, CoursesRestoreData, CoursesRestoreResponse, CourseVersionsConfirmTranslationData, CourseVersionsConfirmTranslationResponse, CourseVersionsDiscardData, CourseVersionsDiscardResponse, CourseVersionsDuplicateData, CourseVersionsDuplicateResponse, CourseVersionsGetData, CourseVersionsGetResponse, CourseVersionsSaveData, CourseVersionsSaveResponse, CourseVersionsTransitionData, CourseVersionsTransitionResponse, CourseVersionsWorkflowLogData, CourseVersionsWorkflowLogResponse, DevTokenIssueData, DevTokenIssueResponse, ExperiencesDeleteData, ExperiencesDeleteResponse, ExperiencesListData, ExperiencesListResponse, ExperiencesUpsertData, ExperiencesUpsertResponse, LanguagesDeleteData, LanguagesDeleteResponse, LanguagesListData, LanguagesListResponse, LanguagesUpsertData, LanguagesUpsertResponse, MediaChangeLabelsData, MediaChangeLabelsResponse, MediaContentGetData, MediaContentHeadData, MediaCountData, MediaCountResponse, MediaDeleteData, MediaDeleteResponse, MediaDeleteSubtitlesData, MediaDeleteSubtitlesResponse, MediaDeleteTextsData, MediaDeleteTextsResponse, MediaGetData, MediaGetResponse, MediaLabelsData, MediaLabelsResponse, MediaListData, MediaListResponse, MediaPurgeData, MediaPurgeResponse, MediaPutSubtitlesData, MediaPutSubtitlesResponse, MediaPutTextsData, MediaPutTextsResponse, MediaRegisterVideoData, MediaRegisterVideoResponse, MediaRenameData, MediaRenameResponse, MediaReplaceData, MediaReplaceResponse, MediaResolveData, MediaResolveResponse, MediaRestoreData, MediaRestoreResponse, MediaRestoreVersionData, MediaRestoreVersionResponse, MediaSetFocalPointData, MediaSetFocalPointResponse, MediaSetRightsData, MediaSetRightsResponse, MediaUploadData, MediaUploadResponse, PersonsDeleteData, PersonsDeleteResponse, PersonsGetData, PersonsGetResponse, PersonsListData, PersonsListResponse, PersonsUpsertData, PersonsUpsertResponse, ReviewDueListData, ReviewDueListResponse, SearchIndexReindexData, SearchIndexReindexResponse, TagsDeleteData, TagsDeleteResponse, TagsGetData, TagsGetResponse, TagsListData, TagsListResponse, TagsUpsertData, TagsUpsertResponse, TermsDeleteData, TermsDeleteResponse, TermsGetData, TermsGetResponse, TermsListData, TermsListResponse, TermsUpsertData, TermsUpsertResponse, VersionsCompareData, VersionsCompareResponse, VersionsConfirmTranslationData, VersionsConfirmTranslationResponse, VersionsDiscardData, VersionsDiscardResponse, VersionsDuplicateData, VersionsDuplicateResponse, VersionsGetData, VersionsGetResponse, VersionsSaveData, VersionsSaveResponse, VersionsTransitionData, VersionsTransitionResponse, VersionsWorkflowLogData, VersionsWorkflowLogResponse, WhereUsedFindData, WhereUsedFindResponse, WhereUsedFindUsedMediaData, WhereUsedFindUsedMediaResponse } from '../types.gen';
 
 export const contentsListRequest = <ThrowOnError extends boolean = false>(options?: Options<ContentsListData, ThrowOnError>): HttpRequest<ContentsListResponse> => (options?.client ?? client).requestOptions<ContentsListResponse, ThrowOnError>({
     responseStyle: 'data',
@@ -45,6 +45,13 @@ export const contentsRestoreRequest = <ThrowOnError extends boolean = false>(opt
     responseStyle: 'data',
     method: 'POST',
     url: '/v1/materials/editorial/contents/{id}/restore',
+    ...options
+});
+
+export const contentsPurgeBinRequest = <ThrowOnError extends boolean = false>(options: Options<ContentsPurgeBinData, ThrowOnError>): HttpRequest<ContentsPurgeBinResponse> => (options?.client ?? client).requestOptions<ContentsPurgeBinResponse, ThrowOnError>({
+    responseStyle: 'data',
+    method: 'POST',
+    url: '/v1/materials/editorial/contents/bin/purge',
     ...options
 });
 
@@ -94,6 +101,13 @@ export const coursesRestoreRequest = <ThrowOnError extends boolean = false>(opti
     responseStyle: 'data',
     method: 'POST',
     url: '/v1/materials/editorial/courses/{id}/restore',
+    ...options
+});
+
+export const coursesPurgeBinRequest = <ThrowOnError extends boolean = false>(options: Options<CoursesPurgeBinData, ThrowOnError>): HttpRequest<CoursesPurgeBinResponse> => (options?.client ?? client).requestOptions<CoursesPurgeBinResponse, ThrowOnError>({
+    responseStyle: 'data',
+    method: 'POST',
+    url: '/v1/materials/editorial/courses/bin/purge',
     ...options
 });
 
@@ -559,6 +573,11 @@ export const contentsRestoreResource = <ThrowOnError extends boolean = false>(op
     return opts ? contentsRestoreRequest(opts) : undefined;
 });
 
+export const contentsPurgeBinResource = <ThrowOnError extends boolean = false>(options: () => Options<ContentsPurgeBinData, ThrowOnError> | undefined) => httpResource<ContentsPurgeBinResponse>(() => {
+    const opts = options ? options() : undefined;
+    return opts ? contentsPurgeBinRequest(opts) : undefined;
+});
+
 export const contentsAddVersionResource = <ThrowOnError extends boolean = false>(options: () => Options<ContentsAddVersionData, ThrowOnError> | undefined) => httpResource<ContentsAddVersionResponse>(() => {
     const opts = options ? options() : undefined;
     return opts ? contentsAddVersionRequest(opts) : undefined;
@@ -592,6 +611,11 @@ export const coursesGetResource = <ThrowOnError extends boolean = false>(options
 export const coursesRestoreResource = <ThrowOnError extends boolean = false>(options: () => Options<CoursesRestoreData, ThrowOnError> | undefined) => httpResource<CoursesRestoreResponse>(() => {
     const opts = options ? options() : undefined;
     return opts ? coursesRestoreRequest(opts) : undefined;
+});
+
+export const coursesPurgeBinResource = <ThrowOnError extends boolean = false>(options: () => Options<CoursesPurgeBinData, ThrowOnError> | undefined) => httpResource<CoursesPurgeBinResponse>(() => {
+    const opts = options ? options() : undefined;
+    return opts ? coursesPurgeBinRequest(opts) : undefined;
 });
 
 export const coursesAddVersionResource = <ThrowOnError extends boolean = false>(options: () => Options<CoursesAddVersionData, ThrowOnError> | undefined) => httpResource<CoursesAddVersionResponse>(() => {

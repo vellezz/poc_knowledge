@@ -85,6 +85,14 @@ namespace Admin.Bff.Clients.Materials
         [Post("/v1/editorial/contents/{id}/restore")]
         Task EditorialContentsRestoreAsync(System.Guid id, CancellationToken cancellationToken = default);
 
+        /// <param name="body">body parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json", "Content-Type: application/json")]
+        [Post("/v1/editorial/contents/bin/purge")]
+        Task<PurgedBinResponse> EditorialContentsPurgeBinAsync([Body] PurgeBinRequest body, CancellationToken cancellationToken = default);
+
         /// <param name="id">id parameter</param>
         /// <param name="body">body parameter</param>
         /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
@@ -149,6 +157,14 @@ namespace Admin.Bff.Clients.Materials
         /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
         [Post("/v1/editorial/courses/{id}/restore")]
         Task EditorialCoursesRestoreAsync(System.Guid id, CancellationToken cancellationToken = default);
+
+        /// <param name="body">body parameter</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the request.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">Thrown when the request returns a non-success status code.</exception>
+        [Headers("Accept: application/json", "Content-Type: application/json")]
+        [Post("/v1/editorial/courses/bin/purge")]
+        Task<PurgedBinResponse> EditorialCoursesPurgeBinAsync([Body] PurgeBinRequest body, CancellationToken cancellationToken = default);
 
         /// <param name="id">id parameter</param>
         /// <param name="body">body parameter</param>
@@ -1758,6 +1774,67 @@ namespace Admin.Bff.Clients.Materials
         [JsonPropertyName("role")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Role { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Co usunąć z kosza na stałe.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PurgeBinRequest
+    {
+
+        /// <summary>
+        /// Identyfikatory pozycji z kosza; brak oznacza cały kosz.
+        /// </summary>
+        [JsonPropertyName("ids")]
+        public ICollection<System.Guid> Ids { get; set; }
+
+        private IDictionary<string, object> _additionalProperties;
+
+        [JsonExtensionData]
+        public IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Wynik trwałego usunięcia pozycji z kosza.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PurgedBinResponse
+    {
+
+        /// <summary>
+        /// Ile pozycji usunięto.
+        /// </summary>
+        [JsonPropertyName("removed")]
+        public int Removed { get; set; }
+
+        /// <summary>
+        /// Ile materiałów zostało, bo są lekcjami kursów (dla kursów zawsze 0).
+        /// </summary>
+        [JsonPropertyName("kept")]
+        public int Kept { get; set; }
+
+        /// <summary>
+        /// Tytuły kursów, które trzymają pozostawione materiały.
+        /// </summary>
+        [JsonPropertyName("courses")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Courses { get; set; } = new System.Collections.ObjectModel.Collection<string>();
 
         private IDictionary<string, object> _additionalProperties;
 

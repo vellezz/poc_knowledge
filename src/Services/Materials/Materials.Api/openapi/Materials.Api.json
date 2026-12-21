@@ -1307,6 +1307,46 @@
         }
       }
     },
+    "/v1/editorial/contents/bin/purge": {
+      "post": {
+        "tags": [
+          "EditorialContents"
+        ],
+        "operationId": "EditorialContents_PurgeBin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurgeBinRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurgeBinRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurgeBinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurgedBinResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/editorial/contents/{id}/versions": {
       "post": {
         "tags": [
@@ -1600,6 +1640,46 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/editorial/courses/bin/purge": {
+      "post": {
+        "tags": [
+          "EditorialCourses"
+        ],
+        "operationId": "EditorialCourses_PurgeBin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurgeBinRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurgeBinRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurgeBinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurgedBinResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -5444,6 +5524,68 @@
             "type": "string"
           }
         }
+      },
+      "PurgeBinRequest": {
+        "required": [
+          "ids"
+        ],
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Identyfikatory pozycji z kosza; brak oznacza cały kosz.",
+            "nullable": true
+          }
+        },
+        "description": "Co usunąć z kosza na stałe."
+      },
+      "PurgedBinResponse": {
+        "required": [
+          "removed",
+          "kept",
+          "courses"
+        ],
+        "type": "object",
+        "properties": {
+          "removed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Ile pozycji usunięto.",
+            "format": "int32"
+          },
+          "kept": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Ile materiałów zostało, bo są lekcjami kursów (dla kursów zawsze 0).",
+            "format": "int32"
+          },
+          "courses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tytuły kursów, które trzymają pozostawione materiały."
+          }
+        },
+        "description": "Wynik trwałego usunięcia pozycji z kosza."
       },
       "ReadingContentDetail": {
         "required": [

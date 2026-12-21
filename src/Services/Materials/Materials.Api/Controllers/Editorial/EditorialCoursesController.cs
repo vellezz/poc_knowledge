@@ -12,6 +12,7 @@ using Materials.Application.Features.Courses.CountCourses;
 using Materials.Application.Features.Courses.ListCourses;
 using Materials.Application.Features.CourseVersions.CreateCourseVersion;
 using Materials.Application.Paging;
+using Materials.Application.Features.Bin.PurgeBin;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -79,6 +80,16 @@ public sealed class EditorialCoursesController(ISender sender) : ApiControllerBa
         var result = await sender.Send(new RestoreCourseCommand(id), cancellationToken);
         if (result.TryGetFailure(out var failure)) return Problem(failure);
         return TypedResults.NoContent();
+    }
+
+    [HttpPost("bin/purge")]
+    [Authorize(Policy = MaterialsScopes.ContentDelete)]
+    [ProducesResponseType<PurgedBinResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    public async Task<IResult> PurgeBin(PurgeBinRequest body, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new PurgeCoursesCommand(body.Ids), cancellationToken);
+        if (!result.TryGetValue(out var purged, out var failure)) return Problem(failure);
+        return TypedResults.Ok(new PurgedBinResponse(purged.Removed, 0, []));
     }
 
     [HttpPost("{id:guid}/versions")]

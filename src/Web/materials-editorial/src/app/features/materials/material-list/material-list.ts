@@ -8,12 +8,12 @@ import { ListFilters, viewQuery } from '../../../core/list-filters';
 import { pages } from '../../../shared/pages';
 import { Permissions } from '../../../core/permissions';
 import { Ask } from '../../../core/ask';
-import { forEachMarked } from '../../../shared/many';
+import { forEachMarked, purgedText } from '../../../shared/many';
 import { type Marked, type Subject, SubjectList } from '../../../shared/subject-list/subject-list';
 import { Dialog } from '../../../shared/dialog/dialog';
 import { Problem } from '../../../shared/problem/problem';
 import { contentsCountsResource } from '../../../api/generated/@angular/common.gen';
-import { contentsAddVersion, contentsCreate, contentsDelete, contentsList, contentsRestore, versionsTransition, type ContentListItem } from '../../../api/generated';
+import { contentsAddVersion, contentsCreate, contentsDelete, contentsList, contentsPurgeBin, contentsRestore, versionsTransition, type ContentListItem } from '../../../api/generated';
 
 @Component({
   selector: 'app-material-list',
@@ -96,11 +96,22 @@ export class MaterialList {
     if (answer !== null) await this.many(marked, ({ id }) => ok(contentsDelete({ path: { id } })));
   }
 
-  private async many(marked: Marked[], work: (one: Marked) => Promise<unknown>): Promise<void> {
+  protected async restoreMany(marked: Marked[]): Promise<void> {
+    await this.many(marked, ({ id }) => ok(contentsRestore({ path: { id } })));
+  }
+
+  /** Removes for good what was named in the bin, or the whole bin. */
+  protected async purge(marked: Marked[] | null): Promise<void> {
+    await this.many([], async () => undefined, async () => purgedText(await ok(contentsPurgeBin({ body: { ids: marked?.map(({ id }) => id) } }))));
+  }
+
+  private async many(marked: Marked[], work: (one: Marked) => Promise<unknown>, whole?: () => Promise<string>): Promise<void> {
     this.working.set(true);
     this.outcome.set('');
     try {
-      this.outcome.set(await forEachMarked(marked, work));
+      this.outcome.set(whole ? await whole() : await forEachMarked(marked, work));
+    } catch (error) {
+      this.beginError.set(error);
     } finally {
       this.working.set(false);
       this.marked.set(new Set());
