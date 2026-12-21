@@ -18,7 +18,8 @@ test('a category is named in two languages, used in a material and cannot be del
 
   await panel.goTo('Materiały');
   await panel.writeMaterial(name('z kategorią'));
-  await panel.frame.getByLabel('Dodaj: Kategorie').fill(name('kategoria'));
+  await panel.frame.getByLabel('Dodaj: Kategorie').click();
+  await panel.frame.getByRole('option', { name: name('kategoria') }).click();
   await panel.save();
 
   await panel.open('#/dictionaries/tags');

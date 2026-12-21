@@ -25,3 +25,34 @@
 .tag {
   --icon-size: 16px;
 }
+.pick {
+  position: relative;
+}
+.list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 264px;
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(20 24 31 / 0.14);
+  list-style: none;
+  li {
+    padding: 8px 10px;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+  }
+  li[role='option'] {
+    cursor: pointer;
+  }
+  li.at {
+    background: var(--mark-bg);
+    color: var(--mark-ink);
+  }
+}

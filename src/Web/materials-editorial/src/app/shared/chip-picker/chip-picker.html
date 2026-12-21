@@ -12,11 +12,17 @@
     }
   </div>
   @if (!disabled() && others().length) {
-    <input #box type="text" autocomplete="off" placeholder="Dodaj: wpisz albo wybierz z listy" [attr.list]="list" [attr.aria-label]="'Dodaj: ' + label()" (input)="pick(box)" (change)="pick(box)" />
-    <datalist [id]="list">
-      @for (option of others(); track option.code) {
-        <option [value]="option.name"></option>
+    <div class="pick">
+      <input #box type="text" role="combobox" autocomplete="off" placeholder="Dodaj: kliknij i wybierz z listy" aria-autocomplete="list" [attr.aria-controls]="list" [attr.aria-expanded]="open()" [attr.aria-activedescendant]="open() && shown().length ? list + '-' + at() : null" [attr.aria-label]="'Dodaj: ' + label()" [value]="typed()" (input)="type(box.value)" (focus)="open.set(true)" (click)="open.set(true)" (blur)="close()" (keydown.arrowdown)="$event.preventDefault(); move(1)" (keydown.arrowup)="$event.preventDefault(); move(-1)" (keydown.enter)="$event.preventDefault(); take(shown()[at()])" (keydown.escape)="close()" />
+      @if (open()) {
+        <ul class="list" role="listbox" [id]="list" [attr.aria-label]="label()">
+          @for (option of shown(); track option.code; let index = $index) {
+            <li role="option" [id]="list + '-' + index" [class.at]="index === at()" [attr.aria-selected]="index === at()" (mousedown)="$event.preventDefault(); take(option)" (mouseenter)="at.set(index)">{{ option.name }}</li>
+          } @empty {
+            <li class="soft none">Nie ma takiej pozycji</li>
+          }
+        </ul>
       }
-    </datalist>
+    </div>
   }
 </div>

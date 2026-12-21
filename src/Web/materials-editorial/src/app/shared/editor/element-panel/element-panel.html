@@ -39,7 +39,7 @@
           <label>Podpis<input #caption [value]="image.caption" (input)="setImage(index, { caption: caption.value })" /></label>
           <div class="row">
             <button type="button" [disabled]="first" (click)="moveUp(index)">Wcześniej</button>
-            <button type="button" class="danger" (click)="dropImage(index)">Usuń obraz</button>
+            <button type="button" class="danger" [disabled]="images().length <= 2" title="Galeria ma co najmniej dwa obrazy" (click)="dropImage(index)">Usuń obraz</button>
           </div>
         </div>
       }

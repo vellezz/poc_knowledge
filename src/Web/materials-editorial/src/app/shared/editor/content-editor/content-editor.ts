@@ -692,7 +692,10 @@ export class ContentEditor {
 
   private async insertGallery(editor: Editor): Promise<void> {
     const picked = await this.chooseMedia('image', true);
-    if (picked.length && !editor.isDestroyed) this.put(editor, { type: 'gallery', attrs: { images: picked.map(imageOf).slice(0, MAX_IMAGES) } });
+    if (!picked.length || editor.isDestroyed) return;
+    // A gallery has at least two images; one alone is an image.
+    if (picked.length === 1) return void this.put(editor, { type: 'image', attrs: imageOf(picked[0]) });
+    this.put(editor, { type: 'gallery', attrs: { images: picked.map(imageOf).slice(0, MAX_IMAGES) } });
   }
 
   private async insertContentCard(editor: Editor): Promise<void> {
