@@ -2,20 +2,20 @@
   <div class="tools" role="toolbar" aria-label="Narzędzia">
     @if (editable() && !refusal()) {
       <span class="row" (mousedown)="keepSelection($event)">
-        <button type="button" class="icon" title="Cofnij (Ctrl+Z)" aria-label="Cofnij" [disabled]="!can('undo')" (click)="run('undo')"><app-icon name="undo" /></button>
-        <button type="button" class="icon" title="Ponów (Ctrl+Y)" aria-label="Ponów" [disabled]="!can('redo')" (click)="run('redo')"><app-icon name="redo" /></button>
+        <button type="button" class="icon" title="Cofnij" aria-label="Cofnij" [disabled]="!can('undo')" (click)="run('undo')"><app-icon name="undo" /></button>
+        <button type="button" class="icon" title="Ponów" aria-label="Ponów" [disabled]="!can('redo')" (click)="run('redo')"><app-icon name="redo" /></button>
         <hr />
         <select #styleBox aria-label="Styl tekstu" (change)="setStyle(styleBox.value)">
           @for (option of styles; track option.value) {
             <option [value]="option.value" [selected]="option.value === style()">{{ option.label }}</option>
           }
         </select>
-        <button type="button" class="icon" title="Pogrubienie (Ctrl+B)" aria-label="Pogrubienie" [attr.aria-pressed]="active('bold')" (click)="run('toggleBold')"><b>B</b></button>
-        <button type="button" class="icon" title="Kursywa (Ctrl+I)" aria-label="Kursywa" [attr.aria-pressed]="active('italic')" (click)="run('toggleItalic')"><i>I</i></button>
+        <button type="button" class="icon" title="Pogrubienie" aria-label="Pogrubienie" [attr.aria-pressed]="active('bold')" (click)="run('toggleBold')"><b>B</b></button>
+        <button type="button" class="icon" title="Kursywa" aria-label="Kursywa" [attr.aria-pressed]="active('italic')" (click)="run('toggleItalic')"><i>I</i></button>
         <button type="button" class="icon" title="Lista punktowana" aria-label="Lista punktowana" [attr.aria-pressed]="active('bulletList')" (click)="run('toggleBulletList')"><app-icon name="list" /></button>
         <button type="button" class="icon" title="Lista numerowana" aria-label="Lista numerowana" [attr.aria-pressed]="active('orderedList')" (click)="run('toggleOrderedList')"><app-icon name="numbers" /></button>
         <hr />
-        <button type="button" title="Link (Ctrl+K)" (click)="link('link')"><app-icon name="link" />Link</button>
+        <button type="button" title="Link" (click)="link('link')"><app-icon name="link" />Link</button>
         <button type="button" (click)="link('term')"><app-icon name="term" />Pojęcie</button>
         @if (!course()) {
           <button type="button" (click)="link('cite')"><app-icon name="cite" />Źródło</button>
@@ -27,9 +27,8 @@
     <span class="grow"></span>
     <span class="soft small words">Słowa: {{ words() }}</span>
     @if (!refusal()) {
-      <button type="button" class="icon" title="Znajdź i zamień (Ctrl+F)" aria-label="Znajdź i zamień" [attr.aria-pressed]="finding()" (click)="finding.set(!finding())"><app-icon name="find" /></button>
+      <button type="button" class="icon" title="Znajdź i zamień" aria-label="Znajdź i zamień" [attr.aria-pressed]="finding()" (click)="finding.set(!finding())"><app-icon name="find" /></button>
     }
-    <button type="button" class="icon" title="Skróty klawiszowe" aria-label="Skróty klawiszowe" (click)="keys.open()"><app-icon name="keys" /></button>
     <button type="button" class="icon" [title]="layout.settings() ? 'Ukryj ustawienia' : 'Pokaż ustawienia'" aria-label="Ustawienia po prawej" [attr.aria-pressed]="layout.settings()" (click)="toggleSide()"><app-icon name="side" /></button>
   </div>
   @if (finding() && editor(); as current) {
@@ -113,12 +112,3 @@
   }
 </app-popup>
 <app-link-dialog [language]="language()" [sources]="sources()" />
-<app-dialog #keys title="Skróty klawiszowe">
-  <table class="keys">
-    <tbody>
-      @for (key of shortcuts; track key[0]) {
-        <tr><td>{{ key[1] }}</td><td><kbd>{{ key[0] }}</kbd></td></tr>
-      }
-    </tbody>
-  </table>
-</app-dialog>

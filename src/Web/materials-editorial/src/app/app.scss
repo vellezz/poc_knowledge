@@ -63,16 +63,3 @@
     --icon-size: 16px;
   }
 }
-.seek kbd {
-  padding: 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 20px;
-}
-@include below($narrow) {
-  .seek kbd {
-    display: none;
-  }
-}

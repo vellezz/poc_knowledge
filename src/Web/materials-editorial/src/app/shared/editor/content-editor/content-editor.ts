@@ -10,7 +10,6 @@ import { Icon } from '../../icon/icon';
 import { titleOf } from '../../labels';
 import { Layout } from '../../../core/layout';
 import { Popup } from '../../popup/popup';
-import { Dialog } from '../../dialog/dialog';
 import { type Material, MaterialLibrary } from '../../../features/materials/material-library/material-library';
 import { MediaLibrary, type PickedMedia } from '../../../features/media/media-library/media-library';
 import { MediaPreviews } from '../../../features/media/media-previews';
@@ -34,19 +33,6 @@ const STYLES = [
   { value: '3', label: 'Nagłówek 2' },
   { value: '4', label: 'Nagłówek 3' },
   { value: '5', label: 'Nagłówek 4' },
-];
-
-const SHORTCUTS = [
-  ['/', 'Wstaw element'],
-  ['Alt ↑, Alt ↓', 'Przesuń blok'],
-  ['Ctrl D', 'Powiel blok'],
-  ['Ctrl K', 'Link'],
-  ['Ctrl B, Ctrl I', 'Pogrubienie, kursywa'],
-  ['Ctrl Alt 1–4', 'Nagłówek'],
-  ['Ctrl Alt 0', 'Zwykły tekst'],
-  ['Ctrl F', 'Znajdź i zamień'],
-  ['Ctrl S', 'Zapisz teraz'],
-  ['Ctrl Z, Ctrl Y', 'Cofnij, ponów'],
 ];
 
 const MAX_IMAGES = 10;
@@ -73,7 +59,7 @@ interface MediaChoice {
 @Component({
   selector: 'app-content-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ElementPanel, MediaLibrary, MaterialLibrary, LinkDialog, InsertMenu, BlockMenu, FindBar, Popup, Dialog, Icon],
+  imports: [ElementPanel, MediaLibrary, MaterialLibrary, LinkDialog, InsertMenu, BlockMenu, FindBar, Popup, Icon],
   templateUrl: './content-editor.html',
   styleUrl: './content-editor.scss',
   host: { '(keydown.control.f)': 'openFind($event)' },
@@ -133,7 +119,6 @@ export class ContentEditor {
   readonly words = computed(() => this.read(editor => editor.getText().split(/\s+/).filter(Boolean).length, 0));
 
   protected readonly styles = STYLES;
-  protected readonly shortcuts = SHORTCUTS;
   protected readonly finding = signal(false);
   /** What the last paste left out. */
   protected readonly losses = signal('');

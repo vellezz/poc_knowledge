@@ -2,7 +2,7 @@
   @if (block(); as current) {
     <button type="button" [disabled]="current.index === 0" (click)="move(-1)">Przesuń wyżej<small>Alt ↑</small></button>
     <button type="button" [disabled]="last()" (click)="move(1)">Przesuń niżej<small>Alt ↓</small></button>
-    <button type="button" (click)="duplicate()">Powiel<small>Ctrl D</small></button>
+    <button type="button" (click)="duplicate()">Powiel</button>
     @if (kinds().length) {
       <h3>Zamień na</h3>
       @for (option of kinds(); track option.label) {

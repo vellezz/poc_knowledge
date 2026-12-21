@@ -6,7 +6,7 @@
     <a routerLink="/media" routerLinkActive="current" ariaCurrentWhenActive="page">Media</a>
     <a routerLink="/dictionaries" routerLinkActive="current" ariaCurrentWhenActive="page">Słowniki</a>
   </nav>
-  <button type="button" class="seek" aria-label="Szukaj w panelu" title="Szukaj w materiałach, kursach i mediach" (click)="jump.open()"><app-icon name="find" />Szukaj<kbd>/</kbd></button>
+  <button type="button" class="seek" aria-label="Szukaj w panelu" title="Szukaj w materiałach, kursach i mediach" (click)="jump.open()"><app-icon name="find" />Szukaj</button>
 </header>
 @switch (bridge.state()) {
   @case ('no-host') {

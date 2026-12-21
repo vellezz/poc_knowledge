@@ -1,15 +1,5 @@
 @use 'breakpoints' as *;
 
-.keys {
-  td {
-    padding: 7px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  td:last-child {
-    text-align: right;
-    white-space: nowrap;
-  }
-}
 :host {
   flex: 1;
   display: flex;
