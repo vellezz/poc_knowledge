@@ -1,8 +1,8 @@
 <div class="row top">
-  <button type="button" class="icon" aria-label="Poprzedni plik" [disabled]="first()" (click)="step.emit(-1)"><app-icon name="back" /></button>
-  <button type="button" class="icon" aria-label="Następny plik" [disabled]="last()" (click)="step.emit(1)"><app-icon name="forward" /></button>
+  <button pButton severity="secondary" [outlined]="true" type="button" class="icon" aria-label="Poprzedni plik" [disabled]="first()" (click)="step.emit(-1)"><app-icon name="back" /></button>
+  <button pButton severity="secondary" [outlined]="true" type="button" class="icon" aria-label="Następny plik" [disabled]="last()" (click)="step.emit(1)"><app-icon name="forward" /></button>
   <span class="grow small soft" role="status">{{ busy() ? 'Zapisywanie…' : saved() ? 'Zapisano' : '' }}</span>
-  <button type="button" (click)="closed.emit()">Zamknij</button>
+  <button pButton severity="secondary" [outlined]="true" type="button" (click)="closed.emit()">Zamknij</button>
 </div>
 <app-problem [error]="detail.error()" />
 @if (file(); as current) {
@@ -36,11 +36,11 @@
           @if (writable()) {
             <div class="row wrap tools">
               @if (croppable()) {
-                <button type="button" [disabled]="busy()" (click)="pointing.set(false); cropping.set(true)">Przytnij</button>
+                <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="busy()" (click)="pointing.set(false); cropping.set(true)">Przytnij</button>
               }
-              <button type="button" [attr.aria-pressed]="pointing()" (click)="pointing.set(!pointing())">{{ current.focalPoint ? 'Zmień punkt' : 'Ustaw punkt kadru' }}</button>
+              <button pButton severity="secondary" [outlined]="true" type="button" [attr.aria-pressed]="pointing()" (click)="pointing.set(!pointing())">{{ current.focalPoint ? 'Zmień punkt' : 'Ustaw punkt kadru' }}</button>
               @if (current.focalPoint) {
-                <button type="button" class="quiet" [disabled]="busy()" (click)="dropPoint()">Usuń punkt</button>
+                <button pButton severity="secondary" [text]="true" type="button" [disabled]="busy()" (click)="dropPoint()">Usuń punkt</button>
               }
             </div>
             @if (pointing()) {
@@ -82,15 +82,15 @@
           <span class="grow">Napisy: {{ own()?.hasSubtitles ? 'dodane' : 'brak' }}</span>
           @if (writable()) {
             <input #vtt type="file" accept=".vtt,text/vtt" hidden aria-label="Plik z napisami" (change)="putSubtitles(vtt)" />
-            <button type="button" [disabled]="busy()" (click)="vtt.click()">{{ own()?.hasSubtitles ? 'Zmień napisy' : 'Dodaj napisy' }}</button>
+            <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="busy()" (click)="vtt.click()">{{ own()?.hasSubtitles ? 'Zmień napisy' : 'Dodaj napisy' }}</button>
             @if (own()?.hasSubtitles) {
-              <button type="button" class="danger" [disabled]="busy()" (click)="dropSubtitles()">Usuń napisy</button>
+              <button pButton severity="danger" [outlined]="true" type="button" [disabled]="busy()" (click)="dropSubtitles()">Usuń napisy</button>
             }
           }
         </div>
       }
       @if (filling() !== null) {
-        <button type="button" class="primary" [disabled]="!filling()" (click)="fillNext.emit()">{{ filling() ? 'Następny obraz (zostało ' + filling() + ')' : 'To już ostatni obraz' }}</button>
+        <button pButton type="button" [disabled]="!filling()" (click)="fillNext.emit()">{{ filling() ? 'Następny obraz (zostało ' + filling() + ')' : 'To już ostatni obraz' }}</button>
       }
     </section>
   }
@@ -102,7 +102,7 @@
       <div class="row wrap offered">
         <span class="small soft">Dodaj:</span>
         @for (label of offered(); track label) {
-          <button type="button" class="quiet" [disabled]="busy()" (click)="addLabel(label)">{{ label }}</button>
+          <button pButton severity="secondary" [text]="true" type="button" [disabled]="busy()" (click)="addLabel(label)">{{ label }}</button>
         }
       </div>
     }
@@ -132,7 +132,7 @@
           <li>
             <span class="grow"><b>{{ version.fileName }}</b><small>{{ version.sizeBytes | fileSize }}, zastąpiono {{ version.replacedAt | longDay }}</small></span>
             @if (writable()) {
-              <button type="button" [disabled]="busy()" [attr.aria-label]="'Przywróć wersję: ' + version.fileName + ', ' + (version.replacedAt | longDay)" (click)="restoreVersion(version.id)">Przywróć</button>
+              <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="busy()" [attr.aria-label]="'Przywróć wersję: ' + version.fileName + ', ' + (version.replacedAt | longDay)" (click)="restoreVersion(version.id)">Przywróć</button>
             }
           </li>
         }
@@ -145,11 +145,11 @@
     <div class="row wrap">
       @if (writable() && current.kind !== 'video') {
         <input #other type="file" hidden aria-label="Nowy plik" [accept]="accepted()" (change)="choose(other)" />
-        <button type="button" [disabled]="busy()" (click)="other.click()">Zastąp plik</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="busy()" (click)="other.click()">Zastąp plik</button>
       }
-      <button type="button" [disabled]="current.status !== 'ready'" (click)="download.emit()">Pobierz</button>
+      <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="current.status !== 'ready'" (click)="download.emit()">Pobierz</button>
       @if (removable()) {
-        <button type="button" class="danger" [disabled]="busy() || !usage.hasValue() || uses().length > 0" (click)="remove()">Przenieś do kosza</button>
+        <button pButton severity="danger" [outlined]="true" type="button" [disabled]="busy() || !usage.hasValue() || uses().length > 0" (click)="remove()">Przenieś do kosza</button>
       }
     </div>
     @if (removable() && uses().length) {
@@ -181,7 +181,7 @@
     }
   }
   <div class="row end">
-    <button type="button" (click)="replacing.close()">Anuluj</button>
-    <button type="button" class="primary" (click)="replacing.close(); replace()">Zastąp</button>
+    <button pButton severity="secondary" [outlined]="true" type="button" (click)="replacing.close()">Anuluj</button>
+    <button pButton type="button" (click)="replacing.close(); replace()">Zastąp</button>
   </div>
 </app-dialog>

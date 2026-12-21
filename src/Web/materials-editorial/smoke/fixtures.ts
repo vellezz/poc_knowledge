@@ -52,7 +52,7 @@ export class Panel {
 
   async goTo(screen: 'Materiały' | 'Kursy' | 'Media' | 'Słowniki') {
     // An editor shows only the way back to its list; the rest of the navigation is one step further.
-    const back = this.frame.locator('.bar a.button.quiet');
+    const back = this.frame.locator('.bar a.p-button-text');
     if (await back.isVisible()) {
       const list = (await back.textContent())?.trim();
       await back.click();

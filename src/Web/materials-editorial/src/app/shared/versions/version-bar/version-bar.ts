@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Dictionaries } from '../../../core/dictionaries';
@@ -40,7 +41,7 @@ const DEVICES: { code: Device; label: string }[] = [
 @Component({
   selector: 'app-version-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, Popup],
+  imports: [ButtonDirective, RouterLink, Icon, Popup],
   host: { '(document:keydown.escape)': 'layout.previewing.set(false)' },
   templateUrl: './version-bar.html',
   styleUrl: './version-bar.scss',

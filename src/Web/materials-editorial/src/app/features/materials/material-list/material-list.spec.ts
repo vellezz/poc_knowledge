@@ -55,7 +55,7 @@ describe('list of materials', () => {
   it('says why a material waits and leads to the version to work on', async () => {
     const { show } = await open();
     const page = await show();
-    const rows = [...page.querySelectorAll('.item')].map(row => [row.querySelector('.small')!.textContent, row.querySelector('.button, button')!.textContent, row.querySelector('a')?.getAttribute('href'), row.querySelector('.state')!.textContent, row.querySelector('.due')!.textContent]);
+    const rows = [...page.querySelectorAll('.item')].map(row => [row.querySelector('.small')!.textContent, row.querySelector('.go, button')!.textContent, row.querySelector('a')?.getAttribute('href'), row.querySelector('.state')!.textContent, row.querySelector('.due')!.textContent]);
     expect(rows).toEqual([
       ['Masz nieopublikowane zmiany. Czytelnicy widzą poprzednią wersję.', 'Dokończ', '/materials/c1/szkic', 'Zmiany w szkicu', ''],
       ['Czeka na sprawdzenie.', 'Sprawdź', '/materials/c2/do%20sprawdzenia', 'Do sprawdzenia', ''],

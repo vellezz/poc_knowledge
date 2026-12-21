@@ -1,10 +1,11 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
 import { Icon } from '../icon/icon';
 
 @Component({
   selector: 'app-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [ButtonDirective, Icon],
   templateUrl: './dialog.html',
 })
 export class Dialog {

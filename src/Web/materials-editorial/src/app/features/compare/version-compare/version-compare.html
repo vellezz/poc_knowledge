@@ -1,6 +1,6 @@
 <main class="screen">
   <div class="head">
-    <a class="button" [routerLink]="[home(), owner(), from() || right()]"><app-icon name="back" />Wróć</a>
+    <a class="p-button p-component p-button-outlined p-button-secondary" [routerLink]="[home(), owner(), from() || right()]"><app-icon name="back" />Wróć</a>
     <h1>{{ title() }}</h1>
   </div>
   <app-problem [error]="subject.error() ?? pair.error()" />

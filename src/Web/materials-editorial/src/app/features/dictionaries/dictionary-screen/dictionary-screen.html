@@ -4,7 +4,7 @@
     <span class="small soft" role="status">{{ busy() ? 'Zapisywanie…' : saved() ? 'Zapisano' : '' }}</span>
     <input type="search" aria-label="Szukaj" placeholder="Szukaj po nazwie" [formField]="fields.query" />
     @if (writable()) {
-      <button type="button" class="primary" (click)="add()">Dodaj {{ kinds[kind()].one }}</button>
+      <button pButton type="button" (click)="add()">Dodaj {{ kinds[kind()].one }}</button>
     }
   </div>
   <nav class="segments" aria-label="Słownik">
@@ -74,9 +74,9 @@
             <label>Kilka zdań o tej osobie<textarea #bio rows="4" [readonly]="!writable()" [value]="texts.bio" (input)="change({ bio: bio.value })" (change)="save(code, language())"></textarea></label>
             @if (writable()) {
               <div class="row">
-                <button type="button" (click)="picking.set(true)">{{ texts.photoMediaCode ? 'Zmień zdjęcie' : 'Dodaj zdjęcie' }}</button>
+                <button pButton severity="secondary" [outlined]="true" type="button" (click)="picking.set(true)">{{ texts.photoMediaCode ? 'Zmień zdjęcie' : 'Dodaj zdjęcie' }}</button>
                 @if (texts.photoMediaCode) {
-                  <button type="button" class="quiet" (click)="change({ photoMediaCode: '' }); save(code, language())">Usuń zdjęcie</button>
+                  <button pButton severity="secondary" [text]="true" type="button" (click)="change({ photoMediaCode: '' }); save(code, language())">Usuń zdjęcie</button>
                 }
               </div>
             }
@@ -112,7 +112,7 @@
           @if (writable()) {
             <div class="row">
               @for (option of inLanguages(); track option.code) {
-                <button type="button" class="danger" [disabled]="busy()" (click)="remove(code, option.code)">{{ inLanguages().length > 1 ? 'Usuń nazwę ' + (inLanguage[option.code] ?? option.code) : 'Usuń' }}</button>
+                <button pButton severity="danger" [outlined]="true" type="button" [disabled]="busy()" (click)="remove(code, option.code)">{{ inLanguages().length > 1 ? 'Usuń nazwę ' + (inLanguage[option.code] ?? option.code) : 'Usuń' }}</button>
               }
             </div>
           }

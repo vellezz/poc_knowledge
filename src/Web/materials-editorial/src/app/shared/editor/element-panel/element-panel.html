@@ -1,4 +1,4 @@
-<button type="button" class="quiet" (click)="closed.emit()"><app-icon name="back" />{{ back() }}</button>
+<button pButton severity="secondary" [text]="true" type="button" (click)="closed.emit()"><app-icon name="back" />{{ back() }}</button>
 <h2>{{ name() }}</h2>
 <fieldset [disabled]="!editable()">
   @if (element().name === 'callout') {
@@ -18,7 +18,7 @@
     </label>
   }
   @if (mediaKind(); as kind) {
-    <button type="button" (click)="pickMedia.emit(kind)">{{ attr('media') ? 'Zmień plik' : 'Wybierz plik' }}</button>
+    <button pButton severity="secondary" [outlined]="true" type="button" (click)="pickMedia.emit(kind)">{{ attr('media') ? 'Zmień plik' : 'Wybierz plik' }}</button>
   }
   @for (field of fields(); track field.name) {
     <label>{{ field.label }}
@@ -38,37 +38,37 @@
           <label>{{ index + 1 }}. Co widać na obrazie<input #alt [value]="image.alt" (input)="setImage(index, { alt: alt.value })" /></label>
           <label>Podpis<input #caption [value]="image.caption" (input)="setImage(index, { caption: caption.value })" /></label>
           <div class="row">
-            <button type="button" [disabled]="first" (click)="moveUp(index)">Wcześniej</button>
-            <button type="button" class="danger" [disabled]="images().length <= 2" title="Galeria ma co najmniej dwa obrazy" (click)="dropImage(index)">Usuń obraz</button>
+            <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="first" (click)="moveUp(index)">Wcześniej</button>
+            <button pButton severity="danger" [outlined]="true" type="button" [disabled]="images().length <= 2" title="Galeria ma co najmniej dwa obrazy" (click)="dropImage(index)">Usuń obraz</button>
           </div>
         </div>
       }
-      <button type="button" [disabled]="images().length >= 10" (click)="pickMedia.emit('image')">Dodaj obrazy</button>
+      <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="images().length >= 10" (click)="pickMedia.emit('image')">Dodaj obrazy</button>
     }
     @case ('content') {
-      <button type="button" (click)="pickContent.emit()">{{ attr('code') ? 'Zmień materiał' : 'Wybierz materiał' }}</button>
+      <button pButton severity="secondary" [outlined]="true" type="button" (click)="pickContent.emit()">{{ attr('code') ? 'Zmień materiał' : 'Wybierz materiał' }}</button>
     }
     @case ('checklist') {
-      <button type="button" (click)="append('checkItem')">Dodaj punkt</button>
+      <button pButton severity="secondary" [outlined]="true" type="button" (click)="append('checkItem')">Dodaj punkt</button>
     }
     @case ('faq') {
-      <button type="button" (click)="append('faqItem')">Dodaj pytanie</button>
+      <button pButton severity="secondary" [outlined]="true" type="button" (click)="append('faqItem')">Dodaj pytanie</button>
     }
     @case ('table') {
       <div class="pair">
-        <button type="button" (click)="table('addRowAfter')">Dodaj wiersz</button>
-        <button type="button" [disabled]="element().node.childCount <= 2" (click)="table('deleteRow')">Usuń wiersz</button>
-        <button type="button" [disabled]="columns() >= 3" (click)="table('addColumnAfter')">Dodaj kolumnę</button>
-        <button type="button" [disabled]="columns() <= 1" (click)="table('deleteColumn')">Usuń kolumnę</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" (click)="table('addRowAfter')">Dodaj wiersz</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="element().node.childCount <= 2" (click)="table('deleteRow')">Usuń wiersz</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="columns() >= 3" (click)="table('addColumnAfter')">Dodaj kolumnę</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="columns() <= 1" (click)="table('deleteColumn')">Usuń kolumnę</button>
       </div>
       <p class="soft small">Tabela ma najwyżej 3 kolumny, żeby zmieściła się na telefonie.</p>
     }
   }
   <div class="pair">
-    <button type="button" [disabled]="place().first" (click)="move(-1)">Wyżej</button>
-    <button type="button" [disabled]="place().last" (click)="move(1)">Niżej</button>
-    <button type="button" (click)="duplicate()">Powiel</button>
-    <button type="button" class="danger" (click)="remove()">Usuń</button>
+    <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="place().first" (click)="move(-1)">Wyżej</button>
+    <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="place().last" (click)="move(1)">Niżej</button>
+    <button pButton severity="secondary" [outlined]="true" type="button" (click)="duplicate()">Powiel</button>
+    <button pButton severity="danger" [outlined]="true" type="button" (click)="remove()">Usuń</button>
   </div>
-  <button type="button" (click)="writeUnder()">Pisz pod spodem</button>
+  <button pButton severity="secondary" [outlined]="true" type="button" (click)="writeUnder()">Pisz pod spodem</button>
 </fieldset>

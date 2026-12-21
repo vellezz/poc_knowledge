@@ -2,7 +2,7 @@
   <div class="head">
     <h1>Kursy</h1>
     @if (writable()) {
-      <button type="button" class="primary" (click)="creator.open()">Nowy kurs</button>
+      <button pButton type="button" (click)="creator.open()">Nowy kurs</button>
     }
   </div>
   <div class="narrow">
@@ -24,7 +24,7 @@
       <option value="mine">Moje</option>
     </select>
     @if (filtered()) {
-      <button type="button" (click)="clear()">Wyczyść filtry</button>
+      <button pButton severity="secondary" [outlined]="true" type="button" (click)="clear()">Wyczyść filtry</button>
     }
   </div>
   <app-problem [error]="beginError()" />
@@ -41,8 +41,8 @@
     </label>
     <app-problem [error]="createError()" />
     <div class="row end">
-      <button type="button" (click)="creator.close()">Anuluj</button>
-      <button type="submit" class="primary" [disabled]="creating() || !languages().length">Utwórz</button>
+      <button pButton severity="secondary" [outlined]="true" type="button" (click)="creator.close()">Anuluj</button>
+      <button pButton type="submit" [disabled]="creating() || !languages().length">Utwórz</button>
     </div>
   </form>
 </app-dialog>

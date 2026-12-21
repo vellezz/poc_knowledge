@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { debounced } from '../../../shared/debounced';
 import { form, FormField } from '@angular/forms/signals';
@@ -25,7 +26,7 @@ const HEADINGS: Record<string, string> = { image: 'Wybierz obraz', video: 'Wybie
 @Component({
   selector: 'app-media-library',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MediaThumb, Problem, FormField],
+  imports: [ButtonDirective, MediaThumb, Problem, FormField],
   host: { class: 'shelf' },
   templateUrl: './media-library.html',
 })

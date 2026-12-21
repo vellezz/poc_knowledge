@@ -1,7 +1,7 @@
 <header>
   <div class="row between">
     <h2>{{ heading() }}</h2>
-    <button type="button" [class.primary]="added()" (click)="closed.emit()">{{ added() ? 'Gotowe' : 'Anuluj' }}</button>
+    <button pButton [severity]="added() ? 'primary' : 'secondary'" [outlined]="!added()" type="button" (click)="closed.emit()">{{ added() ? 'Gotowe' : 'Anuluj' }}</button>
   </div>
   <ng-content />
   <input type="search" aria-label="Szukaj materiału" placeholder="Szukaj w tytułach, kategoriach i treści" [formField]="fields.query" />
@@ -45,9 +45,9 @@
         <small>{{ row.note }}</small>
       </button>
       @if (row.taken) {
-        <button type="button" [attr.aria-label]="'Usuń z kursu: ' + row.name" (click)="dropped.emit(row.id)">Usuń z kursu</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" [attr.aria-label]="'Usuń z kursu: ' + row.name" (click)="dropped.emit(row.id)">Usuń z kursu</button>
       } @else {
-        <button type="button" [attr.aria-label]="(added() ? 'Dodaj: ' : 'Wybierz: ') + row.name" (click)="picked.emit(row.material)">{{ added() ? 'Dodaj' : 'Wybierz' }}</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" [attr.aria-label]="(added() ? 'Dodaj: ' : 'Wybierz: ') + row.name" (click)="picked.emit(row.material)">{{ added() ? 'Dodaj' : 'Wybierz' }}</button>
       }
       @if (opened() === row.id) {
         <p class="beginning">{{ beginning() }}</p>
@@ -55,6 +55,6 @@
     </article>
   }
   @if (list.hasMore()) {
-    <button type="button" [disabled]="list.loadingMore()" (click)="list.more()">Pokaż więcej</button>
+    <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="list.loadingMore()" (click)="list.more()">Pokaż więcej</button>
   }
 </div>

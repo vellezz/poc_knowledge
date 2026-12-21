@@ -33,12 +33,12 @@
         </select>
       </label>
       <div class="row">
-        <button type="button" [disabled]="first" (click)="moveUp(index)">Wyżej</button>
-        <button type="button" class="danger" (click)="dropFollowUp(index)">Usuń</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="first" (click)="moveUp(index)">Wyżej</button>
+        <button pButton severity="danger" [outlined]="true" type="button" (click)="dropFollowUp(index)">Usuń</button>
       </div>
     </div>
   }
-  <button type="button" (click)="addFollowUp()">Dodaj przycisk</button>
+  <button pButton severity="secondary" [outlined]="true" type="button" (click)="addFollowUp()">Dodaj przycisk</button>
 </fieldset>
 <section>
   <h3>Podpisy</h3>
@@ -62,9 +62,9 @@
         <label>{{ index + 1 }}. Autor, tytuł, rok<textarea rows="2" [formField]="source.text"></textarea></label>
         <label>Adres<input type="url" [formField]="source.url" /></label>
         <label>DOI<input [formField]="source.doi" /></label>
-        <button type="button" class="danger" (click)="dropSource(index)">Usuń źródło</button>
+        <button pButton severity="danger" [outlined]="true" type="button" (click)="dropSource(index)">Usuń źródło</button>
       </div>
     }
-    <button type="button" (click)="addSource()">Dodaj źródło</button>
+    <button pButton severity="secondary" [outlined]="true" type="button" (click)="addSource()">Dodaj źródło</button>
   </fieldset>
 </details>

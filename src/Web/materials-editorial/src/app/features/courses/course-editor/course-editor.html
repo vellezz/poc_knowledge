@@ -26,7 +26,7 @@
   <app-version-history #history [home]="home" [owner]="owner()" [version]="current" [versions]="versions()" [entries]="log.hasValue() ? log.value().items : []" [error]="log.error()" (looking)="looking.set($event)" />
   <app-problem [error]="error()" [locatable]="true" (locate)="editor()?.showLine($event)">
     @if (conflict()) {
-      <button type="button" (click)="reload()">Wczytaj aktualną wersję</button>
+      <button pButton severity="secondary" [outlined]="true" type="button" (click)="reload()">Wczytaj aktualną wersję</button>
     }
   </app-problem>
   @if (sourceChange(); as change) {
@@ -34,7 +34,7 @@
       Tekst, z którego powstało to tłumaczenie, zmienił się ({{ change.language }}).
       <a [routerLink]="[home, owner(), 'compare']" [queryParams]="{ left: change.left, right: change.right, from: versionId() }">Zobacz, co się zmieniło</a>
       @if (draft()) {
-        <button type="button" [disabled]="busy()" (click)="confirmTranslation()">Tłumaczenie jest aktualne</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="busy()" (click)="confirmTranslation()">Tłumaczenie jest aktualne</button>
       }
     </p>
   }

@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ok } from '../../../core/api';
@@ -42,7 +43,7 @@ const lessonOf = ({ id, type, versions }: Material): Lesson => ({ contentId: id,
 @Component({
   selector: 'app-course-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PublishPlan, ReviewTalk, VersionBar, VersionHistory, ContentEditor, CourseProgram, CommonSettings, MoreSettings, MaterialLibrary, Gaps, Problem, RouterLink],
+  imports: [ButtonDirective, PublishPlan, ReviewTalk, VersionBar, VersionHistory, ContentEditor, CourseProgram, CommonSettings, MoreSettings, MaterialLibrary, Gaps, Problem, RouterLink],
   templateUrl: './course-editor.html',
   styleUrl: './course-editor.scss',
 })

@@ -1,6 +1,6 @@
 // Buttons and links that look like them.
 
-button,
+button:where(:not(.p-button)),
 a.button {
   display: inline-flex;
   align-items: center;
@@ -21,16 +21,16 @@ a.button {
     color var(--quick),
     box-shadow var(--quick);
 }
-button:hover:not(:disabled),
+button:where(:not(.p-button)):hover:not(:disabled),
 a.button:hover {
   border-color: var(--edge);
   background: var(--pale);
 }
-button:active:not(:disabled),
+button:where(:not(.p-button)):active:not(:disabled),
 a.button:active {
   box-shadow: none;
 }
-button {
+button:where(:not(.p-button)) {
   &:disabled {
     opacity: 0.4;
     cursor: default;
@@ -87,18 +87,30 @@ button {
     color: var(--soft);
     cursor: grab;
   }
-  &[data-left]::after {
-    display: inline-grid;
-    place-items: center;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 99px;
-    background: var(--warn);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 700;
-    content: attr(data-left) / '';
+}
+// How much is left to fill in before a step can be taken.
+button[data-left]::after {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--warn);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  content: attr(data-left) / '';
+}
+// PrimeNG buttons of the panel: the same height as its fields, and a square for a lone icon.
+.p-button {
+  min-height: 38px;
+  white-space: nowrap;
+  text-decoration: none;
+  &.icon {
+    flex: none;
+    width: 38px;
+    padding-inline: 0;
   }
 }
 

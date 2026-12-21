@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, type ElementRef, inject, input, linkedSignal, resource, signal, viewChild } from '@angular/core';
 import { debounced } from '../../../shared/debounced';
 import { form, FormField } from '@angular/forms/signals';
@@ -61,7 +62,7 @@ function saveFrom(url: string): void {
 @Component({
   selector: 'app-media-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Problem, MediaThumb, MediaDetails, MediaBulk, Icon, FileSize, LongDay, PlayTime, FormField],
+  imports: [ButtonDirective, Problem, MediaThumb, MediaDetails, MediaBulk, Icon, FileSize, LongDay, PlayTime, FormField],
   host: {
     '(window:beforeunload)': 'warn($event)',
     '(dragover)': 'over($event)',

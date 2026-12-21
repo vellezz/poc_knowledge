@@ -12,13 +12,13 @@
       <p-button label="Usuń na stałe" icon="pi pi-trash" size="small" severity="danger" variant="outlined" [disabled]="working()" (onClick)="purging.set(chosen())" />
     } @else {
     @if (writable()) {
-      <button type="button" [disabled]="working() || !drafts().length" [title]="drafts().length ? '' : 'Żadna z zaznaczonych pozycji nie ma szkicu.'" (click)="submitMany.emit(drafts())">Poproś o sprawdzenie ({{ drafts().length }})</button>
+      <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="working() || !drafts().length" [title]="drafts().length ? '' : 'Żadna z zaznaczonych pozycji nie ma szkicu.'" (click)="submitMany.emit(drafts())">Poproś o sprawdzenie ({{ drafts().length }})</button>
     }
     @if (restorable()) {
-      <button type="button" class="danger" [disabled]="working()" (click)="removeMany.emit(chosen())">Usuń</button>
+      <button pButton severity="danger" [outlined]="true" type="button" [disabled]="working()" (click)="removeMany.emit(chosen())">Usuń</button>
     }
     }
-    <button type="button" class="quiet" (click)="marked.set(none)">Odznacz</button>
+    <button pButton severity="secondary" [text]="true" type="button" (click)="marked.set(none)">Odznacz</button>
   </div>
 }
 @if (purging(); as doomed) {
@@ -86,9 +86,9 @@
               <p-button icon="pi pi-trash" severity="danger" variant="text" [rounded]="true" [disabled]="working()" [ariaLabel]="'Usuń na stałe: ' + row.title" pTooltip="Usuń na stałe" tooltipPosition="top" (onClick)="purging.set([{ id: row.id, title: row.title }])" />
             }
           } @else if (row.open; as version) {
-            <a class="button go" tabindex="-1" aria-hidden="true" [routerLink]="[home(), row.id, version]">{{ row.action }}<app-icon name="forward" /></a>
+            <a class="p-button p-component p-button-outlined p-button-secondary go" tabindex="-1" aria-hidden="true" [routerLink]="[home(), row.id, version]">{{ row.action }}<app-icon name="forward" /></a>
           } @else if (writable()) {
-            <button type="button" (click)="begin.emit(row.id)">Zacznij pisać</button>
+            <button pButton severity="secondary" [outlined]="true" type="button" (click)="begin.emit(row.id)">Zacznij pisać</button>
           }
         </span>
       </li>
@@ -103,8 +103,8 @@
         }
       </select>
     </label>
-    <button type="button" [disabled]="!list().hasPrevious() || list().loading()" (click)="list().previous()"><app-icon name="back" />Poprzednia</button>
-    <button type="button" [disabled]="!list().hasNext()" (click)="list().next()">Następna<app-icon name="forward" /></button>
+    <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="!list().hasPrevious() || list().loading()" (click)="list().previous()"><app-icon name="back" />Poprzednia</button>
+    <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="!list().hasNext()" (click)="list().next()">Następna<app-icon name="forward" /></button>
   </nav>
 } @else if (list().hasPrevious() && !list().loading()) {
   <p class="none soft">Na tej stronie nie ma już nic. <button type="button" class="link" (click)="list().previous()">Wróć do poprzedniej</button></p>

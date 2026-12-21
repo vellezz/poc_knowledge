@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { form, FormField, maxLength } from '@angular/forms/signals';
 import { ok } from '../../../core/api';
@@ -11,7 +12,7 @@ const EMPTY = { add: '', remove: '', author: '', source: '', license: '', expire
 @Component({
   selector: 'app-media-bulk',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormField, Problem],
+  imports: [ButtonDirective, FormField, Problem],
   templateUrl: './media-bulk.html',
   styleUrl: './media-bulk.scss',
 })

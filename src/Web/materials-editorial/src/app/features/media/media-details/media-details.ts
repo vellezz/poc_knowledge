@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, effect, type ElementRef, inject, input, linkedSignal, output, resource, signal, untracked, viewChild } from '@angular/core';
 import { form, FormField, maxLength, readonly } from '@angular/forms/signals';
 import { ok, Uploads } from '../../../core/api';
@@ -48,7 +49,7 @@ const sameTexts = (one: Texts, other: Texts) => one.alt === other.alt && one.cap
 @Component({
   selector: 'app-media-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Problem, Usages, Icon, Dialog, FormField, ImageCrop, FileSize, LongDay],
+  imports: [ButtonDirective, Problem, Usages, Icon, Dialog, FormField, ImageCrop, FileSize, LongDay],
   templateUrl: './media-details.html',
   styleUrl: './media-details.scss',
 })

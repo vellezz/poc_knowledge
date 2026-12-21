@@ -1,9 +1,9 @@
 <input #find type="search" aria-label="Znajdź w tekście" placeholder="Znajdź" [formField]="fields.query" (keydown.enter)="go(1)" (keydown.shift.enter)="go(-1)" />
 <span role="status">{{ result() }}</span>
-<button type="button" [disabled]="!count()" (click)="go(-1)">Poprzednie</button>
-<button type="button" [disabled]="!count()" (click)="go(1)">Następne</button>
+<button pButton severity="secondary" [outlined]="true" type="button" [disabled]="!count()" (click)="go(-1)">Poprzednie</button>
+<button pButton severity="secondary" [outlined]="true" type="button" [disabled]="!count()" (click)="go(1)">Następne</button>
 <input aria-label="Zamień na" placeholder="Zamień na" [formField]="fields.other" />
-<button type="button" [disabled]="!count() || !editable()" (click)="replaceOne()">Zamień</button>
-<button type="button" [disabled]="!count() || !editable()" (click)="replaceEvery()">Zamień wszystkie</button>
+<button pButton severity="secondary" [outlined]="true" type="button" [disabled]="!count() || !editable()" (click)="replaceOne()">Zamień</button>
+<button pButton severity="secondary" [outlined]="true" type="button" [disabled]="!count() || !editable()" (click)="replaceEvery()">Zamień wszystkie</button>
 <span class="grow"></span>
-<button type="button" class="quiet" (click)="closed.emit()">Zamknij</button>
+<button pButton severity="secondary" [text]="true" type="button" (click)="closed.emit()">Zamknij</button>

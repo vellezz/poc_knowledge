@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { applyEach, disabled, form, FormField, maxLength, min } from '@angular/forms/signals';
 import { ChipPicker } from '../../../shared/chip-picker/chip-picker';
@@ -14,7 +15,7 @@ const READ_PERCENT = 90;
 @Component({
   selector: 'app-material-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonSettings, MoreSettings, ChipPicker, FormField],
+  imports: [ButtonDirective, CommonSettings, MoreSettings, ChipPicker, FormField],
   templateUrl: './material-settings.html',
   styleUrl: './material-settings.scss',
 })

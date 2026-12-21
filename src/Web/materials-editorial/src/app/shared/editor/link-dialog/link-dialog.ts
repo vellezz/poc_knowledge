@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { debounced } from '../../debounced';
 import { form, FormField, required } from '@angular/forms/signals';
@@ -44,7 +45,7 @@ export function addressIn(text: string): string | null {
 @Component({
   selector: 'app-link-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Dialog, Problem, FormField],
+  imports: [ButtonDirective, Dialog, Problem, FormField],
   templateUrl: './link-dialog.html',
   styleUrl: './link-dialog.scss',
 })

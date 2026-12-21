@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ok } from '../../../core/api';
@@ -20,7 +21,7 @@ import { contentsGetResource, versionsGetResource, versionsWorkflowLogResource, 
 @Component({
   selector: 'app-material-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PublishPlan, ReviewTalk, VersionBar, VersionHistory, ContentEditor, MaterialSettings, Gaps, Problem, Usages, RouterLink],
+  imports: [ButtonDirective, PublishPlan, ReviewTalk, VersionBar, VersionHistory, ContentEditor, MaterialSettings, Gaps, Problem, Usages, RouterLink],
   templateUrl: './material-editor.html',
   styleUrl: './material-editor.scss',
 })

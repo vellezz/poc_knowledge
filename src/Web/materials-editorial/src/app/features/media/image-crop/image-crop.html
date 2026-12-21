@@ -33,6 +33,6 @@
 }
 <app-problem [error]="error() ?? picture.error()" />
 <div class="row end">
-  <button type="button" (click)="cancelled.emit()">Anuluj</button>
-  <button type="button" class="primary" [disabled]="!picture.hasValue() || whole() || busy()" (click)="save()">Zapisz przycięty obraz</button>
+  <button pButton severity="secondary" [outlined]="true" type="button" (click)="cancelled.emit()">Anuluj</button>
+  <button pButton type="button" [disabled]="!picture.hasValue() || whole() || busy()" (click)="save()">Zapisz przycięty obraz</button>
 </div>

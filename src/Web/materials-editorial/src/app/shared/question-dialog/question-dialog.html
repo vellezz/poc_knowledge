@@ -11,8 +11,8 @@
         <label>{{ question.comment === 'required' ? 'Uwagi' : 'Wiadomość (nieobowiązkowa)' }}<textarea #comment rows="3" maxlength="2000" autofocus [required]="question.comment === 'required'"></textarea></label>
       }
       <div class="row end">
-        <button type="button" (click)="ask.close(null)">Anuluj</button>
-        <button type="submit" class="primary" [class.danger]="question.danger">{{ question.action }}</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" (click)="ask.close(null)">Anuluj</button>
+        <button pButton type="submit" [class.danger]="question.danger">{{ question.action }}</button>
       </div>
     </form>
   </dialog>

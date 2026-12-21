@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { Editor } from '@tiptap/core';
 import { Icon } from '../../icon/icon';
@@ -54,7 +55,7 @@ const VARIANTS = [
 @Component({
   selector: 'app-element-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [ButtonDirective, Icon],
   templateUrl: './element-panel.html',
   styleUrl: './element-panel.scss',
 })

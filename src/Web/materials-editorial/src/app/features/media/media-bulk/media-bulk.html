@@ -1,6 +1,6 @@
 <div class="row top">
   <h2 class="grow">Zaznaczone pliki: {{ codes().length }}</h2>
-  <button type="button" (click)="closed.emit()">Zamknij</button>
+  <button pButton severity="secondary" [outlined]="true" type="button" (click)="closed.emit()">Zamknij</button>
 </div>
 <p class="soft">Wpisz tylko to, co chcesz zmienić. Puste pola zostawią pliki bez zmian.</p>
 <section>
@@ -20,5 +20,5 @@
 <app-problem [error]="error()" />
 <div class="row">
   <span class="grow small soft" role="status">{{ busy() ? 'Zapisywanie…' : done() ? 'Zmieniono pliki: ' + done() : '' }}</span>
-  <button type="button" class="primary" [disabled]="busy() || nothing() || !codes().length" (click)="apply()">Zmień w zaznaczonych</button>
+  <button pButton type="button" [disabled]="busy() || nothing() || !codes().length" (click)="apply()">Zmień w zaznaczonych</button>
 </div>

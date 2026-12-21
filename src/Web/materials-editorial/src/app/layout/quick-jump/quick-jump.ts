@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, linkedSignal, resource, signal, viewChild } from '@angular/core';
 import { debounced } from '../../shared/debounced';
 import { form, FormField } from '@angular/forms/signals';
@@ -29,7 +30,7 @@ const LIMIT = 6;
 @Component({
   selector: 'app-quick-jump',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, FormField],
+  imports: [ButtonDirective, Icon, FormField],
   host: { '(document:keydown)': 'key($event)' },
   templateUrl: './quick-jump.html',
   styleUrl: './quick-jump.scss',

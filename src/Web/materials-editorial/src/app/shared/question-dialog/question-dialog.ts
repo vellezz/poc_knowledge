@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { afterRenderEffect, ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
 import { Ask } from '../../core/ask';
 
@@ -5,6 +6,7 @@ import { Ask } from '../../core/ask';
 @Component({
   selector: 'app-question',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ButtonDirective],
   templateUrl: './question-dialog.html',
   styleUrl: './question-dialog.scss',
 })

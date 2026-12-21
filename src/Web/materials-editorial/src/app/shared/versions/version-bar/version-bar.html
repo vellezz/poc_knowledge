@@ -10,7 +10,7 @@
   </header>
 } @else {
   <header class="bar">
-    <a class="button quiet" [routerLink]="back()"><app-icon name="back" />{{ list() }}</a>
+    <a class="p-button p-component p-button-text p-button-secondary" [routerLink]="back()"><app-icon name="back" />{{ list() }}</a>
     <div class="segments" role="group" aria-label="Język">
       @for (option of languages(); track option.code) {
         @if (option.version; as other) {
@@ -25,20 +25,20 @@
       <span class="soft small">{{ status() || state()[1] }}</span>
     </div>
     @if (saveFailed()) {
-      <button type="button" [disabled]="busy()" (click)="save.emit()">Zapisz</button>
+      <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="busy()" (click)="save.emit()">Zapisz</button>
     }
-    <button type="button" class="quiet" (click)="history.emit()">Historia zmian</button>
-    <button type="button" (click)="layout.previewing.set(true)"><app-icon name="eye" />Podgląd</button>
+    <button pButton severity="secondary" [text]="true" type="button" (click)="history.emit()">Historia zmian</button>
+    <button pButton severity="secondary" [outlined]="true" type="button" (click)="layout.previewing.set(true)"><app-icon name="eye" />Podgląd</button>
     @if (hasMore()) {
-      <button #moreButton type="button" class="quiet" (click)="more.open(moreButton.getBoundingClientRect(), true)">Więcej</button>
+      <button pButton severity="secondary" [text]="true" #moreButton type="button" (click)="more.open(moreButton.getBoundingClientRect(), true)">Więcej</button>
     }
     @for (step of steps(); track step.label) {
-      <button type="button" [class.primary]="step.main" [class.danger]="step.danger" [disabled]="busy()" [attr.data-left]="left(step) || null" [title]="left(step) ? 'Zanim to zrobisz, zostało do uzupełnienia: ' + left(step) : ''" (click)="start(step)">{{ step.label }}</button>
+      <button pButton [severity]="step.danger ? 'danger' : step.main ? 'primary' : 'secondary'" [outlined]="!step.main" type="button" [disabled]="busy()" [attr.data-left]="left(step) || null" [title]="left(step) ? 'Zanim to zrobisz, zostało do uzupełnienia: ' + left(step) : ''" (click)="start(step)">{{ step.label }}</button>
     }
     @if (renewable()) {
-      <button type="button" class="primary" [disabled]="busy()" (click)="create.emit(version().language)">Zmień</button>
+      <button pButton type="button" [disabled]="busy()" (click)="create.emit(version().language)">Zmień</button>
     } @else if (newer(); as draft) {
-      <a class="button primary" [routerLink]="[back(), owner(), draft.id]">Otwórz nowszy szkic</a>
+      <a class="p-button p-component" [routerLink]="[back(), owner(), draft.id]">Otwórz nowszy szkic</a>
     }
   </header>
   <app-popup #more label="Więcej" look="menu">
@@ -49,10 +49,10 @@
       <button type="button" [disabled]="busy()" (click)="more.close(); duplicate.emit()">{{ course() ? 'Duplikuj kurs' : 'Duplikuj materiał' }}<small>{{ course() ? 'nowy szkic z tymi lekcjami' : 'nowy szkic z tą treścią' }}</small></button>
     }
     @if (discardable()) {
-      <button type="button" class="danger" [disabled]="busy()" (click)="more.close(); confirmDiscard()">Porzuć szkic</button>
+      <button pButton severity="danger" [outlined]="true" type="button" [disabled]="busy()" (click)="more.close(); confirmDiscard()">Porzuć szkic</button>
     }
     @if (can('delete')) {
-      <button type="button" class="danger" [disabled]="busy()" (click)="more.close(); confirmRemove()">{{ course() ? 'Usuń kurs' : 'Usuń materiał' }}</button>
+      <button pButton severity="danger" [outlined]="true" type="button" [disabled]="busy()" (click)="more.close(); confirmRemove()">{{ course() ? 'Usuń kurs' : 'Usuń materiał' }}</button>
     }
   </app-popup>
 }

@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { debounced } from '../../../shared/debounced';
 import { form, FormField } from '@angular/forms/signals';
@@ -19,7 +20,7 @@ const BEGINNING = 700;
 @Component({
   selector: 'app-material-library',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, Problem, FormField],
+  imports: [ButtonDirective, Icon, Problem, FormField],
   host: { class: 'shelf' },
   templateUrl: './material-library.html',
   styleUrl: './material-library.scss',

@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -47,7 +48,7 @@ const keyOf = (code: string, language: string) => `${code}/${language}`;
 @Component({
   selector: 'app-dictionary-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, Problem, Usages, MediaLibrary, MediaThumb, FormField],
+  imports: [ButtonDirective, RouterLink, RouterLinkActive, Problem, Usages, MediaLibrary, MediaThumb, FormField],
   host: { '(window:beforeunload)': 'warn($event)' },
   templateUrl: './dictionary-screen.html',
   styleUrl: './dictionary-screen.scss',

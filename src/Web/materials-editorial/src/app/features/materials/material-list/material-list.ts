@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { debounced } from '../../../shared/debounced';
 import { form, FormField } from '@angular/forms/signals';
@@ -19,7 +20,7 @@ import { contentsAddVersion, contentsCreate, contentsDelete, contentsList, conte
 @Component({
   selector: 'app-material-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SubjectList, Problem, Dialog, FormField],
+  imports: [ButtonDirective, SubjectList, Problem, Dialog, FormField],
   templateUrl: './material-list.html',
 })
 export class MaterialList {

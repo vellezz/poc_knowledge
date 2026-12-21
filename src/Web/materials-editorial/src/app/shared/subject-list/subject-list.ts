@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, inject, input, model, output, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
@@ -38,7 +39,7 @@ export interface Marked {
 @Component({
   selector: 'app-subject-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Problem, Icon, FormField, Button, Tooltip],
+  imports: [ButtonDirective, RouterLink, Problem, Icon, FormField, Button, Tooltip],
   templateUrl: './subject-list.html',
   styleUrl: './subject-list.scss',
 })

@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
@@ -8,7 +9,7 @@ import { LongDay } from '../pipes/long-day';
 @Component({
   selector: 'app-publish-plan',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, LongDay, FormField],
+  imports: [ButtonDirective, DatePipe, LongDay, FormField],
   templateUrl: './publish-plan.html',
   styleUrl: './publish-plan.scss',
 })

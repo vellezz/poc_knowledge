@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { Ask } from '../../../core/ask';
 import { forEachMarked, purgedText } from '../../../shared/many';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
@@ -19,7 +20,7 @@ import { coursesAddVersion, coursesCreate, coursesDelete, coursesList, coursesPu
 @Component({
   selector: 'app-course-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SubjectList, Problem, Dialog, FormField],
+  imports: [ButtonDirective, SubjectList, Problem, Dialog, FormField],
   templateUrl: './course-list.html',
 })
 export class CourseList {

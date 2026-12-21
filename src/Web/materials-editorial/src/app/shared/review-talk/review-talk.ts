@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { form, FormField, maxLength } from '@angular/forms/signals';
@@ -18,7 +19,7 @@ const STEPS: Record<string, string> = {
 @Component({
   selector: 'app-review-talk',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, LongDay, FormField],
+  imports: [ButtonDirective, DatePipe, LongDay, FormField],
   templateUrl: './review-talk.html',
   styleUrl: './review-talk.scss',
 })

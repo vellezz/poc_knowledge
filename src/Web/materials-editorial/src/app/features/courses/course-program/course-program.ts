@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, input, model, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../../../shared/icon/icon';
@@ -11,7 +12,7 @@ type Dragged = { module: number } | { module: number; lesson: number };
 @Component({
   selector: 'app-course-program',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, RouterLink],
+  imports: [ButtonDirective, Icon, RouterLink],
   templateUrl: './course-program.html',
   styleUrl: './course-program.scss',
 })

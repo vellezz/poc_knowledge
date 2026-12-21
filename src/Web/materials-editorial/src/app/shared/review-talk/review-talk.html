@@ -15,7 +15,7 @@
   @if (allowed()) {
     <form (submit)="$event.preventDefault(); add()">
       <textarea rows="2" aria-label="Twoja uwaga" placeholder="Napisz uwagę do tej wersji" [formField]="field"></textarea>
-      <button type="submit" [disabled]="busy() || !text().trim()">Dodaj uwagę</button>
+      <button pButton severity="secondary" [outlined]="true" type="submit" [disabled]="busy() || !text().trim()">Dodaj uwagę</button>
     </form>
   }
 </details>

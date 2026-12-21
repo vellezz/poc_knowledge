@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, linkedSignal, output, signal, untracked, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { Editor, getMarkRange, type JSONContent } from '@tiptap/core';
@@ -59,7 +60,7 @@ interface MediaChoice {
 @Component({
   selector: 'app-content-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ElementPanel, MediaLibrary, MaterialLibrary, LinkDialog, InsertMenu, BlockMenu, FindBar, Popup, Icon],
+  imports: [ButtonDirective, ElementPanel, MediaLibrary, MaterialLibrary, LinkDialog, InsertMenu, BlockMenu, FindBar, Popup, Icon],
   templateUrl: './content-editor.html',
   styleUrl: './content-editor.scss',
   host: { '(keydown.control.f)': 'openFind($event)' },

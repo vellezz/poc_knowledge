@@ -7,8 +7,8 @@
       @if (changeable()) {
         <button type="button" class="handle" draggable="true" title="Przeciągnij albo użyj strzałek" [attr.aria-label]="'Przesuń moduł ' + (at + 1)" (dragstart)="drag($event, { module: at })" (dragend)="stop()" (keydown.arrowup)="stepModule($event, at, -1)" (keydown.arrowdown)="stepModule($event, at, 1)"><app-icon name="grip" /></button>
         <input #title aria-label="Tytuł modułu" placeholder="Tytuł modułu" maxlength="300" [value]="module.title" (input)="change(at, { title: title.value })" />
-        <button type="button" (click)="adding.emit(at)">Dodaj lekcje</button>
-        <button type="button" class="icon" title="Usuń moduł" aria-label="Usuń moduł" (click)="dropModule(at)"><app-icon name="close" /></button>
+        <button pButton severity="secondary" [outlined]="true" type="button" (click)="adding.emit(at)">Dodaj lekcje</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" class="icon" title="Usuń moduł" aria-label="Usuń moduł" (click)="dropModule(at)"><app-icon name="close" /></button>
       } @else {
         <h3>{{ module.title || 'Moduł bez tytułu' }}</h3>
       }
@@ -30,7 +30,7 @@
           <span [class]="'badge ' + stateOf(lesson).tone">{{ stateOf(lesson).text }}</span>
         }
         @if (changeable()) {
-          <button type="button" class="icon" title="Usuń z kursu" [attr.aria-label]="'Usuń z kursu: ' + name(lesson)" (click)="take(lesson.contentId)"><app-icon name="close" /></button>
+          <button pButton severity="secondary" [outlined]="true" type="button" class="icon" title="Usuń z kursu" [attr.aria-label]="'Usuń z kursu: ' + name(lesson)" (click)="take(lesson.contentId)"><app-icon name="close" /></button>
         }
       </div>
     } @empty {
@@ -41,5 +41,5 @@
   <p class="soft">Kurs nie ma jeszcze modułów.</p>
 }
 @if (changeable()) {
-  <button type="button" (click)="addModule()">Dodaj moduł</button>
+  <button pButton severity="secondary" [outlined]="true" type="button" (click)="addModule()">Dodaj moduł</button>
 }

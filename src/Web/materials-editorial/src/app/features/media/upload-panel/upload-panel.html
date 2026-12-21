@@ -1,7 +1,7 @@
 <div class="row between">
   <b role="status">{{ queue.left() ? 'Wgrywanie plików: ' + queue.left() : 'Wgrywanie zakończone' }}</b>
   @if (!queue.left()) {
-    <button type="button" class="quiet" (click)="queue.clear()">Zamknij</button>
+    <button pButton severity="secondary" [text]="true" type="button" (click)="queue.clear()">Zamknij</button>
   }
 </div>
 <ul>
@@ -11,15 +11,15 @@
         <span class="grow"><b>{{ upload.file.name }}</b><span class="small" [class.warn]="upload.state === 'refused'">{{ textOf(upload) }}</span></span>
         @switch (upload.state) {
           @case ('done') {
-            <button type="button" [attr.aria-label]="'Pokaż: ' + upload.file.name" (click)="show(upload.code)">Pokaż</button>
+            <button pButton severity="secondary" [outlined]="true" type="button" [attr.aria-label]="'Pokaż: ' + upload.file.name" (click)="show(upload.code)">Pokaż</button>
           }
           @case ('same') {
-            <button type="button" (click)="queue.drop(upload.id); show(upload.code)">Pokaż go</button>
-            <button type="button" (click)="queue.addAnyway(upload.id)">Dodaj mimo to</button>
+            <button pButton severity="secondary" [outlined]="true" type="button" (click)="queue.drop(upload.id); show(upload.code)">Pokaż go</button>
+            <button pButton severity="secondary" [outlined]="true" type="button" (click)="queue.addAnyway(upload.id)">Dodaj mimo to</button>
           }
           @case ('refused') {}
           @default {
-            <button type="button" [attr.aria-label]="'Przerwij: ' + upload.file.name" (click)="queue.drop(upload.id)">Przerwij</button>
+            <button pButton severity="secondary" [outlined]="true" type="button" [attr.aria-label]="'Przerwij: ' + upload.file.name" (click)="queue.drop(upload.id)">Przerwij</button>
           }
         }
       </div>
@@ -30,5 +30,5 @@
   }
 </ul>
 @if (!queue.left() && images().length) {
-  <button type="button" class="primary" (click)="describe()">Opisz dodane obrazy ({{ images().length }})</button>
+  <button pButton type="button" (click)="describe()">Opisz dodane obrazy ({{ images().length }})</button>
 }

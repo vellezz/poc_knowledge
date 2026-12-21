@@ -3,7 +3,7 @@
     <h1>Media</h1>
     @if (writable()) {
       <span class="soft hint">Przeciągnij pliki w dowolne miejsce tej strony.</span>
-      <button type="button" class="primary" (click)="file.click()"><app-icon name="upload" />Dodaj pliki</button>
+      <button pButton type="button" (click)="file.click()"><app-icon name="upload" />Dodaj pliki</button>
       <input #file type="file" multiple hidden aria-label="Nowe pliki" [accept]="accepted" (change)="upload(file)" />
     }
   </div>
@@ -33,7 +33,7 @@
       }
     </select>
     @if (filtered()) {
-      <button type="button" class="quiet" (click)="clear()">Wyczyść filtry</button>
+      <button pButton severity="secondary" [text]="true" type="button" (click)="clear()">Wyczyść filtry</button>
     }
   </div>
   <app-problem [error]="error() ?? list.error()" />
@@ -42,24 +42,24 @@
       @if (marked().size) {
         <div class="marked" role="group" aria-label="Zaznaczone pliki">
           <b role="status">Zaznaczono: {{ marked().size }}</b>
-          <button type="button" (click)="markAll()">Zaznacz wszystkie na liście ({{ list.items().length }})</button>
+          <button pButton severity="secondary" [outlined]="true" type="button" (click)="markAll()">Zaznacz wszystkie na liście ({{ list.items().length }})</button>
           @if (bin()) {
             @if (writable()) {
-              <button type="button" [disabled]="removing()" (click)="restoreMarked()">Przywróć</button>
+              <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="removing()" (click)="restoreMarked()">Przywróć</button>
             }
             @if (removable()) {
-              <button type="button" class="danger" [disabled]="removing()" (click)="purgeMarked()">Usuń na zawsze</button>
+              <button pButton severity="danger" [outlined]="true" type="button" [disabled]="removing()" (click)="purgeMarked()">Usuń na zawsze</button>
             }
           } @else {
             @if (writable()) {
-              <button type="button" [attr.aria-pressed]="bulk()" (click)="changeMarked()">Etykiety i prawa</button>
+              <button pButton severity="secondary" [outlined]="true" type="button" [attr.aria-pressed]="bulk()" (click)="changeMarked()">Etykiety i prawa</button>
             }
-            <button type="button" (click)="downloadMarked()">Pobierz</button>
+            <button pButton severity="secondary" [outlined]="true" type="button" (click)="downloadMarked()">Pobierz</button>
             @if (removable()) {
-              <button type="button" class="danger" [disabled]="removing()" (click)="binMarked()">Do kosza</button>
+              <button pButton severity="danger" [outlined]="true" type="button" [disabled]="removing()" (click)="binMarked()">Do kosza</button>
             }
           }
-          <button type="button" class="quiet" (click)="marked.set(none)">Odznacz</button>
+          <button pButton severity="secondary" [text]="true" type="button" (click)="marked.set(none)">Odznacz</button>
         </div>
       } @else {
         <div class="views">
@@ -69,7 +69,7 @@
             }
           </div>
           @if (filters.view() === 'undescribed' && list.items().length && writable()) {
-            <button type="button" (click)="fill()">Uzupełnij po kolei</button>
+            <button pButton severity="secondary" [outlined]="true" type="button" (click)="fill()">Uzupełnij po kolei</button>
           }
           <div class="look">
             <div class="segments" role="group" aria-label="Wygląd">
@@ -83,9 +83,9 @@
         <p class="comment note" role="status">
           <span class="grow">{{ gone.codes.length ? 'Przeniesiono do kosza: ' + gone.codes.length + '.' : '' }}{{ gone.kept ? ' Zostały pliki, które są w użyciu: ' + gone.kept + '.' : '' }}</span>
           @if (gone.codes.length && writable()) {
-            <button type="button" [disabled]="removing()" (click)="takeBack()">Cofnij</button>
+            <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="removing()" (click)="takeBack()">Cofnij</button>
           }
-          <button type="button" class="quiet" (click)="binned.set(null)">Ukryj</button>
+          <button pButton severity="secondary" [text]="true" type="button" (click)="binned.set(null)">Ukryj</button>
         </p>
       }
       @if (bin() && list.items().length) {
@@ -163,9 +163,9 @@
 <dialog #zoomed class="zoom" aria-label="Duży podgląd" (keydown.arrowleft)="step(-1)" (keydown.arrowright)="step(1)">
   <div class="row">
     <b class="grow">{{ current()?.originalFileName }}</b>
-    <button type="button" [disabled]="index() <= 0" (click)="step(-1)">Poprzedni</button>
-    <button type="button" [disabled]="index() < 0 || index() === list.items().length - 1" (click)="step(1)">Następny</button>
-    <button type="button" (click)="zoomed.close()">Zamknij</button>
+    <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="index() <= 0" (click)="step(-1)">Poprzedni</button>
+    <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="index() < 0 || index() === list.items().length - 1" (click)="step(1)">Następny</button>
+    <button pButton severity="secondary" [outlined]="true" type="button" (click)="zoomed.close()">Zamknij</button>
   </div>
   <div class="picture">
     @if (selected(); as code) {

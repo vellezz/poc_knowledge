@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, resource, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { Problem } from '../../../shared/problem/problem';
@@ -18,7 +19,7 @@ const STEP = 0.02;
 @Component({
   selector: 'app-image-crop',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormField, Problem],
+  imports: [ButtonDirective, FormField, Problem],
   templateUrl: './image-crop.html',
   styleUrl: './image-crop.scss',
 })

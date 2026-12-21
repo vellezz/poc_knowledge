@@ -42,8 +42,8 @@
         }
       }
       <div class="row end">
-        <button type="button" (click)="close()">Anuluj</button>
-        <button type="submit" class="primary" [disabled]="!ready()">{{ action() }}</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" (click)="close()">Anuluj</button>
+        <button pButton type="submit" [disabled]="!ready()">{{ action() }}</button>
       </div>
     </form>
   }

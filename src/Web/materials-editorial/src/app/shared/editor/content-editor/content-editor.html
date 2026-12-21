@@ -2,23 +2,23 @@
   <div class="tools" role="toolbar" aria-label="Narzędzia">
     @if (editable() && !refusal()) {
       <span class="row" (mousedown)="keepSelection($event)">
-        <button type="button" class="icon" title="Cofnij" aria-label="Cofnij" [disabled]="!can('undo')" (click)="run('undo')"><app-icon name="undo" /></button>
-        <button type="button" class="icon" title="Ponów" aria-label="Ponów" [disabled]="!can('redo')" (click)="run('redo')"><app-icon name="redo" /></button>
+        <button pButton severity="secondary" [outlined]="true" type="button" class="icon" title="Cofnij" aria-label="Cofnij" [disabled]="!can('undo')" (click)="run('undo')"><app-icon name="undo" /></button>
+        <button pButton severity="secondary" [outlined]="true" type="button" class="icon" title="Ponów" aria-label="Ponów" [disabled]="!can('redo')" (click)="run('redo')"><app-icon name="redo" /></button>
         <hr />
         <select #styleBox aria-label="Styl tekstu" (change)="setStyle(styleBox.value)">
           @for (option of styles; track option.value) {
             <option [value]="option.value" [selected]="option.value === style()">{{ option.label }}</option>
           }
         </select>
-        <button type="button" class="icon" title="Pogrubienie" aria-label="Pogrubienie" [attr.aria-pressed]="active('bold')" (click)="run('toggleBold')"><b>B</b></button>
-        <button type="button" class="icon" title="Kursywa" aria-label="Kursywa" [attr.aria-pressed]="active('italic')" (click)="run('toggleItalic')"><i>I</i></button>
-        <button type="button" class="icon" title="Lista punktowana" aria-label="Lista punktowana" [attr.aria-pressed]="active('bulletList')" (click)="run('toggleBulletList')"><app-icon name="list" /></button>
-        <button type="button" class="icon" title="Lista numerowana" aria-label="Lista numerowana" [attr.aria-pressed]="active('orderedList')" (click)="run('toggleOrderedList')"><app-icon name="numbers" /></button>
+        <button pButton severity="secondary" [outlined]="true" type="button" class="icon" title="Pogrubienie" aria-label="Pogrubienie" [attr.aria-pressed]="active('bold')" (click)="run('toggleBold')"><b>B</b></button>
+        <button pButton severity="secondary" [outlined]="true" type="button" class="icon" title="Kursywa" aria-label="Kursywa" [attr.aria-pressed]="active('italic')" (click)="run('toggleItalic')"><i>I</i></button>
+        <button pButton severity="secondary" [outlined]="true" type="button" class="icon" title="Lista punktowana" aria-label="Lista punktowana" [attr.aria-pressed]="active('bulletList')" (click)="run('toggleBulletList')"><app-icon name="list" /></button>
+        <button pButton severity="secondary" [outlined]="true" type="button" class="icon" title="Lista numerowana" aria-label="Lista numerowana" [attr.aria-pressed]="active('orderedList')" (click)="run('toggleOrderedList')"><app-icon name="numbers" /></button>
         <hr />
-        <button type="button" title="Link" (click)="link('link')"><app-icon name="link" />Link</button>
-        <button type="button" (click)="link('term')"><app-icon name="term" />Pojęcie</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" title="Link" (click)="link('link')"><app-icon name="link" />Link</button>
+        <button pButton severity="secondary" [outlined]="true" type="button" (click)="link('term')"><app-icon name="term" />Pojęcie</button>
         @if (!course()) {
-          <button type="button" (click)="link('cite')"><app-icon name="cite" />Źródło</button>
+          <button pButton severity="secondary" [outlined]="true" type="button" (click)="link('cite')"><app-icon name="cite" />Źródło</button>
         }
         <hr />
         <button #plus type="button" class="insert" [attr.aria-expanded]="insertMenu.shown()" (pointerdown)="wasOpen = insertMenu.shown()" (click)="openInsert(plus)"><app-icon name="plus" />Wstaw</button>
@@ -27,14 +27,14 @@
     <span class="grow"></span>
     <span class="soft small words">Słowa: {{ words() }}</span>
     <span class="zoom" role="group" aria-label="Powiększenie kartki">
-      <button type="button" class="icon" title="Pomniejsz" aria-label="Pomniejsz" [disabled]="layout.zoom() <= zoomRange.least" (click)="zoom(-zoomRange.step)"><app-icon name="minus" /></button>
+      <button pButton severity="secondary" [outlined]="true" type="button" class="icon" title="Pomniejsz" aria-label="Pomniejsz" [disabled]="layout.zoom() <= zoomRange.least" (click)="zoom(-zoomRange.step)"><app-icon name="minus" /></button>
       <button type="button" class="level" title="Wróć do 100%" aria-label="Powiększenie, wróć do 100%" (click)="layout.zoom.set(100)">{{ layout.zoom() }}%</button>
-      <button type="button" class="icon" title="Powiększ" aria-label="Powiększ" [disabled]="layout.zoom() >= zoomRange.most" (click)="zoom(zoomRange.step)"><app-icon name="plus" /></button>
+      <button pButton severity="secondary" [outlined]="true" type="button" class="icon" title="Powiększ" aria-label="Powiększ" [disabled]="layout.zoom() >= zoomRange.most" (click)="zoom(zoomRange.step)"><app-icon name="plus" /></button>
     </span>
     @if (!refusal()) {
-      <button type="button" class="icon" title="Znajdź i zamień" aria-label="Znajdź i zamień" [attr.aria-pressed]="finding()" (click)="finding.set(!finding())"><app-icon name="find" /></button>
+      <button pButton severity="secondary" [outlined]="true" type="button" class="icon" title="Znajdź i zamień" aria-label="Znajdź i zamień" [attr.aria-pressed]="finding()" (click)="finding.set(!finding())"><app-icon name="find" /></button>
     }
-    <button type="button" class="icon" [title]="layout.settings() ? 'Ukryj ustawienia' : 'Pokaż ustawienia'" aria-label="Ustawienia po prawej" [attr.aria-pressed]="layout.settings()" (click)="toggleSide()"><app-icon name="side" /></button>
+    <button pButton severity="secondary" [outlined]="true" type="button" class="icon" [title]="layout.settings() ? 'Ukryj ustawienia' : 'Pokaż ustawienia'" aria-label="Ustawienia po prawej" [attr.aria-pressed]="layout.settings()" (click)="toggleSide()"><app-icon name="side" /></button>
   </div>
   @if (finding() && editor(); as current) {
     <app-find-bar [editor]="current" [editable]="editable()" [changes]="changes()" (closed)="finding.set(false)" />

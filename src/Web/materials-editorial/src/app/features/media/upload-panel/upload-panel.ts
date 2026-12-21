@@ -1,3 +1,4 @@
+import { ButtonDirective } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { fileSize } from '../../../shared/labels';
@@ -7,6 +8,7 @@ import { type Upload, UploadQueue } from '../upload-queue';
 @Component({
   selector: 'app-upload-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ButtonDirective],
   host: { class: 'uploads', role: 'region', 'aria-label': 'Wgrywanie plików', '(window:beforeunload)': 'warn($event)' },
   templateUrl: './upload-panel.html',
   styleUrl: './upload-panel.scss',

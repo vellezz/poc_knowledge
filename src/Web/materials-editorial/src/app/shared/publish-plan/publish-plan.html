@@ -2,14 +2,14 @@
   <p class="plan" role="status">
     <span>Opublikuje się sama <b>{{ time | longDay }} o {{ time | date: 'HH:mm' }}</b>{{ by() ? '. Zaplanował(a) ' + by() : '' }}.</span>
     @if (allowed()) {
-      <button type="button" [disabled]="busy()" (click)="callOff.emit()">Odwołaj termin</button>
+      <button pButton severity="secondary" [outlined]="true" type="button" [disabled]="busy()" (click)="callOff.emit()">Odwołaj termin</button>
     }
   </p>
 } @else if (allowed()) {
   <form class="plan" (submit)="$event.preventDefault(); send()">
     <label for="publish-at">Opublikuj później</label>
     <input id="publish-at" type="datetime-local" [formField]="field" />
-    <button type="submit" [disabled]="busy() || !instant() || past()">Zaplanuj publikację</button>
+    <button pButton severity="secondary" [outlined]="true" type="submit" [disabled]="busy() || !instant() || past()">Zaplanuj publikację</button>
     @if (past()) {
       <span class="small warn" role="alert">Ten termin już minął.</span>
     }
